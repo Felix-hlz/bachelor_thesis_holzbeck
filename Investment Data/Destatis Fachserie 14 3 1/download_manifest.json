@@ -1,0 +1,800 @@
+{
+  "series_url": "https://www.statistischebibliothek.de/mir/receive/DESerie_mods_00000135",
+  "requested_years": [
+    1974,
+    1975,
+    1976,
+    1977,
+    1978,
+    1979,
+    1980,
+    1981,
+    1982,
+    1983,
+    1984,
+    1985,
+    1986,
+    1987,
+    1988,
+    1989,
+    1990,
+    1991,
+    1992,
+    1993,
+    1994,
+    1995,
+    1996,
+    1997,
+    1998,
+    1999,
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010
+  ],
+  "selection_rule": "Prefer XLSX, then XLS, otherwise PDF; preserve original file bytes.",
+  "downloaded": [
+    {
+      "year": 1974,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131776",
+      "local_filename": "Destatis_FS_14_3_1_1974.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1974.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057134/FS-14-3-1-1974.pdf",
+      "bytes": 15755689,
+      "sha256": "83ae0c905146ffbdb37fe02e0ec96aa0ff90b6914638833e69d578b2f4eb7402",
+      "retrieved_utc": "2026-09-03T10:38:45.791337+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1974.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057134/FS-14-3-1-1974.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1975,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131777",
+      "local_filename": "Destatis_FS_14_3_1_1975.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1975.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057135/FS-14-3-1-1975.pdf",
+      "bytes": 13596306,
+      "sha256": "b99c8a4b5d87c484b409bf38033b62ae547c229bc21d54b0646b5acfdc2a76ac",
+      "retrieved_utc": "2026-09-03T10:38:45.870684+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1975.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057135/FS-14-3-1-1975.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1976,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131778",
+      "local_filename": "Destatis_FS_14_3_1_1976.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1976.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057136/FS-14-3-1-1976.pdf",
+      "bytes": 14347517,
+      "sha256": "740791b45200587e0d9869bcc4b4ad373bfc9a8a02e61ad68d309f81b4cb27e3",
+      "retrieved_utc": "2026-09-03T10:38:47.781595+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1976.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057136/FS-14-3-1-1976.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1977,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131779",
+      "local_filename": "Destatis_FS_14_3_1_1977.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1977.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057137/FS-14-3-1-1977.pdf",
+      "bytes": 14922224,
+      "sha256": "42232e5d17a76506e23ae28399b46d46d1d4332cc351381383f659c6f72b1fb0",
+      "retrieved_utc": "2026-09-03T10:38:47.811176+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1977.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057137/FS-14-3-1-1977.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1978,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131780",
+      "local_filename": "Destatis_FS_14_3_1_1978.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1978.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057138/FS-14-3-1-1978.pdf",
+      "bytes": 14759140,
+      "sha256": "31b13cd81e53cafc0c6401ecd065114a7224f59d96475ae5e31a8fe2baa2391e",
+      "retrieved_utc": "2026-09-03T10:38:50.237937+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1978.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057138/FS-14-3-1-1978.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1979,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131781",
+      "local_filename": "Destatis_FS_14_3_1_1979.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1979.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057139/FS-14-3-1-1979.pdf",
+      "bytes": 14308117,
+      "sha256": "cc3eee79120ce4d39b6ca2f80d40eb5870d55325de25b43ae408a3ca246c6ce5",
+      "retrieved_utc": "2026-09-03T10:38:50.333067+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1979.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057139/FS-14-3-1-1979.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1980,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131782",
+      "local_filename": "Destatis_FS_14_3_1_1980.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1980.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057140/FS-14-3-1-1980.pdf",
+      "bytes": 14569247,
+      "sha256": "563c48965566d3f2c26e8bee7b7c7078670c494e3b4dd71d9e490181f9d9558a",
+      "retrieved_utc": "2026-09-03T10:38:52.917209+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1980.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057140/FS-14-3-1-1980.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1981,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131784",
+      "local_filename": "Destatis_FS_14_3_1_1981.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1981.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057142/FS-14-3-1-1981.pdf",
+      "bytes": 14364136,
+      "sha256": "38dea94f08a5b046732c593c9d7f1ae7cfb107f2d5ef3a96c4459e1cf2333ac3",
+      "retrieved_utc": "2026-09-03T10:38:52.974180+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1981.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057142/FS-14-3-1-1981.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1982,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131785",
+      "local_filename": "Destatis_FS_14_3_1_1982.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1982.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057143/FS-14-3-1-1982.pdf",
+      "bytes": 13743644,
+      "sha256": "178e25d18f91d602d9a9f43b1438243b7ad173cdbea4d0cba281fecdf3dea17e",
+      "retrieved_utc": "2026-09-03T10:38:55.009845+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1982.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057143/FS-14-3-1-1982.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1983,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131786",
+      "local_filename": "Destatis_FS_14_3_1_1983.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1983.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057144/FS-14-3-1-1983.pdf",
+      "bytes": 14997571,
+      "sha256": "90c8df8a6187f6f539a3947edb371158985ce9a6dcd51d290b79ea3f755dbe1f",
+      "retrieved_utc": "2026-09-03T10:38:55.120931+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1983.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057144/FS-14-3-1-1983.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1984,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131787",
+      "local_filename": "Destatis_FS_14_3_1_1984.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1984.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057145/FS-14-3-1-1984.pdf",
+      "bytes": 9057713,
+      "sha256": "4f55bd9838766a1a3282c8f7b3a0b21db0d65b7df71b323dbe0581a06849fd78",
+      "retrieved_utc": "2026-09-03T10:38:56.780270+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1984.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057145/FS-14-3-1-1984.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1985,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131788",
+      "local_filename": "Destatis_FS_14_3_1_1985.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1985.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057146/FS-14-3-1-1985.pdf",
+      "bytes": 10908148,
+      "sha256": "5470493c6c32c37cf03b281695a0699a4af9dc40fc94a1f54dc4bb2364919d93",
+      "retrieved_utc": "2026-09-03T10:38:56.908117+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1985.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057146/FS-14-3-1-1985.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1986,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131789",
+      "local_filename": "Destatis_FS_14_3_1_1986.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1986.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057147/FS-14-3-1-1986.pdf",
+      "bytes": 10292000,
+      "sha256": "b8e43488b06b0572b0e4641c22dae361a827149275184d4cb65b208d21c1e950",
+      "retrieved_utc": "2026-09-03T10:38:58.712479+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1986.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057147/FS-14-3-1-1986.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1987,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131790",
+      "local_filename": "Destatis_FS_14_3_1_1987.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1987.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057148/FS-14-3-1-1987.pdf",
+      "bytes": 11622654,
+      "sha256": "fd21cfb0e0b94169ad47ed3dff7cb9de2e28eba6185dcd57ac0a1c87443ffcd1",
+      "retrieved_utc": "2026-09-03T10:38:58.776098+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1987.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057148/FS-14-3-1-1987.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1988,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131791",
+      "local_filename": "Destatis_FS_14_3_1_1988.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1988.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057149/FS-14-3-1-1988.pdf",
+      "bytes": 12698189,
+      "sha256": "4a2e57de698e5549fd66834148bf67f17d290c85acd45395fd61c0ca53355483",
+      "retrieved_utc": "2026-09-03T10:39:00.495670+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1988.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057149/FS-14-3-1-1988.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1989,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131792",
+      "local_filename": "Destatis_FS_14_3_1_1989.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1989.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057150/FS-14-3-1-1989.pdf",
+      "bytes": 13201871,
+      "sha256": "50fac7a962dcdf3498f94f3590882b36a6a17ed14bec6e55ed924f7061011712",
+      "retrieved_utc": "2026-09-03T10:39:00.527382+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1989.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057150/FS-14-3-1-1989.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1990,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131793",
+      "local_filename": "Destatis_FS_14_3_1_1990.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1990.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057151/FS-14-3-1-1990.pdf",
+      "bytes": 12496122,
+      "sha256": "031d7f80217a94e6cb00fa8fe1e86eb904cd60e9b0bfd480b91c4fabfe6f049f",
+      "retrieved_utc": "2026-09-03T10:39:02.368499+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1990.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057151/FS-14-3-1-1990.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1991,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131794",
+      "local_filename": "Destatis_FS_14_3_1_1991.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1991.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057152/FS-14-3-1-1991.pdf",
+      "bytes": 12518280,
+      "sha256": "a59b9973d2ad5e8cdb5e7ae47220cccf469df2ffae46e5789ae2dd4ebc1193d7",
+      "retrieved_utc": "2026-09-03T10:39:02.352378+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1991.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057152/FS-14-3-1-1991.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1992,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131795",
+      "local_filename": "Destatis_FS_14_3_1_1992.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1992.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057153/FS-14-3-1-1992.pdf",
+      "bytes": 14989259,
+      "sha256": "254591f4e9803b1a53ef9c57af3ce4db3336dccbb771c9a9ba0320823e839c4f",
+      "retrieved_utc": "2026-09-03T10:39:05.739952+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1992.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057153/FS-14-3-1-1992.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1993,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131796",
+      "local_filename": "Destatis_FS_14_3_1_1993.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1993.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057154/FS-14-3-1-1993.pdf",
+      "bytes": 14359388,
+      "sha256": "61508e19fe2ae02d396b10a78944685574b552d2d1a0fdffce4b3c26abdb234c",
+      "retrieved_utc": "2026-09-03T10:39:05.791840+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1993.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057154/FS-14-3-1-1993.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1994,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131797",
+      "local_filename": "Destatis_FS_14_3_1_1994.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1994.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057155/FS-14-3-1-1994.pdf",
+      "bytes": 15812515,
+      "sha256": "c418bf9cd730e787eaa9e0a5ba33c3df24a0546df62e61145f680190608a1be7",
+      "retrieved_utc": "2026-09-03T10:39:07.617539+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1994.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057155/FS-14-3-1-1994.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1995,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131798",
+      "local_filename": "Destatis_FS_14_3_1_1995.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1995.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057156/FS-14-3-1-1995.pdf",
+      "bytes": 15652989,
+      "sha256": "163fe630c24bd0e008764160a5beb87e35853ffd669729f5a71ed02bdc641ec3",
+      "retrieved_utc": "2026-09-03T10:39:07.642818+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1995.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057156/FS-14-3-1-1995.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1996,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131799",
+      "local_filename": "Destatis_FS_14_3_1_1996.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1996.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057157/FS-14-3-1-1996.pdf",
+      "bytes": 15040423,
+      "sha256": "af7459d10b842a00f60ac360ab59d50e93dfcddd75de7241fd055b049e8a81b0",
+      "retrieved_utc": "2026-09-03T10:39:09.642871+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1996.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057157/FS-14-3-1-1996.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1997,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131800",
+      "local_filename": "Destatis_FS_14_3_1_1997.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1997.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057158/FS-14-3-1-1997.pdf",
+      "bytes": 15066507,
+      "sha256": "b5da89a8564926b4ce5546090c11beedd7fff45d09d0ce0c03d428648eb0da91",
+      "retrieved_utc": "2026-09-03T10:39:09.658754+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1997.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057158/FS-14-3-1-1997.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1998,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131801",
+      "local_filename": "Destatis_FS_14_3_1_1998.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1998.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057159/FS-14-3-1-1998.pdf",
+      "bytes": 14605665,
+      "sha256": "3e3f915704256b872bf96aa61715d6b4c6c8c4296cacabeb3d77e14dd403bcef",
+      "retrieved_utc": "2026-09-03T10:39:11.612859+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1998.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057159/FS-14-3-1-1998.pdf"
+        }
+      ]
+    },
+    {
+      "year": 1999,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131802",
+      "local_filename": "Destatis_FS_14_3_1_1999.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-1999.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057160/FS-14-3-1-1999.pdf",
+      "bytes": 15009319,
+      "sha256": "9a488966716136fd6800871536287e2fe2972cdc6c68cd79c95de34fc0bec1d8",
+      "retrieved_utc": "2026-09-03T10:39:11.659512+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-1999.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057160/FS-14-3-1-1999.pdf"
+        }
+      ]
+    },
+    {
+      "year": 2000,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00131803",
+      "local_filename": "Destatis_FS_14_3_1_2000.pdf",
+      "format": "pdf",
+      "source_filename": "FS-14-3-1-2000.pdf",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057161/FS-14-3-1-2000.pdf",
+      "bytes": 13626234,
+      "sha256": "f2b2db3c8284db5e5fd315141f3128a2a549e7501ae4bb5cc48bd2ac7d61aca3",
+      "retrieved_utc": "2026-09-03T10:39:13.643822+00:00",
+      "http_content_type": "application/pdf",
+      "available_files": [
+        {
+          "format": "pdf",
+          "source_filename": "FS-14-3-1-2000.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00057161/FS-14-3-1-2000.pdf"
+        }
+      ]
+    },
+    {
+      "year": 2001,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00006103",
+      "local_filename": "Destatis_FS_14_3_1_2001.xls",
+      "format": "xls",
+      "source_filename": "2140310017005.xls",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00002209/2140310017005.xls",
+      "bytes": 6586880,
+      "sha256": "c3409522505b6ae75f221b0b44a42d6f2aa694c2d9d07fa6259c33c24c776475",
+      "retrieved_utc": "2026-09-03T10:39:13.818467+00:00",
+      "http_content_type": "application/vnd.ms-excel",
+      "available_files": [
+        {
+          "format": "xls",
+          "source_filename": "2140310017005.xls",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00002209/2140310017005.xls"
+        },
+        {
+          "format": "pdf",
+          "source_filename": "2140310017004.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00007105/2140310017004.pdf"
+        }
+      ]
+    },
+    {
+      "year": 2002,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00006106",
+      "local_filename": "Destatis_FS_14_3_1_2002.xls",
+      "format": "xls",
+      "source_filename": "2140310027005.xls",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00002210/2140310027005.xls",
+      "bytes": 5427712,
+      "sha256": "dc77dea0131c095b1ffa1707f17a7ae5a404720200c57e7a382c03dd1f397ebc",
+      "retrieved_utc": "2026-09-03T10:39:15.325793+00:00",
+      "http_content_type": "application/vnd.ms-excel",
+      "available_files": [
+        {
+          "format": "xls",
+          "source_filename": "2140310027005.xls",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00002210/2140310027005.xls"
+        },
+        {
+          "format": "pdf",
+          "source_filename": "2140310027004.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00007106/2140310027004.pdf"
+        }
+      ]
+    },
+    {
+      "year": 2003,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00006109",
+      "local_filename": "Destatis_FS_14_3_1_2003.xls",
+      "format": "xls",
+      "source_filename": "2140310037005.xls",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00002211/2140310037005.xls",
+      "bytes": 5682176,
+      "sha256": "7f7c9f6f419df617430544077df73a0a17fad13ae11768942a7b34486b0eae94",
+      "retrieved_utc": "2026-09-03T10:39:15.436692+00:00",
+      "http_content_type": "application/vnd.ms-excel",
+      "available_files": [
+        {
+          "format": "xls",
+          "source_filename": "2140310037005.xls",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00002211/2140310037005.xls"
+        },
+        {
+          "format": "pdf",
+          "source_filename": "2140310037004.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00007107/2140310037004.pdf"
+        }
+      ]
+    },
+    {
+      "year": 2004,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00006112",
+      "local_filename": "Destatis_FS_14_3_1_2004.xls",
+      "format": "xls",
+      "source_filename": "2140310047005.xls",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00002212/2140310047005.xls",
+      "bytes": 6053376,
+      "sha256": "f213a8dbcc60f255f78ecf1e3869c2843946d34e614572c45257ecf3283c971b",
+      "retrieved_utc": "2026-09-03T10:39:16.915494+00:00",
+      "http_content_type": "application/vnd.ms-excel",
+      "available_files": [
+        {
+          "format": "xls",
+          "source_filename": "2140310047005.xls",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00002212/2140310047005.xls"
+        },
+        {
+          "format": "pdf",
+          "source_filename": "2140310047004.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00007108/2140310047004.pdf"
+        }
+      ]
+    },
+    {
+      "year": 2005,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00006115",
+      "local_filename": "Destatis_FS_14_3_1_2005.xls",
+      "format": "xls",
+      "source_filename": "2140310057005.xls",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00002213/2140310057005.xls",
+      "bytes": 6003200,
+      "sha256": "2ced25a8091d9606cfbc5cc3da75de027b963f57137eb10dfbae6318ac5b40b3",
+      "retrieved_utc": "2026-09-03T10:39:17.581826+00:00",
+      "http_content_type": "application/vnd.ms-excel",
+      "available_files": [
+        {
+          "format": "xls",
+          "source_filename": "2140310057005.xls",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00002213/2140310057005.xls"
+        },
+        {
+          "format": "pdf",
+          "source_filename": "2140310057004.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00007109/2140310057004.pdf"
+        }
+      ]
+    },
+    {
+      "year": 2006,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00006118",
+      "local_filename": "Destatis_FS_14_3_1_2006.xls",
+      "format": "xls",
+      "source_filename": "2140310067005.xls",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00002214/2140310067005.xls",
+      "bytes": 6032384,
+      "sha256": "c8d6e1148bbd67a0cf6d10325efc2779f977b3d27a533a6a71ff24085c8f7f93",
+      "retrieved_utc": "2026-09-03T10:39:21.287820+00:00",
+      "http_content_type": "application/vnd.ms-excel",
+      "available_files": [
+        {
+          "format": "xls",
+          "source_filename": "2140310067005.xls",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00002214/2140310067005.xls"
+        },
+        {
+          "format": "pdf",
+          "source_filename": "2140310067004.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00007110/2140310067004.pdf"
+        }
+      ]
+    },
+    {
+      "year": 2007,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00006121",
+      "local_filename": "Destatis_FS_14_3_1_2007.xls",
+      "format": "xls",
+      "source_filename": "2140310077005.xls",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00002215/2140310077005.xls",
+      "bytes": 6082560,
+      "sha256": "e4de00af01296ca14e3f73439b22792c348365813828d60fd03544c5e86f0436",
+      "retrieved_utc": "2026-09-03T10:39:19.599403+00:00",
+      "http_content_type": "application/vnd.ms-excel",
+      "available_files": [
+        {
+          "format": "xls",
+          "source_filename": "2140310077005.xls",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00002215/2140310077005.xls"
+        },
+        {
+          "format": "pdf",
+          "source_filename": "2140310077004.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00007111/2140310077004.pdf"
+        }
+      ]
+    },
+    {
+      "year": 2008,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00006127",
+      "local_filename": "Destatis_FS_14_3_1_2008.xls",
+      "format": "xls",
+      "source_filename": "2140310087005.xls",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00007112/2140310087005.xls",
+      "bytes": 6088192,
+      "sha256": "e5d00599f45c0377f5aa92ac0bc166982c07b0e6cd81d6a44c900eecdfd1e4c1",
+      "retrieved_utc": "2026-09-03T10:39:21.346166+00:00",
+      "http_content_type": "application/vnd.ms-excel",
+      "available_files": [
+        {
+          "format": "xls",
+          "source_filename": "2140310087005.xls",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00007112/2140310087005.xls"
+        },
+        {
+          "format": "pdf",
+          "source_filename": "2140310087004.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00009051/2140310087004.pdf"
+        }
+      ]
+    },
+    {
+      "year": 2009,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00016373",
+      "local_filename": "Destatis_FS_14_3_1_2009.xls",
+      "format": "xls",
+      "source_filename": "2140310097005.xls",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00009002/2140310097005.xls",
+      "bytes": 7849984,
+      "sha256": "e212d6e0c595fba64db3bb3f3b9f8cbe2c8fadfcb1449c7d6c215441fc95f606",
+      "retrieved_utc": "2026-09-03T10:39:23.103024+00:00",
+      "http_content_type": "application/vnd.ms-excel",
+      "available_files": [
+        {
+          "format": "xls",
+          "source_filename": "2140310097005.xls",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00009002/2140310097005.xls"
+        },
+        {
+          "format": "pdf",
+          "source_filename": "2140310097004.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00009052/2140310097004.pdf"
+        }
+      ]
+    },
+    {
+      "year": 2010,
+      "issue_url": "https://www.statistischebibliothek.de/mir/receive/DEHeft_mods_00016376",
+      "local_filename": "Destatis_FS_14_3_1_2010.xls",
+      "format": "xls",
+      "source_filename": "2140310107005.xls",
+      "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00009003/2140310107005.xls",
+      "bytes": 6175232,
+      "sha256": "4ea89ec4a0aceba45858226872d0bdc1c0be2a8346b6f1a168090a083563cb51",
+      "retrieved_utc": "2026-09-03T10:39:22.941952+00:00",
+      "http_content_type": "application/vnd.ms-excel",
+      "available_files": [
+        {
+          "format": "xls",
+          "source_filename": "2140310107005.xls",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00009003/2140310107005.xls"
+        },
+        {
+          "format": "pdf",
+          "source_filename": "2140310107004.pdf",
+          "download_url": "https://www.statistischebibliothek.de/mir/servlets/MCRFileNodeServlet/DEHeft_derivate_00009053/2140310107004.pdf"
+        }
+      ]
+    }
+  ],
+  "missing_from_index": [],
+  "errors": []
+}

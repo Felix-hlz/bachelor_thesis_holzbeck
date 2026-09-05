@@ -1,0 +1,48 @@
+# R/RStudio
+.Rhistory
+.RData
+.Ruserdata
+.Rproj.user/
+
+# Installierte R-Pakete
+renv/library/
+renv/staging/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Zugangsdaten
+.env
+.Renviron
+*.pem
+
+# Betriebssystem und temporäre Dateien
+*.log
+~$*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Heruntergeladene Literatur und temporäre Literaturaufbereitung
+Literature/**/*.pdf
+Literature/tmp/
+Literature/outputs/
+
+# Rohdaten und binäre Datendateien
+Investment Data/**/*.pdf
+Investment Data/**/*.xls
+Investment Data/**/*.xlsx
+Investment Data/**/*.dta
+Investment Data/**/*.sav
+Investment Data/**/*.zip
+Investment Data/**/*.parquet
+Investment Data/**/*.feather
+Investment Data/**/*.rds
+Investment Data/**/*.csv
+
+# Generierte Analyseergebnisse
+Investment Data/**/results/
+Investment Data/results_scm_real_investment/
