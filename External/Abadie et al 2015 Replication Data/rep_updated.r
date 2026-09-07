@@ -18,7 +18,6 @@ library(dplyr)
 library(gtools)
 library(kernlab)
 
-setwd("C:/Users/felix/OneDrive/Studium/VWL/Semester 6/Bachelorarbeit - Geopolitical Risks/Investment Data/Abadie et al 2015 data")                 # change if necessary
 
 # Load Data 
 d <- read.dta("repgermany_updated.dta")

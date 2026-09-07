@@ -317,6 +317,9 @@ Conversation statements and embedded assistant citations are research leads, not
 | 2026-09-06 | Interpreted the successfully rerun Bundesbank/VGRdL link comparison. | The link choice is numerically immaterial, but this is an internal construction diagnostic rather than evidence that the hybrid is territorially comparable or performs well in SCM. The West10 new-assets link is the more geographically aligned candidate; the Bundesbank GFCF link remains a concept-matched sensitivity case. |
 | 2026-09-06 | Loaded the referenced conversation “Datenreihe für Neue Anlagen” as context for future work. | The conversation discusses OECD GFCF as an imperfect proxy for German new assets and real net fixed assets as a possible long-run supplementary outcome. These are prior assistant assessments, not newly verified findings or adopted design decisions. |
 | 2026-09-07 | Added a source-based comparison of four candidate outcome strategies: the Bundesbank/VGRdL GFCF hybrid, German new assets with an OECD GFCF donor proxy, Fachserie 14 fiscal investment, and fixed-asset stocks. | Local Bundesbank, VGRdL and Fachserie 14 sources and official OECD, Eurostat and IMF information were checked. The resulting ordering is a recommendation, not an adopted outcome decision. No data, analysis script or estimate was changed. See the dated session update below. |
+| 2026-09-07 | Updated `README.md` to document the reorganized repository and intended reproducible workflow. | User-authorized documentation change. The README now distinguishes active pipeline directories, immutable raw data, external replication material, and the legacy archive. No research data, code, specifications, or findings changed. |
+| 2026-09-07 | Updated `.gitignore` for the reorganized repository and excluded the top-level `Archive/` directory. | User-authorized configuration change. New rules cover raw binary data, derived datasets, generated outputs, and binary files in external replication packages while leaving acquisition metadata and source code trackable. |
+| 2026-09-07 | Updated the reproducibility audit for the reorganized repository. | User-authorized documentation change. The audit remains under `docs/`, is explicitly labeled as historical, links to scripts under `Code/Archive/`, and identifies legacy output links as dependent on the local Git-ignored archive. |
 
 ## Session update — 2026-09-03: working instructions
 
@@ -395,3 +398,24 @@ Conversation statements and embedded assistant citations are research leads, not
 - **Recommended ordering, not adopted:** (1) use continuous German West10 new assets as the primary flow outcome and total-economy OECD GFCF as the explicitly imperfect donor proxy; (2) use the Bundesbank/VGRdL GFCF hybrid as a central robustness analysis; (3) use net fixed assets as a secondary long-run outcome and gross fixed assets as its robustness measure; and (4) use Fachserie 14 as a supplementary fiscal or mechanism analysis rather than the main cross-country SCM outcome. OECD activity O should not be used to represent the German total in either the flow or stock analysis.
 - **Open decisions and next checks:** The user has not yet adopted this ordering. Before estimation, the project still needs to freeze the OECD accounting vintage, donor pool, pre-treatment start, normalization rule and inference protocol; document the German new-assets construction; and decide with the supervisor whether a narrower fiscal analysis is worth the substantial extraction and harmonization effort. If a Fachserie 14 SCM remains under consideration, the next decisive task is a country-by-country IMF GFS coverage and definition audit rather than immediate digitization of the full German series.
 - **Sources checked:** Bundesbank, *Lange Zeitreihen zur Wirtschaftsentwicklung in Deutschland*, table IV.6 and its territorial/methodological note; `Investment Data/vgrdl_r3b1_bs2006.xlsx`; `Investment Data/vgrdl_r1b3_bs2010_0.xlsx`; annual files under `Investment Data/Destatis Fachserie 14 3 1`; OECD archived `DF_SNA_TABLE9A_SNA93` and current `DSD_NAMAIN10@DF_TABLE9A`; Eurostat `gov_10a_main` metadata; OECD Fiscal Decentralisation Database documentation; and IMF GFS documentation and the IMF Fiscal Decentralization database description.
+
+## Session update — 2026-09-07: repository README
+
+- **Completed work:** Replaced the outdated README with a concise description of the reorganized repository, the intended workflow, core reproducibility principles, data sources, and current implementation status.
+- **Clarifications recorded:** The README identifies `Main/`, `R/`, and `Code/` as distinct coordination, function, and execution layers; treats `Data/Raw/` as immutable; and distinguishes `External/` from the legacy `Archive/`.
+- **Validation:** Checked the resulting Markdown text and directory references against the current top-level structure. The README uses plain Markdown without badges, colored HTML, or other color styling.
+- **Scope:** Documentation only. No raw or derived data, analysis code, model output, research specification, or empirical finding was changed.
+
+## Session update — 2026-09-07: Git ignore paths
+
+- **Completed work:** Replaced obsolete `Investment Data/` ignore patterns with rules for `Data/Raw/`, `Data/Interim/`, `Data/Processed/`, `Output/`, and binary dataset files under `External/`. Added `/Archive/` so the entire top-level legacy archive is excluded from Git.
+- **Preserved files:** Data-acquisition scripts and manifests under `Data/Raw/`, R source files under `Code/Archive/`, and source code and documentation under `External/` remain trackable.
+- **Validation:** Used `git check-ignore --no-index` on representative paths and ran `git diff --check`. All tested paths matched the intended inclusion or exclusion behavior; the diff check reported no whitespace errors.
+- **Scope:** No data, analysis code, output, research specification, or empirical finding was changed.
+
+## Session update — 2026-09-07: archived-script audit paths
+
+- **Completed work:** Kept `docs/reproducibility_audit.md` as tracked methodological documentation, added a prominent historical-audit notice, and updated references to the reorganized script and legacy-output locations.
+- **Path treatment:** Script links now point to `Code/Archive/`. Links to stored exploratory results point to the local top-level `Archive/`, with an explicit warning that this directory is Git-ignored and therefore unavailable in ordinary remote clones.
+- **Validation:** Checked that no obsolete relative links to scripts or legacy results under the former active `Investment Data/` path remain and that the referenced local files exist. No scripts were executed because the change was documentation-only.
+- **Scope:** No data, analysis code, output, research specification, or empirical finding was changed.

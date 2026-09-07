@@ -32,17 +32,29 @@ Literature/tmp/
 Literature/outputs/
 
 # Rohdaten und binäre Datendateien
-Investment Data/**/*.pdf
-Investment Data/**/*.xls
-Investment Data/**/*.xlsx
-Investment Data/**/*.dta
-Investment Data/**/*.sav
-Investment Data/**/*.zip
-Investment Data/**/*.parquet
-Investment Data/**/*.feather
-Investment Data/**/*.rds
-Investment Data/**/*.csv
+Data/Raw/**/*.pdf
+Data/Raw/**/*.xls
+Data/Raw/**/*.xlsx
+Data/Raw/**/*.dta
+Data/Raw/**/*.sav
+Data/Raw/**/*.zip
+Data/Raw/**/*.parquet
+Data/Raw/**/*.feather
+Data/Raw/**/*.rds
+Data/Raw/**/*.csv
 
-# Generierte Analyseergebnisse
-Investment Data/**/results/
-Investment Data/results_scm_real_investment/
+# Binäre Daten aus externen Replikationspaketen
+External/**/*.dta
+External/**/*.sav
+External/**/*.zip
+External/**/*.parquet
+External/**/*.feather
+External/**/*.rds
+
+# Abgeleitete Daten und generierte Analyseergebnisse
+Data/Interim/**
+Data/Processed/**
+Output/**
+
+# Historischer Arbeitsstand
+/Archive/
