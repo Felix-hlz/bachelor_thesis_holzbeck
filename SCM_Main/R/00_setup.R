@@ -141,6 +141,7 @@ required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kern
 # haven reads the Stata 13+ TRADHIST file in the standalone 16_trade_exposure.R
 # (foreign reads only up to Stata 12).
 optional_packages <- c("synthdid", "LowRankQP", "haven")
+# Both lists are also declared in _dependencies.R so that renv detects them.
 
 check_packages <- function(packages = required_packages) {
   missing <- packages[!vapply(packages, requireNamespace, logical(1L), quietly = TRUE)]
