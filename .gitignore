@@ -1,60 +1,62 @@
-# R/RStudio
+# ============================================================
+# R / RStudio
+# ============================================================
 .Rhistory
 .RData
 .Ruserdata
 .Rproj.user/
 
-# Installierte R-Pakete
+# renv: installed packages (renv.lock and renv/activate.R ARE tracked)
 renv/library/
 renv/staging/
 
+# ============================================================
 # Python
+# ============================================================
 .venv/
 venv/
 __pycache__/
 *.pyc
 
-# Zugangsdaten
+# ============================================================
+# Credentials
+# ============================================================
 .env
 .Renviron
 *.pem
 
-# Betriebssystem und temporäre Dateien
+# ============================================================
+# Operating system and temporary files
+# ============================================================
 *.log
 ~$*
 .DS_Store
 Thumbs.db
 desktop.ini
+__MACOSX/
 
-# Heruntergeladene Literatur und temporäre Literaturaufbereitung
-Literature/**/*.pdf
-Literature/tmp/
-Literature/outputs/
-
-# Rohdaten und binäre Datendateien
-Data/Raw/**/*.pdf
-Data/Raw/**/*.xls
-Data/Raw/**/*.xlsx
-Data/Raw/**/*.dta
-Data/Raw/**/*.sav
-Data/Raw/**/*.zip
-Data/Raw/**/*.parquet
-Data/Raw/**/*.feather
-Data/Raw/**/*.rds
-Data/Raw/**/*.csv
-
-# Binäre Daten aus externen Replikationspaketen
-External/**/*.dta
-External/**/*.sav
-External/**/*.zip
-External/**/*.parquet
-External/**/*.feather
-External/**/*.rds
-
-# Abgeleitete Daten und generierte Analyseergebnisse
-Data/Interim/**
-Data/Processed/**
-Output/**
-
-# Historischer Arbeitsstand
+# ============================================================
+# Local-only folders and files (not part of the repository)
+# ============================================================
 /Archive/
+/Literature/
+/External/
+/tmp/
+/CLAUDE.md
+/AGENTS.md
+/project_context.md
+
+# ============================================================
+# SCM_Main
+# ============================================================
+# Historical scripts and reports
+SCM_Main/Archive/
+
+# Third-party replication material (contains a nested Git repo)
+SCM_Main/Data/External/
+
+# Raw data: too large and partly under redistribution restrictions.
+# Sources are documented in SOURCES.md.
+SCM_Main/Data/Raw/
+
+# SCM_Main/Data/Prepared and SCM_Main/Output are small and tracked on purpose.
