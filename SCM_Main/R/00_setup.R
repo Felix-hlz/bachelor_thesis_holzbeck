@@ -1,0 +1,434 @@
+# Setup for the SCM_Main analysis: paths, packages, seed and shared helpers.
+#
+# Every other module assumes this file was sourced first. It reads no data and
+# writes no output; its only side effects are options, the library path, the
+# RNG kind and the seed. Designs and variants live in `01_specifications.R`, not here.
+#
+# Source it from the repository root, from SCM_Main or from a script inside
+# SCM_Main (e.g. `Rscript SCM_Main/run_all.R`):
+#   source("SCM_Main/R/00_setup.R")
+#
+# See README.md §7 (code structure) and §8 (validation).
+
+options(stringsAsFactors = FALSE, scipen = 999)
+
+# ---------------------------------------------------------------------------
+# Paths
+# ---------------------------------------------------------------------------
+
+locate_scm_main <- function() {
+  args_file <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+  candidates <- character()
+  if (length(args_file) == 1L) {
+    script_dir <- dirname(normalizePath(sub("^--file=", "", args_file), winslash = "/"))
+    candidates <- c(script_dir, dirname(script_dir))
+  }
+  here <- normalizePath(getwd(), winslash = "/", mustWork = TRUE)
+  candidates <- c(candidates, here, dirname(here), file.path(here, "SCM_Main"))
+  for (candidate in candidates) {
+    if (basename(candidate) == "SCM_Main" &&
+        file.exists(file.path(candidate, "R", "00_setup.R"))) {
+      return(normalizePath(candidate, winslash = "/"))
+    }
+  }
+  stop("Could not locate the SCM_Main folder.", call. = FALSE)
+}
+
+scm_root <- locate_scm_main()
+project_root <- dirname(scm_root)
+
+# Read-only inputs. The functions only build paths; they never create folders.
+raw_path <- function(...) {
+  path <- file.path(scm_root, "Data", "Raw", ...)
+  if (!file.exists(path)) stop("Missing raw input: ", path, call. = FALSE)
+  path
+}
+external_path <- function(...) {
+  path <- file.path(scm_root, "Data", "External", ...)
+  if (!file.exists(path)) stop("Missing external input: ", path, call. = FALSE)
+  path
+}
+
+# Writable locations. The parent folder is created on demand.
+prepared_path <- function(...) {
+  path <- file.path(scm_root, "Data", "Prepared", ...)
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  path
+}
+out_path <- function(...) {
+  path <- file.path(scm_root, "Output", ...)
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  path
+}
+
+source_module <- function(file) {
+  source(file.path(scm_root, "R", file), local = FALSE)
+}
+
+# ---------------------------------------------------------------------------
+# Input registry (read-only; README §6)
+# ---------------------------------------------------------------------------
+
+# Core inputs of the main design. Resolving the registry checks that every file
+# exists. Nothing is read here.
+input_files <- c(
+  stala_invest_real_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "BAI_NAnl_kon.xls"),
+  stala_invest_nominal_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "BAI_NAnl_jew.xls"),
+  stala_invest_1991_2002 = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "TabellenteilR1B3_BS2004.xlsx"),
+  stala_invest_1991_2002_text = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "TextteilR1B3_BS2004.xlsx"),
+  stala_gdp_nominal_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "BIP", "BIP_BWS_jew.xls"),
+  stala_gdp_pc_nominal_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "BIP", "BIP_jew_pro_Kopf.xls"),
+  stala_gdp_pc_real_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "BIP", "BIP_kon_pro_Kopf.xls"),
+  stala_gdp_1991_2002 = raw_path("VGRdL", "StaLa BaWu", "BIP", "TabellenteilR1B1_BS_2004.xlsx"),
+  vgrdl_rev2005_r1b1 = raw_path("VGRdL", "Revision 2005", "vgrdl_r1b1_bs2010_0.xlsx"),
+  vgrdl_rev2005_r1b3 = raw_path("VGRdL", "Revision 2005", "vgrdl_r1b3_bs2010_0.xlsx"),
+  vgrdl_rev2005_r3b1 = raw_path("VGRdL", "Revision 2005", "vgrdl_r3b1_bs2006.xlsx"),
+  oecd_sna93 = raw_path("OECD", "OECD SNA93.csv"),
+  oecd_stan08bis = raw_path("OECD", "OECD,DF_STAN08BIS,,filtered,2026-09-17 10-56-21.csv"),
+  imf_banking_crises = raw_path("IMF", "SYSTEMIC_BANKING_CRISES_DATABASE_2026.xlsx"),
+  cepii_tradhist = raw_path("CEPII", "TRADHIST_v4.dta"),
+  adh_covariates = external_path("Abadie et al 2015", "repgermany_updated.dta")
+  )
+
+# Optional inputs (not used for estimation, README §6). Existence is checked only
+# when a module asks for one via `optional_input()`, so a missing optional file
+# does not block runs that do not need it.
+optional_input_files <- c(
+  tian_all = file.path(scm_root, "Data", "External", "Tian et al 2026", "Data_Germany", "all.xlsx"),
+  tian_repgermany = file.path(scm_root, "Data", "External", "Tian et al 2026", "Data_Germany",
+                              "repgermany.csv")
+)
+
+optional_input <- function(name) {
+  if (!name %in% names(optional_input_files)) {
+    stop("Unknown optional input: ", name, call. = FALSE)
+  }
+  path <- optional_input_files[[name]]
+  if (!file.exists(path)) stop("Missing optional input: ", path, call. = FALSE)
+  path
+}
+
+# ---------------------------------------------------------------------------
+# Packages (README §3)
+# ---------------------------------------------------------------------------
+
+# Use the project renv library when renv is not already active (the project
+# .Rprofile activates it only when R starts in the repository root). Nothing is
+# installed or upgraded here.
+if (!nzchar(Sys.getenv("RENV_PROJECT"))) {
+  renv_lib <- file.path(
+    project_root, "renv", "library", "windows",
+    paste0("R-", R.version$major, ".", sub("\\..*$", "", R.version$minor)),
+    R.version$platform
+  )
+  if (dir.exists(renv_lib)) {
+    .libPaths(c(renv_lib, .libPaths()))
+  } else {
+    warning("Project renv library not found (", renv_lib, "); using the default library.",
+            call. = FALSE)
+  }
+  rm(renv_lib)
+}
+
+# Core estimators: Synth (classic SCM), augsynth (conformal inference, multiple
+# outcomes). Readers: readxl (StaLa, VGRdL, IMF), foreign (ADH .dta). optimx and
+# kernlab are Synth's optimizers. These are checked when this file is sourced.
+required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kernlab")
+
+# Optional packages, checked by the module that uses them, e.g.
+# `check_packages("synthdid")` at the top of 23_est_sdid.R (appendix only).
+# LowRankQP is the solver of the authors' penalized SC code (22_est_psc.R).
+# haven reads the Stata 13+ TRADHIST file in the standalone 16_trade_exposure.R
+# (foreign reads only up to Stata 12).
+optional_packages <- c("synthdid", "LowRankQP", "haven")
+
+check_packages <- function(packages = required_packages) {
+  missing <- packages[!vapply(packages, requireNamespace, logical(1L), quietly = TRUE)]
+  if (length(missing)) {
+    stop("Missing installed package(s): ", paste(missing, collapse = ", "),
+         ". Restore the project renv environment before running.", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+check_packages()
+
+# ---------------------------------------------------------------------------
+# Seed
+# ---------------------------------------------------------------------------
+
+# One project seed. The RNG
+# kind is fixed explicitly so that results do not depend on R's defaults.
+analysis_seed <- 2015L 
+RNGkind(kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
+set.seed(analysis_seed)
+
+#' Evaluate `expr` with a fixed seed and restore the previous RNG state
+#'
+#' Wrap each stochastic step (e.g. a conformal-inference call) so that its
+#' result does not depend on how many random draws ran before it.
+with_seed <- function(expr, seed = analysis_seed) {
+  had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)
+  if (had_seed) old_seed <- get(".Random.seed", envir = globalenv())
+  on.exit({
+    if (had_seed) {
+      assign(".Random.seed", old_seed, envir = globalenv())
+    } else if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) {
+      rm(".Random.seed", envir = globalenv())
+    }
+  })
+  set.seed(seed)
+  expr
+}
+
+# ---------------------------------------------------------------------------
+# Assertions (README §8)
+# ---------------------------------------------------------------------------
+
+#check whether dataset contains all required columns
+require_columns <- function(x, required, label) {
+  missing <- setdiff(required, names(x))
+  if (length(missing)) {
+    stop(label, " is missing columns: ", paste(missing, collapse = ", "), call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+# Validate columns: check existence, then reject if any key values are missing or any keys are
+# duplicates
+assert_unique_keys <- function(x, keys, label) {
+  require_columns(x, keys, label)
+  if (anyNA(x[keys])) stop(label, " contains missing keys.", call. = FALSE)
+  if (anyDuplicated(x[keys])) stop(label, " contains duplicate keys.", call. = FALSE)
+  invisible(TRUE)
+}
+
+#' The panel holds exactly the expected units and years, once each
+#'
+#' Run after every import, join and reshape: it catches lost, added, renamed
+#' or duplicated units and years in one step.
+#' This function checks whether the panel is analysis-ready
+assert_panel_coverage <- function(x, units, years, label,
+                                  unit_col = "unit", year_col = "year") {
+  assert_unique_keys(x, c(unit_col, year_col), label)
+  # find units that shouldn't be there
+  extra_units <- setdiff(unique(x[[unit_col]]), units)
+  # check whether years are missing
+  missing_units <- setdiff(units, x[[unit_col]])
+  if (length(extra_units) || length(missing_units)) {
+    stop(label, ": unexpected units [", paste(extra_units, collapse = ", "),
+         "], missing units [", paste(missing_units, collapse = ", "), "].", call. = FALSE)
+  }
+  extra_years <- setdiff(unique(x[[year_col]]), years)
+  if (length(extra_years)) {
+    stop(label, ": unexpected years ", format_year_set(extra_years), ".", call. = FALSE)
+  }
+  expected <- length(units) * length(years)
+  if (nrow(x) != expected) {
+    stop(label, ": ", nrow(x), " rows, expected ", expected,
+         " (", length(units), " units x ", length(years), " years).", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+#' No missing values in `cols` over the estimation window `years`
+#'
+#' Fails if a year of the window is absent. Missing unit-years are only caught
+#' together with `assert_panel_coverage()`, which must run first.
+assert_no_missing <- function(x, cols, years, label, year_col = "year") {
+  require_columns(x, c(cols, year_col), label)
+  absent_years <- setdiff(years, x[[year_col]])
+  if (length(absent_years)) {
+    stop(label, ": years absent from the data: ", format_year_set(absent_years), ".",
+         call. = FALSE)
+  }
+  rows <- x[[year_col]] %in% years
+  # count NAs
+  bad <- vapply(cols, function(col) sum(is.na(x[[col]][rows])), integer(1L))
+  if (any(bad > 0L)) {
+    stop(label, ": missing values in ", format_year_set(years), ": ",
+         paste0(names(bad)[bad > 0L], " (", bad[bad > 0L], ")", collapse = ", "),
+         call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+# Avoid silent mislabeling of weights to the wrong controls
+#' Control ids strictly ascending before `Synth::dataprep()`
+#'
+#' `synth::dataprep()` labels the columns of X0/Y0 by sorted id; unsorted
+#' `controls.identifier` silently mislabels donors (README §9, pitfall 9).
+assert_ascending_controls <- function(ids, label = "controls.identifier") {
+  if (anyNA(ids) || is.unsorted(ids, strictly = TRUE)) {
+    stop(label, " must be strictly ascending without NA.", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+#' The synthetic path equals `Y0 %*% w`
+assert_synth_path <- function(Y0, w, synthetic, label, tol = 1e-8) {
+  implied <- as.numeric(Y0 %*% as.numeric(w))
+  if (length(implied) != length(synthetic) ||
+      max(abs(implied - as.numeric(synthetic))) > tol) {
+    stop(label, ": synthetic path differs from Y0 %*% w.", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+# ---------------------------------------------------------------------------
+# Writing
+# ---------------------------------------------------------------------------
+
+#' Refuse to write outside Data/Prepared and Output
+#'
+#' Guards the read-only inputs in Data/Raw and Data/External.
+assert_writable_target <- function(path) {
+  path <- normalizePath(path, winslash = "/", mustWork = FALSE)
+  allowed <- c(file.path(scm_root, "Data", "Prepared"), file.path(scm_root, "Output"))
+  if (!any(startsWith(path, paste0(allowed, "/")))) {
+    stop("Refusing to write outside Data/Prepared and Output: ", path, call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+write_csv_file <- function(x, path) {
+  assert_writable_target(path)
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  utils::write.csv(x, path, row.names = FALSE, na = "")
+  invisible(path)
+}
+
+write_rds_file <- function(x, path) {
+  assert_writable_target(path)
+  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+  saveRDS(x, path)
+  invisible(path)
+}
+
+#' Stop before writing anything if an existing output file is locked
+#'
+#' On Windows a file open in another program (typically a PDF in a viewer)
+#' cannot be overwritten. Checking first stops the run before it leaves outputs
+#' from two different runs side by side. The probe opens each file for update
+#' and closes it without writing.
+assert_outputs_writable <- function(targets = c("Output", file.path("Data", "Prepared"))) {
+  targets <- file.path(scm_root, targets)
+  existing <- unlist(lapply(targets[dir.exists(targets)], list.files,
+                            recursive = TRUE, full.names = TRUE))
+  writable <- vapply(existing, function(path) {
+    con <- tryCatch(suppressWarnings(file(path, open = "r+b")), error = function(e) NULL)
+    if (is.null(con)) return(FALSE)
+    close(con)
+    TRUE
+  }, logical(1L))
+  if (!all(writable)) {
+    message("Output files open in another program:\n  ",
+            paste(sub(paste0(scm_root, "/"), "", existing[!writable], fixed = TRUE),
+                  collapse = "\n  "))
+    stop(sum(!writable), " output file(s) are open in another program and cannot be ",
+         "overwritten (listed above). Close them and rerun; nothing has been written.",
+         call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+#' MD5 checksums of the raw inputs (README §8)
+#'
+#' Covers the core inputs and any optional input present on disk.
+#' Records: which datasets were used, whether files were changed
+input_manifest <- function(files = c(input_files,
+                                      optional_input_files[file.exists(optional_input_files)])) {
+  data.frame(
+    input = names(files),
+    path = sub(paste0(scm_root, "/"), "", normalizePath(files, winslash = "/"), fixed = TRUE),
+    bytes = unname(file.size(files)),
+    md5 = unname(tools::md5sum(files))
+  )
+}
+
+#' Write the input manifest and `sessionInfo()` for a run
+write_run_record <- function(dir = out_path("summary")) {
+  write_csv_file(input_manifest(), file.path(dir, "input_manifest.csv"))
+  info_path <- file.path(dir, "session_info.txt")
+  assert_writable_target(info_path)
+  writeLines(c(paste("Run:", format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")),
+               paste("Seed:", analysis_seed), "",
+               utils::capture.output(utils::sessionInfo())),
+             info_path)
+  invisible(dir)
+}
+
+# ---------------------------------------------------------------------------
+# Shared helpers
+# ---------------------------------------------------------------------------
+
+# I use a hash for each input as a unique identifier. This ensures reproducibility
+# by making clear when inouts have changed
+#' MD5 of an R object
+#'
+#' The first 14 bytes of a format-2 serialization are the header, which
+#' includes the version of R that wrote it; they are dropped so that the hash
+#' is stable across R updates. Base R only (`digest` is not recorded in
+#' renv.lock).
+object_md5 <- function(x) {
+  bytes <- serialize(x, NULL, version = 2L)[-(1:14)]
+  tmp <- tempfile(fileext = ".bin")
+  on.exit(unlink(tmp))
+  writeBin(bytes, tmp)
+  unname(tools::md5sum(tmp))
+}
+
+#' Hash of a specification (a plain list): identifies a variant, not its inputs
+specification_hash <- function(specification) object_md5(specification)
+
+#' Cache key for a run: specification, data and code together
+#'
+#' The runner may skip a variant only if this key is unchanged. It covers the
+#' specification, the MD5s of all raw inputs, the prepared panel file(s) the run reads
+#' and every module in R/, so a revised input or edited code invalidates the
+#' cached output even when the specification is unchanged.
+run_cache_key <- function(specification, prepared_files = character()) {
+  if (length(prepared_files) && !all(file.exists(prepared_files))) {
+    stop("Missing prepared file(s): ",
+         paste(prepared_files[!file.exists(prepared_files)], collapse = ", "), call. = FALSE)
+  }
+  code_files <- sort(list.files(file.path(scm_root, "R"), pattern = "\\.R$", full.names = TRUE))
+  object_md5(list(
+    specification = specification_hash(specification),
+    inputs = input_manifest()$md5,
+    prepared = unname(tools::md5sum(sort(prepared_files))),
+    code = unname(tools::md5sum(code_files))
+  ))
+}
+
+# Root Mean Square Prediction Error; Key metric for fit-evaluation
+rmspe <- function(x) sqrt(mean(x^2))
+
+#' Rescale a series so that its mean over `window` equals 100
+#' Make sure "window" refers to the pre-treatment period!
+#' The window is the part's pre-treatment period, so no treated-period
+#' information enters any unit's scale.
+normalize_index <- function(value, year, window) {
+  if (length(value) != length(year)) {
+    stop("`value` and `year` differ in length.", call. = FALSE)
+  }
+  rows <- year %in% window
+  # Each window year exactly once: a duplicate must not stand in for a gap.
+  if (anyDuplicated(year[rows]) || !setequal(year[rows], window) ||
+      anyNA(value[rows])) {
+    stop("Normalization window is incomplete.", call. = FALSE)
+  }
+  denominator <- mean(value[rows])
+  if (!is.finite(denominator) || denominator <= 0) {
+    stop("Invalid normalization denominator.", call. = FALSE)
+  }
+  100 * value / denominator
+}
+
+format_year_set <- function(years) {
+  years <- sort(unique(as.integer(years)))
+  if (length(years) > 1L && identical(years, seq.int(min(years), max(years)))) {
+    paste0(min(years), "-", max(years))
+  } else {
+    paste(years, collapse = ",")
+  }
+}

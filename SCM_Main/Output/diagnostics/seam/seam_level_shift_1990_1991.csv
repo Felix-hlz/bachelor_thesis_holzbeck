@@ -1,0 +1,5 @@
+"series","outcome","price_basis","stala_growth_1990_1991_pct","vgrdl_rev2005_growth_1990_1991_pct","level_shift_1990_1991_pct","growth_factor_ratio_1990_1991"
+"Total economy","new_assets_total","nominal (current prices)",10.2055481029351,10.3920275978979,-0.168924784715541,0.998310752152845
+"Agriculture, forestry and fishing","agriculture","nominal (current prices)",-4.26363981083984,5.40725451467221,-9.17479007497145,0.908252099250285
+"Producing industry","producing_industry","nominal (current prices)",6.63420612542376,8.71909978042422,-1.91768848271485,0.980823115172851
+"Services","services","nominal (current prices)",11.9546659313712,11.1387217489692,0.734167326708079,1.00734167326708

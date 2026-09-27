@@ -1,0 +1,304 @@
+# Prepared panels: treated series (10_), donor series (11_) and ADH covariates
+# (12_) joined into one long panel per panel id (README §7).
+#
+# A panel depends only on the arm, the outcome measure and the normalization
+# window, which is what `panel_id()` in 01_specifications.R encodes. Each panel
+# therefore holds
+#   - all outcomes of the arm and every donor of the arm's pool, so variants that
+#     drop donors (no_shock, no_aut, spill_*, donors_stan76, leave-one-out) or
+#     pick outcomes (mo_*) share one panel and select from it at estimation;
+#   - the years `panel_start_year`-`post_end_year` (1965-2002): outcomes from the
+#     arm's first data year (1970 / 1976), covariates from 1965 (the in-time
+#     placebo uses schooling 1965).
+# One row per outcome, unit and year. Columns: outcome, unit, unit_id, year,
+# level_unit, the ADH predictors and, by outcome measure (README §2.2):
+#   - volume_index: level_real (source units) and investment_index (real
+#     volume index, own normalization window = 100);
+#   - nominal_rate: investment_nominal and gdp_nominal (source units) and
+#     investment_rate = 100 * investment_nominal / gdp_nominal (percent of
+#     nominal total GDP; branches also over total GDP), not indexed.
+#
+# ADH covariates are kept as published for all years, including the treated
+# unit's post-1990 values (user decision 2026-09-26). CAUTION: for the treated
+# unit (the ADH "West Germany" row) values from 1990 on are unreliable and must
+# not be used as predictors or reported as effects (README §9, pitfalls 5, 13):
+#   - they are affected by the treatment (the pre-period ends in 1989, the year
+#     the Wall fell);
+#   - the row mixes territories after 1990: `pop` is unified Germany from 1991,
+#     `gdp` stays West German (Berlin undocumented), and `trade`, `infrate`,
+#     `industry` and `schooling` are national series whose territory ADH do not
+#     document (possibly unified Germany);
+#   - none of them is West10.
+# ADH (2015) use post-1990 values only for `gdp`, their outcome; the other
+# post-1990 covariates enter no window, table or figure of rep_updated.r.
+# No predictor window in 01_specifications.R reaches 1990. The multiple-outcome
+# variant of arm 1 uses gdp, infrate and trade as auxiliary outcomes; their
+# post-1990 treated values must not be reported as effects. The ADH file also
+# has gaps after 1990 (checked 2026-09-26): treated trade 1991-2002, treated
+# infrate 2000-2002 and treated industry 1990-2002 are missing; donor trade
+# ends in 1998. They stay NA in the panel.
+#
+# Rate sources: treated StaLa nominal investment over same-vintage StaLa
+# nominal GDP; arm-1 donors SNA93 P51/C over B1_GE/C; arm-2 donors STAN08BIS
+# nominal GFCF (units) over SNA93 B1_GE/C (millions, rescaled).
+#
+# Use:
+#   build_panels()        every panel of the registry -> Data/Prepared/<panel_id>.rds
+#   load_panel(spec)      read and check the panel of one specification
+# or run as a script: Rscript SCM_Main/R/13_build_panel.R
+
+if (sys.nframe() == 0L && !exists("scm_root")) {
+  script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  source(file.path(dirname(script), "00_setup.R"))
+  for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
+              "12_data_covariates.R")) {
+    source_module(f)
+  }
+}
+if (!exists("build_stala_series") || !exists("read_sna93_donors") ||
+    !exists("read_adh_covariates")) {
+  stop("Source R/00_setup.R, 01_specifications.R, 10_, 11_ and 12_ before R/13_build_panel.R.",
+       call. = FALSE)
+}
+
+# The ADH predictors used by the Synth stages (01_specifications.R).
+adh_predictors <- c("gdp", "trade", "infrate", "industry", "schooling",
+                    "invest60", "invest70", "invest80")
+
+#' Outcome levels of one arm, treated unit and donors, one row per outcome,
+#' unit and year over the arm's data years
+#'
+#' Real levels (`level_real`) for the volume index; nominal investment and
+#' nominal total GDP (`investment_nominal`, `gdp_nominal`) for the rate.
+arm_levels <- function(arm, measure = "volume_index") {
+  a <- arm_definition(arm) # determine arm's outcomes, door pool, and time window
+  years <- a$start_year:post_end_year
+  units <- c(treated_unit, a$donor_pool)
+  nominal <- measure == "nominal_rate"
+
+  stala <- build_stala_series(if (nominal) "nominal" else "real")
+  keep <- stala$outcome %in% a$outcomes & stala$year %in% years
+  if (nominal) {
+    gdp <- stala[stala$outcome == "gdp_total", ]
+    treated <- data.frame(outcome = stala$outcome[keep], unit = treated_unit,
+                          year = stala$year[keep],
+                          investment_nominal = stala$west10_million_eur_current[keep],
+                          gdp_nominal = gdp$west10_million_eur_current[
+                            match(stala$year[keep], gdp$year)],
+                          level_unit = "million EUR, current prices")
+  } else {
+    treated <- data.frame(outcome = stala$outcome[keep], unit = treated_unit,
+                          year = stala$year[keep],
+                          level_real = stala$west10_million_eur_1995[keep],
+                          level_unit = "million EUR, 1995 prices")
+  }
+
+  if (!nominal && a$arm == "gfcf_total") {
+    d <- read_sna93_donors(donors = a$donor_pool, years = years)
+    donors <- data.frame(outcome = "gfcf_total", unit = d$unit, year = d$year,
+                         level_real = d$value,
+                         level_unit = paste0(d$currency, " x 10^", d$unit_mult,
+                                             ", constant ", d$base_year, " prices"))
+  } else if (!nominal) {
+    d <- read_stan_donors(donors = a$donor_pool, years = years)
+    donors <- data.frame(outcome = d$outcome, unit = d$unit, year = d$year,
+                         level_real = d$value,
+                         level_unit = "national currency, volumes, reference year 2000")
+  } else {
+    # Nominal GDP from SNA93, rescaled to national currency units.
+    g <- read_sna93_donors("B1_GE", "C", donors = a$donor_pool, years = years)
+    g$units <- g$value * 10^g$unit_mult
+    p <- read_sna93_donors("P51", "C", donors = a$donor_pool, years = years)
+    p$units <- p$value * 10^p$unit_mult
+    if (a$arm == "gfcf_total") {
+      d <- data.frame(outcome = "gfcf_total", unit = p$unit, year = p$year, value = p$units)
+    } else {
+      d <- read_stan_donors("GFCF", donors = a$donor_pool, years = years)
+      # Currency guard: STAN nominal total GFCF must be close to SNA93 P51/C
+      t <- d[d$outcome == "new_assets_total", ]
+      ratio <- t$value / p$units[match(paste(t$unit, t$year), paste(p$unit, p$year))]
+      if (anyNA(ratio) || any(ratio < 0.9 | ratio > 1.1)) {
+        stop("STAN nominal GFCF and SNA93 P51/C differ by more than 10%: currency or ",
+             "unit mismatch.", call. = FALSE)
+      }
+    }
+    m <- match(paste(d$unit, d$year), paste(g$unit, g$year))
+    donors <- data.frame(outcome = d$outcome, unit = d$unit, year = d$year,
+                         investment_nominal = d$value, gdp_nominal = g$units[m],
+                         level_unit = paste0(g$currency[m], ", units, current prices"))
+  }
+
+  out <- rbind(treated, donors)
+  for (o in a$outcomes) {
+    assert_panel_coverage(out[out$outcome == o, ], units, years, paste(a$arm, o, "levels"))
+  }
+  value_cols <- setdiff(names(out), c("outcome", "unit", "year", "level_unit"))
+  assert_no_missing(out, value_cols, years, paste(a$arm, "levels"))
+  out
+}
+
+#' The prepared panel of one specification (not written)
+#'
+#' `levels` can be passed in so that several panels of one arm and measure read
+#' the raw files only once.
+build_panel <- function(spec, levels = arm_levels(spec$arm, spec$outcome_measure)) {
+  a <- arm_definition(spec$arm)
+  units <- c(treated_unit, a$donor_pool)
+  years <- spec$panel_years
+  label <- paste("panel", spec$panel_id)
+
+  # Full grid; expand.grid varies year fastest, so rows are already ordered by
+  # outcome, unit and year.
+  # expand.grid creates every combination of year, unit, and outcome
+  panel <- expand.grid(year = years, unit = units, outcome = a$outcomes,
+                       stringsAsFactors = FALSE)[c("outcome", "unit", "year")]
+  panel$unit_id <- match(panel$unit, units)
+
+  # Outcome levels and the outcome variable.
+  # match() finds the corresponding levels row for each grid row using outcome, unit, and year
+  m <- match(paste(panel$outcome, panel$unit, panel$year),
+             paste(levels$outcome, levels$unit, levels$year))
+  if (sum(!is.na(m)) != nrow(levels)) {
+    stop(label, ": outcome levels outside the panel grid.", call. = FALSE)
+  }
+  for (col in setdiff(names(levels), c("outcome", "unit", "year"))) {
+    panel[[col]] <- levels[[col]][m]
+  }
+  variable <- spec$outcome_definition$variable
+  if (spec$outcome_measure == "volume_index") {
+    panel[[variable]] <- NA_real_
+    for (o in a$outcomes) {
+      for (u in units) {
+        rows <- panel$outcome == o & panel$unit == u & !is.na(panel$level_real)
+        panel[[variable]][rows] <- normalize_index(
+          panel$level_real[rows], panel$year[rows], spec$normalization_years
+        )
+      }
+    }
+  } else {
+    panel[[variable]] <- 100 * panel$investment_nominal / panel$gdp_nominal
+  }
+
+  # ADH covariates as published. The treated unit's values from 1990 on are
+  # unreliable (territory, treatment; see header) and should not be used.
+  cov <- read_adh_covariates(units = units, years = years)
+  m <- match(paste(panel$unit, panel$year), paste(cov$unit, cov$year))
+  if (anyNA(m)) stop(label, ": unit-years without ADH covariates.", call. = FALSE)
+  panel[adh_predictors] <- cov[m, adh_predictors]
+
+  # Structure: every outcome x unit x year once, outcomes complete over the
+  # arm's data years. Validate these results:
+  rownames(panel) <- NULL
+  assert_unique_keys(panel, c("outcome", "unit", "year"), label)
+  for (o in a$outcomes) {
+    assert_panel_coverage(panel[panel$outcome == o, ], units, years, paste(label, o))
+  }
+  assert_no_missing(panel, variable, a$start_year:post_end_year, label)
+
+  attr(panel, "panel_id") <- spec$panel_id
+  attr(panel, "panel_info") <- list(
+    arm = spec$arm,
+    outcome_definition = spec$outcome_definition,
+    normalization_years = spec$normalization_years,
+    outcome_years = a$start_year:post_end_year,
+    covariates = paste("ADH (2015) replication data as published; treated-unit values",
+                       "from", reunification_year, "on are unreliable (territory,",
+                       "treatment) and must not be used (README §9, pitfalls 5, 13)")
+  )
+  panel
+}
+
+#' Stop unless the panel covers every window a specification uses
+#'
+#' Checks the outcome over the plot years, every Synth predictor over its
+#' window and the multiple-outcome auxiliary series over the fit years, for the
+#' specification's treated unit, donors and outcomes.
+check_panel <- function(panel, spec) {
+  if (!identical(attr(panel, "panel_id"), spec$panel_id)) {
+    stop(spec$variant_id, ": panel is ", attr(panel, "panel_id"), ", expected ",
+         spec$panel_id, ".", call. = FALSE)
+  }
+  label <- paste(spec$variant_id, "on", spec$panel_id)
+  x <- panel[panel$outcome %in% spec$outcomes &
+               panel$unit %in% c(spec$treated_unit, spec$donors), ]
+    #Check the outcome is not missing
+  assert_no_missing(x, spec$outcome_definition$variable, spec$plot_years, label)
+  # check all regular predictors are available for predictor years, and all special predictors
+  # are available in their specific time windows
+  for (s in spec$stages) {
+    if (length(s$regular)) assert_no_missing(x, s$regular, s$predictor_years, label)
+    for (sp in s$special) assert_no_missing(x, sp[[1L]], sp[[2L]], label)
+  }
+  # check that the auxiliary outcoes (for the multiple outcome SCM) are available in all
+  # training years
+  if (length(spec$multiout$auxiliary_outcomes)) {
+    assert_no_missing(x, spec$multiout$auxiliary_outcomes, spec$fit_years, label)
+  }
+  invisible(TRUE)
+}
+
+#' Build and write every panel the specifications need
+#'
+#' Covers each specification and its in-time placebo. Each distinct panel is
+#' built once and checked against every run that uses it. Returns one row per
+#' panel.
+build_panels <- function(specs = NULL) {
+  # Default: every specification of both arms that can run. "todo" variants
+  # cannot be built yet and are left out (none at present; spill_trade became
+  # ready on 2026-09-26).
+  if (is.null(specs)) {
+    specs <- unlist(lapply(names(arms), arm_specifications,
+                           statuses = c("ready", "optional", "conditional")),
+                    recursive = FALSE)
+  }
+  # Each specification also needs the panel of its in-time placebo, which is
+  # normalized over the placebo's own fit years and so has its own panel id.
+  runs <- c(specs, lapply(specs, in_time_specification))
+  ids <- vapply(runs, `[[`, "", "panel_id")
+
+  # Raw levels once per arm and outcome measure: reading the StaLa and OECD
+  # files is the slow part, and all panels of one arm and measure share them.
+  # `levels` is filled lazily inside the loop below (hence `<<-`).
+  level_key <- function(s) paste(s$arm, s$outcome_measure)
+  levels <- list()
+
+  # One iteration per distinct panel id; several runs usually share a panel.
+  rows <- lapply(unique(ids), function(id) {
+    users <- runs[ids == id]
+    first <- users[[1L]]
+    key <- level_key(first)
+    if (is.null(levels[[key]])) levels[[key]] <<- arm_levels(first$arm, first$outcome_measure)
+    # The panel depends only on its id, so any user can build it.
+    panel <- build_panel(first, levels[[key]])
+    # Check it against every run that will read it (outcomes, predictor
+    # windows, donors), so nothing is written that some run cannot use.
+    for (s in users) check_panel(panel, s)
+    # Write only after all checks have passed; write_rds_file() refuses paths
+    # outside Data/Prepared and Output.
+    path <- prepared_path(paste0(id, ".rds"))
+    write_rds_file(panel, path)
+    # One summary row: which runs use this panel.
+    data.frame(panel_id = id, rows = nrow(panel),
+               used_by = paste(unique(vapply(users, function(s) {
+                 paste0(s$variant_id, if (identical(s$run_type, "placebo_time")) " (in-time)")
+               }, "")), collapse = ", "))
+  })
+  # Print panel ids and row counts; the full table (with used_by) is returned.
+  out <- do.call(rbind, rows)
+  message(paste(utils::capture.output(print(out[c("panel_id", "rows")], row.names = FALSE)),
+                collapse = "\n"))
+  invisible(out)
+}
+
+#' Read the prepared panel of a specification and check it against the spec
+load_panel <- function(spec) {
+  path <- file.path(scm_root, "Data", "Prepared", paste0(spec$panel_id, ".rds"))
+  if (!file.exists(path)) {
+    stop("Missing prepared panel ", path, ". Run build_panels() first.", call. = FALSE)
+  }
+  panel <- readRDS(path)
+  check_panel(panel, spec)
+  panel
+}
+
+if (sys.nframe() == 0L) build_panels()

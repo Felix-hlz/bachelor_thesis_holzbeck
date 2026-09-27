@@ -1,0 +1,426 @@
+# Data source catalogue
+
+Last audited: **2026-09-20** (§4.1 extended and §4.5 added 2026-09-26; §3.8 added 2026-09-26)
+
+This is the central guide to the data available in this repository. Start with the quick index, then use the detailed entry to check variables, years, geography, units, and paths before building an input panel.
+
+## How to read this catalogue
+
+- **Primary source** means the preferred local source-of-record. Files under `Data/Raw/` and third-party replication packages under `External/` must be treated as immutable.
+- **Mirror** means another local copy of the same or substantially the same source. Prefer the primary path unless an analysis is deliberately self-contained.
+- **Prepared/derived** means project-produced data. These are convenient inputs, but their source manifests and construction code must be checked before reuse.
+- Year ranges describe the local file, not necessarily the complete universe available from the provider. Coverage can be shorter for individual variables or units.
+- “Units” below means the observational geography or entity. Monetary/statistical measurement units are stated separately where they are known.
+- Large publication and replication collections are catalogued by coherent dataset family. Thousands of age-format files, regression variants, and generated figures are not repeated one by one; their inventory document or containing path is given instead.
+
+## Quick index: what should I look at?
+
+| Need | Best local starting point | Years | Units |
+|---|---|---:|---|
+| West German GDP and Abadie predictors | Abadie et al. replication data | 1960–2003 | West Germany + 16 OECD countries |
+| West German investment by Land/sector | VGRdL historical and post-1991 workbooks | 1970–2010, file-dependent | German Länder, Germany, East/West aggregates |
+| Länder/West10/East5 GDP in the same pre-2005 vintage as the StaLa investment data | StaLa BW `Data/Raw/VGRdL/StaLa BaWu/BIP/` (added 2026-09-23) | 1970–1990 and 1991–2004 | 11 old Länder incl. Berlin-West; 16 Länder and East/West aggregates |
+| German national accounts and investment components | Destatis Fachserie 18 Reihe 1.5 | 1970–2022 | Former Federal territory and Germany |
+| German long macro/financial series | Bundesbank long time-series compendium | mostly 1950–2025 | Germany/West Germany + selected international units |
+| East German/East5 GDP and national accounts | Heske ZA8208 and ZA8375 | 1950–2000, table-dependent | GDR, FRG, East Germany/new Länder aggregates |
+| East/West German industrial output, employment, investment | Heske ZA8568; Glitz–Meyersson data | 1950–2000 | GDR/East Germany, FRG/West Germany, industries |
+| Historical East German demography | Franzmann ZA8267 | 1939–1998, table-dependent | GDR, FRG, Länder/districts/municipality classes |
+| East German GDP/industry cross-checks | Sleifer ZA8466 | 1936–1992 | GDR and FRG |
+| International GDP/population over very long horizons | Maddison 2010/2013/2023 | year 1–2022, release-dependent | countries and regions |
+| International output, employment and productivity | Total Economy Database | 1950–2015 | about 143 economies |
+| International growth accounting/TFP | Total Economy Database | 1990–2014 | about 143 economies |
+| OECD national accounts and sectoral investment | OECD SNA93/STAN extracts | 1970–2019, file-dependent | 33–38 OECD/member economies |
+| Socialist-economy macro data | wiiw/COMECON extract | 1944–1993 overall; sparse by series | Albania, Bulgaria, CMEA, CSSR, GDR, Hungary, Poland, Romania, USSR, Yugoslavia |
+| Global investment share | PWT-style export | 1950–2023 | 185 countries |
+| Systemic banking crises with output losses (shock-country rule) | Laeven–Valencia (IMF) 2026 database, `SCM_Main/Data/Raw/IMF/` (added 2026-09-25) | crisis starts 1970–2023 | countries worldwide (one row per crisis) |
+| Bilateral merchandise trade with West Germany (spillover trade rule) | CEPII TRADHIST v4 copy and bilateral extract, `SCM_Main/Data/Raw/CEPII/` (added 2026-09-26; v4 is the file used) | 1971–2000 | exporter × importer dyads; `WDEU`/`EDEU` to 1990, `DEU` from 1991 |
+| War, conflict, trade and macro panels | Price of War replication package | 1086–2030 across component sources | global country/dyad/event panels |
+| Industrial espionage, patents and productivity | Glitz–Meyersson replication package | mainly 1950–1989 | East/West Germany, industries/products/patents |
+| Penalized synthetic control code (+ Lalonde NSW/PSID matrices) | Abadie–L'Hour `pensynth` repository clone (added 2026-09-25) | 1974–1978 (Lalonde earnings) | US individuals (NSW treated, PSID controls) |
+
+## 1. German national accounts, Länder, investment and public finance
+
+### 1.1 Destatis Fachserie 18 Reihe 1.5 — long national-accounts series
+
+- **Variables:** GDP, gross national income and national/disposable income; per-capita measures; saving and net lending; household income and use; compensation, wages, employment, hours, productivity and unit labour costs; gross value added by industry; GDP expenditure components; private/government consumption; household consumption by purpose; gross fixed capital formation (GFCF), construction, equipment and other assets; exports and imports; current-price, chained-volume, index, growth-rate and deflator presentations depending on sheet.
+- **Years:** generally 1970–2022. The territorial break is explicit: former Federal territory before reunification and Germany from 1991.
+- **Units/geography:** national aggregate; former Federal territory and unified Germany. Example investment sheets report EUR billions; other sheets use EUR, indices, percentages, per-capita and per-worker measures.
+- **Path:** `Data/Raw/Destatis/Fachserie 18 Reihe 1.5.xlsx`.
+- **Navigation:** the workbook sheet `Inhalt` is the authoritative internal contents list.
+
+### 1.2 VGRdL national accounts of the Länder
+
+#### `vgrdl_r1b1_bs2010_0.xlsx`
+
+- **Variables:** GDP and GVA at current prices and as chained-volume measures, detailed sectors, employment, employees, hours, population, GDP/GVA per employed person, hour and resident, shares, indices and growth rates.
+- **Years:** 1991–2010.
+- **Units/geography:** all 16 Länder, Germany, former/new Länder aggregates with and without Berlin. Monetary levels are mainly million EUR; productivity/per-capita values, indices, percentages and growth rates are also present.
+- **Primary path:** `Data/Raw/VGRdL/vgrdl_r1b1_bs2010_0.xlsx`.
+- **Mirror:** `Archive/Investment Data/vgrdl_r1b1_bs2010_0.xlsx` and self-contained analysis copies.
+
+#### `vgrdl_r1b3_bs2010_0.xlsx`
+
+- **Variables:** GFCF, new fixed assets, equipment/other assets and construction; current-price and chained-volume series; total economy and detailed sectors.
+- **Years:** 1991–2008.
+- **Units/geography:** all 16 Länder, Germany, former/new Länder aggregates with/without Berlin. Values include million EUR, chained indices, growth rates and shares.
+- **Primary path:** `Data/Raw/VGRdL/vgrdl_r1b3_bs2010_0.xlsx`.
+- **Mirror:** `Archive/Investment Data/vgrdl_r1b3_bs2010_0.xlsx` and self-contained analysis copies.
+
+#### `vgrdl_r3b1_bs2006.xlsx`
+
+- **Variables:** GDP/GVA at current and constant prices; GDP/GVA per worker and resident; employee compensation and wages; household income, transfers, taxes and contributions; new fixed assets; capital stock, gross/net fixed assets; employment, employees and population; sector breakdowns.
+- **Years:** 1970–1991.
+- **Units/geography:** the 11 West-German Länder including Berlin-West and the former Federal territory aggregate. Price bases include current prices, 2000 prices and replacement values, depending on table.
+- **Primary path:** `Data/Raw/VGRdL/vgrdl_r3b1_bs2006.xlsx`.
+- **Mirror:** `Archive/Investment Data/vgrdl_r3b1_bs2006.xlsx` and self-contained analysis copies.
+- **Use in `SCM_Main` (added 2026-09-26; covers this file and `vgrdl_r1b3_bs2010_0.xlsx`; copies in `SCM_Main/Data/Raw/VGRdL/Revision 2005/`):** seam diagnosis only (`SCM_Main/R/14_seam_diagnosis.R`).
+  - Sheets used: r3b1 `15.1` (new assets, current prices, million EUR, 1970–1991, rows 6–27) and `16.1` (price-adjusted chained Land growth rates, percent, 1971–1991); r1b3 `2.1` and `6.1` (same concepts, 1991–2008, column „alte Bundesländer ohne Berlin“ = West10).
+  - r3b1 15.1: the 11 Länder add up to the former territory (≤ 0.002 million EUR). The West10 1991 level agrees across the two workbooks within 0.005 million EUR.
+  - The chained volumes are not additive. A West10 chain before 1991 is not published and is self-chained with previous-year nominal weights; this reproduces the published former-territory (r3b1 16.1) and West10 (r1b3 6.1) growth within 6e-8 pp.
+  - *Addition later on 2026-09-26:* the branch tables r3b1 15.2–15.4/16.2–16.4 and r1b3 2.2–2.4/6.2–6.4 (agriculture, forestry and fishing; producing industry; services) are used as well. They share the total's layout; continuation sheets carry the title in column B.
+  - Checks: the self-chaining reproduces the published branch aggregates within 2.2e-5 pp. The nominal branches add up to the total within 0.05 million EUR.
+  - *Change 2026-09-27 (user decision):* the seam diagnosis is nominal only. It now reads r3b1 15.1–15.4 and r1b3 2.1–2.4. The price-adjusted tables (r3b1 16.k, r1b3 6.k) and the self-chaining are no longer used; the self-chaining result above stays as a verified record.
+  - **Classification (verified 2026-09-27):** both workbooks follow the Revision-2005 Länder accounts, published by WZ 2003 / NACE Rev. 1.1 (AK VGRdL, *Methodenbeschreibung ESVG 1995/Revision 2005*, as of July 2011, https://www.statistikportal.de/sites/default/files/2018-09/Methoden_ESVG1995RV2005.pdf, pp. 29 and 72–73; Destatis revisions page: WZ 2003 until Revision 2011).
+    - The workbooks themselves do not state their classification; their notes mention WZ 93 only for the mid-1990s switch of the underlying statistics.
+    - The StaLa BS2004 delivery (§1.2, BaWü extracts) is WZ 93.
+    - Investment is assigned to branches by establishment focus (*Betriebsschwerpunkt-Konzept*, methods description p. 57).
+
+#### Baden-Württemberg statistical-office investment extracts
+
+- **Variables:** gross fixed investment and new fixed assets for the total economy, agriculture/forestry/fishing, producing industry and services.
+- **Years:** 1970–1990 in both legacy workbooks.
+- **Units/geography:** West-German Länder and former Federal territory; million DM. One workbook uses current prices and the other 1995 prices.
+- **Paths:** `Data/Raw/VGRdL/StaLa BaWu/BAI_NAnl_jew.xls` and `Data/Raw/VGRdL/StaLa BaWu/BAI_NAnl_kon.xls`.
+- **Post-1991 companion:** `Data/Raw/VGRdL/StaLa BaWu/TabellenteilR1B3_BS2004.xlsx` covers 1991–2002, all 16 Länder, Germany and East/West macroregions, with GFCF/new assets/equipment/construction in current and 1995 prices and sector splits. `TextteilR1B3_BS2004.xlsx` supplies definitions and methodological text.
+- **Correction, 2026-09-21 (verified from the sheet headers):** the unit of the two legacy workbooks is **million EUR** (cell A5 `Mill. EUR`), not million DM as stated above. Full GFCF (`BAI`; post-1991 tables 1 and 2) is reported only for the total economy; the branch split (`NeuAnl_*`; post-1991 tables 3–8) exists only for new fixed assets. The 1970–1990 block is a backcast at calculation status 2001 and the 1991–2002 block has calculation status August 2004, both ESVG 1995 before Revision 2005 and WZ 93 (StaLa reply recorded in `project_context.md`, 2026-09-17).
+- **GDP companion (added 2026-09-23; delivered by StaLa BW, Felix Dressel, in reply to the request of 2026-09-18):** folder `Data/Raw/VGRdL/StaLa BaWu/BIP/`, raw e-mail attachments. The reply is undated in the pasted text; the file timestamps are 2026-09-23. Checked read-only on 2026-09-23.
+  - `BIP_BWS_jew.xls`: 1970–1990, the 11 old Länder including Berlin-West plus the former Federal territory; million EUR, **current prices**. GDP (table 1.1) and GVA in total and for agriculture, producing industry and services (table 1.2). Backcast, calculation status 2001, ESVG 1995. The sum of the 11 Länder equals the former-territory column in every year.
+  - `BIP_jew_pro_Kopf.xls` / `BIP_kon_pro_Kopf.xls`: same years and units of observation; EUR, **current prices** (tables 8.1–8.3) and **1995 prices** (tables 9.1–9.3). GDP per resident, GDP per employed person, and GVA per employed person in total and by the three branches.
+  - **Caution:** the 1970–1990 files contain **no** real GDP level and **no** population, although the covering e-mail mentions GDP in 1995 prices. Population can be derived only as current-price GDP ÷ current-price GDP per resident. A real GDP level then follows as 1995-price GDP per resident × that population. Both are derived values and must be labelled as such.
+  - `TabellenteilR1B1_BS_2004.xlsx`: joint publication „Bruttoinlandsprodukt, Bruttowertschöpfung“ (Reihe 1 Band 1), calculation status August 2004/February 2005, ESVG 1995 before Revision 2005. It covers 1991–2004 for all 16 Länder and Germany (sheets without suffix) and for the East–West aggregates old/new Länder with or without Berlin (sheets `… (2)`). Content: GDP, GVA by branch, GDP and GVA per employed person and per hour, GDP per resident, employed persons, hours worked, and residents (table 13, thousand persons). Values are in current prices and **1995 prices** (fixed base, therefore additive: old Länder without Berlin plus new Länder including Berlin equals Germany exactly). Berlin appears only as a whole, so there is **no** aggregate „new Länder including Berlin-East“.
+  - **Verified links (2026-09-23):** for 1991–1999, `3.1 (2)` „neue Bundesländer ohne Berlin“ equals Heske ZA8208 table 4.0.0 column 1 to within ±0.5 million EUR. In 2000 the value is 160 million EUR (0.07%) lower. The residents in `13. (2)` equal the East5 population in `SCM_Analysis East Germany/prepared/level_panel.csv` for 1991–2000. West10 = „alte Bundesländer ohne Berlin“ from 1991, and the sum of the ten Länder columns without Berlin-West for 1970–1990. It is the same calculation-status pair as the StaLa investment files above.
+  - **Use and mirror (2026-09-23):** `SCM_Analysis East Germany/Data/Raw/VGRdL/StaLa BaWu/TabellenteilR1B1_BS_2004.xlsx` is a byte-identical copy (same SHA-256). There, sheets `3.1 (2)` and `13. (2)` supply East5 GDP growth and residents for 1991–2004 in place of Heske 4.0.0 and VGRdL BS2010.
+  - **Use in `SCM_Main` (added 2026-09-26):** `SCM_Main/R/10_data_treated.R` (`build_stala_series("nominal")`) reads West10 nominal GDP from `BIP_BWS_jew.xls` sheet `BIP` (1970–1990) and `TabellenteilR1B1_BS_2004.xlsx` sheet `1.1` (1991–2002, checked against `1.1 (2)` „alte Bundesländer ohne Berlin“ within 2e-10). Together with nominal investment from `BAI_NAnl_jew.xls` (sheets `BAI`, `NeuAnl_*`) and R1B3 tables `1.` and `3.1`–`3.4` it forms the denominator and numerators of the `rate` variant. All Länder sums reconcile with the published totals (max. residual 0.015 million EUR).
+  - **Limitations:** the calculation-status break at 1990/1991 has no overlap year. The data are old calculation statuses and must be cited as „Arbeitskreis Volkswirtschaftliche Gesamtrechnungen der Länder, Berechnungsstand …“. According to StaLa, an arithmetic link to *Historisches Heft 34* (calculation status 1998, before ESVG 1995) is not recommended. StaLa has no documented Berlin-East results after 1998.
+- **Analysis copies:** `SCM_Analysis_GCFC/Data/Raw/VGRdL/StaLa BaWu/` holds all four files. The two XLSX files are byte-identical to the root copies. The two XLS copies differ in bytes from the root copies but have identical size, timestamp, sheet names and cell contents in every sheet (checked 2026-09-21).
+
+### 1.3 Destatis Fachserie 14 Reihe 3.1 — Rechnungsergebnisse des öffentlichen Gesamthaushalts
+
+- **Variables:** annual public-budget results: receipts, expenditure, financing and functional/economic classifications for the public sector. Exact classification changes across editions and must be checked in the relevant year.
+- **Years/files:** annual editions 1974–2010: PDFs for 1974–2000 and XLS workbooks for 2001–2010.
+- **Units/geography:** Germany/federal public sector, federal government, Länder, municipalities and other public-budget groupings as defined in each edition; nominal DM/EUR and classification-specific units.
+- **Primary path:** `Data/Raw/Destatis/Fachserie 14 3 1/`.
+- **Inventory:** `Data/Raw/Destatis/Fachserie 14 3 1/download_manifest.json`.
+- **Mirrors/older experiments:** `Archive/Investment Data/Destatis Fachserie 14 3 1/` and individual files under `Archive/Investment Data/`.
+
+### 1.4 Other Destatis historical publications
+
+- `Data/Raw/Destatis/Fachserie 18 Reihe S.27.pdf`: historical German national accounts; consult the publication tables for exact variables, territory and years.
+- `Data/Raw/Destatis/Historische Hefte/`: Historical Hefte 23, 25, 27, 29, 30, 32, 33 and 34. These are table-rich statistical publications rather than tidy datasets. Heft 33 (2000), *Entstehung und Verwendung des Bruttoinlandsprodukts 1970 bis 1989*, table 2.1 (pp. 136–137) holds GDR-wide GDP and `Anlageinvestitionen` in current Mill. Mark for 1970, 1972, 1975 and 1978–1989; tables 2.3–2.4 split GFCF by sector/58 branches and equipment/construction.
+- `Data/Raw/DDR/Destatis Heft_33.pdf`: statistical reconstruction for the former GDR/new Länder.
+- `SCM_Analysis East Germany/sources/destatis_heft33_table2_1_gdr_current_prices.csv`: hand transcription of Heft 33 table 2.1 (pp. 136–137). It holds GDR-wide `Anlageinvestitionen` and GDP in Mill. Mark at current prices, plus the printed GFCF/GDP share, for 1970, 1972, 1975 and 1978–1989. `R/03_prepare_investment_rate_panel.R` checks the levels against the printed shares. The same script combines them with Heske ZA8208 1.4.0, the GDR-wide pair in 1995 euros, to build East5's current-price investment rate.
+- `SCM_Analysis East Germany/Data/Raw/Hefte/heft34_ddr_territory_1991_1998.csv`: project-extracted Heft 34 table for 1991–1998 with GDP at 1991 prices, GDP per resident and population for the new Länder including Berlin-East, plus separate Berlin-West/Berlin-East GDP and population. Units are million DM, DM per resident and thousand persons.
+  - **Provenance (added 2026-09-23):** the table is extracted from tables 16.1–16.8 (PDF pp. 365–379, odd) of `Data/Raw/Destatis/Historische Hefte/Historisches Heft 34.pdf` by `SCM_Analysis East Germany/R/Helpers/extract_heft34.py` (pypdf). Its paths were fixed on 2026-09-23.
+  - The script writes a regenerated copy to `SCM_Analysis East Germany/sources/heft34_ddr_territory_1991_1998.csv` and evidence to `audit/heft34_*.json`. That copy is byte-identical (SHA-256 `046c31c9…`) to this frozen file and to `DDR_Pilots/Sleifer_Heske_East5_MPD2010_SCM_1960/sources/`.
+  - `01_prepare_data.R` reads the frozen file and stops if the regenerated copy differs.
+
+### 1.5 Deutsche Bundesbank long time series
+
+- **Variables:** international GDP/GDP per capita/unemployment/prices/current accounts; money and banking; interest and capital markets; German output, GVA, investment, saving, financial balances, housing, R&D and patents; labour, wages and productivity; prices; firms; public finance; external accounts; exchange rates and purchasing power.
+- **Years:** table-dependent, mostly 1950–2025. The local PDF is dated 2026-04-01.
+- **Units/geography:** Germany, with West-Germany/Germany breaks around 1991, plus selected countries and country groups. Units vary by table.
+- **Primary path:** `Data/Raw/Bundesbank/Bundesbank 0-lange-zeitreihen-data.pdf`.
+- **Mirrors:** `Archive/Investment Data/Bundesbank 0-lange-zeitreihen-data.pdf` and trial extracts/results under `Archive/Investment Data/results_bundesbank_data_trial/`.
+- **Related small file:** `Archive/Diskontsätze Bundesbank.csv` contains historical Bundesbank discount-rate observations.
+
+## 2. East Germany/GDR historical datasets
+
+The GESIS table archives contain one `.xls` file per published table plus `Tabellenverzeichnis.doc`. The accompanying PDFs provide definitions and sources. These are the preferred documents to consult before extracting a series.
+
+### 2.1 Heske ZA8208 — GDP, consumption and employment
+
+- **Contents:** 87 tables. GDP, GVA, employment and productivity; domestic use, consumption, investment, imports and exports; industry detail; levels, shares, indices, growth rates, deflators and conversion factors; East/West comparisons and transition-era new-Länder tables.
+- **Years:** mainly 1970–1989 for GDR/FRG comparisons and 1970–2000 for East-German/new-Länder continuation tables.
+- **Units/geography:** GDR, FRG/former Federal territory, East Germany/new Länder (table-dependent, with Berlin treatment stated in the table). Units include million DM/euros at current or constant prices, persons/thousands, percentages, indices and per-capita/per-worker measures.
+- **Tables:** `Data/Raw/DDR/ZA8208.xls/`.
+- **Inventory:** `Data/Raw/DDR/ZA8208.xls/ZA8208_Tabellenverzeichnis.doc`.
+- **Documentation:** `Data/Raw/DDR/ZA8208_sb.pdf`, `Data/Raw/DDR/ssoar-hsrsupp-2005-no_17-heske-bruttoinlandsprodukt.pdf`, and `Data/Raw/DDR/Heske, 2008, Appendix to Bruttoinlandsprodukt, Verbrauch und Erwerbstätigkeit.pdf`.
+
+### 2.2 Heske ZA8375 — GDR national accounts 1950–1989
+
+- **Contents:** 111 tables. GDP and GDP per resident/employed person; population and employment; GVA by sector; domestic use, private/public consumption, investment, imports/exports; sector shares and productivity; SNA/MPS bridges, price/deflator material and GDR–FRG comparisons. Some tables extend the comparison into the new-Länder transition.
+- **Years:** principally 1950–1989; selected comparison/continuation tables reach 2000.
+- **Units/geography:** GDR and FRG, with East-German/new-Länder comparison tables. Units include current and constant-price monetary levels, 1995-euro reconstructions, persons/thousands, ratios, indices and percentage changes.
+- **Tables/inventory:** `Data/Raw/DDR/ZA8375.xls/` and `Data/Raw/DDR/ZA8375.xls/ZA8375_Tabellenverzeichnis.doc`.
+- **Documentation:** `Data/Raw/DDR/Heske, 2009, Volkswirtschaftliche Gesamtrechnung DDR 1950-1989. Daten, Methoden, Vergleiche.pdf`.
+
+### 2.3 Heske ZA8568 — industry in East and West Germany
+
+- **Contents:** 50 tables arranged in blocks: A01–A14 GDR industry; B01–B13 FRG industry; C01–C08 GDR/FRG ratios; D01–D06 East-German transition/index series; E01–E08 comparison/summary tables. Variables are industrial GVA, employment, labour productivity and gross fixed capital formation by branch, with levels, indices, shares and growth rates.
+- **Years:** chiefly 1950–1989; transition/comparison tables extend to 2000.
+- **Units/geography:** GDR/East Germany and FRG/West Germany, total industry and industrial branches. Units include million 1995 euros, thousand workers, productivity ratios, indices and percentages.
+- **Tables/inventory:** `Data/Raw/DDR/ZA8568.xls/` and `Data/Raw/DDR/ZA8568.xls/ZA8568_Tabellenverzeichnis.doc`.
+- **Documentation:** `Data/Raw/DDR/Heske, 2013, Wertschöpfung, Erwerbstätigkeit und Investitionen in der Industrie Ostdeutschlands, 1950-2000. Daten, Methoden, Vergleiche.pdf`.
+
+### 2.4 Franzmann ZA8267 — population and demography
+
+> Note: the primary folder is named `Sleifer`, but ZA8267 is the Franzmann demographic archive. The self-contained East-Germany analysis correctly mirrors it under `Franzmann`.
+
+- **Contents:** 45 tables:
+  - **A01–A13 population:** stock/change (1939–1989); age/sex (1946–1989); size, growth, density and sex ratio (1950–1992); Länder totals by sex (1950–1998); area/density benchmarks (1950, 1964, 1971, 1981); age/sex/marital status (1950–1981); DDR districts (1950–1989); new Länder + East Berlin (1950–1990); municipality-size classes (1950–1989).
+  - **B01–B18 vital events:** natural change (1946–1995); marriages, divorces, family status and remarriage; age-specific fertility (from 1952); reproduction and life expectancy; births/stillbirths/legitimacy; age- and cause-specific mortality; infant mortality; suicide and homicide in the GDR/FRG; East/West fertility comparisons. Individual ranges lie between 1946 and 1995.
+  - **C01–C05 households:** household size, persons in private/institutional households, children and age of household head, 1950–1981.
+  - **D01–D05 migration:** cross-border migration, age, internal migration and municipality/district movement, 1951–1989 (table-dependent).
+- **Units/geography:** GDR and FRG, Länder, DDR districts, new Länder + East Berlin, municipality-size classes; counts, thousands, rates, percentages, density and life expectancy depending on table.
+- **Primary tables/inventory:** `Data/Raw/Sleifer/ZA8267.xls/` and `Data/Raw/Sleifer/ZA8267.xls/ZA8267_Tabellenverzeichnis.doc`.
+- **Mirror:** `SCM_Analysis East Germany/Data/Raw/Franzmann/ZA8267.xls/`.
+
+### 2.5 Sleifer ZA8466 — industrial production and GDP
+
+- **A01:** industrial production, West and East Germany, 1936–1954.
+- **A02:** industrial employment and capital stock, 1936–1954.
+- **A03:** GDR/German industrial-production index (1950=100), 1936–1992.
+- **A04:** GDR industrial employment in thousands, 1950–1989.
+- **A05:** annual hours per worker, GDR and FRG, 1950–1989.
+- **B01:** GDR GDP by industry, index 1950=100, 1950–1991.
+- **B02:** GDR employed persons in thousands, 1950–1992.
+- **Primary tables/inventory:** `Data/Raw/Sleifer/ZA8466.xls/` and `Data/Raw/Sleifer/ZA8466.xls/ZA8466_Tabellenverzeichnis.doc`.
+- **Documentation:** `External/ZA8466_sb.pdf` and `External/ZA8466_Quellen_Anmerkungen.pdf`.
+- **Mirror:** `SCM_Analysis East Germany/Data/Raw/Sleifer/ZA8466.xls/`.
+- **Book:** `Literature/Literature cleaned/Sleifer, 2006, Planning Ahead and Falling Behind.pdf` (full text). Annex B.1 reproduces the B.01 indices, so there is no GDP level table. The East/West relative GDP per capita (about 56% over 1950–1989) appears only as Graph 3.1 (ch. 3.2, p. 53). It is built by extrapolating the official 1991 ratio (31%) backwards with the East and West growth paths. `SCM_Analysis East Germany/R/04_prepare_gdp_level_predictor.R` reproduces this method from VGRdL 1991 data and TED West Germany.
+
+## 3. International macroeconomic and sectoral data
+
+### 3.1 Maddison historical statistics
+
+- **Maddison 2010:** population (year 1–2030, including projections), GDP (year 1–2008) and GDP per capita (year 1–2008), for countries and regional aggregates. Path: `Data/Raw/Maddison Project/md2010_vertical.xlsx`.
+- **Maddison Project 2013:** GDP per capita in 1990 international Geary–Khamis dollars for countries/regions, year 1–2010. Path: `Data/Raw/Maddison Project/mpd_2013-01.xlsx`.
+- **Maddison Project 2023:** `countrycode`, `country`, `region`, `year`, `gdppc`, `pop`; 131,144 country/region-year rows, years 1–2022. Path: `SCM_Analysis East Germany/Data/Raw/Maddison Project/mpd2023.xlsx`.
+- **Caution:** releases differ in methodology, units and coverage; do not splice them without documenting a bridge.
+
+### 3.2 Total Economy Database (TED)
+
+#### Output, labour and labour productivity
+
+- **Variables:** GDP in million 1990 GK PPP dollars, million 2014 EKS PPP dollars and million 2014 exchange-rate dollars; population and employment (thousands); annual hours per worker and total hours (millions); GDP per capita and labour productivity per worker/hour under GK/EKS; growth rates of GDP, employment, hours, population, productivity and GDP per capita.
+- **Years:** 1950–2015, with shorter coverage for some variables/economies.
+- **Units/geography:** about 143 economies, including historical East and West Germany.
+- **Primary path:** `Data/Raw/Total Economy Database/TED_OutputLaborLabor-Productivity1950-2015.xlsx`.
+
+#### Growth accounting and TFP
+
+- **Variables:** GDP growth; labour quantity and quality growth; ICT and non-ICT capital-services growth; factor contributions; TFP growth; labour share.
+- **Years:** 1990–2014.
+- **Units/geography:** about 143 economies; missingness varies.
+- **Path:** `SCM_Analysis East Germany/Data/Raw/Total Economy Database/TED_GrowthAccountingTotalFactorProductivity1990-2014.xlsx`.
+
+### 3.3 OECD national accounts and STAN
+
+- **OECD SNA93:** 25,821 observations, 35 countries, 1970–2010. Sixteen transactions include GDP expenditure components, gross capital formation/GFCF and asset categories such as machinery/equipment/weapons, transport equipment, dwellings, other buildings/construction, intellectual property products and cultivated resources. Current and national-base constant prices; national currencies. Path: `Data/Raw/OECD/OECD SNA93.csv`. Mirror: `Archive/Investment Data/OECD SNA93.csv`.
+- **STAN ISIC Rev. 3/older extract:** about 64,423 observations, 33 countries, 1970–2010. Industry-level national-currency series including output/value added and GFCF measures, with availability varying by country-industry. Path: `Data/Raw/OECD/OECD,DF_STAN08BIS,,filtered,2026-09-17 10-56-21.csv`.
+- **STAN modern extract:** about 49,465 observations, 38 countries, 1970–2019. Output and GFCF measures by activity, with current-price and volume concepts depending on measure. Path: `Data/Raw/OECD/OECD.STI.PIE,DSD_STAN@DF_STAN,1.0,filtered,2026-09-16 17-52-17.csv`.
+- **Modern OECD expenditure table:** a much larger national-accounts expenditure download, retained in the archive at `Archive/Investment Data/OECD.SDD.NAD,DSD_NAMAIN10@DF_TABLE1_EXPENDITURE,2.0+all.csv`.
+
+### 3.4 wiiw/COMECON full extract
+
+- **Variables:** 64 indicators/indicator families across 74 columns: resident population and demographic change; global social product; national income by production/expenditure; GDP by production/expenditure; gross investment; employees and productivity; wages and money income; gross, industrial and agricultural production; retail trade/prices; and related socialist-accounting series. The file contains 95 distinct unit labels, including current/constant national currency, indices, physical measures and per-capita values.
+- **Years:** 1944–1993 overall; coverage is sparse and series-specific.
+- **Units/geography:** Albania, Bulgaria, CMEA aggregate, Czechoslovakia/CSSR, GDR, Hungary, Poland, Romania, USSR and Yugoslavia.
+- **Paths:** the following three CSVs are byte-identical local copies of the same 8,343-row full extract:
+  - `Archive/COMECON Dataset/BulkDownload_COMECON_Gross-investment_2026-09-12-16_52_10.293945.csv`
+  - `Archive/COMECON Dataset/BulkDownload_COMECON_Gross-domestic-product-production-approach_2026-09-12-16_51_53.04235.csv`
+  - `Archive/COMECON Dataset/BulkDownload_COMECON_Gross-domestic-product-expenditure-approach_2026-09-12-16_51_22.765594.csv`
+- **Prepared inventory:** `DDR_Pilots/DDR_SCM_Assessment/COMECON_GDP_DONOR_CHECK/wiiw_comecon_full_2024-11.csv` and its audit/source-inventory files document the November 2024 vintage and selected series.
+
+### 3.5 Penn World Table 11.0
+
+- **Variables:** 51 columns: identifiers/currency; expenditure- and output-side real GDP at chained/current PPPs; population, employment, hours and human capital; consumption, domestic absorption, capital stock/services and TFP; national-price GDP/consumption/absorption/capital/TFP; labour share, internal rate of return and depreciation; exchange rates and price levels; data-quality flags; and current-PPP expenditure shares for consumption, investment, government, exports and imports.
+- **Years:** 1950–2023, with country/variable-specific missingness.
+- **Units/geography:** 13,690 country-year rows for 185 countries; monetary PPP variables are principally million 2021 US dollars, with national-price indices, shares, rates and price-level ratios as documented in the workbook.
+- **Primary local path:** `DDR_Pilots/East_GDP_SCM_Pilot_v2/sources/pwt/pwt110.xlsx`.
+- **Documentation/audit:** `DDR_Pilots/East_GDP_SCM_Pilot_v2/sources/pwt/retrieval.json`, `DDR_Pilots/East_GDP_SCM_Pilot_v2/audit/pwt_release_info.csv`, and `DDR_Pilots/East_GDP_SCM_Pilot_v2/audit/pwt_variable_legend.csv`.
+- **Mirror:** `DDR_Pilots/East_GDP_SCM_Pilot/sources/pwt/pwt110.xlsx`.
+
+### 3.6 Penn World Table investment-share extract
+
+- **Variable:** `csh_i`, share of gross capital formation at current PPPs, plus country/year identifiers.
+- **Years:** 1950–2023.
+- **Units/geography:** 185 countries.
+- **Path:** `Archive/Investment Data/2026-09-06T10-00_export.csv`.
+
+### 3.7 Laeven and Valencia (IMF) systemic banking crises database, 2026 release
+
+- **Added:** 2026-09-25. The user placed the file in the folder; the exact download date and URL are not recorded.
+- **Source:** data file accompanying Laeven, L. and Valencia, F. (2026), "Systemic Banking Crises: 1970-2025" (IMF). The sheet cites as sources the WEO, IFS, IMF staff reports, IMF Financial Soundness Indicators, Laeven and Valencia (2020) and the authors' calculations.
+- **Path (raw, read-only):** `SCM_Main/Data/Raw/IMF/SYSTEMIC_BANKING_CRISES_DATABASE_2026.xlsx` (MD5 `1091086dcf7f57aa0cbe92bdaecbec2d`).
+- **Sheets:** `CRISES`, `Crisis Resolution and Outcomes`, `Resolution Details`. Only `Crisis Resolution and Outcomes` has been checked.
+- **Variables (sheet `Crisis Resolution and Outcomes`):** one row per crisis (164 rows) with:
+  - country, start year, end year;
+  - output loss (footnote 1/: cumulative deviation of real GDP from its HP trend, λ = 100, fitted over [T−20, T−1], summed over [T, T+3], in % of trend GDP);
+  - fiscal costs gross and net (% of GDP) and fiscal cost (% of financial-sector assets);
+  - peak liquidity, liquidity support, peak NPLs (% of loans), increase in public debt.
+- **Markers:**
+  - `5/` = crisis duration truncated at 5 years; it is also attached to some country names.
+  - `6/` = borderline case.
+  - `…` / `...` = not available.
+- **Coverage:** crisis starts 1970–2023; worldwide.
+  - Among the ADH-16 donors, crises starting 1970–2002 are: Spain 1977 (output loss 58.5%), United States 1988 (0%), Norway 1991 (5.1%) and Japan 1997 (45.0%).
+  - Also listed: Finland 1991 (69.6%) and Sweden 1991 (32.9%).
+- **Limitations:**
+  - This is a systemic-crisis definition. Non-systemic banking stress (for example Australia or Denmark around 1990, which appear in JST/GMD) is not listed.
+  - Output loss is a statistical construct that depends on the HP-trend window.
+  - Licence and terms of use were not checked.
+- **Derived use:** `SCM_Main/R/15_shock_countries.R` produces `SCM_Main/Data/Prepared/shock_countries.csv` (section 6).
+
+### 3.8 CEPII TRADHIST bilateral trade extract (added 2026-09-26)
+
+- **Added:** 2026-09-26. The user placed the file in the folder; the exact download date, URL and release label are not recorded. The file name mentions `BITARIFF`, but the file contains no tariff column.
+- **Source:** CEPII TRADHIST (Fouquin and Hugot). Flows are identical to the local TradeHist v4 file in the Price of War package (§4.3, `External/Price of War Data/data/01_raw/cepii/TRADHIST_v4.dta`): for the 160 ADH-16 × West Germany dyad-years 1985–1989 the maximum relative difference is 5e-8 and the source codes agree (checked 2026-09-26).
+- **Path (raw, read-only):** `SCM_Main/Data/Raw/CEPII/TRADHIST_BITRADE_BITARIFF_2.xlsx` (MD5 `0e610c951cfe6b77cd163fd7e91bd9cb`, 23.5 MB).
+- **Structure:** one sheet (`Sheet1`), long format, 965,872 rows, unique by `iso_o` × `iso_d` × `year`. Columns: `iso_o` (exporter), `iso_d` (importer), `year`, `FLOW`, `FLOW_0`, `SOURCE_TF`.
+- **Units:** `FLOW` is nominal merchandise trade in **current British pounds** per the CEPII TRADHIST documentation (not verified from a local codebook; plausibility: France → West Germany 1988 = £17.0 bn). `FLOW` is missing for 209,690 rows; `FLOW_0` is 0 exactly on those rows and missing elsewhere (meaning to be checked against the CEPII documentation).
+- **Coverage:** 1971–2000; 214 codes. Germany: `WDEU` and `EDEU` with data to 1990, `DEU` from 1991. All ADH-16 codes are present. `LUX` has no flow with `WDEU` in 1987, so `BEL` most likely means Belgium-Luxembourg (DOTS convention before 1997; unverified).
+- **Sources (`SOURCE_TF`):** mainly `DOTS_IP` (IMF DOTS, importer-reported), also `DOTS_XP`, `COW`, `MITC_*`, `ESP TENA JUNGUITO`. For ADH-16 × `WDEU` 1985–1989 all 160 dyad-years (both directions) are non-missing: 150 `DOTS_IP`, 10 `ESP TENA JUNGUITO` (the Spain pairs).
+- **Limitations:** merchandise goods only (no services); no GDP or exchange-rate columns, so a trade/GDP share needs a denominator from another source (the v4 file carries `GDP_o`, source WDI, and `XCH_RATE_o`). Licence and terms of use not checked.
+- **Intended use:** the `spill_trade` rule (`SCM_Main/README.md` §4). No derived file exists yet.
+- **Addition, later on 2026-09-26 (user decision):** the rule uses the full **TRADHIST v4** file instead of this extract, because v4 also carries GDP. The user copied it to `SCM_Main/Data/Raw/CEPII/TRADHIST_v4.dta` (MD5 `68e744a008332cb79bfe002e33a0bef2`, 1.1 GB, byte-identical to the Price of War copy in §4.3; 2,502,427 rows; Stata 13+ format, read with `haven`). Columns used: `iso_o`, `iso_d`, `year`, `FLOW`, `SOURCE_TF`, `GDP_o` (exporter nominal GDP, current GBP), `SOURCE_GDP_o` (WDI for all ADH-16 donors and LUX in 1985–1989). The xlsx extract above stays in place but is **not read** by any script.
+- **Belgium–Luxembourg (verified in v4, 2026-09-26):** all `LUX`↔`WDEU` flows are missing in 1985–1990 while `BEL`↔`WDEU` flows exist, and `DEU`↔`LUX` flows appear from 1991 (source `COW`). TRADHIST therefore cannot separate Belgium and Luxembourg in trade with West Germany before 1991; `BEL` is taken as Belgium-Luxembourg (consistent with DOTS reporting, inferred rather than documented in the file). `GDP_o` of `BEL` is Belgium only; `LUX` has its own GDP.
+- **Derived use:** `SCM_Main/R/16_trade_exposure.R` → `SCM_Main/Data/Prepared/trade_exposure_wdeu.csv`, `trade_exposure_wdeu_yearly.csv` (section 6).
+
+## 4. Third-party replication packages
+
+### 4.1 Abadie, Diamond and Hainmueller (2015) German reunification
+
+- **Dataset:** 748 country-year observations: 17 countries × 44 years.
+- **Years:** 1960–2003.
+- **Units/geography:** Australia, Austria, Belgium, Denmark, France, Greece, Italy, Japan, Netherlands, New Zealand, Norway, Portugal, Spain, Switzerland, United Kingdom, United States and West Germany.
+- **Variables:** `index`, `country`, `year`, GDP per capita at PPP in current international dollars (`gdp`), inflation (`infrate`), trade share (`trade`), secondary schooling (`schooling`), investment-rate period averages (`invest60`, `invest70`, `invest80`), industry share (`industry`), population in thousands (`pop`) and a FRED deflator (`deflator_fred`).
+- **Primary paths:** `External/Abadie et al 2015 Replication Data/repgermany_updated.dta`, `README.md`, `README.txt`, and `codebook_repgermany_updated.md` in the same directory.
+- **Mirror:** `Archive/Investment Data/Abadie et al 2015 data/` and self-contained analysis copies.
+  - *Added 2026-09-26:* `SCM_Main/Data/External/Abadie et al 2015/repgermany_updated.dta` is byte-identical to the primary file (MD5 `526b7cecc95926ea4d816607ab15b43a`). It is read by `SCM_Main/R/12_data_covariates.R` (`read_adh_covariates()`).
+- **Provenance and citation (added 2026-09-26, from the archive `README.md`):** the `_updated` file comes from the authors' erratum replication archive of February 2026. It is the original Dataverse data (Hainmueller 2014, https://doi.org/10.7910/DVN/24714) plus `pop` (OECD Health Data 2006) and `deflator_fred` (BEA via FRED, `A191RD3A086NBEA`). Cite ADH (2015, *AJPS* 59(2), 495–510) and the Dataverse record. The underlying sources are listed per variable in the codebook.
+- **Structure checked 2026-09-26:** `invest60/70/80` hold one value per country, on the 1980 row. `schooling` is complete for all 17 units at 1960–1990 (every 5 years). `industry` is complete over 1971–1989. `gdp`, `trade` and `infrate` are complete over 1970–1989. The West Germany row's `pop` jumps from 63,254 (1990) to 79,984 thousand (1991), so from 1991 the row is unified Germany. `trade` is missing for West Germany from 1991.
+  - *Correction, same day (territory check against StaLa GDP and GDP per resident):* the sentence above holds for `pop` only.
+    - ADH document no territory for West Germany.
+    - `pop` equals the former territory including Berlin-West through 1990 (within about 0.1%) and unified Germany from 1991.
+    - `gdp` does **not** switch: 1990–91 growth is +5.6%, against +6–7% for the old Länder and −6.8% for Germany. It continues as a West German series, and whether it includes Berlin is not identifiable.
+    - Before 1990, whether `gdp` covers the former territory or West10 is not identifiable either: the two differ by 0.3% per resident, while ADH's implied PPP is about 5% off the OECD PPP.
+    - The other covariates are national series with no documented territory.
+
+### 4.2 Glitz and Meyersson — Industrial Espionage and Productivity
+
+- **Coverage:** primarily East/West German industry over 1950–1989; patents/products/trade mainly 1970–1989; international trade source extends 1962–2000; EU KLEMS panels depend on release.
+- **Main data families:**
+  - Heske GDR/FRG industry GVA, workers and GFCF, raw branch panels and imputed four-sector versions.
+  - GDR statistical-yearbook product output and exports (1970–1989).
+  - West-German DPMA/EPO patents and annual East-German patent files (1970–1989).
+  - World Trade Flows and SITC-to-ISIC concordance.
+  - EU KLEMS value added, labour, capital and factor shares; PWT depreciation; ANBERD R&D; German/US price series.
+  - Keyword/vocabulary/training data used for machine allocation and many `regdata_*.dta` analysis variants.
+- **Restricted component:** SIRA industrial-espionage microdata are described but not redistributed; access requires a separate application.
+- **Full package:** `External/Glitz, Albrecht, and Meyersson, Erik. Data and Code for Industrial Espionage and Productivity/`.
+- **Authoritative inventory:** `External/Glitz, Albrecht, and Meyersson, Erik. Data and Code for Industrial Espionage and Productivity/README.pdf`.
+- **Raw source folder:** `.../Rawdata/`; prepared/analysis files: `.../Data/`; related appendix: `External/Online Appendix Glitz 2020 Industrial Espionage and Productivity.pdf`.
+- **Smaller curated subset:** `External/UniqueData_Glitz and Meyersson. Data and Code for Industrial Espionage and Productivity/`. It contains:
+  - GDR yearbook output: 22,567 product-unit-sector-year rows, 1970–1989.
+  - GDR yearbook exports: 9,522 product-unit-sector-year rows, 1970–1989.
+  - Five 40-row imputed four-sector panels for GDR workers/GFCF and FRG GVA/workers/GFCF, 1950–1989.
+  - Six raw branch panels for GDR/FRG workers, GVA and GFCF, generally 1950–1989; workers are in thousands and value/investment series in million 1995 euros.
+
+### 4.3 Price of War replication package
+
+- **Purpose:** global war/conflict, trade, macroeconomic, mortality, political-institution and geospatial data with processed panels and final exports.
+- **Full package:** `External/Price of War Data/`.
+- **Authoritative source inventory and citations:** `External/Price of War Data/README.md` (also `README.pdf`). This should be consulted for exact source versions, transformations and licenses.
+- **Raw sources under `data/01_raw/`:**
+  - Caldara–Iacoviello Geopolitical Risk Index (2024-11-18 vintage).
+  - CEPII Gravity V202211 and TradeHist v4 (1827–2014).
+  - Correlates of War: Direct Contiguity v3.2 (1816–2016), Intra-State War v5.1, Inter-State War v4.0, Extra-State War v4.0, National Material Capabilities v6.0 (1816–2016), and Territorial Change v6 (1816–2018). Material-capability variables include total/urban population, iron and steel, energy, military personnel/expenditure and CINC.
+  - Global Macro Database 2025_01: 46 macro variables, 243 countries, historical coverage reaching 1086–2024 with some projections to 2030.
+  - Human Mortality Database, local vintage 2025-09-01: deaths/population/exposures/life tables in multiple age-period layouts for a large set of countries and subpopulations.
+  - IMF Direction of Trade Statistics, local vintage 2025-09-03.
+  - Long-Term Productivity database v2.6; Jordà–Schularick–Taylor Macrohistory R6; Maddison Project 2020; Measuring Worth dollar–pound exchange rate.
+  - Our World in Data population and children born per woman; populist leaders/economy data; manually matched population/site data.
+  - UCDP Battle-Related Deaths, Dyadic, GED and UCDP/PRIO Armed Conflict, all v24.1.
+  - V-Dem country-year full data v15.
+  - World Bank WDI: GDP and GDP per capita in constant 2015 USD, CPI inflation and population.
+- **Processed files:** `External/Price of War Data/data/02_processed/` contains constructed macro, GDP, population, mortality, trade/gravity, war, site, military and political panels.
+- **Final tables/figures/data exports:** `External/Price of War Data/data/03_exports/`.
+- **License caveat:** several COW datasets are download-by-script rather than redistributed locally; availability in the README does not guarantee a local raw file.
+
+### 4.4 Abadie and L'Hour (2021) penalized synthetic control — `pensynth` repository
+
+- **Content:** mainly code (R functions, R application scripts, Matlab simulations, Python pure-synthetic-control algorithm) for Abadie and L'Hour (2021), "A Penalized Synthetic Control Estimator for Disaggregated Data", *JASA*. Data: the Lalonde NSW treated / PSID control matrices of the paper's application (`data/X0.txt`, `X0_unscaled.txt`, `X1.txt`, `Y0.txt`, `Y1.txt`; 2,490 control and 185 treated rows; predictors age, education, married, black, hispanic, re74, re75, nodegree, NoIncome74, NoIncome75, scaled as in `examples/EXB_Lalonde.R`; outcome re78) and `data/downloadLalondeData.R`.
+- **Use in this project:** method reference for the `psc` variant (`SCM_Main/README.md` §3, §9 pitfall 12). The Lalonde data are **not** used.
+- **Provenance:** a git clone of <https://github.com/jeremylhour/pensynth>, local `HEAD` = `188009b` (2021-08-12, "cleaning before last submission"). The working tree lacks several files of that commit (e.g. `examples/EXA_CaliforniaTobacco.R`, `ConfidenceIntervals.R`, the Geithner and voter-turnout examples, some simulation scripts); they remain readable with `git show HEAD:<path>`. Checked 2026-09-25 against the GitHub API: the remote has later commits up to 2025-03-01; the core functions `wsoll1.R`, `regsynth.R`, `TZero.R` and `pensynth_parallel.R` are unchanged since `188009b` (the only later `functions/` commit, `baa9f95`, adds `DGP_Poly.R` and `estimator_OaxacaBlinder.R`).
+- **Licence:** MIT, "Copyright (c) 2024 Jérémy L'Hour", added upstream in commit `3c17626` (2024-02-06). The local clone predates it and contains **no** LICENSE file; copied code must carry the upstream MIT notice.
+- **Dependencies:** the R functions call `LowRankQP` (not installed, not in `renv.lock`), plus `doParallel`/`foreach` for the parallel versions.
+  - *Update 2026-09-25:* `LowRankQP` 1.0.6 (CRAN, binary) installed into the project `renv` library and recorded in `renv.lock` (user approval). `doParallel`/`foreach` remain uninstalled; only the parallel helpers need them.
+- **Primary path:** `SCM_Main/Data/External/Abadie and L'Hour replication set/pensynth/`.
+- **Mirror:** `External/Abadie and L'Hour replication set/pensynth/` (identical except `.git/config`; `diff -rq`, 2026-09-25). Both folders also contain a `__MACOSX/` archive artefact.
+
+### 4.5 Tian, Lee and Panchenko (2026) — OECD General Statistics extract (added 2026-09-26)
+
+- **Paper:** Tian, W., Lee, S. and Panchenko, V. (2026), "Synthetic Controls with Multiple Outcomes", *Econometrics Journal* 29(3), 343–359, https://doi.org/10.1093/ectj/utag005. Online appendix: `External/Tian et al 2026, Online Appendix.pdf`.
+- **Dataset `all.xlsx`:** 5,484 rows, one sheet (`all`), long format (OECD export: `SUB`/`Subject`, `LOCATION`/`Country`, `YEA`/`Year`, `Unit`, `PowerCode`, `Reference Period`, `Value`, `Flags`). 94 subjects, 17 locations (ADH-16 plus `DEU`), 1985–1990. Unique by subject × location × year. Each subject has a single unit, multiplier and reference period. 24 subjects are complete for all 17 locations in all six years. Examples: CPI, GDP per capita, GFCF (**growth rate**, not a level), trade shares, tax revenue, triadic patents, population. Values are stored as published; `PowerCode` gives the multiplier. 585 values are flagged "estimated", 19 "break" and 12 "difference in methodology".
+- **Provenance:** per the package `README.pdf`, "General Stats of 16 OECD countries 1985–1990 obtained from https://stats.oecd.org/". The package gives no retrieval date and no release. Cite the paper's replication package and OECD.
+- **Comparability caveats:** DEU population is West Germany (62,063 thousand in 1989). *(Refined same day: it is identical to the ADH `pop` series, i.e. the former territory including Berlin-West. The territory of the other DEU subjects is not documented.)* ~~DEU total primary energy supply and electricity generation are of the magnitude of unified Germany (plausibility check of 2026-09-25, not verified against IEA).~~ *Withdrawn 2026-09-26 (user decision): there is no evidence for it, and Tian et al. use these variables in their paper; see `project_context.md`, 2026-09-26.* "Electricity generation" is labelled terawatt hours, but its values (DEU 1989: 557,397) are of the magnitude of gigawatt hours. The six years cannot cover the arms' pre-periods (1970/1976–1989). Long-term interest rates lack GRC, ITA and PRT.
+- **Other files in the folder:** `repgermany.dta`/`.csv` are the original ADH Dataverse data (MD5 `83bb9922…` for the `.dta`), not the `_updated` file of §4.1.
+- **Primary path:** `External/Replication Package Tian et al 2026/3-replication-package/Data_Germany/all.xlsx` (package code: `Germany.R`).
+- **Mirror:** `SCM_Main/Data/External/Tian et al 2026/Data_Germany/` (byte-identical, MD5 of `all.xlsx` `436a1e01bc1d480960895ff260eda063`). *Renamed 2026-09-26 by the user from "Tian et al 2025" (which was kept as delivered) to match the 2026 citation.* It is read by `SCM_Main/R/12_data_covariates.R` (`read_tian_oecd()`, `tian_subject_catalog()`, `tian_outcomes_wide()`) as candidate multiple-outcome data. No registered specification uses it.
+
+## 5. Other archived data-bearing material
+
+- `Archive/Trial Public Investment Financial Data.xlsx`: exploratory public-investment/financial workbook. Treat as a trial artifact, not an authoritative source, until its provenance and construction are checked.
+- `Archive/Stat Monatshefte Rheinland Pfalz 1997.12.pdf`: December 1997 statistical monthly bulletin for Rhineland-Palatinate; table coverage is publication-specific.
+- `Archive/OECD Surveys Germany/`: OECD Economic Surveys of Germany for 1991–1999, 2001, 2002, 2004, 2006, 2008 and 2010. These are data-bearing reference publications, not tidy datasets.
+- `Archive/Investment Data/inlandsprodukt-revidiert-vierteljahr-2189027919004.pdf`: archived German national-accounts reference publication.
+- Results and `.RData` objects below `Archive/Investment Data/` are historical project outputs. They should be used only with the corresponding scripts/method notes, not as independent sources.
+
+## 6. Prepared and derived project data
+
+These paths contain useful ready-to-analyse data, but they are **not independent source families**. Reuse them only after checking their local README/report, build script, input manifest and validation output.
+
+| Project/path | Main prepared content | Typical coverage/units |
+|---|---|---|
+| `Data/Interim/` | Current interim datasets built from root raw sources | See adjacent scripts/metadata |
+| `Comparison_GDR/` | GDR/FRG/Heske/Maddison comparison panels and diagnostics | Historical Germany, mainly pre-1991 |
+| `DDR_Pilots/` | East-German/COMECON donor checks, source inventories, panels and pilot SCM outputs | East Germany/East5 and candidate donors |
+| `SCM_Analysis East Germany/prepared/` | Current East-Germany SCM inputs and covariate components | East Germany/East5 plus OECD/COMECON donors; analysis-specific windows |
+| `SCM_Analysis East Germany/audit/` | Coverage, definitions, source hashes and validation outputs | Metadata/audit records |
+| `SCM_Analysis East Germany/SDID_log_levels/results/` | SDID on log GDP levels (East5 vs MPD 2010 donors) and the method comparison in log points | Derived estimation outputs; East5 level arbitrary, SDID level-invariant |
+| `SCM_Analysis_GCFC/Data/Prepared/` | West10 sectoral new-fixed-assets outcome plus OECD donor/covariate panel | 1976–2002 analysis panel |
+| `SCM_Analysis_GCFC/Output/Tables/` | SCM gaps, weights, predictor balance and ADH-style audits | West10 + selected OECD donors |
+| `SCM_Analysis_GCFC/StaLa_Baseline/Data/Prepared/` | StaLa West10 total GFCF and new fixed assets (total and three branches); arm panels: GFCF vs OECD SNA93 `P51/V` (16 ADH donors) and new assets vs OECD STAN `GFCK` (8 donors), each with ADH covariates | West10 series 1970–2002, million EUR at 1995 prices; panels indexed to own 1970–1989 (arm 1) or 1976–1989 (arm 2) mean = 100 (changed 2026-09-22 from 1970–1988 / 1976–1988 with the switch to ADH timing) |
+| `SCM_Analysis_GCFC/StaLa_Baseline/Output/` | Two-arm ADH baseline: SCM paths, weights, predictor balance, placebos, leave-one-out, in-time placebos; GFCF/new-assets descriptive bridge. `Output/Robustness/` (added 2026-09-22): arm-1 checks with start 1976 and with Japan excluded | West10 + 16 or 8 OECD donors (15 without Japan), 1970/1976–2002 |
+| `SCM_Analysis_GCFC/StaLa_Baseline/Data/Prepared/Robustness/` | Arm-1 robustness panels (added 2026-09-22): start 1976 (own 1976–1989 mean = 100) and Japan excluded (own 1970–1989 mean = 100) | West10 + 16 / 15 SNA93 donors with ADH covariates |
+| `SCM_Analysis_GCFC/StaLa_Baseline/Data/Prepared/Hybrid/` and `Output/Hybrid/` | Hybrid variant B for arm 2 (added 2026-09-22): the arm-2 panel plus `index_<branch>` columns holding each unit's agriculture, producing-industry and services index; hybrid-B models, audits and the baseline comparison | West10 + 8 STAN donors, 1976–2002, own 1976–1989 mean = 100 |
+| `SCM_Main/Data/Prepared/` (added 2026-09-25) | `imf_crises_in_window.csv`: Laeven–Valencia crises reaching the post-treatment period (end ≥ 1989, start ≤ 2002) with output loss, flags and ADH-16/STAN-8 membership. `shock_countries.csv`: countries with at least one such crisis with output loss > 10% (40 countries; ADH-16: JPN only). Built by `SCM_Main/R/15_shock_countries.R`. *Corrections, same day:* the first version used crisis starts 1970–2002 (50 countries; ADH-16: ESP, JPN); the second required end ≥ 1990 (39 countries; without Panama). Both were superseded by user decisions. | Country-level list; crises ending ≥ 1989 and starting ≤ 2002 |
+| `SCM_Main/Data/Prepared/<panel_id>.rds` (added 2026-09-26) | Prepared SCM panels built by `SCM_Main/R/13_build_panel.R` (`build_panels()`), one per arm × outcome measure × normalization window, e.g. `gfcf_total_index_1970-1989.rds`. Long format, one row per outcome × unit × year: `level_real` (treated: StaLa West10, million EUR at 1995 prices; arm 1 donors: SNA93 `P51/V`; arm 2 donors: STAN08BIS `GFCK`, producing industry aggregated by `aggregate_volumes()`), `investment_index` (real volume index, own normalization window = 100) and the ADH (2015) predictors. Each panel holds all outcomes and the full donor pool of its arm (arm 1: ADH-16; arm 2: STAN-8). ~~The treated unit's ADH covariates are NA from 1990 (README §9, pitfalls 5, 13).~~ *Correction, later on 2026-09-26 (user decision):* ADH covariates are kept as published for all years; the treated unit's values from 1990 on are unreliable (treatment, mixed territories) and must not be used (README §9, pitfalls 5, 13). ~~Nominal-rate panels are not built yet (no nominal StaLa loader).~~ *Correction, later on 2026-09-26:* rate panels `gfcf_total_rate.rds` and `new_assets_branch_rate.rds` now exist: `investment_nominal`, `gdp_nominal`, `investment_rate` = 100 × nominal investment / nominal total GDP (treated: StaLa; arm 1 donors: SNA93 `P51/C` / `B1_GE/C`; arm 2 donors: STAN `GFCF` / SNA93 `B1_GE/C`). Arm-1 baseline panel equals `StaLa_Baseline/Data/Prepared/panel_gfcf_sna93.csv` within 5e-13; arm 2 differs only for ESP/USA producing industry (STAN aggregation, 2026-09-26). | West10 + 16 (arm 1) / 8 (arm 2) donors, 1965–2002; outcomes from 1970 / 1976 |
+| `SCM_Main/Data/Prepared/trade_exposure_wdeu*.csv` (added 2026-09-26) | Built by `SCM_Main/R/16_trade_exposure.R` from TRADHIST v4. `trade_exposure_wdeu_yearly.csv`: one row per ADH-16 donor × year 1985–1989 with exports to / imports from `WDEU` (current GBP), trade sources, nominal GDP (current GBP; BEL = Belgium + Luxembourg GDP) and `trade_share_percent` = 100 × (exports + imports) / GDP. `trade_exposure_wdeu.csv`: one row per donor with mean/min/max share, `trade_exposed` (mean ≥ 10%), `borderline` (within 1 pp), ADH-16/STAN-8 flags. Exposed: BEL, NLD, AUT, CHE; borderline: DNK. | 16 ADH donors, 1985–1989; percent of nominal GDP |
+| `West10_StaLa_Comparison/` | West10 state-sum comparisons, aggregate/sector investment panels, STAN feasibility and pilots | Mainly 1970–2002 |
+| `Output/Tables/` | Root-workflow tabular results | Analysis-specific |
+| `Archive/Investment Data/results_*` | Superseded/experimental investment and Bundesbank results | Historical project outputs |
+
+Self-contained analysis folders often repeat raw inputs below their own `Data/Raw/`. Those copies exist for reproducibility; the corresponding root `Data/Raw/` or `External/` entry above remains the preferred discovery path unless the analysis README states otherwise.
+
+## 7. Known mirrors and naming traps
+
+- `Data/Raw/Sleifer/ZA8267.xls/` is **Franzmann**, not Sleifer. The copy under `SCM_Analysis East Germany/Data/Raw/Franzmann/` is byte-identical.
+- Most `SCM_Analysis East Germany/Data/Raw/` files mirror root raw sources. Unique additions there are Maddison Project 2023, TED growth accounting/TFP, the Heft 34 CSV extract and the Heft 33 table 2.1 transcription under `sources/`.
+- The three CSVs in `Archive/COMECON Dataset/` have different download names but identical contents.
+- Abadie, VGRdL, OECD SNA93, Bundesbank and Fachserie 14 files have archive or analysis-local duplicates. Prefer the primary paths listed above.
+- `External/Price of War Data/` is a complete research replication tree: `data/01_raw` is source data, `data/02_processed` is constructed data, and `data/03_exports` is output. Do not treat every file as a separate source.
+- Generated model objects, figures, tables and logs were inspected for classification but are not itemized as source datasets.
+
+## 8. Maintenance rule
+
+When adding a dataset, update this file in the same change. Record at least:
+
+1. source/release and retrieval date;
+2. variables/concepts and price basis;
+3. year coverage;
+4. countries, Länder or other observational units;
+5. measurement units;
+6. exact path and whether it is raw, mirrored or derived;
+7. important comparability or licensing limitations.
