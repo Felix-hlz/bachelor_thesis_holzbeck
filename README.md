@@ -1,72 +1,66 @@
 # Bachelor Thesis — German Reunification and Investment
 
-This repository contains the data, code, documentation, and thesis materials for an analysis of the causal effect of German reunification on investment in West Germany using the Synthetic Control Method (SCM).
-
-The project is being reorganized from exploratory analyses into a reproducible research pipeline. Some directories therefore currently serve as scaffolding for the final implementation.
-
-## Research project
-
-The main research question is:
+This repository contains the code and documentation for a bachelor thesis on the causal effect of German reunification on investment in West Germany. The effect is estimated with the Synthetic Control Method (SCM), following Abadie, Diamond and Hainmueller (2015, "ADH"), with GDP replaced by investment outcomes.
 
 > What causal effect did German reunification have on investment in West Germany?
 
-The analysis builds on Abadie, Diamond, and Hainmueller (2015), replacing GDP with investment-related outcomes. The current research design, findings, decisions, and unresolved questions are documented in [`project_context.md`](project_context.md).
+**Status:** data preparation is complete (scripts `00`–`16` in `SCM_Main/R/`). SCM estimation is in progress and not yet part of the repository.
 
 ## Repository structure
 
 ```text
 Bachelor_Thesis_Holzbeck/
-├── Main/              Project configuration and pipeline entry point
-├── R/                 Reusable R functions
-├── Code/              Ordered analysis scripts
-│   └── Archive/       Exploratory scripts not yet integrated
-├── Data/
-│   ├── Raw/           Immutable original source files
-│   ├── Interim/       Intermediate derived data
-│   └── Processed/     Validated, analysis-ready datasets
-├── Output/
-│   ├── Figures/       Generated figures
-│   ├── Tables/        Generated tables
-│   └── Models/        Model objects and associated metadata
-├── Tests/             Automated data and code checks
-├── docs/              Methodological and reproducibility documentation
-├── Thesis/            Thesis text and bibliography
-├── Literature/        Research literature and notes
-├── External/          Third-party code and replication material
-├── Archive/           Legacy workspace and historical outputs
-├── project_context.md Living record of the research project
+├── SCM_Main/                          Main analysis (see SCM_Main/README.md)
+│   ├── R/                             Numbered pipeline scripts
+│   ├── Data/
+│   │   ├── Raw/                       Source files (local only, not in Git)
+│   │   ├── External/                  Third-party replication data (local only)
+│   │   └── Prepared/                  Prepared SCM panels and helper tables
+│   ├── Output/                        Generated diagnostics
+│   └── README.md                      Design, specification plan and data inputs
+├── SOURCES.md                         Catalogue of all data sources
+├── renv.lock                          Recorded R package versions
+├── renv/, .Rprofile                   renv project setup
 └── Bachelor_Thesis_Holzbeck.Rproj
 ```
 
-`Main/` will coordinate the workflow through shared configuration and a central entry point. `R/` will define reusable functions, while numbered scripts in `Code/` will execute the successive stages of the analysis. `External/` preserves third-party material separately from the project's own code, and `Archive/` retains the pre-reorganization workspace for provenance rather than active use.
+[`SCM_Main/README.md`](SCM_Main/README.md) documents the research design (treated unit, donor pools, outcomes, pre- and post-periods), the specification plan, the data inputs and open decisions.
 
-## Intended workflow
+## Data preparation pipeline
 
-1. Acquire and register the original source data.
-2. Import and validate each source.
-3. Construct the fixed-territory West German series.
-4. Harmonize German and donor-country investment measures.
-5. Create and validate the processed SCM panel.
-6. Estimate the main model and run inference and robustness analyses.
-7. Generate documented figures, tables, and model outputs.
+| Script | Role |
+|---|---|
+| `00_setup.R` | Paths, input registry, packages, seed and helper functions |
+| `01_specifications.R` | Baseline specifications and variant registry |
+| `10_data_treated.R` | West10 treated series from the StaLa BW deliveries (real and nominal) |
+| `11_data_donors.R` | Donor series from OECD SNA93 and STAN |
+| `12_data_covariates.R` | ADH (2015) covariates and the Tian et al. (2026) OECD extract |
+| `13_build_panel.R` | Builds all prepared panels in `SCM_Main/Data/Prepared/` |
+| `14_seam_diagnosis.R` | Diagnostic: StaLa vs VGRdL Revision 2005 at the 1990/91 seam |
+| `15_shock_countries.R` | Donors with a systemic banking crisis (Laeven–Valencia) |
+| `16_trade_exposure.R` | Donor trade exposure to West Germany (CEPII TRADHIST) |
 
-Data preparation and SCM estimation are kept separate. Estimation code should consume validated processed data rather than reconstructing or changing the outcome.
+Scripts `10`–`12` only define functions. Scripts `13`–`16` write outputs. `13_build_panel.R` needs the outputs of `15` and `16`, so run those first from the repository root:
 
-## Reproducibility principles
+```powershell
+Rscript SCM_Main/R/15_shock_countries.R
+Rscript SCM_Main/R/16_trade_exposure.R
+Rscript SCM_Main/R/13_build_panel.R
+Rscript SCM_Main/R/14_seam_diagnosis.R
+```
 
-- Raw source files are immutable.
-- Outcome definitions, units, price bases, geography, and transformations must be explicit.
-- Identifiers, years, duplicates, missing values, and joins must be validated after each transformation.
-- Analysis settings should be stored in named configurations.
-- Generated results must be traceable to their inputs, code, and specification.
-- Exploratory results remain archived and are not treated as final thesis findings.
+## Data availability
 
-The project is intended to use `renv` to record the R package environment once the active analytical pipeline has been established.
+The raw data are **not** included in this repository because of their size (about 1.7 GB, including a 1.1 GB CEPII file) and because several providers restrict redistribution. [`SOURCES.md`](SOURCES.md) records each source: provider, release, variables, years, units, geography and the expected local path. To rerun the pipeline, place the source files at the paths listed in `SOURCES.md` and in the input registry in `SCM_Main/R/00_setup.R`.
 
-## Data sources
+The prepared panels in `SCM_Main/Data/Prepared/` are included. Estimation can therefore start from them without rebuilding the raw data.
 
-The project uses data from sources including OECD National Accounts, VGRdL, Destatis, and the Deutsche Bundesbank. Some raw data and publications may not be tracked in Git because of their size, format, or redistribution conditions. Source details, retrieval dates, revisions, coverage, and transformations should be recorded in the data-preparation workflow and project documentation.
+## Reproducibility
 
-## Current status
+- R packages are managed with `renv`. Run `renv::restore()` to install the versions recorded in `renv.lock`.
+- Raw source files are treated as read-only. Derived data are written only to `SCM_Main/Data/Prepared/` and `SCM_Main/Output/`.
+- Nominal, real, index and GDP-share variables are named and documented separately.
 
-The repository structure has been established, but the final reproducible pipeline has not yet been implemented. Existing exploratory scripts are stored in `Code/Archive/`; the active pipeline directories will be populated as the research design and outcome specification are finalized.
+## Earlier analysis
+
+An earlier exploratory implementation (`Main/`, `R/`, `Code/`, `docs/`) was removed from the current branch on 2026-09-27. Its last state is preserved in the Git tag [`legacy-analysis-2026-09`](../../tree/legacy-analysis-2026-09).
