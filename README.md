@@ -1,10 +1,12 @@
-# Bachelor Thesis — German Reunification and Investment
+# The Effect of German Reunification on Investment in Western Germany: A Synthetic Control Analysis
+
+*Bachelor thesis, working title.*
 
 This repository contains the code and documentation for a bachelor thesis on the causal effect of German reunification on investment in West Germany. The effect is estimated with the Synthetic Control Method (SCM), following Abadie, Diamond and Hainmueller (2015, "ADH"), with GDP replaced by investment outcomes.
 
 > What causal effect did German reunification have on investment in West Germany?
 
-**Status:** data preparation is complete (scripts `00`–`16` in `SCM_Main/R/`). SCM estimation is in progress and not yet part of the repository.
+**Status:** data preparation is complete (scripts `00`–`16` in `SCM_Main/R/`). The classic SCM estimator (`20_est_synth.R`) exists and reproduces the predecessor's arm-1 baseline. Inference, falsification checks and result outputs are in progress.
 
 ## Repository structure
 
@@ -47,6 +49,18 @@ Rscript SCM_Main/R/15_shock_countries.R
 Rscript SCM_Main/R/16_trade_exposure.R
 Rscript SCM_Main/R/13_build_panel.R
 Rscript SCM_Main/R/14_seam_diagnosis.R
+```
+
+## Estimation
+
+| Script | Role |
+|---|---|
+| `20_est_synth.R` | Classic synthetic control (`Synth`), adapted from the ADH (2015) replication code: `fit_synth()` for any treated unit and donor set, with V by ADH cross-validation or one-stage fit |
+
+`20_est_synth.R` reads the prepared panels and writes nothing. Run on its own, it fits the baseline of both arms and prints the results:
+
+```powershell
+Rscript SCM_Main/R/20_est_synth.R
 ```
 
 ## Data availability

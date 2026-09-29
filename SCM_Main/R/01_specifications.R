@@ -11,18 +11,24 @@
 #     placebo, panel id, output folder). A delta may not set them, so a
 #     changed choice can never leave stale windows behind.
 #
-# The baseline is the ADH (2015) design in two forms (README §2):
-#   - averaged (`baseline`): one pre-period average of the outcome plus the
-#     ADH covariates, V by ADH cross-validation (training stage, V passed to
-#     the main stage through `custom.v`);
-#   - full path (`full_path`): every pre-period year of the outcome plus the
-#     ADH covariates, V by one-stage fit over the whole pre-period.
-# `baseline_specification(arm)` returns the averaged form. Every variant is a
+# Design (user decisions 2026-09-28; README §2; project_context.md, 2026-09-28):
+#   - headline form `full_path` (`baseline`): every pre-period year of the
+#     outcome plus the ADH covariates, V chosen by Synth's numerical search so
+#     that W minimizes the outcome MSPE over the whole pre-period (one stage;
+#     ADH 2010, ADH 2015 fn. 17; user decision 2026-09-28, superseding the
+#     analytic outcome-path V). With the full path V is not unique (Kaul,
+#     Klößner, Pfeifer and Schieler 2022); the V found is reported as is.
+#   - sensitivity form `block_avg`: the outcome averaged over 5-year blocks
+#     plus the ADH covariates, V by the same one-stage search.
+#   - reference form `averaged`: the ADH (2015) cross-validation (one outcome
+#     average, training stage, V passed to the main stage through `custom.v`).
+#     Documented only (status "reference"); it is not used for results.
+# `baseline_specification(arm)` returns the headline form. Every variant is a
 # delta against it, applied after the form's own delta.
 #
-# The windows of the averaged form are those of the predecessor
-# `SCM_Analysis_GCFC/StaLa_Baseline/Code/00_config.R`, so that Milestone 1
-# (README §8) reproduces its headline numbers.
+# The predictor windows are those of the predecessor
+# `SCM_Analysis_GCFC/StaLa_Baseline/Code/00_config.R`; the variant
+# `cv_reference_preperiod` reproduces its headline numbers (Milestone 1).
 #
 # This file writes nothing. It reads only Data/Prepared/shock_countries.csv
 # (when the `no_shock` variant is built) and Data/Prepared/trade_exposure_wdeu.csv
@@ -112,7 +118,8 @@ outcome_definition <- function(arm, measure) {
     common <- list(
       variable = "investment_index",
       price_basis = "real",
-      scaling = "index, own pre-period mean = 100 (normalize_index over normalization_years)"
+      scaling = paste("index, each unit's own mean over normalization_years = 100",
+                      "(baseline 1976-1978; normalize_index)")
     )
     specific <- if (a$arm == "gfcf_total") {
       list(concept = "gross fixed capital formation (Bruttoanlageinvestitionen)",
@@ -165,7 +172,13 @@ window_blocks <- list(
     in_time_year = 1983L, in_time_train_years = 1976:1978, in_time_train_industry = 1976:1978
   )
 )
-main_schooling <- c(1980L, 1985L)
+# Main-stage observation points move with the last pre-treatment year (user
+# decision 2026-09-28; `backdate`, `timing_ant89`): schooling at the last two
+# five-yearly observations up to it, and the 1980s investment ratio only if the
+# pre-period runs through 1989, otherwise the 1970s ratio. The baseline keeps
+# schooling 1980/1985 and invest80.
+main_schooling <- function(last_pre) utils::tail(seq.int(1960L, last_pre, by = 5L), 2L)
+main_invest <- function(last_pre) if (last_pre >= 1989L) "invest80" else "invest70"
 in_time_train_schooling <- c(1965L, 1970L)
 in_time_main_schooling <- c(1970L, 1975L)
 
@@ -193,14 +206,33 @@ adh_covariates <- function(set, industry_years, schooling_years, invest_variable
   )
 }
 
+#' 5-year blocks of `years`, aligned at multiples of 5 (arm 1: 1970-74,
+#' 75-79, 80-84, 85-89; arm 2: 1976-79, 80-84, 85-89); a final one-year block
+#' is merged into the previous block
+outcome_blocks <- function(years) {
+  s <- min(years)
+  e <- max(years)
+  first_cut <- 5L * as.integer(ceiling((s + 1L) / 5))
+  cuts <- if (first_cut <= e) seq.int(first_cut, e, by = 5L) else integer()
+  blocks <- Map(seq.int, c(s, cuts), c(cuts - 1L, e))
+  n <- length(blocks)
+  if (n > 1L && length(blocks[[n]]) < 2L) {
+    blocks[[n - 1L]] <- c(blocks[[n - 1L]], blocks[[n]])
+    blocks[[n]] <- NULL
+  }
+  blocks
+}
+
 #' Synth stages for one fit window
 #'
 #' `w` gives the fit years, the training and main predictor windows and the
 #' covariate years. The main stage's predictor window doubles as the training
-#' stage's validation window (ADH 2015). Under one-stage V there is no training
-#' stage and V is chosen by the outcome fit over the whole fit window. The
-#' full-path form adds one special predictor per fit year, ahead of the
-#' covariates, and keeps the main stage's covariate windows.
+#' stage's validation window (ADH 2015). Without cross-validation there is no
+#' training stage and V is chosen by the outcome fit over the whole fit window.
+#' The outcome enters as one average over the stage's predictor window
+#' ("average"), one special predictor per fit year ("path") or one per 5-year
+#' block of the fit years ("blocks"), ahead of the covariates; the covariates
+#' keep the main stage's windows.
 synth_stages <- function(spec, w) {
   outcome <- outcome_definition(spec$arm, spec$outcome_measure)$variable
   make_stage <- function(predictor_years, industry_years, schooling_years, invest_variable,
@@ -210,6 +242,9 @@ synth_stages <- function(spec, w) {
       stage$regular <- c(outcome, stage$regular)
     } else if (spec$outcome_predictor == "path") {
       stage$special <- c(lapply(w$fit_years, function(y) special(outcome, y)), stage$special)
+    } else if (spec$outcome_predictor == "blocks") {
+      stage$special <- c(lapply(outcome_blocks(w$fit_years), function(b) special(outcome, b)),
+                         stage$special)
     }
     c(stage, list(predictor_years = as.integer(predictor_years),
                   optimize_years = as.integer(optimize_years), v = v))
@@ -236,10 +271,15 @@ synth_stages <- function(spec, w) {
 # ---------------------------------------------------------------------------
 
 estimators <- c("synth", "multiout", "psc", "sdid")
-forms <- c("averaged", "full_path", "none")
-outcome_predictor_types <- c("average", "path", "none")
-# "identity" is reserved for penalized SC, whose authors never optimize V.
-v_selection_methods <- c("cross_validation", "one_stage", "identity", "none")
+forms <- c("full_path", "block_avg", "averaged", "none")
+outcome_predictor_types <- c("path", "blocks", "average", "none")
+# "one_stage": Synth's numerical minimization of the pre-period outcome MSPE
+# (headline and block averages). "cross_validation": ADH (2015) training/main
+# stages (reference only). "identity" is reserved for penalized SC, whose
+# authors never optimize V.
+v_selection_methods <- c("one_stage", "cross_validation", "identity", "none")
+# Statuses: "ready" runs with placebos; "reference" is fitted and documented
+# only (no placebos); see `variant_entry()`.
 # Estimators that use Synth's predictor structure (and V).
 predictor_estimators <- c("synth", "psc")
 
@@ -251,13 +291,13 @@ derived_fields <- c(
 identity_fields <- c("arm", "variant", "form", "variant_id", "section", "status",
                      "description", "note")
 
-#' The averaged baseline of an arm (README §2), completed
+#' The headline (full-path) baseline of an arm (README §2), completed
 baseline_specification <- function(arm) {
   a <- arm_definition(arm)
   complete_specification(list(
     arm = a$arm,
     variant = "baseline",
-    form = "averaged",
+    form = "full_path",
     variant_id = "baseline",
     section = "main",
     status = "ready",
@@ -277,11 +317,25 @@ baseline_specification <- function(arm) {
     # separately (`timing_ant89`).
     anticipation_years = integer(),
     post_end = post_end_year,
-    outcome_predictor = "average",
+    # Normalization base of the volume index: each unit's mean over these
+    # years = 100, in both Synth stages (user decision 2026-09-28). 1976-1978
+    # is the overlap of the two arms' training windows: a common anchor for
+    # both arms that ends before either validation window (no validation
+    # information in the training predictors) and leaves the training-window
+    # outcome average informative (it also covers 1970-1975 / 1979-1981).
+    # "pre_period" is the predecessor's normalization over the whole fit
+    # window (variants `norm_preperiod`, `cv_reference_preperiod`).
+    normalization_base = 1976:1978,
+    outcome_predictor = "path",
     covariates = "adh",
-    v_selection = "cross_validation",
-    # Replication settings of rep_updated.r for every stage that chooses V; the
-    # main stage under custom.v uses Synth defaults.
+    v_selection = "one_stage",
+    # Arguments of Synth::synth() for every form: Synth's default optimizer for
+    # V (optimxmethod Nelder-Mead and BFGS; its optimx tolerances are fixed
+    # inside Synth) and the ipop settings of rep_updated.r for W. These came
+    # closest to the attainable full-path fit (within 1% in all five series);
+    # Synth's default and a tighter ipop tolerance ended further away, up to
+    # 19% in arm-2 total (scratch comparison, project_context.md 2026-09-28).
+    # They also let `cv_reference_preperiod` reproduce Milestone 1.
     optimizer = list(Margin.ipop = 0.005, Sigf.ipop = 7, Bound.ipop = 6),
     inference = list(
       # ADH permutation: post/pre RMSPE ratio over all units.
@@ -321,7 +375,7 @@ complete_specification <- function(spec) {
     if (spec$outcome_predictor == "none" && spec$covariates == "none") {
       stop(spec$variant_id, ": no predictors.", call. = FALSE)
     }
-    # V cannot be transferred with the full outcome path (README §2.4).
+    # V cannot be transferred with the full outcome path (README §2.5).
     if (spec$outcome_predictor == "path" && spec$v_selection == "cross_validation") {
       stop(spec$variant_id, ": the full outcome path requires one-stage V.", call. = FALSE)
     }
@@ -337,9 +391,10 @@ complete_specification <- function(spec) {
   # labelled with a form it does not use (README §2).
   form_ok <- switch(
     spec$form,
-    averaged = spec$outcome_predictor == "average",
     full_path = spec$outcome_predictor == "path" &&
       spec$v_selection %in% c("one_stage", "identity"),
+    block_avg = spec$outcome_predictor == "blocks" && spec$v_selection == "one_stage",
+    averaged = spec$outcome_predictor == "average" && spec$v_selection == "cross_validation",
     none = !uses_predictors
   )
   if (!form_ok) {
@@ -394,7 +449,7 @@ complete_specification <- function(spec) {
   spec$donors <- donors
   spec$last_pre_year <- last_pre
   spec$fit_years <- fit_years
-  spec$normalization_years <- if (spec$outcome_measure == "volume_index") fit_years else integer()
+  spec$normalization_years <- normalization_years(spec, fit_years)
   spec$post_years <- seq.int(treatment_year, spec$post_end)
   spec$anticipation_years_reported <- anticipation
   spec$plot_years <- seq.int(spec$start_year, spec$post_end)
@@ -402,14 +457,28 @@ complete_specification <- function(spec) {
   spec$outcome_definition <- outcome_definition(spec$arm, spec$outcome_measure)
 
   # In-time placebo: intervention moved to about the middle of the pre-period;
-  # nothing after the last pre-treatment year enters. The index is normalized
-  # over the placebo's own fit years, not the full pre-period: with the full
-  # pre-period, treated and synthetic series would both average exactly 100
-  # there (the weights sum to 1), so the mean placebo gap after the placebo
-  # date would mechanically equal minus the mean gap before it.
+  # nothing after the last pre-treatment year enters. The placebo uses the
+  # specification's normalization base, which must lie inside its fit years
+  # (1976-1978 lies inside 1970-1979 and 1976-1982; decision 2026-09-28), so
+  # no year after the placebo date enters any unit's scale. Under "pre_period"
+  # the base is the placebo's own fit years, not the full pre-period: with the
+  # full pre-period, treated and synthetic series would both average exactly
+  # 100 there (the weights sum to 1), so the mean placebo gap after the
+  # placebo date would mechanically equal minus the mean gap before it.
   in_time_fit <- seq.int(spec$start_year, b$in_time_year - 1L)
   in_time_main <- seq.int(max(b$in_time_train_years) + 1L, b$in_time_year - 1L)
-  in_time_normalization <- if (spec$outcome_measure == "volume_index") in_time_fit else integer()
+  in_time_normalization <- if (spec$outcome_measure != "volume_index") {
+    integer()
+  } else if (identical(spec$normalization_base, "pre_period")) {
+    in_time_fit
+  } else {
+    spec$normalization_years
+  }
+  if (!all(in_time_normalization %in% in_time_fit)) {
+    stop(spec$variant_id, ": normalization base ", format_year_set(in_time_normalization),
+         " lies outside the in-time placebo's fit years ", format_year_set(in_time_fit), ".",
+         call. = FALSE)
+  }
   spec$in_time <- list(
     treatment_year = b$in_time_year,
     last_pre_year = b$in_time_year - 1L,
@@ -426,7 +495,8 @@ complete_specification <- function(spec) {
       fit_years = fit_years,
       train_years = b$train_years, train_industry = b$train_industry,
       train_schooling = b$train_schooling, train_invest = "invest70",
-      main_years = main_years, main_schooling = main_schooling, main_invest = "invest80"
+      main_years = main_years, main_schooling = main_schooling(last_pre),
+      main_invest = main_invest(last_pre)
     ))
     spec$in_time$stages <- synth_stages(spec, list(
       fit_years = in_time_fit,
@@ -436,11 +506,79 @@ complete_specification <- function(spec) {
     ))
     check_stage_windows(spec$stages, fit_years, spec$variant_id)
     check_stage_windows(spec$in_time$stages, in_time_fit, paste(spec$variant_id, "in-time"))
+    problem <- normalization_base_problem(spec, spec$stages, spec$normalization_years)
+    if (!is.null(problem)) stop(spec$variant_id, ": ", problem, call. = FALSE)
+    # A cross-validated in-time placebo whose base reaches its validation window
+    # (e.g. 1976-1978 with arm 1's placebo validation window 1975-1979) is not
+    # defined; the cross-validation references run without placebos.
+    in_time_problem <- normalization_base_problem(spec, spec$in_time$stages, in_time_normalization)
+    if (!is.null(in_time_problem)) {
+      if (spec$v_selection != "cross_validation") {
+        stop(spec$variant_id, " in-time: ", in_time_problem, call. = FALSE)
+      }
+      spec$in_time <- NULL
+    }
   }
 
   spec$panel_id <- panel_id(spec$arm, spec$outcome_measure, spec$normalization_years)
   spec$output_dir <- file.path(spec$arm, spec$variant_id)
   spec
+}
+
+#' Normalization window of the volume index
+#'
+#' `normalization_base` holds years (baseline 1976-1978) or "pre_period" (the
+#' whole fit window, variant `norm_preperiod`). The base must lie inside the
+#' fit window, so no post-treatment value enters any unit's scale. The
+#' nominal rate is not indexed.
+normalization_years <- function(spec, fit_years) {
+  if (spec$outcome_measure != "volume_index") return(integer())
+  base <- spec$normalization_base
+  if (identical(base, "pre_period")) return(fit_years)
+  base <- as.integer(base)
+  if (!length(base) || anyNA(base) || !identical(base, seq.int(min(base), max(base))) ||
+      !all(base %in% fit_years)) {
+    stop(spec$variant_id, ": normalization_base must be consecutive years inside the fit ",
+         "window ", format_year_set(fit_years), ".", call. = FALSE)
+  }
+  base
+}
+
+#' Why a normalization base is incompatible with a set of Synth stages (NULL if
+#' it is compatible)
+#'
+#' An outcome predictor averaged exactly over the base is 100 for every unit
+#' and so constant; this covers a one-year base with the full path and a block
+#' that equals the base. Under cross-validated V the base must also end before
+#' the validation window (the main stage's predictor window); otherwise the
+#' training predictors carry validation-window information, and it must not
+#' equal the training window. "pre_period" is exempt: it is the predecessor's
+#' normalization, kept as a reference whose training predictors do carry
+#' validation information (project_context.md, 2026-09-28).
+normalization_base_problem <- function(spec, stages, base) {
+  if (spec$outcome_measure != "volume_index" || identical(spec$normalization_base, "pre_period")) {
+    return(NULL)
+  }
+  outcome <- spec$outcome_definition$variable
+  for (s in stages) {
+    for (x in s$special) {
+      if (identical(x[[1L]], outcome) && setequal(x[[2L]], base)) {
+        return(paste0("the outcome predictor over ", format_year_set(base),
+                      " equals the normalization base and is constant (100)."))
+      }
+    }
+  }
+  training <- stages$training
+  if (!is.null(training)) {
+    if (max(base) >= min(stages$main$predictor_years)) {
+      return(paste0("normalization base ", format_year_set(base), " reaches the validation window ",
+                    format_year_set(stages$main$predictor_years), "."))
+    }
+    if (setequal(base, training$predictor_years)) {
+      return("normalization base equals the training window; the training outcome average would be 100.")
+    }
+  }
+  NULL
 }
 
 #' Id of the prepared panel: arm, outcome measure and normalization window
@@ -458,11 +596,22 @@ panel_id <- function(arm, outcome_measure, normalization_years) {
 #' Predictor and loss windows lie inside the fit window
 #'
 #' Schooling and invest60/70/80 are exempt: they are fixed observation points
-#' taken as in ADH, not windows of the fit.
+#' taken as in ADH, not windows of the fit. They must not lie after the fit
+#' window: schooling years at most its last year, and a decade investment
+#' ratio only if the fit window reaches the decade's end.
 check_stage_windows <- function(stages, fit_years, label) {
   exempt <- c("schooling", "invest60", "invest70", "invest80")
+  decade_end <- c(invest60 = 1969L, invest70 = 1979L, invest80 = 1989L)
   for (name in names(stages)) {
     s <- stages[[name]]
+    for (x in s$special) {
+      late <- if (x[[1L]] == "schooling") any(x[[2L]] > max(fit_years)) else
+        x[[1L]] %in% names(decade_end) && decade_end[[x[[1L]]]] > max(fit_years)
+      if (late) {
+        stop(label, ", ", name, " stage: ", x[[1L]], " lies after the fit window ending ",
+             max(fit_years), ".", call. = FALSE)
+      }
+    }
     years <- c(s$optimize_years,
                if (length(s$regular)) s$predictor_years,
                unlist(lapply(s$special, function(x) if (!x[[1L]] %in% exempt) x[[2L]])))
@@ -484,8 +633,10 @@ check_stage_windows <- function(stages, fit_years, label) {
 
 # Deltas applied for each form before the variant's own delta.
 form_deltas <- list(
-  averaged = list(outcome_predictor = "average"),
   full_path = list(outcome_predictor = "path", v_selection = "one_stage"),
+  block_avg = list(outcome_predictor = "blocks", v_selection = "one_stage"),
+  # ADH (2015) cross-validation.
+  averaged = list(outcome_predictor = "average", v_selection = "cross_validation"),
   none = list(outcome_predictor = "none", covariates = "none", v_selection = "none")
 )
 
@@ -508,7 +659,7 @@ shock_donors <- function(pool) {
   intersect(pool, codes)
 }
 
-#' Donors of `pool` that are trade-exposed to West Germany (README §4)
+#' Donors of `pool` that are trade-exposed to West Germany (README §5)
 #'
 #' Reads the table written by R/16_trade_exposure.R: (exports to + imports from
 #' West Germany) / donor GDP, mean over 1985-1989, at or above 10 percent. The
@@ -562,7 +713,9 @@ multiout_delta <- function(combine_method) {
 #' `section` and `status` may be named by arm. Status: "ready" (fully
 #' specified), "open" (a design choice awaits the user), "optional" (only if
 #' time and space allow), "conditional" (runs only if its trigger holds),
-#' "todo" (cannot be built yet). `delta(a)` receives the arm definition.
+#' "reference" (fitted and documented only, no placebos; not used for
+#' results), "todo" (cannot be built yet). `delta(a)` receives the arm
+#' definition.
 variant_entry <- function(arms, section, forms, description, delta = function(a) list(),
                           status = "ready", note = "") {
   list(arms = arms, section = section, forms = forms, description = description,
@@ -570,22 +723,17 @@ variant_entry <- function(arms, section, forms, description, delta = function(a)
 }
 
 both_arms <- names(arms)
-synth_forms <- c("averaged", "full_path")
+# Headline form first; the block-average form is the sensitivity.
+synth_forms <- c("full_path", "block_avg")
 
 variant_registry <- list(
   # --- Main text (README §2.1) ---
   baseline = variant_entry(
     both_arms, "main", synth_forms,
-    paste("ADH (2015) design. Averaged form: one pre-period outcome average plus ADH",
-          "covariates, V by ADH cross-validation. Full-path form: every pre-period outcome",
-          "year plus ADH covariates, V by one-stage fit"),
-    note = "full_path: report the V shares (Kaul et al. 2022); footnote README §2.4"
-  ),
-  v_onestage = variant_entry(
-    both_arms, "main", "averaged",
-    "averaged form with V by fit over the whole pre-period (ADH 2015 fn. 17)",
-    delta = function(a) list(v_selection = "one_stage"),
-    note = "not run on the full-path form, where it equals full_path"
+    paste("Headline: every pre-period outcome year plus ADH covariates, V chosen by Synth to",
+          "minimize the pre-treatment outcome fit (one stage; ADH 2015 fn. 17).",
+          "Sensitivity: 5-year outcome averages plus ADH covariates, one-stage V"),
+    note = "report V (not unique with the full path, Kaul et al. 2022) and covariate balance"
   ),
   no_shock = variant_entry(
     both_arms, "main", synth_forms,
@@ -622,7 +770,7 @@ variant_registry <- list(
   spill_trade = variant_entry(
     both_arms, "main", synth_forms,
     paste("spillover trade rule: donors with merchandise trade with West Germany",
-          ">= 10% of donor GDP (mean 1985-1989) excluded (README §4)"),
+          ">= 10% of donor GDP (mean 1985-1989) excluded (README §5)"),
     delta = function(a) list(excluded_donors = trade_exposed_donors(a$donor_pool)),
     note = "arm 1 drops AUT, BEL, CHE, NLD; arm 2 drops AUT, BEL, NLD (5 donors left); DNK borderline"
   ),
@@ -638,17 +786,16 @@ variant_registry <- list(
   ),
   # --- Appendix (README §2.2) ---
   rate = variant_entry(
-    both_arms, "appendix", "averaged",
+    both_arms, "appendix", "full_path",
     "nominal investment / nominal GDP; invest60/70/80 dropped as predictors",
     delta = function(a) list(outcome_measure = "nominal_rate", covariates = "adh_without_invest"),
-    # Averaged form only (user decision 2026-09-25, "for now"): the variant
-    # changes the outcome measure, not the design, and is compared with the
-    # averaged baseline. For a full-path run as well, set the forms to
-    # `synth_forms` (README §2).
-    note = "averaged form only (user decision 2026-09-25); full path can be added via synth_forms"
+    # Headline form only: the variant changes the outcome measure, not the
+    # design, and is compared with the headline. (Averaged form only until
+    # 2026-09-28, when the headline became the full path.)
+    note = "headline form only; block form can be added via synth_forms"
   ),
   # Penalized SC follows the authors' code (Abadie and L'Hour 2021; pensynth,
-  # SOURCES.md §4.4; README §9 pitfall 12). User decisions 2026-09-25:
+  # SOURCES.md §4.4; README §9 pitfall 11). User decisions 2026-09-25:
   #   - full-path form: the paper's application and the authors' aggregate
   #     example match every pre-treatment outcome value as a separate
   #     predictor, never an average;
@@ -693,7 +840,40 @@ variant_registry <- list(
     # leave-one-out; lambda re-selected by the same rule in every placebo and
     # leave-one-out run (the paper's permutation test holds lambda fixed).
     note = paste("lambda re-selected by the same rule in every placebo and LOO run",
-                 "(user decision 2026-09-25); README §9 pitfall 12")
+                 "(user decision 2026-09-25); README §9 pitfall 11")
+  ),
+  # Normalization of the volume index (user decision 2026-09-28; the baseline
+  # uses the common base 1976-1978). Headline form.
+  norm_preperiod = variant_entry(
+    both_arms, "appendix", "full_path",
+    "index normalized over the whole pre-period, as in the predecessor",
+    delta = function(a) list(normalization_base = "pre_period")
+  ),
+  norm_first_half = variant_entry(
+    "gfcf_total", "appendix", "full_path",
+    "index normalized over the first half of the arm's training window (1970-1974)",
+    delta = function(a) {
+      train <- window_blocks[[as.character(a$start_year)]]$train_years
+      list(normalization_base = train[seq_len(ceiling(length(train) / 2))])
+    },
+    note = "arm 2's first half is 1976-1978, the baseline base, so arm 1 only"
+  ),
+  # ADH (2015) cross-validation, abandoned for results (user decision
+  # 2026-09-28; reasons in project_context.md, 2026-09-28): fitted and
+  # documented only. Predecessor optimizer settings.
+  cv_reference = variant_entry(
+    both_arms, "appendix", "averaged",
+    "ADH (2015) cross-validation, one outcome average, base 1976-1978 (documented reference)",
+    status = "reference",
+    note = "not used for results; no placebos"
+  ),
+  cv_reference_preperiod = variant_entry(
+    both_arms, "appendix", "averaged",
+    paste("ADH (2015) cross-validation with the predecessor's normalization over the whole",
+          "pre-period; the training outcome predictor carries validation-window information"),
+    delta = function(a) list(normalization_base = "pre_period"),
+    status = "reference",
+    note = "Milestone 1: reproduces StaLa_Baseline exactly (arm 1: 4.06, -5.74%)"
   ),
   sdid = variant_entry(
     both_arms, "appendix", "none",
@@ -702,11 +882,11 @@ variant_registry <- list(
     status = "optional"
   ),
   outcome_only = variant_entry(
-    "gfcf_total", "appendix", "full_path",
+    both_arms, "appendix", "full_path",
     "full outcome path without covariates",
     delta = function(a) list(covariates = "none"),
-    status = "conditional",
-    note = "only if full_path puts non-negligible V weight on the covariates"
+    status = "reference",
+    note = "outcome-only benchmark; compares fit and W with the headline"
   )
 )
 
@@ -716,13 +896,13 @@ variant_registry <- list(
 
 per_arm <- function(x, arm) if (length(x) > 1L || !is.null(names(x))) unname(x[[arm]]) else x
 
-#' Variant id: the variant name, with "_full_path" for the full-path form of
-#' variants that run on both forms. The baseline's forms are `baseline` and
-#' `full_path`.
+#' Variant id: the variant name, with "_block_avg" for the block-average
+#' (sensitivity) form of variants that run on both forms. The baseline's forms
+#' are `baseline` (headline, full path) and `block_avg`.
 variant_id <- function(variant, form) {
   entry <- variant_registry[[variant]]
-  if (variant == "baseline") return(if (form == "full_path") "full_path" else "baseline")
-  if (length(entry$forms) > 1L && form == "full_path") paste0(variant, "_full_path") else variant
+  if (variant == "baseline") return(if (form == "block_avg") "block_avg" else "baseline")
+  if (length(entry$forms) > 1L && form == "block_avg") paste0(variant, "_block_avg") else variant
 }
 
 #' Completed specification of one variant in one form
@@ -807,6 +987,10 @@ variant_table <- function() {
 #' passed through `complete_specification()` again.
 in_time_specification <- function(spec) {
   p <- spec$in_time
+  if (is.null(p)) {
+    stop(spec$variant_id, ": no in-time placebo (cross-validation reference whose base reaches ",
+         "the placebo's validation window).", call. = FALSE)
+  }
   spec$run_type <- "placebo_time"
   spec$treatment_year <- p$treatment_year
   spec$last_pre_year <- p$last_pre_year

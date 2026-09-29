@@ -11,7 +11,9 @@
 #     arm's first data year (1970 / 1976), covariates from 1965 (the in-time
 #     placebo uses schooling 1965).
 # One row per outcome, unit and year. Columns: outcome, unit, unit_id, year,
-# level_unit, the ADH predictors and, by outcome measure (README §2.2):
+# level_unit, the ADH predictors, ADH `pop` (population in thousands; not a
+# predictor, only the weights of ADH's "Rest of OECD Sample" column in Table 2,
+# see 20_est_synth.R) and, by outcome measure (README §2.2):
 #   - volume_index: level_real (source units) and investment_index (real
 #     volume index, own normalization window = 100);
 #   - nominal_rate: investment_nominal and gdp_nominal (source units) and
@@ -21,7 +23,7 @@
 # ADH covariates are kept as published for all years, including the treated
 # unit's post-1990 values (user decision 2026-09-26). CAUTION: for the treated
 # unit (the ADH "West Germany" row) values from 1990 on are unreliable and must
-# not be used as predictors or reported as effects (README §9, pitfalls 5, 13):
+# not be used as predictors or reported as effects (README §9, pitfalls 5, 12):
 #   - they are affected by the treatment (the pre-period ends in 1989, the year
 #     the Wall fell);
 #   - the row mixes territories after 1990: `pop` is unified Germany from 1991,
@@ -64,6 +66,9 @@ if (!exists("build_stala_series") || !exists("read_sna93_donors") ||
 # The ADH predictors used by the Synth stages (01_specifications.R).
 adh_predictors <- c("gdp", "trade", "infrate", "industry", "schooling",
                     "invest60", "invest70", "invest80")
+# Further ADH columns carried in the panel but never used as predictors:
+# `pop` weights the donor mean of ADH Table 2 (rep_updated.r, `Wpop`).
+adh_panel_extras <- "pop"
 
 #' Outcome levels of one arm, treated unit and donors, one row per outcome,
 #' unit and year over the arm's data years
@@ -184,7 +189,7 @@ build_panel <- function(spec, levels = arm_levels(spec$arm, spec$outcome_measure
   cov <- read_adh_covariates(units = units, years = years)
   m <- match(paste(panel$unit, panel$year), paste(cov$unit, cov$year))
   if (anyNA(m)) stop(label, ": unit-years without ADH covariates.", call. = FALSE)
-  panel[adh_predictors] <- cov[m, adh_predictors]
+  panel[c(adh_predictors, adh_panel_extras)] <- cov[m, c(adh_predictors, adh_panel_extras)]
 
   # Structure: every outcome x unit x year once, outcomes complete over the
   # arm's data years. Validate these results:
@@ -203,7 +208,7 @@ build_panel <- function(spec, levels = arm_levels(spec$arm, spec$outcome_measure
     outcome_years = a$start_year:post_end_year,
     covariates = paste("ADH (2015) replication data as published; treated-unit values",
                        "from", reunification_year, "on are unreliable (territory,",
-                       "treatment) and must not be used (README §9, pitfalls 5, 13)")
+                       "treatment) and must not be used (README §9, pitfalls 5, 12)")
   )
   panel
 }
@@ -248,12 +253,14 @@ build_panels <- function(specs = NULL) {
   # ready on 2026-09-26).
   if (is.null(specs)) {
     specs <- unlist(lapply(names(arms), arm_specifications,
-                           statuses = c("ready", "optional", "conditional")),
+                           statuses = c("ready", "optional", "conditional", "reference")),
                     recursive = FALSE)
   }
-  # Each specification also needs the panel of its in-time placebo, which is
-  # normalized over the placebo's own fit years and so has its own panel id.
-  runs <- c(specs, lapply(specs, in_time_specification))
+  # Each specification also needs the panel of its in-time placebo (the same
+  # panel under a fixed base; the placebo's own fit years under "pre_period").
+  # Cross-validation references may have no in-time placebo.
+  has_in_time <- vapply(specs, function(s) !is.null(s$in_time), logical(1L))
+  runs <- c(specs, lapply(specs[has_in_time], in_time_specification))
   ids <- vapply(runs, `[[`, "", "panel_id")
 
   # Raw levels once per arm and outcome measure: reading the StaLa and OECD

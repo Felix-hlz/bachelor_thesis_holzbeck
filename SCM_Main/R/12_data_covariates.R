@@ -52,12 +52,12 @@
 #        growth rate, not a level).
 #
 # The folder names "Abadie et al 2015" and "Tian et al 2026" are kept as
-# delivered (README §10).
+# delivered (project_context.md, 2026-09-26).
 #
 # Neither Abadie et al nor Tian et al document whether "West Germany" includes 
 # West Berlin or not. The relevant variables should differ at most marginally 
 # between these geographies, however.
-# ADH covariates enter only as pre-1990 values (README §9, pitfall 13). The
+# ADH covariates enter only as pre-1990 values (README §9, pitfall 12). The
 # rows are mapped to `treated_unit` so that 13_build_panel.R can join them to
 # the StaLa series.
 #

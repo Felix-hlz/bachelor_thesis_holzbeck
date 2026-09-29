@@ -1,4 +1,4 @@
-# Trade exposure of the donors to West Germany (spillover trade rule, README §4).
+# Trade exposure of the donors to West Germany (spillover trade rule, README §5).
 #
 # Source: CEPII TRADHIST v4 (Fouquin and Hugot), TRADHIST_v4.dta (read-only
 # copy in Data/Raw/CEPII; byte-identical to the Price of War package copy).
