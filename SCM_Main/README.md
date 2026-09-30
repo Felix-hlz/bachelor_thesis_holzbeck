@@ -31,9 +31,10 @@ The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 | Inference, falsification, spillovers | `30_`–`32_` | not started |
 | Optimizer check (arm 1: headline and `two_avg`) | `33_optimizer_check.R` | done (§2.5) |
 | Pre-treatment holdout | `34_holdout_check.R` | done (§2.5) |
-| Outputs, summaries, runner | `40_`, `50_`, `run_all.R` | not started |
+| Headline, step by step | `run_headline.R` | done: fits, ADH Tables 1–2, in-time/in-space placebos, leave-one-out (no inference) |
+| Outputs, summaries | `40_`, `50_` | not started |
 
-Run order from the repository root: `15` → `16` → `13` (then `14`, `20`, `33`, `34`).
+Run order from the repository root: `15` → `16` → `13` (then `14`, `20`, `33`, `34`, `run_headline.R`).
 `01_specifications.R` reads the outputs of `15` and `16`.
 
 The normalization check and the candidate-design holdout of 2026-09-28 are
@@ -158,7 +159,9 @@ with the ADH donor pool of the arm and the covariates below:
 
 The headline, `two_avg` and every robustness variant run with in-space
 placebos, the in-time placebo (arm 1: 1980; arm 2: 1983) and leave-one-out;
-`adh_cv` is fitted only.
+`adh_cv` is fitted only. For the headline this is done by `run_headline.R`.
+`mo_concat`, `mo_avg`, `psc` and `sdid` are registered with status `todo`
+until their estimators (`21_`–`23_`) exist; they are not built before that.
 
 ### 2.2 Appendix
 
@@ -422,7 +425,7 @@ Planned structure; scripts marked *(done)* exist, the others are placeholders.
 ```
 SCM_Main/
 ├── README.md                 # this file
-├── run_all.R                 # switches + run_variants() calls + summaries
+├── run_headline.R            # headline of both arms step by step: fit, ADH Tables 1-2, placebos, LOO (done)
 ├── R/
 │   ├── 00_setup.R            # paths, packages, seed, assert_*/write helpers (done)
 │   ├── 01_specifications.R   # baseline_specification(arm), variant registry (modifyList deltas) (done)
@@ -449,26 +452,21 @@ SCM_Main/
 │   ├── External/             # third-party data, read-only
 │   └── Prepared/             # derived panels
 └── Output/
-    ├── gfcf_total/<variant_id>/{specification.rds, weights.csv, paths.csv, placebos.csv, figures/}
-    ├── new_assets_branch/<variant_id>/...
-    ├── diagnostics/          # seam diagnosis, optimizer check, holdout, GFCF/new-assets bridge
-    └── summary/              # robustness table, specification curve, run log
+    ├── gfcf_total/baseline/  # run_headline.R: fit.csv, weights.csv (ADH Table 1), balance.csv (ADH Table 2),
+    │                         #   v.csv, paths.csv (main, in-time, in-space, LOO), specification.rds, run record
+    ├── new_assets_branch/baseline/  # the same, one block per outcome
+    ├── diagnostics/          # seam diagnosis, optimizer check, holdout
+    └── summary/              # planned: robustness table, specification curve
 ```
 
 Code folder and file names are English.
 
-**Design principles.** Principles 1–3 and 6 are implemented. Principles 4–5
-and the automatic records in 1 describe the planned runner (not started; see
-"Current status"; review 2026-09-30).
-1. **The specification is the single source of truth.** Each specification is a plain list. Variants are `modifyList(baseline_specification(arm), delta)`. `variant_id` and a specification hash (`specification_hash()`) are derived from it. *Planned:* the runner writes `specification.rds` next to every output.
-2. **All estimators share one interface.** Every `fit_*()` takes `(panel, specification, treated, donors)` and returns the same object: `weights`, `path` (year, treated, synthetic), `gap`, `rmspe_pre`, `rmspe_post` and `extra`. An estimator registry lets inference and falsification call any estimator for any unit, so placebos and LOO are written once. `fit_synth()` also takes `outcome` (arm 2 has four outcomes, fitted separately).
+**Design principles.**
+1. **The specification is the single source of truth.** Each specification is a plain list. Variants are `modifyList(baseline_specification(arm), delta)`; `complete_specification()` derives every window from the choices. Each result folder holds its `specification.rds`.
+2. **All estimators share one interface.** Every `fit_*()` takes `(panel, specification, treated, donors)` and returns the same object: `weights`, `path` (year, treated, synthetic), `gap`, `rmspe_pre`, `rmspe_post` and `extra`, so placebos and leave-one-out call the same code. `fit_synth()` also takes `outcome` (arm 2 has four outcomes, fitted separately).
 3. **Preparation is separate from estimation.** Panels are built once into `Data/Prepared/`, and estimation only reads them. Raw inputs are checked only when a loader reads them (`input_file()`), so estimation runs from the committed panels without the raw data.
-4. **Planned: a runner iterates over the variants:** `run_variants(arm, variants, steps = c("fit", "placebo_space", "placebo_time", "loo"), force = FALSE)`.
-   - It skips variants whose cache key is unchanged. The key (`run_cache_key()` in `00_setup.R`, already implemented) covers the spec, the raw-input MD5s, the prepared panel file(s) and the code in `R/`, so revised data or code never reuse stale output.
-   - Each variant is wrapped in `tryCatch`, so one failure does not stop the loop.
-   - Status and headline metrics go to `Output/summary/run_log.csv`.
-5. **Planned: `run_all.R` holds only the switches:** arms, variant groups (`main`, `appendix`), steps, `force`. It calls the runner and then `50_summaries.R`.
-6. **Explicit seeds** where anything is stochastic.
+4. **Plain entry scripts, no framework.** `run_headline.R` runs the headline step by step (specification → panel → `dataprep()`/`synth()` → path, fit, ADH Tables 1–2 → in-time and in-space placebos, leave-one-out → results and run record). Robustness variants, inference and figures get equally short scripts. A caching runner (`run_variants()`, cache keys) was planned and dropped as unnecessary for this project (user decision 2026-09-30).
+5. **Explicit seeds** where anything is stochastic, and a run record (input MD5s, `sessionInfo()`) next to every result.
 
 **Prepared panels (`R/13_build_panel.R`).**
 - A panel depends only on arm, outcome measure and normalization window, as `panel_id` encodes (e.g. `gfcf_total_index_1976-1978`, `gfcf_total_rate`). Each panel holds all outcomes and the full donor pool of its arm (ADH-16 / STAN-8), so donor exclusions, leave-one-out and outcome selection happen at estimation. Years 1965–2002; outcomes from 1970 (arm 1) / 1976 (arm 2).
@@ -488,7 +486,7 @@ Checks are inline `stopifnot`-style asserts, not separate audit reports:
 - **control ids in ascending order before `Synth::dataprep()`** (known labelling quirk);
 - `Y0 %*% w` equals the synthetic path;
 - MD5 checksums of the raw inputs in an input manifest, plus `sessionInfo()`
-  (`write_run_record()`): written next to the outputs of `33_` and `34_`
+  (`write_run_record()`): written next to the outputs of `run_headline.R`, `33_` and `34_`
   (`input_manifest.csv`, `session_info.txt`; inputs not present locally are
   listed with `present = FALSE`); planned for the runner.
 
@@ -539,6 +537,8 @@ arm-2 total 3.199 vs 3.185, agriculture 3.773 vs 3.758, producing industry
 ---
 
 ## 10. Open decisions and to-dos
+
+- [x] **ADH Table 1 regression weights** (user decision 2026-09-30): dropped. ADH's Table 1 compares the synthetic weights with the implicit weights of a regression; those are undefined for the full-path headline (more regressors than donors: 19 + 6 vs 16 in arm 1, 13 + 6 vs 8 in arm 2). Table 1 reports the synthetic weights only; `fit_synth()` no longer computes regression weights.
 
 - [x] Covariate observation points under moved dates (§9, pitfall 9): shifted with the last pre-treatment year (2026-09-28; windows of the last 8 / 6 years since 2026-09-29).
 - [x] Deleted the three prepared panels no longer produced after the 2026-09-29 rebuild (`gfcf_total_index_1970-1974.rds`, `gfcf_total_index_1970-1989.rds`, `new_assets_branch_index_1976-1989.rds`; user confirmation 2026-09-30).

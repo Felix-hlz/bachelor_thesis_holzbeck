@@ -6,9 +6,8 @@
 # `iso_o` to importer `iso_d`; GDP_o is the exporter's nominal GDP in current
 # British pounds (source column SOURCE_GDP_o). West Germany is `WDEU` up to 1990.
 #
-# Share (user decisions 2026-09-26): for each donor and year of the window
-# 1984-1988 (the last five pre-treatment years; first treated year 1989, user
-# decision 2026-09-29; 1985-1989 before),
+# Share: for each donor and year of the window
+# 1984-1988 (the last five pre-treatment years; first treated year 1989),
 #   trade_share_percent = 100 * (donor exports to WDEU + donor imports from WDEU)
 #                               / donor nominal GDP,
 # all in current GBP. The rule uses the mean of the five annual shares. Donors
@@ -18,12 +17,12 @@
 # Belgium: TRADHIST reports Belgium-Luxembourg trade with WDEU jointly under
 # `BEL` for 1984-1988 (every LUX-WDEU flow is missing; DOTS reported the BLEU
 # jointly until 1997). The denominator for BEL is therefore Belgian plus
-# Luxembourg GDP (user decision 2026-09-26), so numerator and denominator cover
+# Luxembourg GDP, so numerator and denominator cover
 # the same territory. The script stops if any LUX-WDEU flow appears in the
 # window, since the joint reporting would then no longer hold.
 #
 # Caveats: merchandise goods only (no services). The shares were computed once
-# before the threshold was fixed (project_context.md, 2026-09-26); DNK lies
+# before the threshold was fixed; DNK lies
 # just below it (mean about 9.9 percent) and is flagged `borderline`.
 #
 # Run from the repository root or from SCM_Main:

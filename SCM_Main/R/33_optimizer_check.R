@@ -1,5 +1,4 @@
-# Optimizer check of arm 1 (GFCF): the headline and Alternative 2 (user
-# decisions 2026-09-29; project_context.md, 2026-09-29).
+# Optimizer check of arm 1 (GFCF): the headline and Alternative 2.
 #
 # Every fit uses Synth's default optimizer (01_specifications.R). Its numerical
 # V search can stop before the optimum. This script compares, run by run, the
@@ -16,8 +15,7 @@
 #     `genoud = TRUE` (seed 2015 via `fit_synth()`). It is the best fit found,
 #     not a proven optimum; a genoud error is recorded and the run keeps the
 #     other candidates.
-# The stronger searches are diagnostics only; the estimates use the default
-# (user decision 2026-09-29).
+# The stronger searches are diagnostics only; the estimates use the default.
 # Runs per design:
 #   - main fit (West10, 16 donors);
 #   - in-time placebo (1980, fit 1970-1979, post 1980-1988);
@@ -238,7 +236,7 @@ draw_optimizer_gaps <- function(paths, title) {
 
 if (sys.nframe() == 0L) {
   dir <- file.path(scm_root, "Output", "diagnostics", "optimizer")
-  assert_outputs_writable(file.path("Output", "diagnostics"))
+  assert_outputs_writable(file.path("Output", "diagnostics", "optimizer"))
   if (!requireNamespace("rgenoud", quietly = TRUE)) {
     stop("rgenoud is needed for the Alternative 2 comparator (genoud = TRUE).", call. = FALSE)
   }

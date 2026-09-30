@@ -19,14 +19,15 @@
 #     specification (01_: `specification$stages`) instead of hard-coded values;
 #     every predictor window ends in the last pre-treatment year (1988 in the
 #     baseline; first treated year 1989), not 1990 (README §1);
-#   - V (design of 2026-09-29, README §2): the headline (full path) and
+#   - V (README §2): the headline (full path) and
 #     Alternative 2 (two outcome averages) use `v_selection = "one_stage"`,
 #     Synth's numerical V search on the whole pre-period outcome fit (ADH 2015,
 #     fn. 17); Alternative 1 uses `"cross_validation"`, ADH's training/main
 #     scheme with `custom.v`. Every V search uses Synth's default optimizer and
 #     the rep_updated.r ipop settings (`specification$optimizer`);
-#   - the ADH tables of a single fit (Table 1: synthetic and regression
-#     weights; Table 2: predictor balance) are returned as data, not written;
+#   - the ADH tables of a single fit (Table 1: synthetic weights, without
+#     ADH's regression-weight column; Table 2: predictor balance) are returned
+#     as data, not written;
 #     the figures (ADH Figures 1-3) belong to 40_outputs.R;
 #   - ADH's in-time placebo (Figure 4), in-space placebos (Figure 5) and
 #     leave-one-out (Figure 6) loops belong to 30_inference.R and
@@ -157,7 +158,7 @@ quietly <- function(expr, quiet = TRUE) {
 #'   `weights`, `path` (year, treated, synthetic, gap, period), `gap`,
 #'   `rmspe_pre`, `rmspe_post` and `extra` (V, predictor balance = ADH
 #'   Table 2: treated, synthetic and population-weighted donor mean in the last
-#'   pre-treatment year; regression weights = ADH Table 1, losses, the dataprep
+#'   pre-treatment year; synthetic weights = ADH Table 1, losses, the dataprep
 #'   and synth objects of both stages).
 fit_synth <- function(panel, specification,
                       treated = specification$treated_unit,
@@ -234,9 +235,8 @@ fit_synth <- function(panel, specification,
       # fit main model with v from training model. As in rep_updated.r, only
       # custom.v is passed: the ipop settings of `spec$optimizer` apply to the
       # training stage's V search, while the main stage's W uses Synth's
-      # default ipop settings (Alternative 1 follows ADH here on purpose;
-      # review 2026-09-30: with the recorded settings producing industry's
-      # pre-RMSPE is 5.278 instead of 5.403, other series change by <= 0.015).
+      # default ipop settings. Alternative 1 follows ADH here on purpose; the
+      # effect is small (README §2).
       synth.out <- quietly(Synth::synth(
         data.prep.obj = dataprep.out,
         custom.v = as.numeric(synth.train$solution.v)
@@ -282,8 +282,8 @@ fit_synth <- function(panel, specification,
   )
   attr(balance, "pop_year") <- pop_year
 
-  #### ADH: Table 1 (synthetic and regression weights)
-  # synth weights
+  #### ADH: Table 1 (synthetic weights; ADH's regression-weight column is not
+  #### reported, as it is undefined for the full outcome path)
   w <- as.numeric(synth.out$solution.w)
   w_ids <- suppressWarnings(as.integer(rownames(synth.out$solution.w)))
   if (!identical(w_ids, as.integer(control_ids)) ||
@@ -293,23 +293,10 @@ fit_synth <- function(panel, specification,
   if (any(w < -1e-7) || abs(sum(w) - 1) > 1e-5) {
     stop(label, ": Synth donor weights violate the simplex constraints.", call. = FALSE)
   }
-  # regression weights: X0 (donors x (1 + predictors)), X1 (1 + predictors).
-  # Descriptive only. Defined only with fewer regressors than donors and a
-  # well-conditioned X0'X0; otherwise NA (e.g. the full-path form, or 7
-  # predictors with 8 donors, where X0'X0 is numerically singular).
-  X0 <- cbind(1, t(dataprep.out$X0))
-  X1 <- as.matrix(c(1, dataprep.out$X1))
-  xtx <- crossprod(X0)
-  regression_w <- if (ncol(X0) < nrow(X0) && rcond(xtx) > 1e-10) {
-    as.numeric(X0 %*% solve(xtx, X1))
-  } else {
-    rep(NA_real_, nrow(X0))
-  }
   weights <- data.frame(
     unit = lookup$unit[match(control_ids, lookup$unit_id)],
     unit_id = control_ids,
-    weight = w,
-    regression_weight = regression_w
+    weight = w
   )
 
   #### ADH: Figures 2 and 3 (treated and synthetic path, gap)

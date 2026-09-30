@@ -28,7 +28,7 @@
 #      invest60/70/80  real domestic investment / real GDP, decade averages:
 #                Barro and Lee (1994), "Data Set for a Panel of 138 Countries".
 #                Stored as shares (invest60/70) and in percent (invest80).
-#                Not used as predictors since 2026-09-29: the specifications
+#                Not used as predictors: the specifications
 #                use the nominal GFCF share of GDP (`gfcf_share`, built in
 #                13_build_panel.R) instead, because invest80 covers 1989.
 #      pop       population, thousands: OECD Health Data 2006.
@@ -56,7 +56,7 @@
 #        growth rate, not a level).
 #
 # The folder names "Abadie et al 2015" and "Tian et al 2026" are kept as
-# delivered (project_context.md, 2026-09-26).
+# delivered.
 #
 # Neither Abadie et al nor Tian et al document whether "West Germany" includes 
 # West Berlin or not. The relevant variables should differ at most marginally 

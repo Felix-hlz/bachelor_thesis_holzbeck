@@ -40,8 +40,7 @@ project_root <- dirname(scm_root)
 # Read-only inputs. The functions only build paths; they never create folders.
 # With `check = FALSE` (the input registry below) the file need not exist yet:
 # its existence is checked when a loader reads it (`input_file()`), so the
-# estimation scripts run from the prepared panels without the raw data
-# (review 2026-09-30).
+# estimation scripts run from the prepared panels without the raw data.
 raw_path <- function(..., check = TRUE) {
   path <- file.path(scm_root, "Data", "Raw", ...)
   if (check && !file.exists(path)) stop("Missing raw input: ", path, call. = FALSE)
@@ -76,7 +75,7 @@ source_module <- function(file) {
 # Core inputs of the main design. The registry only records the paths; nothing
 # is read or checked here. Loaders get a path through `input_file()`, which
 # stops if the file is missing, so data preparation needs the raw files while
-# estimation from the prepared panels does not (review 2026-09-30).
+# estimation from the prepared panels does not.
 input_files <- c(
   stala_invest_real_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "BAI_NAnl_kon.xls", check = FALSE),
   stala_invest_nominal_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "BAI_NAnl_jew.xls", check = FALSE),
@@ -379,45 +378,6 @@ write_run_record <- function(dir = out_path("summary")) {
 # ---------------------------------------------------------------------------
 # Shared helpers
 # ---------------------------------------------------------------------------
-
-# I use a hash for each input as a unique identifier. This ensures reproducibility
-# by making clear when inouts have changed
-#' MD5 of an R object
-#'
-#' The first 14 bytes of a format-2 serialization are the header, which
-#' includes the version of R that wrote it; they are dropped so that the hash
-#' is stable across R updates. Base R only (`digest` is not recorded in
-#' renv.lock).
-object_md5 <- function(x) {
-  bytes <- serialize(x, NULL, version = 2L)[-(1:14)]
-  tmp <- tempfile(fileext = ".bin")
-  on.exit(unlink(tmp))
-  writeBin(bytes, tmp)
-  unname(tools::md5sum(tmp))
-}
-
-#' Hash of a specification (a plain list): identifies a variant, not its inputs
-specification_hash <- function(specification) object_md5(specification)
-
-#' Cache key for a run: specification, data and code together
-#'
-#' The runner may skip a variant only if this key is unchanged. It covers the
-#' specification, the MD5s of all raw inputs, the prepared panel file(s) the run reads
-#' and every module in R/, so a revised input or edited code invalidates the
-#' cached output even when the specification is unchanged.
-run_cache_key <- function(specification, prepared_files = character()) {
-  if (length(prepared_files) && !all(file.exists(prepared_files))) {
-    stop("Missing prepared file(s): ",
-         paste(prepared_files[!file.exists(prepared_files)], collapse = ", "), call. = FALSE)
-  }
-  code_files <- sort(list.files(file.path(scm_root, "R"), pattern = "\\.R$", full.names = TRUE))
-  object_md5(list(
-    specification = specification_hash(specification),
-    inputs = input_manifest()$md5,
-    prepared = unname(tools::md5sum(sort(prepared_files))),
-    code = unname(tools::md5sum(code_files))
-  ))
-}
 
 # Root Mean Square Prediction Error; Key metric for fit-evaluation
 rmspe <- function(x) sqrt(mean(x^2))

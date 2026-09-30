@@ -19,12 +19,10 @@
 # Revision-2005 tables per series k = 1 (total), 2, 3, 4 (branches): r3b1 15.k
 # (1970-1991) and r1b3 2.k (1991-2008).
 #
-# Price basis: current prices, million EUR, on both sides (user decision
-# 2026-09-27: nominal only). Nominal values are additive, so West10 is the sum
-# of the ten Laender (r3b1 15.k) or the published "alte Bundeslaender ohne
-# Berlin" column (r1b3 2.k), and no index-formula difference enters the
-# comparison. *(Superseded: until 2026-09-27 the script also compared StaLa
-# 1995 prices with a self-chained Revision-2005 volume index.)*
+# Price basis: current prices, million EUR, on both sides (nominal only).
+# Nominal values are additive, so West10 is the sum of the ten Laender (r3b1
+# 15.k) or the published "alte Bundeslaender ohne Berlin" column (r1b3 2.k),
+# and no index-formula difference enters the comparison.
 #
 # Classification (checked 2026-09-27): StaLa uses WZ 93, Revision 2005 WZ 2003.
 # The WZ 93 -> WZ 2003 conversion key moves only a few small activities
@@ -37,7 +35,7 @@
 #                          shift of the StaLa series against Revision 2005 in
 #                          that interval; it equals the change of the level
 #                          ratio StaLa/VGRdL from t-1 to t.
-#                          HEADLINE MEASURE (user preference 2026-09-26):
+#                          HEADLINE MEASURE:
 #                          defined for any sign of growth.
 #   shift_1990_1992_pct  = level shift from 1990 to 1992 (product of the factor
 #                          ratios of 1990/91 and 1991/92; same value in all
@@ -62,12 +60,11 @@
 #   seam_level_shift_1990_1991.csv  reporting table: one row per series with
 #                         the 1990/91 growth rates and level shift;
 #   Figures/seam_<series>.{pdf,png}  per series: index overlay 1970-2002, with
-#                         the 1990/91 level shift in the subtitle (the level-
-#                         shift bar panel was removed 2026-09-27, user request);
+#                         the 1990/91 level shift in the subtitle;
 #   Figures/seam_overview.{pdf,png}  seam level shift of every series against
 #                         its ordinary intervals;
-#   seam_price_check.csv  price-basis check of the headline (review
-#                         2026-09-30; `seam_price_check()`): StaLa GFCF and new
+#   seam_price_check.csv  price-basis check of the headline
+#                         (`seam_price_check()`): StaLa GFCF and new
 #                         assets 1970-2002, real and nominal, implicit
 #                         deflators and their growth, and the GFCF/new-assets
 #                         ratio. The comparison above is nominal new assets; the
@@ -427,7 +424,7 @@ save_seam_figure <- function(dir, name, draw, width = 11, height = 4.2) {
 # Runner
 # ---------------------------------------------------------------------------
 
-#' Price-basis check of the headline across the seam (review 2026-09-30)
+#' Price-basis check of the headline across the seam
 #'
 #' The Revision-2005 comparison above is nominal and covers new assets; the
 #' arm-1 headline is StaLa real GFCF (1995 prices). Two links are therefore

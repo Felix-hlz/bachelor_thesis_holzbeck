@@ -6,10 +6,9 @@
 #
 # Step 1: keep the crises that reach the post-treatment period 1989-2002.
 #         At the start of the period the crisis END decides: the crisis must
-#         end in 1988 (the last pre-treatment year; first treated year 1989,
-#         user decision 2026-09-29; before: 1989 under the 1990 date) or later. At its end the
-#         crisis START decides: it must begin in 2002 or earlier. A crisis
-#         without an end year counts as ongoing.
+#         end in 1988 (the last pre-treatment year; first treated year 1989) or
+#         later. At its end the crisis START decides: it must begin in 2002 or
+#         earlier. A crisis without an end year counts as ongoing.
 # Step 2: keep those with an output loss above 10 percent. Output loss is the
 #         source's definition (footnote 1/): the cumulative gap between actual
 #         and HP-trend real GDP over [T, T+3], in percent of trend GDP, with T
@@ -22,7 +21,7 @@
 # (ADH 2015 fn. 14: CAN, FIN, SWE, IRL in the 1990s; ADH 2010: programmes
 # "in the 1989-2000 period"). A donor's post-treatment path must stand in
 # for the treated unit's counterfactual; a pre-treatment shock shows up in
-# the pre-treatment fit instead. See project_context.md, 2026-09-25.
+# the pre-treatment fit instead. See project_context.md.
 #
 # Caveat: the source truncates crisis durations at 5 years (marker 5/), so a
 # truncated end year is a lower bound. Truncated crises ending in 1985-1988

@@ -1,7 +1,5 @@
-# Pre-treatment holdout check of the headline and Alternative 2 (user
-# decisions 2026-09-29; project_context.md, 2026-09-29). Replaces the
-# candidate comparison of 2026-09-28 (archived in
-# Archive/SCM_Main_2026-09-29/).
+# Pre-treatment holdout check of the headline and Alternative 2. An earlier
+# comparison of candidate designs is archived in Archive/SCM_Main_2026-09-29/.
 #
 # Question: how well do the headline (`baseline`, full outcome path) and
 # Alternative 2 (`two_avg`, two outcome averages) predict West10's own
@@ -145,7 +143,7 @@ draw_holdout_gaps <- function(paths) {
 
 if (sys.nframe() == 0L) {
   dir <- file.path(scm_root, "Output", "diagnostics", "holdout")
-  assert_outputs_writable(file.path("Output", "diagnostics"))
+  assert_outputs_writable(file.path("Output", "diagnostics", "holdout"))
   res <- run_holdout_check()
   write_csv_file(res$fits, file.path(dir, "holdout_fits.csv"))
   write_csv_file(res$weights, file.path(dir, "holdout_weights.csv"))

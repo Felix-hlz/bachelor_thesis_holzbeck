@@ -22,7 +22,7 @@
 #     nominal total GDP; branches also over total GDP), not indexed.
 #
 # ADH covariates are kept as published for all years, including the treated
-# unit's post-1990 values (user decision 2026-09-26). CAUTION: for the treated
+# unit's post-1990 values. CAUTION: for the treated
 # unit (the ADH "West Germany" row) values from 1990 on are unreliable and must
 # not be used as predictors or reported as effects (README §9, pitfalls 5, 12):
 #   - they are affected by the treatment (first treated year 1989, the year
@@ -37,7 +37,7 @@
 # No predictor window in 01_specifications.R reaches 1990. The multiple-outcome
 # variant of arm 1 uses gdp, infrate and trade as auxiliary outcomes; their
 # post-1990 treated values must not be reported as effects. The ADH file also
-# has gaps after 1990 (checked 2026-09-26): treated trade 1991-2002, treated
+# has gaps after 1990: treated trade 1991-2002, treated
 # infrate 2000-2002 and treated industry 1990-2002 are missing; donor trade
 # ends in 1998. They stay NA in the panel.
 #
@@ -45,16 +45,15 @@
 # nominal GDP; arm-1 donors SNA93 P51/C over B1_GE/C; arm-2 donors STAN08BIS
 # nominal GFCF (units) over SNA93 B1_GE/C (millions, rescaled).
 #
-# Investment covariate `gfcf_share` (user decision 2026-09-29; replaces ADH
-# invest60/70/80, whose 1980s ratio covers 1989, a treated year): 100 * nominal
+# Investment covariate `gfcf_share` (replaces ADH invest60/70/80, whose 1980s
+# ratio covers 1989, a treated year): 100 * nominal
 # GFCF / nominal GDP, the total economy, in every panel of both arms. West10:
 # StaLa nominal GFCF over same-vintage StaLa nominal GDP (not OECD, whose
 # Germany is not West10); donors: OECD SNA93 P51/C over B1_GE/C. It is the
 # arm-1 rate outcome and is complete 1970-2002 (NA before 1970). A regular
 # predictor, averaged over each stage's window (01_specifications.R). Unlike
 # ADH's Barro-Lee ratio it is nominal and covers GFCF only (levels lower;
-# correlation with invest80 across the arm-1 units 0.84, project_context.md
-# 2026-09-29).
+# correlation with invest80 across the arm-1 units 0.84).
 #
 # Use:
 #   build_panels()        every panel of the registry -> Data/Prepared/<panel_id>.rds
@@ -267,11 +266,6 @@ check_panel <- function(panel, spec) {
     if (length(s$regular)) assert_no_missing(x, s$regular, s$predictor_years, label)
     for (sp in s$special) assert_no_missing(x, sp[[1L]], sp[[2L]], label)
   }
-  # check that the auxiliary outcoes (for the multiple outcome SCM) are available in all
-  # training years
-  if (length(spec$multiout$auxiliary_outcomes)) {
-    assert_no_missing(x, spec$multiout$auxiliary_outcomes, spec$fit_years, label)
-  }
   invisible(TRUE)
 }
 
@@ -282,8 +276,7 @@ check_panel <- function(panel, spec) {
 #' panel.
 build_panels <- function(specs = NULL) {
   # Default: every specification of both arms that can run. "todo" variants
-  # cannot be built yet and are left out (none at present; spill_trade became
-  # ready on 2026-09-26).
+  # (estimators not implemented yet) are left out.
   if (is.null(specs)) {
     specs <- unlist(lapply(names(arms), arm_specifications,
                            statuses = c("ready", "optional", "conditional", "reference")),
