@@ -4,9 +4,10 @@
 # data file SYSTEMIC_BANKING_CRISES_DATABASE_2026.xlsx, sheet
 # "Crisis Resolution and Outcomes" (read-only copy in Data/Raw/IMF).
 #
-# Step 1: keep the crises that reach the post-treatment period 1990-2002.
+# Step 1: keep the crises that reach the post-treatment period 1989-2002.
 #         At the start of the period the crisis END decides: the crisis must
-#         end in 1989 (the last pre-treatment year) or later. At its end the
+#         end in 1988 (the last pre-treatment year; first treated year 1989,
+#         user decision 2026-09-29; before: 1989 under the 1990 date) or later. At its end the
 #         crisis START decides: it must begin in 2002 or earlier. A crisis
 #         without an end year counts as ongoing.
 # Step 2: keep those with an output loss above 10 percent. Output loss is the
@@ -110,13 +111,13 @@ read_imf_crises <- function(path) {
 
 #' Build the shock-country list
 #'
-#' @param min_end Earliest crisis end year that qualifies (1989, the last
-#'   pre-treatment year under ADH timing).
+#' @param min_end Earliest crisis end year that qualifies (1988, the last
+#'   pre-treatment year with the first treated year 1989).
 #' @param post_end Last year of the post-treatment series; the latest crisis
 #'   start year that qualifies.
 #' @param loss_threshold Output-loss threshold in percent; crises strictly
 #'   above it qualify.
-build_shock_countries <- function(min_end = 1989L, post_end = 2002L,
+build_shock_countries <- function(min_end = 1988L, post_end = 2002L,
                                   loss_threshold = 10) {
   root <- locate_scm_main()
   source_file <- file.path(root, "Data", "Raw", "IMF",

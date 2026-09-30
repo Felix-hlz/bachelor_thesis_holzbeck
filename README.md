@@ -6,7 +6,7 @@ This repository contains the code and documentation for a bachelor thesis on the
 
 > What causal effect did German reunification have on investment in West Germany?
 
-**Status:** data preparation is complete (scripts `00`–`16` in `SCM_Main/R/`). The classic SCM estimator (`20_est_synth.R`) exists and reproduces the predecessor's arm-1 baseline. Inference, falsification checks and result outputs are in progress.
+**Status:** data preparation is complete (scripts `00`–`16` in `SCM_Main/R/`). The classic SCM estimator (`20_est_synth.R`) fits the headline and two design alternatives; optimizer and holdout diagnostics exist (`33_`, `34_`). Inference, falsification checks and result outputs are in progress.
 
 ## Repository structure
 
@@ -56,11 +56,15 @@ Rscript SCM_Main/R/14_seam_diagnosis.R
 | Script | Role |
 |---|---|
 | `20_est_synth.R` | Classic synthetic control (`Synth`), adapted from the ADH (2015) replication code: `fit_synth()` for any treated unit and donor set, with V by ADH cross-validation or one-stage fit |
+| `33_optimizer_check.R` | Diagnostic: Synth's default optimizer vs the attainable optimum (headline) or the best fit of stronger Synth searches (two-average design), all arm-1 runs; about an hour |
+| `34_holdout_check.R` | Diagnostic: headline and two-average design fitted to 1984, evaluated on 1985–1988 |
 
-`20_est_synth.R` reads the prepared panels and writes nothing. Run on its own, it fits the baseline of both arms and prints the results:
+`20_est_synth.R` reads the prepared panels and writes nothing. Run on its own, it fits the headline and the two design alternatives of both arms and prints the results. The first treated year is 1989 (pre-period to 1988); see `SCM_Main/README.md` §2 for the designs.
 
 ```powershell
 Rscript SCM_Main/R/20_est_synth.R
+Rscript SCM_Main/R/33_optimizer_check.R
+Rscript SCM_Main/R/34_holdout_check.R
 ```
 
 ## Data availability

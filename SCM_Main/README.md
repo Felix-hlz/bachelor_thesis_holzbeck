@@ -26,15 +26,19 @@ The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 | Prepared panels | `13_build_panel.R` | done |
 | Seam diagnosis | `14_seam_diagnosis.R` | done |
 | Donor exclusion rules | `15_shock_countries.R`, `16_trade_exposure.R` | done |
-| Classic SCM | `20_est_synth.R` | done; Milestone 1 reproduced (fit and weights) |
+| Classic SCM | `20_est_synth.R` | done: headline and both alternatives |
 | Multiple outcomes, penalized SC, SDID | `21_`–`23_` | not started |
 | Inference, falsification, spillovers | `30_`–`32_` | not started |
-| Normalization check | `33_cv_normalization_check.R` | done (§2.5) |
-| Pre-treatment holdout check | `34_holdout_check.R` | done (§2.5) |
+| Optimizer check (arm 1: headline and `two_avg`) | `33_optimizer_check.R` | done (§2.5) |
+| Pre-treatment holdout | `34_holdout_check.R` | done (§2.5) |
 | Outputs, summaries, runner | `40_`, `50_`, `run_all.R` | not started |
 
 Run order from the repository root: `15` → `16` → `13` (then `14`, `20`, `33`, `34`).
 `01_specifications.R` reads the outputs of `15` and `16`.
+
+The normalization check and the candidate-design holdout of 2026-09-28 are
+archived with their outputs in `SCM_Main/Archive/SCM_Main_2026-09-29/`
+(local; in Git up to commit `99fd2bc`).
 
 ---
 
@@ -45,13 +49,17 @@ Run order from the repository root: `15` → `16` → `13` (then `14`, `20`, `33
 | Treated outcome | West10 real **gross fixed capital formation** (Bruttoanlageinvestitionen), StaLa BW delivery, ESVG 1995 before Revision 2005, 1995 prices | West10 real **new fixed assets** (Neue Anlagen): agriculture, producing industry, services (total = their sum) |
 | Donor outcome | OECD SNA93 Table 1, `P51` / `V` | OECD STAN08BIS `GFCK` by branch |
 | Donor pool | ADH-16: AUS, AUT, BEL, DNK, FRA, GRC, ITA, JPN, NLD, NZL, NOR, PRT, ESP, CHE, GBR, USA | the 8 ADH donors complete from 1976: AUS, AUT, BEL, ITA, NLD, NOR, ESP, USA |
-| Pre-period | 1970–1989 | 1976–1989 |
-| Treatment / post | 1990 / 1990–2002 (ADH timing) | 1990 / 1990–2002 |
+| Pre-period | 1970–1988 | 1976–1988 |
+| Treatment / post | first treated year 1989 / 1989–2002 | 1989 / 1989–2002 |
 | Outcome scaling | index, own 1976–1978 mean = 100 | index, own 1976–1978 mean = 100 |
-| Headline design | full outcome path plus ADH covariates, V by the pre-treatment outcome fit (§2) | same |
+| Headline design | full outcome path plus covariates, V by the pre-treatment outcome fit (§2) | same |
 
+- **First treated year 1989** (supervisor's decision, 2026-09-29): the Wall fell
+  in November 1989; the pre-period and every predictor window end in 1988.
+  ADH (2015) treat 1990 as the intervention year; `timing_1990` keeps that date.
 - **Normalization base 1976–1978** for both arms: a common, multi-year anchor
-  inside every fit window, including the in-time placebos' (§2.5).
+  inside every fit window, including the in-time placebos' and the 1985
+  holdout's (§2.5).
 - **Gaps are in index points** (each unit's 1976–1978 mean = 100), not in euros
   or in percent of GDP. Relative gaps are gap / synthetic in percent. Every
   table and figure states which one it shows.
@@ -59,98 +67,114 @@ Run order from the repository root: `15` → `16` → `13` (then `14`, `20`, `33
   donors report GFCF. Results are described as West10 new-assets outcomes
   relative to counterfactuals built from donor sectoral GFCF. The StaLa
   GFCF/new-assets bridge bounds the size of this mismatch.
-- **Pre-period and every predictor window end in 1989:** the Berlin Wall fell in
-  November 1989, so values from 1990 on are no longer pre-treatment. This
-  deliberately deviates from ADH (2015), whose predictor windows run to 1990.
 
 ---
 
 ## 2. Specification plan
 
-Principle: **one baseline per arm, plus variants that change one dimension at a
-time.** There is no full cross-product of all choices. Every variant is fixed
-before its results are seen.
+Principle: **one headline per arm, two design alternatives, and robustness
+variants of the headline that change one dimension at a time.** There is no
+full cross-product of all choices. Every variant is fixed before its results
+are seen.
 
-**Baseline.** The classic `Synth` estimator with the ADH donor pool of the arm
-and the ADH covariates, with V chosen by the pre-treatment outcome fit (ADH 2015,
-fn. 17). It comes in two forms:
+**Designs** (user decisions 2026-09-29). All use the classic `Synth` estimator
+with the ADH donor pool of the arm and the covariates below:
 
-| Form | Variant id | Outcome predictor | V | Role |
+| Variant id | Form | Outcome predictors | V | Role |
 |---|---|---|---|---|
-| full path | `baseline` | every pre-period year of the outcome | chosen by Synth's numerical search on the pre-treatment outcome fit (one stage) | **headline** |
-| block averages | `block_avg` | the outcome averaged over 5-year blocks (arm 1: 1970–74, 75–79, 80–84, 85–89; arm 2: 1976–79, 80–84, 85–89) | chosen by the same search | sensitivity |
+| `baseline` | `full_path` | every pre-period year of the outcome | Synth's numerical search on the pre-treatment outcome fit (one stage; ADH 2015, fn. 17) | **headline** |
+| `two_avg` | `two_avg` | outcome means 1976–1984 and 1985–1988 | same one-stage search | Alternative 2 (sensitivity), with placebos |
+| `adh_cv` | `averaged` | one outcome mean over the stage's window | ADH (2015) cross-validation: training 1971–1980 / 1976–1982, V chosen on the validation window 1981–1988 / 1983–1988 and passed to the main stage (`custom.v`) | Alternative 1, as close to ADH as the data allow; **fit only** (status `reference`, no placebos) |
 
-- **Optimizer (both forms):** Synth's default `optimxmethod`
-  (Nelder-Mead, BFGS) with the ipop settings of ADH's `rep_updated.r`
-  (`Margin.ipop = 0.005`, `Sigf.ipop = 7`, `Bound.ipop = 6`). Synth fixes its
-  optimx tolerances internally; only the ipop settings of the W step can be
-  set. These settings came closest to the attainable full-path fit (within 1%
-  in all five series). Synth's default ipop settings and a tighter margin
-  (5e-5) stopped further away, up to 19% in arm-2 total, where the donor
-  weights and the mean post gap changed strongly (−1.5% vs −12% to −14%).
-  The result of the numerical V search thus depends on solver settings;
-  `fit_synth()` reports the attainable full-path pre-RMSPE
-  (`extra$outcome_path_optimum_rmspe`) next to every full-path fit.
-- **Headline and covariates.** The covariates enter with the V weights the
-  search finds (headline: 9–23% of V in total). With the full outcome path, V
-  is not unique: several V, including ones with zero covariate weight, reach
-  (nearly) the same outcome fit (Kaul, Klößner, Pfeifer and Schieler 2022).
-  The reported V is therefore one of many near-equivalent solutions, and the
-  thesis explains this. V and the covariate balance are reported;
-  `outcome_only` is the outcome-only benchmark.
-- `baseline_specification(arm)` returns the headline form; variants are deltas
-  against it. The Synth variants of §2.1 run on both forms, except
-  `mo_concat`/`mo_avg` (a different estimator).
-- `rate`, `norm_preperiod` and `norm_first_half` run on the headline form only;
-  `psc` on the full path (the authors match every pre-treatment outcome value
-  as a separate predictor; §9, pitfall 11).
-- **ADH cross-validation is not used for results** (§2.5). It is kept as a
-  documented reference (`cv_reference`, `cv_reference_preperiod`), fitted but
-  without placebos.
+- **Covariates (all designs):** ADH `gdp`, `trade`, `infrate` and `industry`
+  (from 1971) averaged over the stage's window; `schooling` at the last two
+  five-yearly observations before the window's last year (ADH's rule:
+  1980/1985 in the baseline, 1970/1975 in the arm-1 training stage); and the
+  **nominal GFCF share of GDP** (`gfcf_share`, 100 × nominal GFCF / nominal
+  GDP; West10 from StaLa, donors from SNA93), which replaces ADH's
+  `invest60/70/80` because ADH's 1980s ratio covers 1989. `gfcf_share` is
+  nominal and GFCF-only, ADH's Barro–Lee ratio real and broader (levels lower;
+  cross-country correlation with `invest80` 0.84 in arm 1). A documented
+  deviation from ADH's covariate set, also in `adh_cv`.
+- **Covariate windows:** the one-stage designs average over the last 8 (arm 1)
+  / 6 (arm 2) pre-treatment years, 1981–1988 / 1983–1988 in the baseline; the
+  window shifts with the treatment date (`backdate`, in-time placebo,
+  holdout). Under cross-validation the training stage uses the training
+  window, the main stage the validation window (equal to the one-stage window
+  at the baseline date).
+- **Two averages under moved dates:** both are truncated at the last
+  pre-treatment year; a one-year late average is merged into the early one, an
+  empty one is left out (e.g. 1976–1979 in the arm-1 in-time placebo, 1976–1984
+  in the 1985 holdout). Covariates are never dropped.
+- **Optimizer (every fit):** Synth's default `optimxmethod` (Nelder-Mead,
+  BFGS) with the ipop settings of ADH's `rep_updated.r` (`Margin.ipop = 0.005`,
+  `Sigf.ipop = 7`, `Bound.ipop = 6`). No genoud, no `optimxmethod = "All"`
+  (user decision 2026-09-29: standard practice; both are slower and neither is
+  reliably at the optimum). The default search can stop before the optimum;
+  the size of this problem is shown for the arm-1 headline in
+  `33_optimizer_check.R` (§2.5).
+- **Headline, V and W.** With the full outcome path the attainable fit is known
+  exactly: the direct minimum of the pre-period outcome error over the simplex,
+  a convex problem that `fit_synth()` solves (`extra$outcome_path_optimum`:
+  pre-RMSPE, weights, path) and that some V attains (Kaul, Klößner, Pfeifer and
+  Schieler 2022). At that optimum **W is unique** (checked 2026-09-28 for all
+  five series) but **V is not**: many V, including ones with zero weight on the
+  covariates, give the same W. The covariate balance of the headline is
+  therefore determined by W and is reported; the covariate shares of V carry
+  no information and are not interpreted. Differences in gaps between runs of
+  the same design come from the search stopping early, not from the
+  non-uniqueness of V. For `two_avg` and `adh_cv` no such benchmark exists,
+  and V genuinely steers W.
+- `baseline_specification(arm)` returns the headline; variants are deltas
+  against it. Robustness variants (§2.1, §2.2) run on the headline form only
+  (user decision 2026-09-29).
 
 ### 2.1 Main text
 
 | Variant id | Arm | Change against baseline |
 |---|---|---|
-| `baseline` | 1, 2 | headline: full outcome path plus ADH covariates; V by Synth's one-stage numerical search on the pre-treatment outcome fit |
-| `block_avg` | 1, 2 | sensitivity: 5-year outcome averages plus ADH covariates; V by the same search |
+| `baseline` | 1, 2 | headline: full outcome path plus covariates; V by Synth's one-stage search on the pre-treatment outcome fit |
+| `two_avg` | 1, 2 | Alternative 2: two outcome averages (1976–1984, 1985–1988) plus covariates; V by the same search |
+| `adh_cv` | 1, 2 | Alternative 1: ADH (2015) cross-validation, one outcome average; fit only |
 | `no_shock` | 1, 2 | donors in `shock_countries` excluded (§5). Currently JPN in arm 1; no STAN-8 donor qualifies, so in arm 2 the variant equals the baseline. |
 | `donors_stan76` | 1 | GFCF against the STAN-8 donors from 1976: bridge between the arms (same concept, other donors) |
-| `timing_ant89` | 1, 2 | 1989 treated as anticipation year |
-| `backdate` | 1, 2 | treatment date moved back (Abadie 2021): to **1984** when the pre-period starts in 1970 (arm 1), to **1987** when it starts in 1976 (arm 2 and `donors_stan76`) |
-| `no_aut` | 1, 2 | Austria excluded (main spillover candidate). In arm 2 it coincides with the LOO run without AUT; in arm 1 AUT has zero weight, so LOO does not cover it. |
+| `timing_1990` | 1, 2 | ADH timing: first treated year 1990, pre-period to 1989 |
+| `backdate` | 1, 2 | treatment date moved back (Abadie 2021): to **1983** when the pre-period starts in 1970 (arm 1), to **1986** when it starts in 1976 (arm 2 and `donors_stan76`); six / three pseudo-post years before 1989 |
+| `no_aut` | 1, 2 | Austria excluded (main spillover candidate). In arm 2 it coincides with the LOO run without AUT. |
 | `spill_neighbours` | 1 | spillover stage B: all direct neighbours excluded (AUT, BEL, CHE, DNK, FRA, NLD) |
-| `spill_trade` | 1, 2 | donors whose merchandise trade with West Germany is ≥ 10% of donor GDP (mean 1985–1989) excluded (§5). Arm 1 drops AUT, BEL, CHE, NLD; arm 2 drops AUT, BEL, NLD. |
+| `spill_trade` | 1, 2 | donors whose merchandise trade with West Germany is ≥ 10% of donor GDP (mean 1984–1988) excluded (§5). Arm 1 drops AUT, BEL, CHE, NLD; arm 2 drops AUT, BEL, NLD. |
 | `mo_concat`, `mo_avg` | 2 | multiple-outcome SCM on the three branches (Sun, Ben-Michael and Feller 2025), via `augsynth_multiout` |
 
-Each variant runs with in-space placebos, the in-time placebo (arm 1: 1980;
-arm 2: 1983) and leave-one-out.
+The headline, `two_avg` and every robustness variant run with in-space
+placebos, the in-time placebo (arm 1: 1980; arm 2: 1983) and leave-one-out;
+`adh_cv` is fitted only.
 
 ### 2.2 Appendix
 
 | Variant id | Arm | Content |
 |---|---|---|
-| `rate` | 1, 2 | nominal investment / nominal GDP. The West10 GDP comes from the same StaLa vintage; branches use **total GDP**. ADH `invest60/70/80` are dropped as predictors. Donors: SNA93 `P51/C` over `B1_GE/C`; arm 2 uses STAN nominal branch GFCF over SNA93 GDP. Headline form only. |
-| `psc` | 1 (2) | penalized SC (Abadie and L'Hour 2021) against non-unique weights, using the authors' code (§3). Full-path form only; V = identity on predictors standardized by their SD across all units; λ by leave-one-out over the donors (§9, pitfall 12). |
-| `mo_concat`, `mo_avg` | 1 | the GFCF path plus ADH annual **GDP per capita (`gdp`), inflation (`infrate`) and trade openness (`trade`)**, 1970–1989, via `augsynth_multiout` |
+| `rate` | 1, 2 | nominal investment / nominal GDP. The West10 GDP comes from the same StaLa vintage; branches use **total GDP**. The investment covariate `gfcf_share` is dropped (in arm 1 it equals the outcome). Donors: SNA93 `P51/C` over `B1_GE/C`; arm 2 uses STAN nominal branch GFCF over SNA93 GDP. |
+| `psc` | 1 (2) | penalized SC (Abadie and L'Hour 2021) against non-unique weights, using the authors' code (§3). Full-path form only; V = identity on predictors standardized by their SD across all units; λ by leave-one-out over the donors (§9, pitfall 11). |
+| `mo_concat`, `mo_avg` | 1 | the GFCF path plus ADH annual **GDP per capita (`gdp`), inflation (`infrate`) and trade openness (`trade`)** over the fit years, via `augsynth_multiout` |
 | `sdid` | 1, 2 | synthetic DiD (`synthdid`). **Only if time and space allow.** Report the time weights λ. |
-| `norm_preperiod` | 1, 2 | index normalized over the whole pre-period, as in the predecessor. Headline form. |
-| `norm_first_half` | 1 | index normalized over 1970–1974 (for arm 2 the first half of the training window equals the baseline base). Headline form. |
-| `outcome_only` | 1, 2 | reference: full outcome path without covariates; outcome-only benchmark for the headline's fit and weights. |
-| `cv_reference` | 1, 2 | reference: ADH (2015) cross-validation, one outcome average, base 1976–1978. Not used for results (§2.5). |
-| `cv_reference_preperiod` | 1, 2 | reference: ADH cross-validation with the predecessor's whole-pre-period normalization; reproduces the predecessor (Milestone 1, §8). |
+| `norm_preperiod` | 1, 2 | index normalized over the whole pre-period (1970–1988 / 1976–1988), as in the predecessor |
+| `outcome_only` | 1, 2 | reference: full outcome path without covariates; outcome-only benchmark for the headline's fit and weights |
+
+Removed on 2026-09-29 (user decision; in Git up to `99fd2bc`): the
+block-average form `block_avg`, the cross-validation references
+`cv_reference` / `cv_reference_preperiod` (the latter reproduced the
+predecessor, Milestone 1, §8) and `norm_first_half`.
 
 ### 2.3 Priorities and potential changes (not decided)
 
-- **Fixed commitments:** the baseline of both arms with its full set of checks
-  (in-space and in-time placebos, leave-one-out, `backdate`), and the
-  multiple-outcome variants `mo_concat`/`mo_avg` (promised to the supervisor).
+- **Fixed commitments:** the headline of both arms with its full set of checks
+  (in-space and in-time placebos, leave-one-out, `backdate`), the two
+  alternatives, and the multiple-outcome variants `mo_concat`/`mo_avg`
+  (promised to the supervisor).
 - **Potential reduction if time runs short** (proposal only; no variant is
-  dropped): core `baseline`, `block_avg`, `no_shock`, `spill_trade`, `backdate`;
-  secondary `timing_ant89`, `no_aut`, `spill_neighbours`, `donors_stan76`;
-  appendix `rate`, `psc`, `sdid`, `norm_*`. Running the §2.1 variants on the
-  headline form only would halve the placebo runs; the block-average form is
-  also the slow one (numerical V search, about 30–60 s per fit).
+  dropped): core `baseline`, `two_avg`, `adh_cv`, `no_shock`, `spill_trade`,
+  `backdate`; secondary `timing_1990`, `no_aut`, `spill_neighbours`,
+  `donors_stan76`; appendix `rate`, `psc`, `sdid`, `norm_preperiod`.
 
 ### 2.4 Outlook / not planned
 
@@ -162,7 +186,7 @@ arm 2: 1983) and leave-one-out.
   - StaLa West10 GFCF against new assets, 1970–2002;
   - VGRdL r1b3 West10 GFCF (table 1) against new assets (2.1/6.1), 1991–2008;
   - Destatis Fachserie 18 Reihe 1.5 GFCF, tables 3.9/3.10, against r3b1 new assets, former territory, 1970–1991 (same vintage and territory).
-- Additional investment-specific covariates: none.
+- Additional investment-specific covariates: none beyond `gfcf_share`.
 - SCMs on Bundesbank or Fachserie 18 data: descriptive only (public vs private, construction vs equipment).
 
 ### 2.5 Design notes
@@ -173,27 +197,45 @@ arm 2: 1983) and leave-one-out.
   unit's growth into the validation window, i.e. of validation-window outcomes.
   The fixed base 1976–1978 avoids this, is a common anchor for both arms, and
   lies inside every fit window, including the in-time placebos' (1970–1979 /
-  1976–1982). `01_specifications.R` enforces these conditions.
-- **Why ADH cross-validation is not used** (evidence in `project_context.md`,
-  2026-09-28; `33_cv_normalization_check.R`, `34_holdout_check.R`):
-  1. with the whole-pre-period base it leaks validation-window information into
-     the training predictors;
-  2. without the leak, transferring V from the training to the main stage fails
-     (arm 1: validation-window RMSPE 3.89 with the training weights, 11.65
-     after the transfer), and the final fit is poor (arm 1 pre-RMSPE 10.09
-     against 3.30 for the full path), with almost no V on the outcome;
-  3. in a pre-treatment holdout check the full path predicts better in arm 1 and
-     services;
-  4. choosing V by the outcome fit over the whole pre-period is the alternative
-     of ADH (2015, fn. 17) and avoids the transfer; the pre-period is short
-     (20 / 14 years).
-- **Pre-treatment holdout** (`34_holdout_check.R`): fitting only to a cutoff
-  before 1990, every design over-predicts West10 investment in the late 1980s
-  (full path, cutoff 1985: mean gap −10.6% in 1985–1989). This weakens the
-  credibility of interpreting the small post-reunification gap as a causal
-  effect, despite the close full-sample pre-treatment fit; it is reported with
-  the headline.
-- **Footnote for the headline (draft, to adapt in the thesis):** "Every pre-treatment value of the outcome enters as a separate predictor, together with the ADH covariates, and V is chosen so that the synthetic control minimizes the outcome MSPE over the whole pre-treatment period (Abadie, Diamond and Hainmueller 2010; 2015, fn. 17). V is found numerically with the Synth package's default optimizer. With the full outcome path, V is not unique: many V, including ones that place no weight on the covariates, attain (nearly) the same outcome fit (Kaul, Klößner, Pfeifer and Schieler 2022). The V reported in Table X is one such solution; the covariates receive [x]% of it in total and their balance is shown in Table Y."
+  1976–1982) and the 1985 holdout's. It ends before both cross-validation
+  windows (1981 / 1983). `01_specifications.R` enforces these conditions.
+- **Alternative 1 (`adh_cv`)** is reported for its fit, as the reason the
+  cross-validation design is not pursued further. First fit (2026-09-29, 1989
+  date): pre-RMSPE arm 1 9.48 against 3.33 for the headline; arm 2 4.98–5.75
+  against 2.69–3.77. Its V puts 90–100% on the covariates. It has no in-time
+  placebo: under the 1976–1978 base a cross-validated placebo is not defined.
+  If its fit had been close to the headline's, this would be reconsidered.
+- **Optimizer check** (`33_optimizer_check.R`, arm-1 headline, 2026-09-29):
+  the main fit is at the attainable optimum (3.330). The default search stops
+  above it in the in-time placebo (2.58 vs 1.99; mean placebo gap −10.0% vs
+  −2.4%), in 4 of 16 in-space placebos by more than 1% (up to 4.7%; PRT moves
+  89% of its donor weight) and in 2 of 4 leave-one-out runs (up to 2.4%; mean
+  gap without GRC −11.5% vs −15.9%). West10's rank of the post/pre RMSPE ratio
+  is 10 of 17 under both. This documents the optimization problem for the
+  thesis; the estimates use the default.
+- **Pre-treatment holdout** (`34_holdout_check.R`): fitted to 1984 and
+  evaluated on 1985–1988, both designs over-predict West10 investment in the
+  late 1980s (arm 1: mean gap −10.6% full path, −15.4% two averages; held-out
+  RMSPE 13.3 / 20.1). This weakens the credibility of interpreting the
+  post-1989 gap as a causal effect, despite the close full-sample fit; it is
+  reported with the headline. Several arm-2 holdout fits stop above the
+  attainable optimum (e.g. total 2.15 vs 1.66; held-out RMSPE 11.5 vs 8.4 at
+  the optimum).
+- **Two averages and the default search** (`33_optimizer_check.R`, arm-1
+  `two_avg`, 2026-09-30): no exact optimum exists for this design, so the
+  comparator is the best fit among Synth's default, `optimxmethod = "All"`
+  and `genoud = TRUE` (seed 2015), a best found, not a proven optimum. The
+  main fit stops far above it: pre-RMSPE 6.24 vs 3.52 (`"All"` and genoud
+  agree), mean post gap −11.1% vs −2.2%, and 67% of the donor weight moves
+  (BEL 0.44, FRA 0.29, CHE 0.27 → GRC 0.40, CHE 0.29, ITA 0.25, BEL 0.06,
+  close to the headline's donors). In-time placebo 4.06 vs 3.42 (mean gap
+  −9.7% vs −11.4%); 7 of 16 in-space placebos and 1 of 3 leave-one-out runs
+  are more than 1% above the comparator (up to 10.2%). West10's rank of the
+  post/pre RMSPE ratio: 11 of 17 (default) vs 10 of 17. genoud failed in 3
+  runs (NZL, GBR placebos; LOO without CHE), which keep the default/`"All"`
+  comparison. The default estimate of this design is therefore not reliable;
+  its numbers are reported with this check.
+- **Footnote for the headline (draft, to adapt in the thesis):** "Every pre-treatment value of the outcome enters as a separate predictor, together with the covariates, and V is chosen so that the synthetic control minimizes the outcome MSPE over the whole pre-treatment period (Abadie, Diamond and Hainmueller 2010; 2015, fn. 17). V is found numerically with the Synth package's default optimizer. Two problems follow. First, V is not unique: many V, including ones that place no weight on the covariates, yield the same donor weights (Kaul, Klößner, Pfeifer and Schieler 2022; Klößner et al. 2018); the weights themselves are unique at the optimum, so the covariate balance in Table Y is well defined, but the covariate shares of V are not interpreted. Second, the numerical search can stop before the optimum. For this design the optimum can be computed directly; the main estimate reaches it, while some placebo runs stop above it (Appendix Z)."
 
 ---
 
@@ -247,17 +289,17 @@ al. §4.5 diagnostics.
 the study period" (they drop CAN, FIN, SWE and IRL). The rule is systematic and
 applies to both arms:
 - **Source:** Laeven and Valencia (IMF) *Systemic Banking Crises* database, 2026 (`Data/Raw/IMF/SYSTEMIC_BANKING_CRISES_DATABASE_2026.xlsx`), sheet "Crisis Resolution and Outcomes".
-- **Step 1:** keep crises that reach the post-treatment period 1990–2002: crisis end ≥ 1989 (the last pre-treatment year) and start ≤ 2002; a crisis without an end year counts as ongoing.
+- **Step 1:** keep crises that reach the post-treatment period 1989–2002: crisis end ≥ 1988 (the last pre-treatment year; 1989 before the 2026-09-29 date change) and start ≤ 2002; a crisis without an end year counts as ongoing.
 - **Step 2:** of these, keep crises with an output loss above 10% (the source's definition).
-- **Result:** among the ADH-16 donors only **Japan** qualifies (1997–2001, output loss 45.0%); Norway (1991–1993, 5.1%) fails step 2. Finland and Sweden (1991) qualify but are not in the pool.
+- **Result:** among the ADH-16 donors only **Japan** qualifies (1997–2001, output loss 45.0%); Norway (1991–1993, 5.1%) and the United States (1988, 0%) fail step 2. Finland and Sweden (1991) qualify but are not in the pool. The 1988 cutoff adds four crises to the window (Madagascar, Nepal, Tanzania, USA), none above 10%, so the list is unchanged.
 - **Why the post-period only:** ADH state the rule for the whole study period, but every exclusion they make concerns shocks after the intervention (ADH 2015 fn. 14; ADH 2010; Abadie 2021 fn. 15). A donor's post-treatment path stands in for the counterfactual; a pre-treatment shock shows up in the pre-treatment fit instead.
 - **Caveat:** the source truncates crisis durations at 5 years, so a truncated end year is a lower bound; no donor is affected.
 - **Script:** `R/15_shock_countries.R` → `Data/Prepared/shock_countries.csv` and `imf_crises_in_window.csv`.
 
 **Trade exposure (`spill_trade`).**
 - **Source:** CEPII TRADHIST v4 (`Data/Raw/CEPII/TRADHIST_v4.dta`; West Germany = `WDEU`), flows and GDP both in current GBP.
-- **Share:** 100 × (donor exports to WDEU + donor imports from WDEU) / donor nominal GDP, mean over 1985–1989; **threshold ≥ 10%**.
-- **Exposed:** BEL 23.4, NLD 21.5, AUT 20.1, CHE 14.6. Next: DNK 9.9 (borderline, stays in; its exclusion is covered by `spill_neighbours`), NOR 7.6; all others below 7.5. Arm 2 keeps 5 STAN donors (AUS, ITA, NOR, ESP, USA); there the rule coincides with the neighbour set.
+- **Share:** 100 × (donor exports to WDEU + donor imports from WDEU) / donor nominal GDP, mean over 1984–1988, the last five pre-treatment years (1985–1989 before the 2026-09-29 date change); **threshold ≥ 10%**.
+- **Exposed:** BEL 23.4, NLD 21.8, AUT 19.7, CHE 14.2. Next: DNK 9.9 (borderline, stays in; its exclusion is covered by `spill_neighbours`), NOR 8.1; all others below 7. The exposed set is the same as under 1985–1989. Arm 2 keeps 5 STAN donors (AUS, ITA, NOR, ESP, USA); there the rule coincides with the neighbour set.
 - **Belgium:** TRADHIST reports Belgium–Luxembourg trade with WDEU jointly under `BEL`, so BEL's denominator is Belgian + Luxembourg GDP. The script stops if LUX–WDEU flows appear.
 - **Caveats:** merchandise only; the shares were seen once before the threshold was confirmed, so report the ranking and the borderline case.
 - **Script:** `R/16_trade_exposure.R` → `Data/Prepared/trade_exposure_wdeu.csv` and `trade_exposure_wdeu_yearly.csv`, read by `trade_exposed_donors()` in `R/01_specifications.R`.
@@ -274,9 +316,9 @@ All inputs are read, never modified. Raw folder names stay as delivered.
 | StaLa BW investment 1991–2002 (R1B3 BS2004) | `Data/Raw/VGRdL/StaLa BaWu/Investitionen/TabellenteilR1B3_BS2004.xlsx` (+ `TextteilR1B3_BS2004.xlsx`) | same |
 | StaLa BW GDP 1970–1990 and R1B1 BS2004 | `Data/Raw/VGRdL/StaLa BaWu/BIP/` | same-vintage GDP denominator; West10 GDP per resident for the covariate footnote |
 | VGRdL Revision 2005 | `Data/Raw/VGRdL/Revision 2005/` | **seam diagnosis only** |
-| OECD SNA93 Table 1 | `Data/Raw/OECD/OECD SNA93.csv` | arm-1 donors; rate denominators |
+| OECD SNA93 Table 1 | `Data/Raw/OECD/OECD SNA93.csv` | arm-1 donors; rate denominators; donors' `gfcf_share` covariate (`P51/C` over `B1_GE/C`) |
 | OECD STAN08BIS | `Data/Raw/OECD/OECD,DF_STAN08BIS,...csv` | arm-2 donors |
-| ADH covariates | `Data/External/Abadie et al 2015/repgermany_updated.dta` | covariates; `pop` for the Table 2 donor mean; MO auxiliary outcomes (`gdp`, `infrate`, `trade` are complete for 1970–1989) |
+| ADH covariates | `Data/External/Abadie et al 2015/repgermany_updated.dta` | covariates `gdp`, `trade`, `infrate`, `industry`, `schooling` (`invest60/70/80` carried, not used; stored as shares for 1960s/70s and in percent for the 1980s); `pop` for the Table 2 donor mean; MO auxiliary outcomes (`gdp`, `infrate`, `trade` are complete for 1970–1989) |
 | Tian et al. data | `Data/External/Tian et al 2026/Data_Germany/` | **not used** for estimation (only 1985–1990). `all.xlsx` is loaded by `R/12_data_covariates.R` as a pool of candidate further MO outcomes; no registered specification uses it; adding one needs a decision. Cite Tian, Lee and Panchenko (2026) and OECD (SOURCES.md §4.5). |
 | CEPII TRADHIST v4 | `Data/Raw/CEPII/TRADHIST_v4.dta` | `spill_trade` rule (§5) |
 | Bundesbank, Fachserie 18 | `Data/Raw/Bundesbank/`, `Data/Raw/Destatis/` | descriptive chapter only |
@@ -334,8 +376,8 @@ SCM_Main/
 │   ├── 30_inference.R        # ADH permutation + conformal (augsynth)
 │   ├── 31_falsification.R    # in-time placebo, LOO, donor-order audit
 │   ├── 32_spillover.R        # exclusion runs (stage B, AUT, trade rule)
-│   ├── 33_cv_normalization_check.R  # normalization bases x designs, common million-euro scale (done)
-│   ├── 34_holdout_check.R    # pre-treatment holdout of the candidate designs (done)
+│   ├── 33_optimizer_check.R  # arm 1, headline and two_avg: Synth default vs optimum / best found, all runs (done)
+│   ├── 34_holdout_check.R    # headline and two_avg fitted to 1984, held out 1985-1988 (done)
 │   ├── 40_outputs.R          # per-run tables and figures
 │   └── 50_summaries.R        # cross-run robustness table, specification curve
 ├── Data/
@@ -345,7 +387,7 @@ SCM_Main/
 └── Output/
     ├── gfcf_total/<variant_id>/{specification.rds, weights.csv, paths.csv, placebos.csv, figures/}
     ├── new_assets_branch/<variant_id>/...
-    ├── diagnostics/          # seam diagnosis, CV normalization check, GFCF/new-assets bridge
+    ├── diagnostics/          # seam diagnosis, optimizer check, holdout, GFCF/new-assets bridge
     └── summary/              # robustness table, specification curve, run log
 ```
 
@@ -363,11 +405,11 @@ Code folder and file names are English.
 6. **Explicit seeds** where anything is stochastic.
 
 **Prepared panels (`R/13_build_panel.R`).**
-- A panel depends only on arm, outcome measure and normalization window, as `panel_id` encodes (e.g. `gfcf_total_index_1970-1989`, `gfcf_total_rate`). Each panel holds all outcomes and the full donor pool of its arm (ADH-16 / STAN-8), so donor exclusions, leave-one-out and outcome selection happen at estimation. Years 1965–2002; outcomes from 1970 (arm 1) / 1976 (arm 2).
-- Long format, one row per outcome × unit × year. Volume-index panels: `level_real`, `investment_index`. Rate panels: `investment_nominal`, `gdp_nominal`, `investment_rate` = 100 × investment / total GDP (branches also over total GDP). Both carry `level_unit`, the ADH predictors and ADH `pop` (not a predictor; it weights the donor mean in the ADH Table 2 balance table, using the last pre-treatment year where ADH use 1990).
+- A panel depends only on arm, outcome measure and normalization window, as `panel_id` encodes (e.g. `gfcf_total_index_1976-1978`, `gfcf_total_rate`). Each panel holds all outcomes and the full donor pool of its arm (ADH-16 / STAN-8), so donor exclusions, leave-one-out and outcome selection happen at estimation. Years 1965–2002; outcomes from 1970 (arm 1) / 1976 (arm 2).
+- Long format, one row per outcome × unit × year. Volume-index panels: `level_real`, `investment_index`. Rate panels: `investment_nominal`, `gdp_nominal`, `investment_rate` = 100 × investment / total GDP (branches also over total GDP). Both carry `level_unit`, the ADH predictors, ADH `pop` (not a predictor; it weights the donor mean in the ADH Table 2 balance table, using the last pre-treatment year where ADH use 1990) and the investment covariate `gfcf_share` (100 × nominal GFCF / nominal GDP, the total economy; West10 from StaLa, donors from SNA93 `P51/C` over `B1_GE/C`; complete 1970–2002, NA before; equal to the arm-1 rate outcome).
 - Rate sources: West10 StaLa nominal investment over same-vintage StaLa nominal GDP; arm-1 donors SNA93 `P51/C` over `B1_GE/C`; arm-2 donors STAN nominal `GFCF` over SNA93 `B1_GE/C` (a guard checks STAN total GFCF against SNA93 `P51/C` to catch currency or unit mismatches).
-- **ADH covariates are kept as published for all years.** The treated unit's values from 1990 on are in the panel but **must not be used** as predictors or reported as effects (§9, pitfalls 5 and 13). No predictor window reaches 1990.
-- `build_panels()` covers every ready, optional, conditional and reference specification and its in-time placebo, and checks each panel against every run using it. Under the fixed base all index variants of an arm, and their in-time placebos, share one panel (`*_index_1976-1978`); 9 panels in total.
+- **ADH covariates are kept as published for all years.** The treated unit's values from 1989 on are in the panel but **must not be used** as predictors or reported as effects (§9, pitfalls 5 and 12). No predictor window reaches 1989 (`timing_1990`: 1990).
+- `build_panels()` covers every ready, optional, conditional and reference specification and its in-time placebo, and checks each panel against every run using it. Under the fixed base all index variants of an arm, and their in-time placebos, share one panel (`*_index_1976-1978`); 8 panels in total (2026-09-29): the two base panels, the two `norm_preperiod` panels (1970–1988 / 1976–1988) and their in-time panels (1970–1979 / 1976–1982), and the two rate panels.
 
 ---
 
@@ -381,22 +423,24 @@ Checks are inline `stopifnot`-style asserts, not separate audit reports:
 - `Y0 %*% w` equals the synthetic path;
 - MD5 checksums of the raw inputs in an input manifest, plus `sessionInfo()`.
 
-**Milestone 1 (met for fit and weights):** under the predecessor's settings
-(`cv_reference_preperiod`: whole-pre-period normalization, ADH cross-validation,
-Synth's default optimizer) the new pipeline reproduces the `StaLa_Baseline`
-arm-1 numbers exactly: pre-RMSPE 4.06, mean post gap −5.74%, weights FRA 0.431,
-CHE 0.254, GRC 0.189, NLD 0.126. With a more thorough V search the same
-specification reaches a better fit (3.76, −5.51%), so the predecessor's numbers
-were not at the optimum of its own objective. The permutation p-value 0.353 is
-reproduced once, as a code check of `30_inference.R`, when that script exists.
-Results of the new design are interpreted only once `30_`/`31_` exist; earlier
-variant runs are code tests.
+**Milestone 1 (met 2026-09-27, historical):** under the predecessor's settings
+(whole-pre-period normalization, ADH cross-validation with the predecessor's
+windows, Synth's default optimizer) the pipeline reproduced the
+`StaLa_Baseline` arm-1 numbers exactly: pre-RMSPE 4.06, mean post gap −5.74%,
+weights FRA 0.431, CHE 0.254, GRC 0.189, NLD 0.126. The variant that did this
+(`cv_reference_preperiod`) was removed on 2026-09-29 with the new design (1989
+date, ADH windows); it is in Git up to `99fd2bc`. The planned p-value code
+check (0.353) is therefore dropped. Results of the new design are interpreted
+only once `30_`/`31_` exist; earlier variant runs are code tests.
 
 **Numerical check of the headline:** every full-path fit reports the directly
-computed minimum of the pre-treatment outcome-path error (`LowRankQP`) next to
-Synth's pre-RMSPE. It documents how close the numerical V search comes; it
-does not stop a fit. Headline (2026-09-28): arm 1, arm-2 total and services at
-the minimum; agriculture 3.710 vs 3.673, producing industry 2.476 vs 2.459.
+computed minimum of the pre-treatment outcome-path error (`LowRankQP`) and the
+weights and path at that minimum (`extra$outcome_path_optimum`) next to
+Synth's fit. It documents how close the numerical V search comes; it does not
+stop a fit. Headline (2026-09-29, 1989 date): arm 1 at the minimum (3.330);
+arm-2 total 3.199 vs 3.185, agriculture 3.773 vs 3.758, producing industry
+2.686 vs 2.542, services 3.105 vs 3.053. All runs of the arm-1 headline:
+`33_optimizer_check.R` (§2.5).
 
 ---
 
@@ -411,8 +455,8 @@ the minimum; agriculture 3.710 vs 3.673, producing industry 2.476 vs 2.459.
 7. Sun et al. §4.5 low-rank diagnostics: singular values of the stacked, standardized pre-treatment matrix; held-out fit per outcome.
 8. Conformal inference runs on the `augsynth` fit (outcome path, no V, no covariates). Its closest Synth counterpart is `outcome_only`; the headline also carries the covariates.
 9. `Synth::dataprep()` mislabels X0/Y0 unless control ids are ascending. `fit_synth()` sorts and asserts this.
-   Synth's default V optimizer can stop early (arm 1, fit to 1979: RMSPE 2.568 against an attainable 1.989), and where it stops depends on the ipop settings (§2). Compare `rmspe_pre` with `extra$outcome_path_optimum_rmspe` for every full-path run, including placebos.
-   Covariate observation points move with the last pre-treatment year (`main_schooling()`, `main_invest()` in `01_specifications.R`, 2026-09-28): schooling at the last two five-yearly observations up to it; `invest80` only if the pre-period runs through 1989, otherwise `invest70`. The baseline keeps 1980/1985 and `invest80`. `backdate` arm 1 uses 1975/1980 and `invest70`; `backdate` arm 2 and `timing_ant89` use `invest70`. `check_stage_windows()` stops if a schooling year or a decade investment ratio lies after the fit window. In-time placebos have their own earlier points (1970/1975, `invest70`).
+   Synth's default V optimizer can stop early (arm-1 in-time placebo: RMSPE 2.58 against an attainable 1.99), and where it stops depends on the ipop settings (§2). Compare `rmspe_pre` with `extra$outcome_path_optimum_rmspe` for every full-path run, including placebos.
+   Covariate windows move with the last pre-treatment year (`covariate_window()`, `schooling_points()` in `01_specifications.R`, 2026-09-29): the one-stage designs average `gdp`, `trade`, `infrate`, `industry` and `gfcf_share` over the last 8 (arm 1) / 6 (arm 2) pre-treatment years; schooling at the last two five-yearly observations before the window's last year (ADH's rule). Baseline 1981–1988 / 1983–1988 and 1980/1985; `backdate` arm 1 1975–1982 and 1975/1980; in-time placebo arm 1 1972–1979 and 1970/1975. `check_stage_windows()` stops if a schooling year or a window lies after the fit window, and under cross-validation if the training window reaches the validation window.
 10. Seam diagnosis: nominal only. A real comparison would need a validated self-chained index.
 11. Penalized SC (`22_est_psc.R`), from the authors' code (`Data/External/Abadie and L'Hour replication set/pensynth/`, SOURCES.md §4.4):
     - Objective (`functions/wsoll1.R`): min over the simplex of ‖X1 − X0 w‖²_V + λ Σ_j w_j ‖X1 − X0_j‖²_V, solved with `LowRankQP`. `TZero()` sets weights below 1e-6 to zero and rescales them to sum 1.
@@ -421,13 +465,15 @@ the minimum; agriculture 3.710 vs 3.673, producing industry 2.476 vs 2.459.
     - λ selection: leave-one-out over the donors. Each donor in turn plays the treated unit and gets a penalized synthetic control from the other donors (treated unit excluded). Its placebo effects are its gaps over the run's post-treatment years, pooled over donors and years. The primary λ minimizes their RMSE; the bias-optimal λ is reported as well; ties go to the smallest λ. All donors enter.
     - λ is re-selected by the same rule in every placebo and leave-one-out run (the paper's permutation test holds λ fixed at 0.1).
     - Full-path form only.
-12. ADH covariates: the territory is **not documented** by ADH. Only `pop` is verifiably the former territory including Berlin-West to 1990. For `gdp` before 1990, former territory and West10 cannot be told apart (0.3% per resident, below the PPP uncertainty). Footnote wording: "territory not documented by ADH; pre-1990 values only; West10 is 99.6–99.9% of the former territory per resident; most covariates are national". See `R/12_data_covariates.R` (`adh_variable_catalog$treated_territory`). ADH use post-1990 values only for `gdp`, their outcome.
+12. ADH covariates: the territory is **not documented** by ADH. Only `pop` is verifiably the former territory including Berlin-West to 1990. For `gdp` before 1990, former territory and West10 cannot be told apart (0.3% per resident, below the PPP uncertainty). Footnote wording: "territory not documented by ADH; pre-1989 values only; West10 is 99.6–99.9% of the former territory per resident; most covariates are national". See `R/12_data_covariates.R` (`adh_variable_catalog$treated_territory`). ADH use post-1990 values only for `gdp`, their outcome.
 
 ---
 
 ## 10. Open decisions and to-dos
 
-- [ ] Fixed covariate observation points under `backdate`/`timing_ant89` (§9, pitfall 9): shift them with the last pre-treatment year, or accept for the block-average form.
+- [x] Covariate observation points under moved dates (§9, pitfall 9): shifted with the last pre-treatment year (2026-09-28; windows of the last 8 / 6 years since 2026-09-29).
+- [x] Deleted the three prepared panels no longer produced after the 2026-09-29 rebuild (`gfcf_total_index_1970-1974.rds`, `gfcf_total_index_1970-1989.rds`, `new_assets_branch_index_1976-1989.rds`; user confirmation 2026-09-30).
+- [ ] Thesis text: short paragraph on non-unique V and early optimizer stops, with `33_optimizer_check.R` as evidence (§2.5 footnote draft).
 - [ ] Synchronize `renv`: packages used by project code but not recorded (`boot`, `commonmark`, `digest`, `jsonlite`). Proposed: `.renvignore` for `External/` and `tmp/`, then `renv::snapshot(packages = c("boot", "commonmark", "digest", "jsonlite"), update = TRUE)`. Not yet run (permission).
 - [ ] SDID only if time and space allow.
 - [ ] Inclusive SCM as outlook or later extension.

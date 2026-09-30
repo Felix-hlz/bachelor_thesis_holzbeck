@@ -27,6 +27,10 @@
 #                Barro and Lee (2000), CID Working Paper No. 42.
 #      invest60/70/80  real domestic investment / real GDP, decade averages:
 #                Barro and Lee (1994), "Data Set for a Panel of 138 Countries".
+#                Stored as shares (invest60/70) and in percent (invest80).
+#                Not used as predictors since 2026-09-29: the specifications
+#                use the nominal GFCF share of GDP (`gfcf_share`, built in
+#                13_build_panel.R) instead, because invest80 covers 1989.
 #      pop       population, thousands: OECD Health Data 2006.
 #      deflator_fred  US GDP deflator (USA rows only): BEA via FRED,
 #                series A191RD3A086NBEA.
@@ -45,7 +49,7 @@
 #        extracted by Tian et al. The package gives no retrieval date or
 #        release for this file.
 #    Caveats:
-#      - 1985-1990 only, so it cannot cover the 1970-1989 (1976-1989)
+#      - 1985-1990 only, so it cannot cover the 1970-1988 (1976-1988)
 #        pre-periods of the arms;
 #      - values are as published: `power` gives the multiplier, and some
 #        subjects are growth rates (e.g. "Gross fixed capital formation" is a
@@ -57,9 +61,9 @@
 # Neither Abadie et al nor Tian et al document whether "West Germany" includes 
 # West Berlin or not. The relevant variables should differ at most marginally 
 # between these geographies, however.
-# ADH covariates enter only as pre-1990 values (README §9, pitfall 12). The
-# rows are mapped to `treated_unit` so that 13_build_panel.R can join them to
-# the StaLa series.
+# ADH covariates enter only as pre-treatment values, up to 1988 (README §9,
+# pitfall 12). The rows are mapped to `treated_unit` so that 13_build_panel.R
+# can join them to the StaLa series.
 #
 # This file defines functions only; it reads data when a function is called and
 # writes nothing. External inputs are read-only. Every check stops the run on
@@ -96,7 +100,10 @@ adh_variable_catalog <- data.frame(
   measure = c(
     "level, per capita; nominal, PPP, current international USD",
     "percent of GDP", "annual percent change", "percent of GDP",
-    "percent, observed every 5 years", rep("real investment / real GDP, percent", 3L),
+    # Units as stored in the ADH file (checked 2026-09-29): invest60/70 are
+    # shares (e.g. 0.33), invest80 is in percent (e.g. 27.0).
+    "percent, observed every 5 years", rep("real investment / real GDP, share", 2L),
+    "real investment / real GDP, percent",
     "level, thousands", "index (USA rows only)"
   ),
   underlying_source = c(

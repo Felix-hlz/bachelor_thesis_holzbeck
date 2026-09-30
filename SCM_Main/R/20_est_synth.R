@@ -17,15 +17,14 @@
 #     for any treated unit and donor set;
 #   - data, windows and predictors come from the prepared panel (13_) and the
 #     specification (01_: `specification$stages`) instead of hard-coded values;
-#     every predictor window ends in the last pre-treatment year (1989 in the
-#     baseline), not 1990 (README §1);
-#   - V (design of 2026-09-28, README §2): the headline (full path) and the
-#     block-average sensitivity use `v_selection = "one_stage"`, Synth's
-#     numerical V search on the whole pre-period outcome fit (ADH 2015, fn. 17)
-#     with Synth's default optimizer and the rep_updated.r ipop settings
-#     (`specification$optimizer`);
-#     `"cross_validation"` is ADH's training/main scheme with `custom.v`, kept
-#     only for the documented reference;
+#     every predictor window ends in the last pre-treatment year (1988 in the
+#     baseline; first treated year 1989), not 1990 (README §1);
+#   - V (design of 2026-09-29, README §2): the headline (full path) and
+#     Alternative 2 (two outcome averages) use `v_selection = "one_stage"`,
+#     Synth's numerical V search on the whole pre-period outcome fit (ADH 2015,
+#     fn. 17); Alternative 1 uses `"cross_validation"`, ADH's training/main
+#     scheme with `custom.v`. Every V search uses Synth's default optimizer and
+#     the rep_updated.r ipop settings (`specification$optimizer`);
 #   - the ADH tables of a single fit (Table 1: synthetic and regression
 #     weights; Table 2: predictor balance) are returned as data, not written;
 #     the figures (ADH Figures 1-3) belong to 40_outputs.R;
@@ -34,7 +33,9 @@
 #     31_falsification.R, which call `fit_synth()`; ADH's sparse synthetic
 #     controls (Tables 3-4, Figure 7) are not part of the plan (README §2);
 #   - full-path fits report the attainable outcome-path optimum
-#     (`outcome_path_optimum()`) next to Synth's pre-RMSPE;
+#     (`outcome_path_optimum()`: its pre-RMSPE, weights and path) next to
+#     Synth's fit, a diagnostic of where the default search stops
+#     (33_optimizer_check.R);
 #   - base R only: xtable, dplyr and gtools are not project dependencies.
 #
 # This module consumes a prepared panel (`load_panel(spec)`). It reads no raw
@@ -91,9 +92,9 @@ synth_dataprep <- function(d, stage, specification, dependent, treated_id, contr
 #' `custom.v` is positional, so the training V may only be passed to the main
 #' stage if both stages list the same predictors in the same order. Special
 #' predictors carry their years in the Synth row name (e.g.
-#' `special.industry.1979.1989`); the years are dropped, and invest60/70/80
+#' `special.industry.1981.1988`); the years are dropped. invest60/70/80 would
 #' count as one predictor, as in rep_updated.r (training `invest70`, main
-#' `invest80`).
+#' `invest80`); the project uses `gfcf_share` in both stages instead.
 predictor_key <- function(data_prep) {
   key <- sub("^special\\.([^.]+)\\..*$", "\\1", rownames(data_prep$X1))
   sub("^invest[0-9]{2}$", "invest", key)
@@ -106,7 +107,8 @@ predictor_key <- function(data_prep) {
 #' W given V) attains the direct minimum of ||Z1 - Z0 w||^2 over the simplex
 #' (Kaul, Klößner, Pfeifer and Schieler 2022): V on the outcome predictors
 #' alone reproduces it. The minimum is solved with LowRankQP (the solver of the
-#' Abadie-L'Hour code, 22_est_psc.R). Returns NA if the stage does not contain
+#' Abadie-L'Hour code, 22_est_psc.R). Returns list(rmspe, w) with the donor
+#' weights in the column order of `Z0`, or NULL if the stage does not contain
 #' the full outcome path or LowRankQP is not installed.
 outcome_path_optimum <- function(stage, dataprep, dependent) {
   path_years <- unlist(lapply(stage$special, function(x) {
@@ -114,7 +116,7 @@ outcome_path_optimum <- function(stage, dataprep, dependent) {
   }))
   if (!setequal(path_years, stage$optimize_years) ||
       !requireNamespace("LowRankQP", quietly = TRUE)) {
-    return(NA_real_)
+    return(NULL)
   }
   Z0 <- dataprep$Z0
   Z1 <- as.numeric(dataprep$Z1)
@@ -124,7 +126,8 @@ outcome_path_optimum <- function(stage, dataprep, dependent) {
     bvec = 1, uvec = rep(1, n), method = "LU"
   ))
   w <- pmax(as.numeric(res$alpha), 0)
-  rmspe(Z1 - Z0 %*% (w / sum(w)))
+  w <- w / sum(w)
+  list(rmspe = rmspe(Z1 - Z0 %*% w), w = w)
 }
 
 #' Run `expr` and drop what Synth prints to the console
@@ -256,8 +259,8 @@ fit_synth <- function(panel, specification,
                                    round.digit = 15)
   # Pop weight: ADH replace synth.tab()'s unweighted "Sample Mean" by the
   # donor mean weighted with population in 1990 ("Rest of OECD Sample"). Here
-  # the year is the last pre-treatment year (1989 in the baseline), as no
-  # window of this project reaches 1990 (README §1).
+  # the year is the last pre-treatment year (1988 in the baseline), as no
+  # window of this project reaches the treatment date (README §1).
   pop_year <- spec$last_pre_year
   pop_rows <- d$year == pop_year
   Wpop <- d$pop[pop_rows][match(control_ids, d$unit_id[pop_rows])]
@@ -334,12 +337,24 @@ fit_synth <- function(panel, specification,
       abs(sqrt(as.numeric(synth.out$loss.v)) - rmspe_pre) > 1e-6 * max(1, rmspe_pre)) {
     stop(label, ": pre-period RMSPE differs from Synth's loss.v.", call. = FALSE)
   }
-  # Full-path fits: the attainable pre-RMSPE, reported to document how close
-  # Synth's numerical V search comes to it.
-  path_optimum <- if (spec$v_selection == "one_stage") {
+  # Full-path fits: the attainable pre-RMSPE, weights and path, reported to
+  # document how close Synth's numerical V search comes to the optimum and
+  # what the gap would be there (a diagnostic, not the estimate).
+  optimum <- if (spec$v_selection == "one_stage") {
     outcome_path_optimum(spec$stages$main, dataprep.out, dependent)
-  } else {
-    NA_real_
+  }
+  path_optimum <- NULL
+  if (!is.null(optimum)) {
+    synth_opt <- as.numeric(dataprep.out$Y0plot %*% optimum$w)
+    path_optimum <- list(
+      rmspe_pre = optimum$rmspe,
+      weights = data.frame(unit = weights$unit, weight = optimum$w),
+      path = data.frame(year = path$year, synthetic = synth_opt, gap = Y1 - synth_opt,
+                        period = path$period)
+    )
+    if (abs(rmspe(path_optimum$path$gap[pre]) - optimum$rmspe) > 1e-8 * max(1, optimum$rmspe)) {
+      stop(label, ": the optimum's path does not reproduce its pre-RMSPE.", call. = FALSE)
+    }
   }
 
   list(
@@ -358,8 +373,10 @@ fit_synth <- function(panel, specification,
                      v_weight = as.numeric(synth.out$solution.v)),
       balance = balance,
       weights = weights,
-      # Attainable pre-RMSPE with the full outcome path (NA otherwise).
-      outcome_path_optimum_rmspe = path_optimum,
+      # Attainable pre-RMSPE with the full outcome path (NA otherwise), and
+      # the optimum's weights and path (NULL otherwise).
+      outcome_path_optimum_rmspe = if (is.null(path_optimum)) NA_real_ else path_optimum$rmspe_pre,
+      outcome_path_optimum = path_optimum,
       rmspe_ratio = rmspe_post / rmspe_pre,
       post_mean_gap = mean(path$gap[post]),
       post_mean_relative_gap_percent = 100 * mean(path$gap[post] / path$synthetic[post]),
@@ -380,12 +397,13 @@ fit_synth <- function(panel, specification,
 }
 
 # ---------------------------------------------------------------------------
-# Script mode: baseline fits of both arms (nothing is written)
+# Script mode: headline and the two alternatives of both arms (nothing is
+# written)
 # ---------------------------------------------------------------------------
 
 if (sys.nframe() == 0L) {
-  for (arm in names(arms)) {
-    spec <- baseline_specification(arm)
+  for (arm in names(arms)) for (variant in c("baseline", "two_avg", "adh_cv")) {
+    spec <- variant_specification(arm, variant)
     panel <- load_panel(spec)
     for (o in spec$outcomes) {
       fit <- fit_synth(panel, spec, outcome = o)

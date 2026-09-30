@@ -13,7 +13,8 @@
 # One row per outcome, unit and year. Columns: outcome, unit, unit_id, year,
 # level_unit, the ADH predictors, ADH `pop` (population in thousands; not a
 # predictor, only the weights of ADH's "Rest of OECD Sample" column in Table 2,
-# see 20_est_synth.R) and, by outcome measure (README §2.2):
+# see 20_est_synth.R), the investment covariate `gfcf_share` and, by outcome
+# measure (README §2.2):
 #   - volume_index: level_real (source units) and investment_index (real
 #     volume index, own normalization window = 100);
 #   - nominal_rate: investment_nominal and gdp_nominal (source units) and
@@ -24,8 +25,8 @@
 # unit's post-1990 values (user decision 2026-09-26). CAUTION: for the treated
 # unit (the ADH "West Germany" row) values from 1990 on are unreliable and must
 # not be used as predictors or reported as effects (README §9, pitfalls 5, 12):
-#   - they are affected by the treatment (the pre-period ends in 1989, the year
-#     the Wall fell);
+#   - they are affected by the treatment (first treated year 1989, the year
+#     the Wall fell; the pre-period ends in 1988);
 #   - the row mixes territories after 1990: `pop` is unified Germany from 1991,
 #     `gdp` stays West German (Berlin undocumented), and `trade`, `infrate`,
 #     `industry` and `schooling` are national series whose territory ADH do not
@@ -43,6 +44,17 @@
 # Rate sources: treated StaLa nominal investment over same-vintage StaLa
 # nominal GDP; arm-1 donors SNA93 P51/C over B1_GE/C; arm-2 donors STAN08BIS
 # nominal GFCF (units) over SNA93 B1_GE/C (millions, rescaled).
+#
+# Investment covariate `gfcf_share` (user decision 2026-09-29; replaces ADH
+# invest60/70/80, whose 1980s ratio covers 1989, a treated year): 100 * nominal
+# GFCF / nominal GDP, the total economy, in every panel of both arms. West10:
+# StaLa nominal GFCF over same-vintage StaLa nominal GDP (not OECD, whose
+# Germany is not West10); donors: OECD SNA93 P51/C over B1_GE/C. It is the
+# arm-1 rate outcome and is complete 1970-2002 (NA before 1970). A regular
+# predictor, averaged over each stage's window (01_specifications.R). Unlike
+# ADH's Barro-Lee ratio it is nominal and covers GFCF only (levels lower;
+# correlation with invest80 across the arm-1 units 0.84, project_context.md
+# 2026-09-29).
 #
 # Use:
 #   build_panels()        every panel of the registry -> Data/Prepared/<panel_id>.rds
@@ -63,12 +75,25 @@ if (!exists("build_stala_series") || !exists("read_sna93_donors") ||
        call. = FALSE)
 }
 
-# The ADH predictors used by the Synth stages (01_specifications.R).
+# ADH predictor columns carried in the panel. invest60/70/80 are carried as
+# published but no longer used by the Synth stages (01_specifications.R).
 adh_predictors <- c("gdp", "trade", "infrate", "industry", "schooling",
                     "invest60", "invest70", "invest80")
 # Further ADH columns carried in the panel but never used as predictors:
 # `pop` weights the donor mean of ADH Table 2 (rep_updated.r, `Wpop`).
 adh_panel_extras <- "pop"
+
+#' The investment covariate `gfcf_share` of every unit and year (see header):
+#' 100 * nominal GFCF / nominal GDP, from the arm-1 nominal levels
+gfcf_share_covariate <- function(levels = arm_levels("gfcf_total", "nominal_rate")) {
+  out <- data.frame(unit = levels$unit, year = levels$year,
+                    gfcf_share = 100 * levels$investment_nominal / levels$gdp_nominal)
+  assert_unique_keys(out, c("unit", "year"), "gfcf_share")
+  if (anyNA(out$gfcf_share) || any(out$gfcf_share <= 0 | out$gfcf_share >= 100)) {
+    stop("gfcf_share: missing or implausible values.", call. = FALSE)
+  }
+  out
+}
 
 #' Outcome levels of one arm, treated unit and donors, one row per outcome,
 #' unit and year over the arm's data years
@@ -144,9 +169,10 @@ arm_levels <- function(arm, measure = "volume_index") {
 
 #' The prepared panel of one specification (not written)
 #'
-#' `levels` can be passed in so that several panels of one arm and measure read
-#' the raw files only once.
-build_panel <- function(spec, levels = arm_levels(spec$arm, spec$outcome_measure)) {
+#' `levels` and `share` can be passed in so that several panels read the raw
+#' files only once.
+build_panel <- function(spec, levels = arm_levels(spec$arm, spec$outcome_measure),
+                        share = gfcf_share_covariate()) {
   a <- arm_definition(spec$arm)
   units <- c(treated_unit, a$donor_pool)
   years <- spec$panel_years
@@ -191,6 +217,11 @@ build_panel <- function(spec, levels = arm_levels(spec$arm, spec$outcome_measure
   if (anyNA(m)) stop(label, ": unit-years without ADH covariates.", call. = FALSE)
   panel[c(adh_predictors, adh_panel_extras)] <- cov[m, c(adh_predictors, adh_panel_extras)]
 
+  # Investment covariate: complete from 1970 for every unit of the arm.
+  m <- match(paste(panel$unit, panel$year), paste(share$unit, share$year))
+  panel$gfcf_share <- share$gfcf_share[m]
+  assert_no_missing(panel, "gfcf_share", 1970L:post_end_year, paste(label, "gfcf_share"))
+
   # Structure: every outcome x unit x year once, outcomes complete over the
   # arm's data years. Validate these results:
   rownames(panel) <- NULL
@@ -207,8 +238,10 @@ build_panel <- function(spec, levels = arm_levels(spec$arm, spec$outcome_measure
     normalization_years = spec$normalization_years,
     outcome_years = a$start_year:post_end_year,
     covariates = paste("ADH (2015) replication data as published; treated-unit values",
-                       "from", reunification_year, "on are unreliable (territory,",
-                       "treatment) and must not be used (README §9, pitfalls 5, 12)")
+                       "from", first_treated_year, "on are unreliable (territory,",
+                       "treatment) and must not be used (README §9, pitfalls 5, 12).",
+                       "gfcf_share: 100 * nominal GFCF / nominal GDP, West10 from StaLa,",
+                       "donors from OECD SNA93 P51/C over B1_GE/C")
   )
   panel
 }
@@ -268,6 +301,10 @@ build_panels <- function(specs = NULL) {
   # `levels` is filled lazily inside the loop below (hence `<<-`).
   level_key <- function(s) paste(s$arm, s$outcome_measure)
   levels <- list()
+  # The investment covariate comes from the arm-1 nominal levels, read once
+  # (and reused by the arm-1 rate panel).
+  levels[["gfcf_total nominal_rate"]] <- arm_levels("gfcf_total", "nominal_rate")
+  share <- gfcf_share_covariate(levels[["gfcf_total nominal_rate"]])
 
   # One iteration per distinct panel id; several runs usually share a panel.
   rows <- lapply(unique(ids), function(id) {
@@ -276,7 +313,7 @@ build_panels <- function(specs = NULL) {
     key <- level_key(first)
     if (is.null(levels[[key]])) levels[[key]] <<- arm_levels(first$arm, first$outcome_measure)
     # The panel depends only on its id, so any user can build it.
-    panel <- build_panel(first, levels[[key]])
+    panel <- build_panel(first, levels[[key]], share)
     # Check it against every run that will read it (outcomes, predictor
     # windows, donors), so nothing is written that some run cannot use.
     for (s in users) check_panel(panel, s)

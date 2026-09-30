@@ -7,7 +7,8 @@
 # British pounds (source column SOURCE_GDP_o). West Germany is `WDEU` up to 1990.
 #
 # Share (user decisions 2026-09-26): for each donor and year of the window
-# 1985-1989,
+# 1984-1988 (the last five pre-treatment years; first treated year 1989, user
+# decision 2026-09-29; 1985-1989 before),
 #   trade_share_percent = 100 * (donor exports to WDEU + donor imports from WDEU)
 #                               / donor nominal GDP,
 # all in current GBP. The rule uses the mean of the five annual shares. Donors
@@ -15,7 +16,7 @@
 # `trade_exposed_donors`; the `spill_trade` variant excludes them (both arms).
 #
 # Belgium: TRADHIST reports Belgium-Luxembourg trade with WDEU jointly under
-# `BEL` for 1985-1989 (every LUX-WDEU flow is missing; DOTS reported the BLEU
+# `BEL` for 1984-1988 (every LUX-WDEU flow is missing; DOTS reported the BLEU
 # jointly until 1997). The denominator for BEL is therefore Belgian plus
 # Luxembourg GDP (user decision 2026-09-26), so numerator and denominator cover
 # the same territory. The script stops if any LUX-WDEU flow appears in the
@@ -82,12 +83,12 @@ country_gdp <- function(x, country, years) {
 
 #' Build the trade-exposure table
 #'
-#' @param years Pre-treatment window of the share (1985-1989).
+#' @param years Pre-treatment window of the share (1984-1988).
 #' @param share_threshold Threshold in percent of donor GDP; donors with a mean
 #'   share at or above it are trade-exposed.
 #' @param borderline_band Donors within this many percentage points of the
 #'   threshold are flagged `borderline` (reporting only).
-build_trade_exposure <- function(years = 1985:1989, share_threshold = 10,
+build_trade_exposure <- function(years = 1984:1988, share_threshold = 10,
                                  borderline_band = 1) {
   root <- locate_scm_main()
   source_file <- file.path(root, "Data", "Raw", "CEPII", "TRADHIST_v4.dta")
