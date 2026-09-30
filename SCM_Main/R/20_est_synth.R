@@ -231,7 +231,12 @@ fit_synth <- function(panel, specification,
              paste(predictor_key(dataprep.train), collapse = ","), " vs ",
              paste(predictor_key(dataprep.out), collapse = ","), call. = FALSE)
       }
-      # fit main model with v from training model
+      # fit main model with v from training model. As in rep_updated.r, only
+      # custom.v is passed: the ipop settings of `spec$optimizer` apply to the
+      # training stage's V search, while the main stage's W uses Synth's
+      # default ipop settings (Alternative 1 follows ADH here on purpose;
+      # review 2026-09-30: with the recorded settings producing industry's
+      # pre-RMSPE is 5.278 instead of 5.403, other series change by <= 0.015).
       synth.out <- quietly(Synth::synth(
         data.prep.obj = dataprep.out,
         custom.v = as.numeric(synth.train$solution.v)

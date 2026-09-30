@@ -71,6 +71,8 @@ Rscript SCM_Main/R/34_holdout_check.R
 
 The raw data are **not** included in this repository because of their size (about 1.7 GB, including a 1.1 GB CEPII file) and because several providers restrict redistribution. [`SOURCES.md`](SOURCES.md) records each source: provider, release, variables, years, units, geography and the expected local path. To rerun the pipeline, place the source files at the paths listed in `SOURCES.md` and in the input registry in `SCM_Main/R/00_setup.R`.
 
+The estimation scripts (`20_`, `33_`, `34_`) need only the prepared panels in `SCM_Main/Data/Prepared/`, which are in the repository; the raw files are needed only to rebuild the panels and helper tables (`13_`–`16_`). A script that needs a missing raw file stops with "Missing input" and writes nothing.
+
 The prepared panels in `SCM_Main/Data/Prepared/` are included. Estimation can therefore start from them without rebuilding the raw data.
 
 ## Reproducibility

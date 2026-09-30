@@ -66,7 +66,14 @@ archived with their outputs in `SCM_Main/Archive/SCM_Main_2026-09-29/`
 - **Arm 2 concept caveat:** the treated outcome is new fixed assets, while the
   donors report GFCF. Results are described as West10 new-assets outcomes
   relative to counterfactuals built from donor sectoral GFCF. The StaLa
-  GFCF/new-assets bridge bounds the size of this mismatch.
+  GFCF/new-assets bridge quantifies how West10 new assets and GFCF differ; it
+  does not bound the comparability of the donors' GFCF or the resulting bias
+  (review 2026-09-30).
+- **Arm 2 branches are not additive:** each branch is fitted separately with
+  its own donor weights, and each index has its own base, so the branch gaps
+  do not add up to the total's gap and are not a decomposition of it. A
+  common-weights run (the branches with the total's weights) is planned for
+  that purpose (§2.3).
 
 ---
 
@@ -108,7 +115,11 @@ with the ADH donor pool of the arm and the covariates below:
   in the 1985 holdout). Covariates are never dropped.
 - **Optimizer (every fit):** Synth's default `optimxmethod` (Nelder-Mead,
   BFGS) with the ipop settings of ADH's `rep_updated.r` (`Margin.ipop = 0.005`,
-  `Sigf.ipop = 7`, `Bound.ipop = 6`). No genoud, no `optimxmethod = "All"`
+  `Sigf.ipop = 7`, `Bound.ipop = 6`) in every V search. Exception, as in
+  `rep_updated.r`: the main stage of `adh_cv` receives only the training V
+  (`custom.v`), so its W uses Synth's default ipop settings (with the recorded
+  settings producing industry's pre-RMSPE would be 5.278 instead of 5.403;
+  other series change by at most 0.015; review 2026-09-30). No genoud, no `optimxmethod = "All"`
   (user decision 2026-09-29: standard practice; both are slower and neither is
   reliably at the optimum). The default search can stop before the optimum;
   the size of this problem is shown for the arm-1 headline in
@@ -171,6 +182,35 @@ predecessor, Milestone 1, §8) and `norm_first_half`.
   (in-space and in-time placebos, leave-one-out, `backdate`), the two
   alternatives, and the multiple-outcome variants `mo_concat`/`mo_avg`
   (promised to the supervisor).
+- **Planned, not implemented (user decisions 2026-09-30): arm-2 branches with
+  the total's weights**, following Born, Müller, Schularick and Sedláček
+  (2019), `SCM_Unmatched_Components.m` (their Figure 7; checked in the local
+  replication package). Their procedure: the GDP synthetic control's weights
+  `w` (saved by `SCM_Main.m`, not re-estimated) are applied to each GDP
+  component's series; each component's synthetic series is shifted by its mean
+  pre-treatment difference from the UK; a components-based GDP synthetic is
+  built with expenditure shares (0.65 C + 0.16 I + 0.26 X − 0.26 M + 0.19 G, on
+  log series normalized to 1995) and shown next to the direct GDP synthetic;
+  no inference, only a band of ±1 SD of each series' pre-treatment gap. The
+  project follows it:
+  1. weights: the headline W of arm-2 total new assets, not re-estimated;
+  2. each branch's synthetic index = Σ_j w_j × donor j's branch index (own
+     base 1976–1978);
+  3. shift: each branch's synthetic path moved by its mean 1976–1988 gap, so
+     the mean pre-treatment gap is zero (the branch paths are not matched by
+     W, so a constant pre-treatment level difference would otherwise appear
+     as a lasting gap; trend differences are not removed);
+  4. aggregation: components-based total = Σ_b s_b × branch synthetic with
+     West10's 1976–1978 branch shares in 1995 prices (agriculture 0.031,
+     producing industry 0.240, services 0.730). For West10 this is exact:
+     StaLa 1995 prices are additive, so the total index equals the
+     share-weighted branch indices (checked 2026-09-30, deviation < 1e-13),
+     and the total gap splits exactly into branch contributions s_b × gap_b.
+     The components-based total is shown next to the headline's direct
+     synthetic total as a consistency check (they differ because the donors'
+     branch shares differ from West10's and STAN volumes are chain-linked);
+  5. no inference; the ±1 SD band of the pre-treatment gap, as in Born et al.
+  Not in the registry yet.
 - **Potential reduction if time runs short** (proposal only; no variant is
   dropped): core `baseline`, `two_avg`, `adh_cv`, `no_shock`, `spill_trade`,
   `backdate`; secondary `timing_1990`, `no_aut`, `spill_neighbours`,
@@ -233,8 +273,9 @@ predecessor, Milestone 1, §8) and `norm_first_half`.
   are more than 1% above the comparator (up to 10.2%). West10's rank of the
   post/pre RMSPE ratio: 11 of 17 (default) vs 10 of 17. genoud failed in 3
   runs (NZL, GBR placebos; LOO without CHE), which keep the default/`"All"`
-  comparison. The default estimate of this design is therefore not reliable;
-  its numbers are reported with this check.
+  comparison. The default estimate of this design is therefore not reliable.
+  **Reporting (user decision 2026-09-30):** the default estimate is reported
+  with the better (best-found) fit next to it.
 - **Footnote for the headline (draft, to adapt in the thesis):** "Every pre-treatment value of the outcome enters as a separate predictor, together with the covariates, and V is chosen so that the synthetic control minimizes the outcome MSPE over the whole pre-treatment period (Abadie, Diamond and Hainmueller 2010; 2015, fn. 17). V is found numerically with the Synth package's default optimizer. Two problems follow. First, V is not unique: many V, including ones that place no weight on the covariates, yield the same donor weights (Kaul, Klößner, Pfeifer and Schieler 2022; Klößner et al. 2018); the weights themselves are unique at the optimum, so the covariate balance in Table Y is well defined, but the covariate shares of V are not interpreted. Second, the numerical search can stop before the optimum. For this design the optimum can be computed directly; the main estimate reaches it, while some placebo runs stop above it (Appendix Z)."
 
 ---
@@ -338,7 +379,30 @@ lasting break from a one-year blip. Result (nominal):
 | Producing industry | −1.92% (z −3.0) | partly reverts in 1991/92 |
 | Services | +0.73% | persists |
 
-The total is clean; branch composition at the seam is vintage-dependent. A
+The new-assets total shows no break. The estimation series are all real (1995
+prices), but this comparison uses nominal new assets, and the headline is real
+GFCF: Revision 2005 has West10 GFCF only from 1991 and is chain-linked, so the
+real GFCF seam cannot be tested directly against it. Two StaLa-internal steps
+connect the check to the headline (`seam_price_check.csv`, review 2026-09-30):
+
+- **Nominal → real:** the implicit deflators (nominal / real) show no break.
+  Their growth at 1990/91 (GFCF 4.34%, new assets 4.46%) is in line with
+  1989/90 (4.46% / 4.53%) and 1991/92 (4.08% / 4.06%), and the two deflators
+  move almost identically.
+- **New assets → GFCF:** the real GFCF / new-assets ratio rises from 0.977
+  (1990) to 0.984 (1991) and falls back to 0.979 (1992). The change at the seam
+  (+0.0070) is the largest in 1970–2002, but close to the largest ordinary one
+  (−0.0063, 2001; SD of ordinary changes 0.0022). The ratio already rose in
+  1990 (+0.0048), within one calculation status. The nominal ratio moves the
+  same way, so this is not a price effect; whether it is statistical or
+  reflects used-asset transactions around reunification cannot be told.
+
+The continuity of the VGRdL Revision 2005 series across the seam, together
+with the close relationship between new fixed assets (Neue Anlagen) and GFCF
+(Bruttoanlageinvestitionen), makes a continuous headline series plausible; it
+is not verified. The remaining risk is a GFCF level shift of well under 1% in
+1991, small relative to the post-treatment gaps and the pre-treatment holdout
+miss (§2.5). Branch composition at the seam is vintage-dependent. A
 classification difference (StaLa WZ 93, Revision 2005 WZ 2003) is not a
 plausible explanation: only a few small activities cross the broad branches,
 and it would shift the level ratio in every year. In chained data the arm-2
@@ -366,7 +430,7 @@ SCM_Main/
 │   ├── 11_data_donors.R      # SNA93, STAN loaders (done)
 │   ├── 12_data_covariates.R  # ADH covariates / MO auxiliary outcomes (done)
 │   ├── 13_build_panel.R      # build_panels() -> Data/Prepared/<panel_id>.rds; load_panel(spec) (done)
-│   ├── 14_seam_diagnosis.R   # StaLa vs VGRdL Rev. 2005, nominal, total + 3 branches (done)
+│   ├── 14_seam_diagnosis.R   # StaLa vs VGRdL Rev. 2005, nominal, total + 3 branches; StaLa price check (done)
 │   ├── 15_shock_countries.R  # IMF crises -> shock_countries (done)
 │   ├── 16_trade_exposure.R   # TRADHIST -> trade_exposure_wdeu (done)
 │   ├── 20_est_synth.R        # fit_synth(panel, specification, treated, donors, outcome) (done)
@@ -393,15 +457,17 @@ SCM_Main/
 
 Code folder and file names are English.
 
-**Design principles**
-1. **The specification is the single source of truth.** Each specification is a plain list. Variants are `modifyList(baseline_specification(arm), delta)`. `variant_id` and a specification hash are derived from it, and `specification.rds` is written next to every output.
+**Design principles.** Principles 1–3 and 6 are implemented. Principles 4–5
+and the automatic records in 1 describe the planned runner (not started; see
+"Current status"; review 2026-09-30).
+1. **The specification is the single source of truth.** Each specification is a plain list. Variants are `modifyList(baseline_specification(arm), delta)`. `variant_id` and a specification hash (`specification_hash()`) are derived from it. *Planned:* the runner writes `specification.rds` next to every output.
 2. **All estimators share one interface.** Every `fit_*()` takes `(panel, specification, treated, donors)` and returns the same object: `weights`, `path` (year, treated, synthetic), `gap`, `rmspe_pre`, `rmspe_post` and `extra`. An estimator registry lets inference and falsification call any estimator for any unit, so placebos and LOO are written once. `fit_synth()` also takes `outcome` (arm 2 has four outcomes, fitted separately).
-3. **Preparation is separate from estimation.** Panels are built once into `Data/Prepared/`, and estimation only reads them.
-4. **A runner iterates over the variants:** `run_variants(arm, variants, steps = c("fit", "placebo_space", "placebo_time", "loo"), force = FALSE)`.
-   - It skips variants whose cache key is unchanged. The key (`run_cache_key()` in `00_setup.R`) covers the spec, the raw-input MD5s, the prepared panel file(s) and the code in `R/`, so revised data or code never reuse stale output.
+3. **Preparation is separate from estimation.** Panels are built once into `Data/Prepared/`, and estimation only reads them. Raw inputs are checked only when a loader reads them (`input_file()`), so estimation runs from the committed panels without the raw data.
+4. **Planned: a runner iterates over the variants:** `run_variants(arm, variants, steps = c("fit", "placebo_space", "placebo_time", "loo"), force = FALSE)`.
+   - It skips variants whose cache key is unchanged. The key (`run_cache_key()` in `00_setup.R`, already implemented) covers the spec, the raw-input MD5s, the prepared panel file(s) and the code in `R/`, so revised data or code never reuse stale output.
    - Each variant is wrapped in `tryCatch`, so one failure does not stop the loop.
    - Status and headline metrics go to `Output/summary/run_log.csv`.
-5. **`run_all.R` holds only the switches:** arms, variant groups (`main`, `appendix`), steps, `force`. It calls the runner and then `50_summaries.R`.
+5. **Planned: `run_all.R` holds only the switches:** arms, variant groups (`main`, `appendix`), steps, `force`. It calls the runner and then `50_summaries.R`.
 6. **Explicit seeds** where anything is stochastic.
 
 **Prepared panels (`R/13_build_panel.R`).**
@@ -421,7 +487,10 @@ Checks are inline `stopifnot`-style asserts, not separate audit reports:
 - the Länder sums reconcile with the published StaLa aggregates;
 - **control ids in ascending order before `Synth::dataprep()`** (known labelling quirk);
 - `Y0 %*% w` equals the synthetic path;
-- MD5 checksums of the raw inputs in an input manifest, plus `sessionInfo()`.
+- MD5 checksums of the raw inputs in an input manifest, plus `sessionInfo()`
+  (`write_run_record()`): written next to the outputs of `33_` and `34_`
+  (`input_manifest.csv`, `session_info.txt`; inputs not present locally are
+  listed with `present = FALSE`); planned for the runner.
 
 **Milestone 1 (met 2026-09-27, historical):** under the predecessor's settings
 (whole-pre-period normalization, ADH cross-validation with the predecessor's
@@ -457,7 +526,7 @@ arm-2 total 3.199 vs 3.185, agriculture 3.773 vs 3.758, producing industry
 9. `Synth::dataprep()` mislabels X0/Y0 unless control ids are ascending. `fit_synth()` sorts and asserts this.
    Synth's default V optimizer can stop early (arm-1 in-time placebo: RMSPE 2.58 against an attainable 1.99), and where it stops depends on the ipop settings (§2). Compare `rmspe_pre` with `extra$outcome_path_optimum_rmspe` for every full-path run, including placebos.
    Covariate windows move with the last pre-treatment year (`covariate_window()`, `schooling_points()` in `01_specifications.R`, 2026-09-29): the one-stage designs average `gdp`, `trade`, `infrate`, `industry` and `gfcf_share` over the last 8 (arm 1) / 6 (arm 2) pre-treatment years; schooling at the last two five-yearly observations before the window's last year (ADH's rule). Baseline 1981–1988 / 1983–1988 and 1980/1985; `backdate` arm 1 1975–1982 and 1975/1980; in-time placebo arm 1 1972–1979 and 1970/1975. `check_stage_windows()` stops if a schooling year or a window lies after the fit window, and under cross-validation if the training window reaches the validation window.
-10. Seam diagnosis: nominal only. A real comparison would need a validated self-chained index.
+10. Seam diagnosis: the comparison with Revision 2005 is nominal only; a real comparison would need a validated self-chained index. The real headline is linked to it only by the StaLa-internal price check (`seam_price_check()`, §6).
 11. Penalized SC (`22_est_psc.R`), from the authors' code (`Data/External/Abadie and L'Hour replication set/pensynth/`, SOURCES.md §4.4):
     - Objective (`functions/wsoll1.R`): min over the simplex of ‖X1 − X0 w‖²_V + λ Σ_j w_j ‖X1 − X0_j‖²_V, solved with `LowRankQP`. `TZero()` sets weights below 1e-6 to zero and rescales them to sum 1.
     - V is the identity and is never optimized. Standardization here: each predictor divided by its SD across all units (treated and donors), without centring, as `Synth::synth` scales predictors, computed once on the full sample.
@@ -474,6 +543,8 @@ arm-2 total 3.199 vs 3.185, agriculture 3.773 vs 3.758, producing industry
 - [x] Covariate observation points under moved dates (§9, pitfall 9): shifted with the last pre-treatment year (2026-09-28; windows of the last 8 / 6 years since 2026-09-29).
 - [x] Deleted the three prepared panels no longer produced after the 2026-09-29 rebuild (`gfcf_total_index_1970-1974.rds`, `gfcf_total_index_1970-1989.rds`, `new_assets_branch_index_1976-1989.rds`; user confirmation 2026-09-30).
 - [ ] Thesis text: short paragraph on non-unique V and early optimizer stops, with `33_optimizer_check.R` as evidence (§2.5 footnote draft).
+- [ ] Implement the arm-2 common-weights run (branches with the total's W, after Born et al. 2019; design fixed in §2.3).
+- [x] Rerun `33_optimizer_check.R` to write its run record (2026-09-30, user request): all result CSVs byte-identical to the previous run.
 - [ ] Synchronize `renv`: packages used by project code but not recorded (`boot`, `commonmark`, `digest`, `jsonlite`). Proposed: `.renvignore` for `External/` and `tmp/`, then `renv::snapshot(packages = c("boot", "commonmark", "digest", "jsonlite"), update = TRUE)`. Not yet run (permission).
 - [ ] SDID only if time and space allow.
 - [ ] Inclusive SCM as outlook or later extension.

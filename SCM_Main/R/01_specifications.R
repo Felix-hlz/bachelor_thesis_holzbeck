@@ -344,10 +344,12 @@ baseline_specification <- function(arm) {
     outcome_predictor = "path",
     covariates = "adh",
     v_selection = "one_stage",
-    # Arguments of Synth::synth() for every form (user decision 2026-09-29):
-    # Synth's default optimizer for V (optimxmethod Nelder-Mead and BFGS; its
-    # optimx tolerances are fixed inside Synth) and the ipop settings of
-    # rep_updated.r for W. The search can stop above the attainable fit;
+    # Arguments of Synth::synth() for every V search (user decision
+    # 2026-09-29): Synth's default optimizer for V (optimxmethod Nelder-Mead
+    # and BFGS; its optimx tolerances are fixed inside Synth) and the ipop
+    # settings of rep_updated.r for W. Exception, as in rep_updated.r: the main
+    # stage of cross-validation (`adh_cv`) receives only custom.v and uses
+    # Synth's default ipop settings (20_est_synth.R). The search can stop above the attainable fit;
     # full-path fits report the attainable optimum (20_est_synth.R), and
     # 33_optimizer_check.R shows the size of the problem for arm 1.
     optimizer = list(Margin.ipop = 0.005, Sigf.ipop = 7, Bound.ipop = 6),
@@ -764,7 +766,8 @@ variant_registry <- list(
           "outcome average, training 1971-1980 / 1976-1982, validation and main window",
           "1981-1988 / 1983-1988"),
     status = "reference",
-    note = "fit only, reported as the reason the design is not used further; no placebos"
+    note = paste("fit only, reported as the reason the design is not used further; no placebos;",
+                 "main stage with Synth's default ipop settings, as in rep_updated.r")
   ),
   no_shock = variant_entry(
     both_arms, "main", synth_forms,

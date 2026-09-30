@@ -33,6 +33,7 @@
 #   holdout_weights.csv  donor weights of every fit
 #   holdout_paths.csv    treated, synthetic and gap by year of every fit
 #   Figures/holdout_gaps.{pdf,png}  gaps of the 1985 fits, both designs
+#   input_manifest.csv, session_info.txt  run record (write_run_record())
 #
 # Run from the repository root (after 13_build_panel.R):
 #   Rscript SCM_Main/R/34_holdout_check.R
@@ -156,6 +157,8 @@ if (sys.nframe() == 0L) {
   tryCatch(draw_holdout_gaps(res$paths), finally = grDevices::dev.off())
   grDevices::pdf(files[2], width = 15, height = 4.2)
   tryCatch(draw_holdout_gaps(res$paths), finally = grDevices::dev.off())
+  # Input manifest (MD5s) and sessionInfo() of this run.
+  write_run_record(dir)
   print(res$fits[c("arm", "outcome", "design", "sample", "outcome_predictors", "covariate_window",
                    "rmspe_fit", "rmspe_fit_optimum", "rmspe_holdout", "rmspe_holdout_optimum",
                    "mean_gap_holdout_pct", "post_mean_gap_pct")], digits = 4, row.names = FALSE)

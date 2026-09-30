@@ -126,7 +126,7 @@ adh_variable_catalog <- data.frame(
 #' row. Covariates are used before 1990 only.
 read_adh_covariates <- function(units = c(treated_unit, donor_pool_adh16),
                                 years = panel_start_year:post_end_year) {
-  file <- input_files[["adh_covariates"]]
+  file <- input_file("adh_covariates")
   x <- foreign::read.dta(file)
   require_columns(x, c("index", "country", "year", adh_variable_catalog$variable),
                   "ADH covariates")

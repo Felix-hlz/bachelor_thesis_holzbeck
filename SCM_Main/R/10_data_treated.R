@@ -87,7 +87,7 @@ expected_historical_labels <- c(
 #' checked against the sheet title. Returns the West10 sum in `value`.
 read_stala_historical <- function(sheet, outcome, file = "stala_invest_real_1970_1990",
                                   price_basis = "real") {
-  file <- input_files[[file]]
+  file <- input_file(file)
   header <- readxl::read_excel(
     file, sheet = sheet, range = "A3:M3", col_names = FALSE, .name_repair = "unique_quiet"
   )
@@ -143,7 +143,7 @@ read_stala_historical <- function(sheet, outcome, file = "stala_invest_real_1970
 read_stala_post <- function(sheet, outcome, aggregate_sheet = NA_character_,
                             file = "stala_invest_1991_2002", price_basis = "real",
                             status = invest_post_status) {
-  file <- input_files[[file]]
+  file <- input_file(file)
   header <- unlist(readxl::read_excel(
     file, sheet = sheet, range = "A3:R3", col_names = FALSE, .name_repair = "unique_quiet"
   ))

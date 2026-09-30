@@ -1,5 +1,6 @@
 # Seam diagnosis: StaLa West10 new fixed assets against VGRdL Revision 2005
-# (README §6, "Seam diagnosis"; §9, pitfall 10). Nominal values only.
+# (README §6, "Seam diagnosis"; §9, pitfall 10). Nominal values only; plus a
+# StaLa-internal price-basis check of the real GFCF headline (`seam_price_check()`).
 #
 # The treated StaLa series joins two calculation statuses at 1990/1991 without
 # an overlap year: a backcast of 1970-1990 (status 2001) and the BS2004 block of
@@ -64,7 +65,14 @@
 #                         the 1990/91 level shift in the subtitle (the level-
 #                         shift bar panel was removed 2026-09-27, user request);
 #   Figures/seam_overview.{pdf,png}  seam level shift of every series against
-#                         its ordinary intervals.
+#                         its ordinary intervals;
+#   seam_price_check.csv  price-basis check of the headline (review
+#                         2026-09-30; `seam_price_check()`): StaLa GFCF and new
+#                         assets 1970-2002, real and nominal, implicit
+#                         deflators and their growth, and the GFCF/new-assets
+#                         ratio. The comparison above is nominal new assets; the
+#                         headline is real GFCF, so the deflators and the ratio
+#                         show whether the steps between them break at the seam.
 #
 # Raw inputs are read only. Run from the repository root or from SCM_Main:
 #   Rscript SCM_Main/R/14_seam_diagnosis.R
@@ -125,7 +133,7 @@ check_vgrdl_meta <- function(file, sheet, fragments) {
 #' Returns a matrix with the years as row names; stops unless the header is the
 #' historical layout and the years are exactly `years`.
 read_vgrdl_historical_block <- function(sheet, rows, years) {
-  file <- input_files[["vgrdl_rev2005_r3b1"]]
+  file <- input_file("vgrdl_rev2005_r3b1")
   header <- unlist(read_cells(file, sheet, "A3:M3"))
   if (!identical(unname(normalize_historical_label(header)),
                  normalize_historical_label(expected_historical_labels))) {
@@ -145,7 +153,7 @@ read_vgrdl_historical_block <- function(sheet, rows, years) {
 #'
 #' Columns 1-16 are the Laender, 19 is "alte Bundeslaender ohne Berlin".
 read_vgrdl_post_block <- function(sheet, rows, years) {
-  file <- input_files[["vgrdl_rev2005_r1b3"]]
+  file <- input_file("vgrdl_rev2005_r1b3")
   header <- unlist(read_cells(file, sheet, "A3:W3"))
   expected_fragments <- c(
     "Jahr", "Baden", "Bayern", "Berlin", "Branden", "Bremen", "Hamburg",
@@ -175,8 +183,8 @@ read_vgrdl_post_block <- function(sheet, rows, years) {
 #' `branch_text` label and identify the series. Returns list(series, checks):
 #' `series` has year and West10 in million EUR at current prices.
 build_vgrdl_west10 <- function(table, outcome, branch_text) {
-  r3b1 <- input_files[["vgrdl_rev2005_r3b1"]]
-  r1b3 <- input_files[["vgrdl_rev2005_r1b3"]]
+  r3b1 <- input_file("vgrdl_rev2005_r3b1")
+  r1b3 <- input_file("vgrdl_rev2005_r1b3")
   sheet <- c(hist = paste0("15.", table), post = paste0("2.", table))
   check_vgrdl_meta(r3b1, sheet[["hist"]],
                    c("Neue Anlagen in jeweiligen Preisen", "Mill. Euro", branch_text))
@@ -419,6 +427,54 @@ save_seam_figure <- function(dir, name, draw, width = 11, height = 4.2) {
 # Runner
 # ---------------------------------------------------------------------------
 
+#' Price-basis check of the headline across the seam (review 2026-09-30)
+#'
+#' The Revision-2005 comparison above is nominal and covers new assets; the
+#' arm-1 headline is StaLa real GFCF (1995 prices). Two links are therefore
+#' checked within StaLa, 1970-2002: (i) the implicit deflators (nominal / real
+#' x 100) of GFCF and new assets, whose growth should show no break at 1990/91
+#' (the real series is the nominal series deflated with StaLa's price index);
+#' (ii) the ratio GFCF / new assets, real and nominal, whose change at 1990/91
+#' shows whether GFCF moves with new assets across the seam. Both are StaLa
+#' series, so this does not test StaLa against Revision 2005; it tests the
+#' steps from the nominal new-assets check to the real GFCF headline.
+seam_price_check <- function() {
+  real <- build_stala_series("real")
+  nominal <- build_stala_series("nominal")
+  pick <- function(d, o, basis) {
+    x <- d[d$outcome == o, ]
+    x[order(x$year), c("year", stala_value_column[[basis]])]
+  }
+  g_r <- pick(real, "gfcf_total", "real")
+  g_n <- pick(nominal, "gfcf_total", "nominal")
+  a_r <- pick(real, "new_assets_total", "real")
+  a_n <- pick(nominal, "new_assets_total", "nominal")
+  if (!identical(g_r$year, g_n$year) || !identical(g_r$year, a_r$year) ||
+      !identical(g_r$year, a_n$year)) {
+    stop("Seam price check: StaLa series cover different years.", call. = FALSE)
+  }
+  out <- data.frame(
+    year = g_r$year,
+    gfcf_real_million_eur_1995 = g_r[[2L]],
+    gfcf_nominal_million_eur = g_n[[2L]],
+    new_assets_real_million_eur_1995 = a_r[[2L]],
+    new_assets_nominal_million_eur = a_n[[2L]]
+  )
+  out$gfcf_deflator_1995_100 <- 100 * out$gfcf_nominal_million_eur / out$gfcf_real_million_eur_1995
+  out$new_assets_deflator_1995_100 <- 100 * out$new_assets_nominal_million_eur /
+    out$new_assets_real_million_eur_1995
+  out$gfcf_deflator_growth_pct <- growth_pct(out$gfcf_deflator_1995_100)
+  out$new_assets_deflator_growth_pct <- growth_pct(out$new_assets_deflator_1995_100)
+  out$ratio_gfcf_new_assets_real <- out$gfcf_real_million_eur_1995 / out$new_assets_real_million_eur_1995
+  out$ratio_gfcf_new_assets_nominal <- out$gfcf_nominal_million_eur / out$new_assets_nominal_million_eur
+  out$ratio_real_change <- c(NA_real_, diff(out$ratio_gfcf_new_assets_real))
+  # Interval t-1/t is stored on year t; 1991 is the seam, the other intervals
+  # are the ordinary ones (as in seam_summary()).
+  out$is_seam <- out$year == 1991L
+  assert_unique_keys(out, "year", "Seam price check")
+  out
+}
+
 #' Run the seam diagnosis for all series and write the outputs to Output/diagnostics/seam
 run_seam_diagnosis <- function(outcomes = seam_outcomes) {
   assert_outputs_writable(file.path("Output", "diagnostics", "seam"))
@@ -463,6 +519,8 @@ run_seam_diagnosis <- function(outcomes = seam_outcomes) {
   }
   save_seam_figure(dir, "seam_overview", function() draw_seam_overview(comparison, summary),
                    width = 10, height = 4.2)
+  price <- seam_price_check()
+  write_csv_file(price, file.path(dir, "seam_price_check.csv"))
 
   message(sprintf("VGRdL checks: Land sums max. %.3g / %.3g, 1991 overlap max. |%.4f| million EUR.",
                   max(checks$hist_land_sum), max(checks$post_land_sum),
@@ -476,7 +534,19 @@ run_seam_diagnosis <- function(outcomes = seam_outcomes) {
                     s$stala_growth_pct[i], s$vgrdl_growth_pct[i], s$z_vs_ordinary[i],
                     s$n_ordinary_as_large[i], s$n_ordinary[i], s$shift_1990_1992_pct[i]))
   }
-  invisible(list(comparison = comparison, summary = summary, report = report, checks = checks))
+  seam_row <- price[price$is_seam, ]
+  ordinary <- price[!price$is_seam & !is.na(price$ratio_real_change), ]
+  message(sprintf(paste0("Price check 1990/91: deflator growth GFCF %.2f%%, new assets %.2f%% ",
+                         "(1989/90 %.2f / %.2f, 1991/92 %.2f / %.2f); real GFCF/new-assets ratio ",
+                         "change %+.4f (ordinary intervals: max. |%.4f|)"),
+                  seam_row$gfcf_deflator_growth_pct, seam_row$new_assets_deflator_growth_pct,
+                  price$gfcf_deflator_growth_pct[price$year == 1990L],
+                  price$new_assets_deflator_growth_pct[price$year == 1990L],
+                  price$gfcf_deflator_growth_pct[price$year == 1992L],
+                  price$new_assets_deflator_growth_pct[price$year == 1992L],
+                  seam_row$ratio_real_change, max(abs(ordinary$ratio_real_change))))
+  invisible(list(comparison = comparison, summary = summary, report = report, checks = checks,
+                 price = price))
 }
 
 if (sys.nframe() == 0L) seam <- run_seam_diagnosis()

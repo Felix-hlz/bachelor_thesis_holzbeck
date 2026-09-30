@@ -38,14 +38,18 @@ scm_root <- locate_scm_main()
 project_root <- dirname(scm_root)
 
 # Read-only inputs. The functions only build paths; they never create folders.
-raw_path <- function(...) {
+# With `check = FALSE` (the input registry below) the file need not exist yet:
+# its existence is checked when a loader reads it (`input_file()`), so the
+# estimation scripts run from the prepared panels without the raw data
+# (review 2026-09-30).
+raw_path <- function(..., check = TRUE) {
   path <- file.path(scm_root, "Data", "Raw", ...)
-  if (!file.exists(path)) stop("Missing raw input: ", path, call. = FALSE)
+  if (check && !file.exists(path)) stop("Missing raw input: ", path, call. = FALSE)
   path
 }
-external_path <- function(...) {
+external_path <- function(..., check = TRUE) {
   path <- file.path(scm_root, "Data", "External", ...)
-  if (!file.exists(path)) stop("Missing external input: ", path, call. = FALSE)
+  if (check && !file.exists(path)) stop("Missing external input: ", path, call. = FALSE)
   path
 }
 
@@ -69,25 +73,27 @@ source_module <- function(file) {
 # Input registry (read-only; README §6)
 # ---------------------------------------------------------------------------
 
-# Core inputs of the main design. Resolving the registry checks that every file
-# exists. Nothing is read here.
+# Core inputs of the main design. The registry only records the paths; nothing
+# is read or checked here. Loaders get a path through `input_file()`, which
+# stops if the file is missing, so data preparation needs the raw files while
+# estimation from the prepared panels does not (review 2026-09-30).
 input_files <- c(
-  stala_invest_real_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "BAI_NAnl_kon.xls"),
-  stala_invest_nominal_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "BAI_NAnl_jew.xls"),
-  stala_invest_1991_2002 = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "TabellenteilR1B3_BS2004.xlsx"),
-  stala_invest_1991_2002_text = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "TextteilR1B3_BS2004.xlsx"),
-  stala_gdp_nominal_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "BIP", "BIP_BWS_jew.xls"),
-  stala_gdp_pc_nominal_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "BIP", "BIP_jew_pro_Kopf.xls"),
-  stala_gdp_pc_real_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "BIP", "BIP_kon_pro_Kopf.xls"),
-  stala_gdp_1991_2002 = raw_path("VGRdL", "StaLa BaWu", "BIP", "TabellenteilR1B1_BS_2004.xlsx"),
-  vgrdl_rev2005_r1b1 = raw_path("VGRdL", "Revision 2005", "vgrdl_r1b1_bs2010_0.xlsx"),
-  vgrdl_rev2005_r1b3 = raw_path("VGRdL", "Revision 2005", "vgrdl_r1b3_bs2010_0.xlsx"),
-  vgrdl_rev2005_r3b1 = raw_path("VGRdL", "Revision 2005", "vgrdl_r3b1_bs2006.xlsx"),
-  oecd_sna93 = raw_path("OECD", "OECD SNA93.csv"),
-  oecd_stan08bis = raw_path("OECD", "OECD,DF_STAN08BIS,,filtered,2026-09-17 10-56-21.csv"),
-  imf_banking_crises = raw_path("IMF", "SYSTEMIC_BANKING_CRISES_DATABASE_2026.xlsx"),
-  cepii_tradhist = raw_path("CEPII", "TRADHIST_v4.dta"),
-  adh_covariates = external_path("Abadie et al 2015", "repgermany_updated.dta")
+  stala_invest_real_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "BAI_NAnl_kon.xls", check = FALSE),
+  stala_invest_nominal_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "BAI_NAnl_jew.xls", check = FALSE),
+  stala_invest_1991_2002 = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "TabellenteilR1B3_BS2004.xlsx", check = FALSE),
+  stala_invest_1991_2002_text = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "TextteilR1B3_BS2004.xlsx", check = FALSE),
+  stala_gdp_nominal_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "BIP", "BIP_BWS_jew.xls", check = FALSE),
+  stala_gdp_pc_nominal_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "BIP", "BIP_jew_pro_Kopf.xls", check = FALSE),
+  stala_gdp_pc_real_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "BIP", "BIP_kon_pro_Kopf.xls", check = FALSE),
+  stala_gdp_1991_2002 = raw_path("VGRdL", "StaLa BaWu", "BIP", "TabellenteilR1B1_BS_2004.xlsx", check = FALSE),
+  vgrdl_rev2005_r1b1 = raw_path("VGRdL", "Revision 2005", "vgrdl_r1b1_bs2010_0.xlsx", check = FALSE),
+  vgrdl_rev2005_r1b3 = raw_path("VGRdL", "Revision 2005", "vgrdl_r1b3_bs2010_0.xlsx", check = FALSE),
+  vgrdl_rev2005_r3b1 = raw_path("VGRdL", "Revision 2005", "vgrdl_r3b1_bs2006.xlsx", check = FALSE),
+  oecd_sna93 = raw_path("OECD", "OECD SNA93.csv", check = FALSE),
+  oecd_stan08bis = raw_path("OECD", "OECD,DF_STAN08BIS,,filtered,2026-09-17 10-56-21.csv", check = FALSE),
+  imf_banking_crises = raw_path("IMF", "SYSTEMIC_BANKING_CRISES_DATABASE_2026.xlsx", check = FALSE),
+  cepii_tradhist = raw_path("CEPII", "TRADHIST_v4.dta", check = FALSE),
+  adh_covariates = external_path("Abadie et al 2015", "repgermany_updated.dta", check = FALSE)
   )
 
 # Optional inputs (not used for estimation, README §6). Existence is checked only
@@ -98,6 +104,14 @@ optional_input_files <- c(
   tian_repgermany = file.path(scm_root, "Data", "External", "Tian et al 2026", "Data_Germany",
                               "repgermany.csv")
 )
+
+#' Path of a core input; stops if the name is unknown or the file is missing
+input_file <- function(name) {
+  if (!name %in% names(input_files)) stop("Unknown input: ", name, call. = FALSE)
+  path <- input_files[[name]]
+  if (!file.exists(path)) stop("Missing input: ", path, call. = FALSE)
+  path
+}
 
 optional_input <- function(name) {
   if (!name %in% names(optional_input_files)) {
@@ -338,11 +352,15 @@ assert_outputs_writable <- function(targets = c("Output", file.path("Data", "Pre
 #' Records: which datasets were used, whether files were changed
 input_manifest <- function(files = c(input_files,
                                       optional_input_files[file.exists(optional_input_files)])) {
+  present <- file.exists(files)
   data.frame(
     input = names(files),
-    path = sub(paste0(scm_root, "/"), "", normalizePath(files, winslash = "/"), fixed = TRUE),
-    bytes = unname(file.size(files)),
-    md5 = unname(tools::md5sum(files))
+    path = sub(paste0(scm_root, "/"), "", normalizePath(files, winslash = "/", mustWork = FALSE),
+               fixed = TRUE),
+    present = unname(present),
+    # NA for inputs that are not available locally (estimation-only setups).
+    bytes = unname(ifelse(present, file.size(files), NA_real_)),
+    md5 = unname(ifelse(present, tools::md5sum(files), NA_character_))
   )
 }
 

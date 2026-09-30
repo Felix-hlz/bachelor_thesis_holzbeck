@@ -30,7 +30,7 @@ if (!exists("input_files") || !exists("arms")) {
 read_sna93_donors <- function(transact = "P51", measure = "V",
                               donors = donor_pool_adh16,
                               years = arms$gfcf_total$start_year:post_end_year) {
-  x <- utils::read.csv(input_files[["oecd_sna93"]], check.names = FALSE)
+  x <- utils::read.csv(input_file("oecd_sna93"), check.names = FALSE)
   x <- x[x$TRANSACT == transact & x$MEASURE == measure &
            x$LOCATION %in% donors & x$TIME_PERIOD %in% years, ]
 
@@ -113,7 +113,7 @@ read_stan_donors <- function(variable = "GFCK",
                              donors = donor_pool_stan8,
                              years = arms$new_assets_branch$start_year:post_end_year,
                              reference_year = 2000L) {
-  x <- utils::read.csv(input_files[["oecd_stan08bis"]], check.names = FALSE,
+  x <- utils::read.csv(input_file("oecd_stan08bis"), check.names = FALSE,
                        colClasses = c(IND = "character"))
   x <- x[x$VAR %in% c("GFCF", "GFCK") & x$COU %in% donors &
            x$IND %in% stan_branches$ind & x$TIME_PERIOD %in% years, ]

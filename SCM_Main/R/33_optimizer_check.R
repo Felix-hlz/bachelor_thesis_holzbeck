@@ -41,6 +41,7 @@
 #   optimizer_paths.csv    treated, synthetic and gap by year, both solutions
 #   Figures/optimizer_gaps.{pdf,png}          headline
 #   Figures/optimizer_gaps_two_avg.{pdf,png}  Alternative 2
+#   input_manifest.csv, session_info.txt      run record (write_run_record())
 # Runtime: about 2 minutes for the headline; Alternative 2 runs three searches
 # per run (genoud up to several minutes each), about an hour in total.
 #
@@ -267,6 +268,8 @@ if (sys.nframe() == 0L) {
     grDevices::pdf(files[2], width = 14, height = 4.8)
     tryCatch(draw_optimizer_gaps(results[[v]]$paths, titles[[v]]), finally = grDevices::dev.off())
   }
+  # Input manifest (MD5s) and sessionInfo() of this run.
+  write_run_record(dir)
   print(bind("summary"), digits = 3, row.names = FALSE)
   print(bind("runs")[c("variant", "run_type", "treated", "excluded", "comparator",
                        "rmspe_pre_default", "rmspe_pre_optimx_all", "rmspe_pre_genoud",
