@@ -403,9 +403,11 @@ connect the check to the headline (`seam_price_check.csv`, review 2026-09-30):
 The continuity of the VGRdL Revision 2005 series across the seam, together
 with the close relationship between new fixed assets (Neue Anlagen) and GFCF
 (Bruttoanlageinvestitionen), makes a continuous headline series plausible; it
-is not verified. The remaining risk is a GFCF level shift of well under 1% in
-1991, small relative to the post-treatment gaps and the pre-treatment holdout
-miss (§2.5). Branch composition at the seam is vintage-dependent. A
+is not verified. The 1991 ratio change (+0.7%, partly reversed in 1992)
+indicates the order of magnitude of a possible GFCF level shift at the seam;
+it is not a bound, since the check itself rests on the continuity of Revision
+2005 and on StaLa-internal relations. Branch composition at the seam is
+vintage-dependent. A
 classification difference (StaLa WZ 93, Revision 2005 WZ 2003) is not a
 plausible explanation: only a few small activities cross the broad branches,
 and it would shift the level ratio in every year. In chained data the arm-2
@@ -488,7 +490,7 @@ Checks are inline `stopifnot`-style asserts, not separate audit reports:
 - MD5 checksums of the raw inputs in an input manifest, plus `sessionInfo()`
   (`write_run_record()`): written next to the outputs of `run_headline.R`, `33_` and `34_`
   (`input_manifest.csv`, `session_info.txt`; inputs not present locally are
-  listed with `present = FALSE`); planned for the runner.
+  listed with `present = FALSE`).
 
 **Milestone 1 (met 2026-09-27, historical):** under the predecessor's settings
 (whole-pre-period normalization, ADH cross-validation with the predecessor's

@@ -70,12 +70,12 @@ for (arm in names(arms)) {
     weight_rows[[o]] <- cbind(outcome = o, fit$extra$weights)   # ADH Table 1
     balance_rows[[o]] <- cbind(outcome = o, fit$extra$balance)  # ADH Table 2
     v_rows[[o]] <- cbind(outcome = o, fit$extra$v)
-    runs <- list(cbind(run = "main", treated = spec$treated_unit, excluded = "", fit$path))
+    runs <- list(cbind(run = "main", treated_unit = spec$treated_unit, excluded = "", fit$path))
 
     # 5. Placebos and leave-one-out ---------------------------------------------------
     # In-time placebo: treatment moved to 1980 (arm 1) / 1983 (arm 2).
     p <- fit_synth(panel_in_time, in_time, outcome = o)
-    runs[[length(runs) + 1L]] <- cbind(run = "in_time", treated = spec$treated_unit,
+    runs[[length(runs) + 1L]] <- cbind(run = "in_time", treated_unit = spec$treated_unit,
                                        excluded = "", p$path)
     # In-space placebos: every donor treated in turn, West10 among its donors.
     ratios <- data.frame(unit = spec$treated_unit, ratio = fit$extra$rmspe_ratio,
@@ -83,13 +83,13 @@ for (arm in names(arms)) {
     for (d in spec$donors) {
       p <- fit_synth(panel, spec, treated = d, donors = setdiff(c(spec$treated_unit, spec$donors), d),
                      outcome = o)
-      runs[[length(runs) + 1L]] <- cbind(run = "in_space", treated = d, excluded = "", p$path)
+      runs[[length(runs) + 1L]] <- cbind(run = "in_space", treated_unit = d, excluded = "", p$path)
       ratios <- rbind(ratios, data.frame(unit = d, ratio = p$extra$rmspe_ratio, rmspe_pre = p$rmspe_pre))
     }
     # Leave-one-out: each donor with a positive weight dropped in turn.
     for (d in fit$weights$unit[fit$weights$weight > spec$inference$loo_weight_tolerance]) {
       p <- fit_synth(panel, without_donors(spec, d), outcome = o)
-      runs[[length(runs) + 1L]] <- cbind(run = "leave_one_out", treated = spec$treated_unit,
+      runs[[length(runs) + 1L]] <- cbind(run = "leave_one_out", treated_unit = spec$treated_unit,
                                          excluded = d, p$path)
     }
     path_rows[[o]] <- cbind(outcome = o, stack(runs))

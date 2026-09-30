@@ -1,4 +1,4 @@
-"outcome","run","treated","excluded","year","treated","synthetic","gap","period"
+"outcome","run","treated_unit","excluded","year","treated","synthetic","gap","period"
 "gfcf_total","main","DEW_WEST10","",1970,98.514329977832,91.3920562986503,7.12227367918173,"pre"
 "gfcf_total","main","DEW_WEST10","",1971,104.222789644542,98.2026413553887,6.02014828915321,"pre"
 "gfcf_total","main","DEW_WEST10","",1972,107.313217160252,107.03561847859,0.277598681661587,"pre"

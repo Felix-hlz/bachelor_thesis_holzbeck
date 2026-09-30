@@ -1,4 +1,4 @@
-"outcome","run","treated","excluded","year","treated","synthetic","gap","period"
+"outcome","run","treated_unit","excluded","year","treated","synthetic","gap","period"
 "new_assets_total","main","DEW_WEST10","",1976,96.0404055995346,98.1907293888228,-2.15032378928822,"pre"
 "new_assets_total","main","DEW_WEST10","",1977,99.8082945190225,100.743127036818,-0.934832517795414,"pre"
 "new_assets_total","main","DEW_WEST10","",1978,104.151299881443,101.066143574331,3.08515630711156,"pre"

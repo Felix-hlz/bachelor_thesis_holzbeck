@@ -305,6 +305,11 @@ assert_writable_target <- function(path) {
 }
 
 write_csv_file <- function(x, path) {
+  # Duplicate column names would be renamed silently on reading (e.g. treated.1).
+  if (anyDuplicated(names(x))) {
+    stop(basename(path), ": duplicate column names: ",
+         paste(unique(names(x)[duplicated(names(x))]), collapse = ", "), call. = FALSE)
+  }
   assert_writable_target(path)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   utils::write.csv(x, path, row.names = FALSE, na = "")
