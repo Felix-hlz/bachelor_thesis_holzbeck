@@ -1,0 +1,197 @@
+# Robustness table: the main fit of every registered variant (README §2.1).
+#
+# Robustness variants are reported as estimates, not tested one by one (ADH
+# 2010, 2015; Abadie 2021): each variant's gap is compared with the
+# headline's gap and with the range of the headline's in-space placebo gaps.
+# This script fits, per arm and outcome, the main West10 synthetic control of
+#   - every variant with `checks = "fit_only"` and status "ready" or
+#     "reference" (`donors_stan76`, `timing_1990`, `backdate`, `adh_cv`,
+#     `outcome_only`, and the multiple-outcome SCM `mo_concat`, `mo_avg` of
+#     21_est_mult_outcomes.R), and
+#   - the fully treated variants (`baseline`, `two_avg`, `spill_trade`,
+#     `rate`), so the table is complete. Their placebos, leave-one-out and
+#     permutation tests come from run_headline.R and 30_inference.R; their
+#     main fits here are checked against those runs' fit.csv.
+# `todo` variants (estimators not implemented) are not built.
+#
+# Japan rule (README §2.1): if a reported arm-1 fit gives the shock-country
+# donors (`shock_donors()`, currently JPN) a weight above
+# `inference$loo_weight_tolerance` (0.001), that fit is repeated without them
+# and reported as an extra row (`<variant>_without_shock`); this is the
+# conditional `no_shock` variant applied to that fit. Otherwise the thesis
+# states that JPN receives no weight.
+#
+# Comparison with the headline: `mean_gap_1989_2002` is every fit's mean gap
+# over 1989-2002, the headline's post-period, whatever the variant's own
+# treatment date (for `timing_1990`, 1989 lies in its fit window; for
+# `backdate`, 1983/1986-1988 are pseudo-post years not in this mean). The
+# headline's placebo range is the smallest and largest mean post gap of the
+# headline's in-space placebos (Synth default,
+# Output/<arm>/baseline/inference/permutation_ratios.csv). It is shown only
+# for variants on the headline's scale (volume index); `rate` is compared with
+# its own placebos in Output/<arm>/rate/inference/.
+#
+# Outputs (Output/summary/):
+#   robustness_table.csv    one row per arm, variant and outcome
+#   robustness_weights.csv  donor weights of every fit
+#   robustness_paths.csv    treated, synthetic and gap by year (and at the
+#                           attainable optimum for full-path designs)
+#   input_manifest.csv, session_info.txt   run record
+#
+# Needs the prepared panels and the headline's inference output (run
+# run_headline.R and 30_inference.R first). About 2 minutes.
+# Run from the repository root:
+#   Rscript SCM_Main/run_robustness.R
+
+script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+source(file.path(dirname(normalizePath(script)), "R", "00_setup.R"))
+for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
+            "12_data_covariates.R", "13_build_panel.R", "20_est_synth.R",
+            "21_est_mult_outcomes.R")) {
+  source_module(f)
+}
+
+#' Main fit of one outcome with the specification's estimator (Synth or the
+#' multiple-outcome SCM, `mo_concat` / `mo_avg`); both return the same fields
+fit_estimator <- function(panel, spec, outcome) {
+  switch(spec$estimator,
+         synth = fit_synth(panel, spec, outcome = outcome),
+         multiout = fit_multiout(panel, spec, outcome = outcome),
+         stop(spec$variant_id, ": no estimator '", spec$estimator, "'.", call. = FALSE))
+}
+
+#' Stack a list of data frames that share their columns
+stack <- function(x) {
+  out <- do.call(rbind, x)
+  rownames(out) <- NULL
+  out
+}
+
+#' Smallest and largest mean post gap of the headline's in-space placebos
+headline_placebo_range <- function(arm) {
+  file <- file.path(scm_root, "Output", arm, "baseline", "inference", "permutation_ratios.csv")
+  if (!file.exists(file)) {
+    stop("Missing ", file, ". Run run_headline.R and R/30_inference.R first.", call. = FALSE)
+  }
+  r <- utils::read.csv(file)
+  r <- r[r$solution == "synth", ]
+  do.call(rbind, lapply(split(r, r$outcome), function(x) {
+    placebo <- x$mean_post_gap[!x$is_treated]
+    data.frame(outcome = x$outcome[1L], headline_mean_gap_1989_2002 = x$mean_post_gap[x$is_treated],
+               headline_placebo_gap_min = min(placebo), headline_placebo_gap_max = max(placebo))
+  }))
+}
+
+#' Table row, weights and path of one main fit
+fit_record <- function(fit, spec, label) {
+  tol <- spec$inference$loo_weight_tolerance
+  shock <- intersect(shock_donors(spec$donor_pool), spec$donors)
+  w <- fit$weights
+  top <- w[w$weight > tol, ]
+  top <- top[order(-top$weight), ]
+  common <- fit$path$year %in% seq.int(first_treated_year, post_end_year)
+  opt <- fit$extra$outcome_path_optimum
+  row <- data.frame(
+    arm = spec$arm, variant = label, section = spec$section, status = spec$status,
+    checks = spec$checks, outcome = fit$outcome, gap_unit = gap_unit(spec),
+    first_treated_year = spec$treatment_year, fit_years = format_year_set(spec$fit_years),
+    post_years = format_year_set(spec$post_years), donors = length(spec$donors),
+    excluded = paste(setdiff(spec$donor_pool, spec$donors), collapse = ","),
+    rmspe_pre = fit$rmspe_pre, rmspe_pre_attainable = fit$extra$outcome_path_optimum_rmspe,
+    rmspe_post = fit$rmspe_post, post_pre_ratio = fit$extra$rmspe_ratio,
+    mean_post_gap = fit$extra$post_mean_gap,
+    mean_post_gap_pct_of_synthetic = fit$extra$post_mean_relative_gap_percent,
+    mean_gap_1989_2002 = mean(fit$path$gap[common]),
+    shock_donor_weight = sum(w$weight[w$unit %in% shock]),
+    weights = paste(sprintf("%s %.3f", top$unit, top$weight), collapse = ", ")
+  )
+  path <- cbind(arm = spec$arm, variant = label, outcome = fit$outcome, fit$path,
+                synthetic_optimum = if (is.null(opt)) NA_real_ else opt$path$synthetic,
+                gap_optimum = if (is.null(opt)) NA_real_ else opt$path$gap)
+  list(row = row, weights = cbind(arm = spec$arm, variant = label, outcome = fit$outcome,
+                                  w[c("unit", "weight")]),
+       path = path)
+}
+
+#' Main fit of a fully treated variant equals its run_headline.R fit
+check_against_full_run <- function(row, spec) {
+  file <- file.path(scm_root, "Output", spec$output_dir, "fit.csv")
+  if (!file.exists(file)) {
+    message(spec$output_dir, ": no fit.csv yet; main fit not cross-checked.")
+    return(invisible(FALSE))
+  }
+  f <- utils::read.csv(file)
+  f <- f[f$outcome == row$outcome, ]
+  if (nrow(f) != 1L || abs(f$rmspe_pre - row$rmspe_pre) > 1e-9 * max(1, row$rmspe_pre) ||
+      abs(f$mean_post_gap - row$mean_post_gap) > 1e-9 * max(1, abs(row$mean_post_gap))) {
+    stop(spec$output_dir, " [", row$outcome, "]: main fit differs from fit.csv.", call. = FALSE)
+  }
+  invisible(TRUE)
+}
+
+records <- list()
+for (arm in names(arms)) {
+  specs <- arm_specifications(arm, statuses = c("ready", "reference"))
+  headline_placebo_range(arm)  # stops early if the headline's inference output is missing
+  for (spec in specs) {
+    panel <- load_panel(spec)
+    for (o in spec$outcomes) {
+      fit <- fit_estimator(panel, spec, o)
+      rec <- fit_record(fit, spec, spec$variant_id)
+      if (identical(spec$checks, "full")) check_against_full_run(rec$row, spec)
+      records[[length(records) + 1L]] <- rec
+      # Japan rule: repeat the fit without shock-country donors that carry weight.
+      if (rec$row$shock_donor_weight > spec$inference$loo_weight_tolerance) {
+        s <- without_donors(spec, intersect(shock_donors(spec$donor_pool), spec$donors))
+        rec <- fit_record(fit_estimator(panel, s, o), s,
+                          paste0(spec$variant_id, "_without_shock"))
+        records[[length(records) + 1L]] <- rec
+      }
+      message(sprintf("%s / %s / %s: pre-RMSPE %.3f, mean post gap %.2f (%.2f%%)", arm,
+                      spec$variant_id, o, fit$rmspe_pre, fit$extra$post_mean_gap,
+                      fit$extra$post_mean_relative_gap_percent))
+    }
+  }
+}
+
+table <- stack(lapply(records, `[[`, "row"))
+table$row_order <- seq_len(nrow(table))
+ranges <- stack(lapply(names(arms), function(a) cbind(arm = a, headline_placebo_range(a))))
+table <- merge(table, ranges, by = c("arm", "outcome"), all.x = TRUE, sort = FALSE)
+table <- table[order(table$row_order), ]
+table$row_order <- NULL
+# The headline's placebo range only for variants on the headline's scale.
+index_scale <- startsWith(table$gap_unit, "index points")
+table[!index_scale, c("headline_mean_gap_1989_2002", "headline_placebo_gap_min",
+                      "headline_placebo_gap_max")] <- NA
+table$within_headline_placebo_range <- ifelse(
+  index_scale, table$mean_gap_1989_2002 >= table$headline_placebo_gap_min &
+    table$mean_gap_1989_2002 <= table$headline_placebo_gap_max, NA)
+table$japan_rule_triggered <- table$shock_donor_weight >
+  baseline_specification("gfcf_total")$inference$loo_weight_tolerance
+rownames(table) <- NULL
+assert_unique_keys(table, c("arm", "variant", "outcome"), "robustness table")
+
+weights <- stack(lapply(records, `[[`, "weights"))
+paths <- stack(lapply(records, `[[`, "path"))
+assert_unique_keys(weights, c("arm", "variant", "outcome", "unit"), "robustness weights")
+assert_unique_keys(paths, c("arm", "variant", "outcome", "year"), "robustness paths")
+
+dir <- file.path(scm_root, "Output", "summary")
+assert_outputs_writable(file.path("Output", "summary"))
+write_csv_file(table, file.path(dir, "robustness_table.csv"))
+write_csv_file(weights, file.path(dir, "robustness_weights.csv"))
+write_csv_file(paths, file.path(dir, "robustness_paths.csv"))
+write_run_record(dir)
+
+print(table[c("arm", "variant", "outcome", "rmspe_pre", "rmspe_pre_attainable",
+              "mean_post_gap_pct_of_synthetic", "mean_gap_1989_2002",
+              "within_headline_placebo_range", "shock_donor_weight")],
+      digits = 3, row.names = FALSE)
+if (any(table$japan_rule_triggered)) {
+  message("Japan rule triggered for: ",
+          paste(table$variant[table$japan_rule_triggered], table$outcome[table$japan_rule_triggered],
+                collapse = ", "), " (rows *_without_shock added).")
+} else {
+  message("Japan rule not triggered: no reported fit gives a shock-country donor a weight above 0.001.")
+}

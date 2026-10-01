@@ -95,9 +95,10 @@ input_files <- c(
   adh_covariates = external_path("Abadie et al 2015", "repgermany_updated.dta", check = FALSE)
   )
 
-# Optional inputs (not used for estimation, README §6). Existence is checked only
-# when a module asks for one via `optional_input()`, so a missing optional file
-# does not block runs that do not need it.
+# Optional inputs (README §6): Tian et al.'s data, used only to prepare the
+# outcomes of the variant `mo_tian` (13_ `build_tian_outcomes()`). Existence is
+# checked only when a module asks for one via `optional_input()`, so a missing
+# optional file does not block runs that do not need it.
 optional_input_files <- c(
   tian_all = file.path(scm_root, "Data", "External", "Tian et al 2026", "Data_Germany", "all.xlsx"),
   tian_repgermany = file.path(scm_root, "Data", "External", "Tian et al 2026", "Data_Germany",
@@ -151,9 +152,11 @@ required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kern
 # Optional packages, checked by the module that uses them, e.g.
 # `check_packages("synthdid")` at the top of 23_est_sdid.R (appendix only).
 # LowRankQP is the solver of the authors' penalized SC code (22_est_psc.R).
+# quadprog is the solver of Tian et al.'s multiple-outcome code
+# (21_est_mult_outcomes.R).
 # haven reads the Stata 13+ TRADHIST file in the standalone 16_trade_exposure.R
 # (foreign reads only up to Stata 12).
-optional_packages <- c("synthdid", "LowRankQP", "haven")
+optional_packages <- c("synthdid", "LowRankQP", "quadprog", "haven")
 # Both lists are also declared in _dependencies.R so that renv detects them.
 
 check_packages <- function(packages = required_packages) {

@@ -28,8 +28,8 @@
 # points and percent of synthetic, post/pre RMSPE ratio, and the share of donor
 # weight that moves between the two solutions; West10's rank of the post/pre
 # ratio among the in-space placebos under both. These are code outputs for the
-# thesis paragraph on optimization, not inference results (30_inference.R does
-# not exist yet).
+# thesis paragraph on optimization, not inference results (the permutation
+# test, with the optimum as a diagnostic, is 30_inference.R).
 #
 # Outputs (Output/diagnostics/optimizer/), both designs with a `variant`
 # column:

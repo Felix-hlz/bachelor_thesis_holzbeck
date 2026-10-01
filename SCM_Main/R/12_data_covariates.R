@@ -35,8 +35,9 @@
 #      deflator_fred  US GDP deflator (USA rows only): BEA via FRED,
 #                series A191RD3A086NBEA.
 #
-# 2. Tian et al. OECD extract (candidate further outcomes for multiple-outcome
-#    SCM; not used by any registered specification)
+# 2. Tian et al. OECD extract (multiple-outcome SCM: Tian et al.'s nine
+#    outcomes of their German application, 1985-1988, variant `mo_tian`;
+#    `tian_matching_variables()`)
 #    File: Data/External/Tian et al 2026/Data_Germany/all.xlsx, byte-identical
 #    (MD5 436a1e01...) to the replication package in
 #    External/Replication Package Tian et al 2026/3-replication-package/.
@@ -264,5 +265,82 @@ tian_outcomes_wide <- function(tian, subject_codes,
   out <- out[order(out$unit, out$year), ]
   rownames(out) <- NULL
   assert_panel_coverage(out, units, years, "Tian outcomes (wide)")
+  out
+}
+
+#' Tian et al.'s nine matching outcomes (Germany.R, Table 2) and their
+#' construction. Names as in `tian_outcome_variables` (01_specifications.R).
+#' `subject` is the all.xlsx label Germany.R selects; GDP per capita and trade
+#' openness come from Tian's repgermany file (the original ADH data, identical
+#' to repgermany_updated.dta in these columns), as in Germany.R.
+tian_matching_catalog <- data.frame(
+  variable = tian_outcome_variables,
+  germany_r_label = c(
+    "Private social expenditure", "Total primary energy supply per unit of GDP",
+    "Electricity generation", "Triadic patent families", "Real GDP growth",
+    "CPI: all items", "Trade openness", "Total tax revenue", "GDP per capita"
+  ),
+  subject = c(
+    "Private social expenditure", "Total primary energy supply per unit of GDP",
+    "Electricity generation", "Triadic patent families", "Real GDP growth",
+    "CPI: all items", NA, "Total tax revenue", NA
+  ),
+  construction = c(
+    "percent of GDP, as published", "toe per unit of GDP, as published",
+    "published value / Population levels (published values; Germany.R)",
+    "published value / Population levels (published values; Germany.R)",
+    "growth rate, percent, as published", "growth rate, percent, as published",
+    "repgermany `trade`: exports + imports, percent of GDP",
+    "percent of GDP, as published",
+    "repgermany `gdp`: GDP per capita, PPP, current international USD"
+  )
+)
+
+#' Tian et al.'s nine matching outcomes, one row per unit and year
+#'
+#' Built as in Germany.R, for the pre-treatment years of Tian's extract
+#' (1985-1988 with first treated year 1989), not for 1989 alone. Values the
+#' OECD extract does not have stay NA (private social expenditure: NOR
+#' 1986-1987); 21_est_mult_outcomes.R matches each outcome in the years in
+#' which every unit has it. Tian's CPI inflation replaces ADH `infrate` in
+#' the variant that uses these outcomes (`mo_tian`).
+tian_matching_variables <- function(years = tian_years[tian_years < first_treated_year],
+                                    tian = read_tian_oecd()) {
+  units <- c(treated_unit, donor_pool_adh16)
+  out <- expand.grid(unit = units, year = as.integer(years), stringsAsFactors = FALSE)
+  key <- paste(out$unit, out$year)
+  published <- function(subject) {
+    s <- tian[tian$subject == subject, ]
+    if (!nrow(s)) stop("Tian OECD extract: no subject '", subject, "'.", call. = FALSE)
+    s$value[match(key, paste(s$unit, s$year))]
+  }
+  population <- published("Population levels")
+  if (anyNA(population)) stop("Tian OECD extract: population missing.", call. = FALSE)
+
+  # Tian's repgermany (original ADH data), as read by Germany.R.
+  rep <- utils::read.csv(optional_input("tian_repgermany"))
+  require_columns(rep, c("country", "year", "gdp", "trade"), "Tian repgermany")
+  rep$unit <- unname(adh_units[rep$country])
+  if (anyNA(rep$unit)) stop("Tian repgermany: unknown country names.", call. = FALSE)
+  rep_row <- match(key, paste(rep$unit, rep$year))
+
+  for (i in seq_len(nrow(tian_matching_catalog))) {
+    v <- tian_matching_catalog$variable[i]
+    out[[v]] <- switch(
+      v,
+      tian_electricity_pc = published("Electricity generation") / population,
+      tian_patents_pc = published("Triadic patent families") / population,
+      tian_trade_openness = rep$trade[rep_row],
+      tian_gdp_pc = rep$gdp[rep_row],
+      published(tian_matching_catalog$subject[i])
+    )
+  }
+  out <- out[order(out$unit, out$year), ]
+  rownames(out) <- NULL
+  assert_unique_keys(out, c("unit", "year"), "Tian matching outcomes")
+  assert_panel_coverage(out, units, years, "Tian matching outcomes")
+  # The treated unit must be observed in every year and variable.
+  treated_missing <- anyNA(out[out$unit == treated_unit, tian_outcome_variables])
+  if (treated_missing) stop("Tian matching outcomes: treated unit has missing values.", call. = FALSE)
   out
 }

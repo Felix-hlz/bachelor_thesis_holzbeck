@@ -21,5 +21,6 @@ if (FALSE) {
   # Optional (checked by the module that uses them)
   library(synthdid)
   library(LowRankQP)
+  library(quadprog)
   library(haven)
 }

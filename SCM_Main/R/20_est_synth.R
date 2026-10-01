@@ -30,8 +30,9 @@
 #     as data, not written;
 #     the figures (ADH Figures 1-3) belong to 40_outputs.R;
 #   - ADH's in-time placebo (Figure 4), in-space placebos (Figure 5) and
-#     leave-one-out (Figure 6) loops belong to 30_inference.R and
-#     31_falsification.R, which call `fit_synth()`; ADH's sparse synthetic
+#     leave-one-out (Figure 6) loops call `fit_synth()` from the entry
+#     scripts (run_headline.R for the headline); the permutation test on the
+#     saved placebo paths is 30_inference.R; ADH's sparse synthetic
 #     controls (Tables 3-4, Figure 7) are not part of the plan (README §2);
 #   - full-path fits report the attainable outcome-path optimum
 #     (`outcome_path_optimum()`: its pre-RMSPE, weights and path) next to

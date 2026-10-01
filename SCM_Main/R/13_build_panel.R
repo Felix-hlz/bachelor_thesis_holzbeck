@@ -5,7 +5,7 @@
 # window, which is what `panel_id()` in 01_specifications.R encodes. Each panel
 # therefore holds
 #   - all outcomes of the arm and every donor of the arm's pool, so variants that
-#     drop donors (no_shock, no_aut, spill_*, donors_stan76, leave-one-out) or
+#     drop donors (no_shock, spill_trade, donors_stan76, leave-one-out) or
 #     pick outcomes (mo_*) share one panel and select from it at estimation;
 #   - the years `panel_start_year`-`post_end_year` (1965-2002): outcomes from the
 #     arm's first data year (1970 / 1976), covariates from 1965 (the in-time
@@ -58,7 +58,9 @@
 # Use:
 #   build_panels()        every panel of the registry -> Data/Prepared/<panel_id>.rds
 #   load_panel(spec)      read and check the panel of one specification
-# or run as a script: Rscript SCM_Main/R/13_build_panel.R
+#   build_tian_outcomes() Tian et al.'s outcomes 1985-1988 -> Data/Prepared/
+#                         tian_outcomes_1985-1988.csv (variant `mo_tian`)
+# or run as a script (both builders): Rscript SCM_Main/R/13_build_panel.R
 
 if (sys.nframe() == 0L && !exists("scm_root")) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
@@ -338,4 +340,48 @@ load_panel <- function(spec) {
   panel
 }
 
-if (sys.nframe() == 0L) build_panels()
+# ---------------------------------------------------------------------------
+# Tian et al.'s outcomes (multiple-outcome variant `mo_tian`)
+# ---------------------------------------------------------------------------
+
+# Kept apart from the panels: Tian's OECD extract covers 1985-1990 only, and
+# only `mo_tian` uses it. One row per unit (West10 + ADH-16) and year
+# 1985-1988, one column per outcome (12_ `tian_matching_catalog`). The treated
+# row holds Tian's "West Germany" (DEU) values, not West10 (README §9,
+# pitfall 12). Missing OECD values stay NA.
+tian_outcomes_file <- "tian_outcomes_1985-1988.csv"
+
+#' Build and write Data/Prepared/tian_outcomes_1985-1988.csv
+build_tian_outcomes <- function() {
+  x <- tian_matching_variables()
+  if (!identical(sort(unique(x$year)), 1985:1988)) {
+    stop("Tian outcomes: expected the years 1985-1988.", call. = FALSE)
+  }
+  missing <- which(is.na(x[tian_outcome_variables]), arr.ind = TRUE)
+  if (nrow(missing)) {
+    message("Tian outcomes: missing in the OECD extract (left NA): ",
+            paste(sprintf("%s %s %d", tian_outcome_variables[missing[, "col"]],
+                          x$unit[missing[, "row"]], x$year[missing[, "row"]]),
+                  collapse = "; "))
+  }
+  write_csv_file(x, prepared_path(tian_outcomes_file))
+  invisible(x)
+}
+
+#' Read and check the prepared Tian outcomes
+load_tian_outcomes <- function() {
+  path <- file.path(scm_root, "Data", "Prepared", tian_outcomes_file)
+  if (!file.exists(path)) {
+    stop("Missing ", path, ". Run build_tian_outcomes() (13_build_panel.R) first.", call. = FALSE)
+  }
+  x <- utils::read.csv(path)
+  require_columns(x, c("unit", "year", tian_outcome_variables), tian_outcomes_file)
+  assert_unique_keys(x, c("unit", "year"), tian_outcomes_file)
+  assert_panel_coverage(x, c(treated_unit, donor_pool_adh16), 1985:1988, tian_outcomes_file)
+  x
+}
+
+if (sys.nframe() == 0L) {
+  build_panels()
+  build_tian_outcomes()
+}

@@ -59,9 +59,6 @@ donor_pool_adh16 <- c(
 )
 # The ADH donors with complete STAN branch series from 1976 (arm 2).
 donor_pool_stan8 <- c("AUS", "AUT", "BEL", "ITA", "NLD", "NOR", "ESP", "USA")
-# Direct neighbours of West Germany in the ADH pool (spillover stage B, README §4).
-neighbour_donors <- c("AUT", "BEL", "CHE", "DNK", "FRA", "NLD")
-
 reunification_year <- 1990L
 # First treated year of every specification (supervisor's decision): 1989,
 # the year the Wall fell (in November). The pre-period therefore ends in 1988;
@@ -162,6 +159,15 @@ outcome_definition <- function(arm, measure) {
     }
   }
   c(list(measure = measure), common, specific)
+}
+
+#' Unit of a specification's gaps, for tables and axis labels
+gap_unit <- function(spec) {
+  if (spec$outcome_measure == "volume_index") {
+    sprintf("index points (%s = 100)", format_year_set(spec$normalization_years))
+  } else {
+    "percentage points of nominal GDP"
+  }
 }
 
 # ---------------------------------------------------------------------------
@@ -294,8 +300,9 @@ outcome_predictor_types <- c("path", "two_averages", "average", "none")
 # stages (Alternative 1). "identity" is reserved for penalized SC, whose
 # authors never optimize V.
 v_selection_methods <- c("one_stage", "cross_validation", "identity", "none")
-# Statuses: "ready" runs with placebos; "reference" is fitted and documented
-# only (no placebos); see `variant_entry()`.
+# Statuses say whether and when a variant is built; `checks` says which
+# checks it gets ("full" or "fit_only"); see `variant_entry()`.
+check_levels <- c("full", "fit_only")
 # Estimators that use Synth's predictor structure (and V).
 predictor_estimators <- c("synth", "psc")
 
@@ -305,7 +312,7 @@ derived_fields <- c(
   "stages", "in_time", "panel_id", "output_dir"
 )
 identity_fields <- c("arm", "variant", "form", "variant_id", "section", "status",
-                     "description", "note")
+                     "checks", "description", "note")
 
 #' The headline (full-path) baseline of an arm (README §2), completed
 baseline_specification <- function(arm) {
@@ -317,6 +324,7 @@ baseline_specification <- function(arm) {
     variant_id = "baseline",
     section = "main",
     status = "ready",
+    checks = "full",
     description = variant_registry$baseline$description,
     note = variant_registry$baseline$note,
     estimator = "synth",
@@ -338,7 +346,8 @@ baseline_specification <- function(arm) {
     # every fit window, including the in-time placebos' and the 1985
     # holdout's, that ends before either cross-validation window (so the
     # training predictors carry no validation information). "pre_period"
-    # normalizes over the whole fit window (variant `norm_preperiod`).
+    # normalizes over the whole fit window (no registered variant since the
+    # `norm_preperiod` variant was removed on 2026-09-30; README §2.5).
     normalization_base = 1976:1978,
     outcome_predictor = "path",
     covariates = "adh",
@@ -412,10 +421,29 @@ complete_specification <- function(spec) {
          spec$outcome_predictor, "', v_selection '", spec$v_selection, "' and estimator '",
          spec$estimator, "'.", call. = FALSE)
   }
-  # Estimator-specific checks (multiple outcomes, penalized SC, SDID) are added
-  # with their estimators (21_-23_; the registry entries are "todo").
+  # Estimator-specific checks for penalized SC and SDID are added with their
+  # estimators (22_, 23_; the registry entries are "todo").
   if (!length(spec$outcomes) || !all(spec$outcomes %in% a$outcomes)) {
     stop(spec$variant_id, ": outcomes must be a subset of the arm's outcomes.", call. = FALSE)
+  }
+  if (spec$estimator == "multiout") {
+    # 21_est_mult_outcomes.R: at least two fitted series; auxiliary series are
+    # annual ADH columns of the panel or Tian et al.'s outcomes; the matching
+    # window (default: the fit years) lies inside the fit years.
+    mo <- spec$multiout
+    fitted <- c(mo$fitted_outcomes, mo$auxiliary_outcomes)
+    match_years <- as.integer(mo$match_years)
+    pre_years <- seq.int(spec$start_year, as.integer(spec$treatment_year) - 1L -
+                           length(spec$anticipation_years))
+    if (length(mo$combine_method) != 1L || !mo$combine_method %in% c("concat", "avg") ||
+        !is.logical(mo$fixedeff) || length(mo$fixedeff) != 1L || is.na(mo$fixedeff) ||
+        !length(mo$fitted_outcomes) || !all(mo$fitted_outcomes %in% a$outcomes) ||
+        !all(mo$auxiliary_outcomes %in% c("gdp", "infrate", "trade", "industry",
+                                          tian_outcome_variables)) ||
+        length(fitted) < 2L || anyDuplicated(fitted) ||
+        anyNA(match_years) || !all(match_years %in% pre_years)) {
+      stop(spec$variant_id, ": invalid multiout settings.", call. = FALSE)
+    }
   }
 
   # Donors: the pool may change (donors_stan76); exclusions must name pool members.
@@ -533,9 +561,9 @@ complete_specification <- function(spec) {
 #' Normalization window of the volume index
 #'
 #' `normalization_base` holds years (baseline 1976-1978) or "pre_period" (the
-#' whole fit window, variant `norm_preperiod`). The base must lie inside the
-#' fit window, so no post-treatment value enters any unit's scale. The
-#' nominal rate is not indexed.
+#' whole fit window; no registered variant since 2026-09-30). The base must
+#' lie inside the fit window, so no post-treatment value enters any unit's
+#' scale. The nominal rate is not indexed.
 normalization_years <- function(spec, fit_years) {
   if (spec$outcome_measure != "volume_index") return(integer())
   base <- spec$normalization_base
@@ -557,7 +585,7 @@ normalization_years <- function(spec, fit_years) {
 #' that equals the base. Under cross-validated V the base must also end before
 #' the validation window (the main stage's predictor window); otherwise the
 #' training predictors carry validation-window information, and it must not
-#' equal the training window. "pre_period" (whole fit window, `norm_preperiod`)
+#' equal the training window. "pre_period" (whole fit window; no registered variant)
 #' is exempt: it is only used with one-stage V, which has no training stage.
 normalization_base_problem <- function(spec, stages, base) {
   if (spec$outcome_measure != "volume_index" || identical(spec$normalization_base, "pre_period")) {
@@ -588,8 +616,7 @@ normalization_base_problem <- function(spec, stages, base) {
 #' Id of the prepared panel: arm, outcome measure and normalization window
 #'
 #' An index panel exists once per normalization window, e.g.
-#' "gfcf_total_index_1976-1978" for the arm-1 baseline and
-#' "gfcf_total_index_1970-1988" for `norm_preperiod`.
+#' "gfcf_total_index_1976-1978" for the arm-1 baseline.
 panel_id <- function(arm, outcome_measure, normalization_years) {
   paste(c(
     arm,
@@ -685,30 +712,44 @@ trade_exposed_donors <- function(pool) {
   intersect(pool, exposure$donor[exposure$trade_exposed])
 }
 
-#' Multiple-outcome SCM delta (Sun, Ben-Michael and Feller 2025; README §3, §9)
+# Tian, Lee and Panchenko's (2026) nine matching outcomes of their German
+# application (Germany.R, Table 2), as columns of the prepared file
+# Data/Prepared/tian_outcomes_1985-1988.csv (12_ `tian_matching_variables()`,
+# 13_ `build_tian_outcomes()`). Variant `mo_tian`.
+tian_outcome_variables <- c(
+  "tian_social_exp_private", "tian_energy_per_gdp", "tian_electricity_pc",
+  "tian_patents_pc", "tian_gdp_growth", "tian_cpi_inflation", "tian_trade_openness",
+  "tian_tax_revenue", "tian_gdp_pc"
+)
+
+#' Multiple-outcome SCM delta (Tian, Lee and Panchenko 2026; Sun, Ben-Michael
+#' and Feller 2025; 21_est_mult_outcomes.R; README §3, §9)
+#'
+#' `outcomes` are the reported outcomes (every outcome of the arm); the weights
+#' are fitted on `fitted_outcomes` and `auxiliary_outcomes` in every fit year.
 multiout_delta <- function(combine_method) {
   function(a) {
     if (a$arm == "gfcf_total") {
-      outcomes <- "gfcf_total"
+      fitted <- "gfcf_total"
+      # Annual ADH series over the fit years (1970-1988); fitted only, their
+      # treated values after 1988 are not effects (pitfall 5).
       auxiliary <- c("gdp", "infrate", "trade")
     } else {
-      outcomes <- c("agriculture", "producing_industry", "services")
+      # The total is the sum of the branches: reported with the branch
+      # weights, not fitted (it would count the branches twice).
+      fitted <- c("agriculture", "producing_industry", "services")
       auxiliary <- character()
     }
     list(
       estimator = "multiout",
-      outcomes = outcomes,
+      outcomes = a$outcomes,
       multiout = list(
         combine_method = combine_method,
-        # Pure MO-SCM, not the package default ridge augmentation (pitfall 1).
-        progfunc = "None",
-        scm = TRUE,
-        # De-meaned estimators as in Sun et al. eq. (1) (pitfall 2).
-        fixedeff = TRUE,
-        # Annual ADH series over the fit years (1970-1988); post values not
-        # reported (pitfall 5).
+        fitted_outcomes = fitted,
         auxiliary_outcomes = auxiliary,
-        reported_outcomes = outcomes
+        # De-meaned estimators: Sun et al. eq. (1); Tian et al. Online
+        # Appendix B.1 and their Sweden application (pitfall 2).
+        fixedeff = TRUE
       )
     )
   }
@@ -719,13 +760,16 @@ multiout_delta <- function(combine_method) {
 #' `section` and `status` may be named by arm. Status: "ready" (fully
 #' specified), "open" (a design choice awaits the user), "optional" (only if
 #' time and space allow), "conditional" (runs only if its trigger holds),
-#' "reference" (fitted and documented only, no placebos; not used for
-#' results), "todo" (cannot be built yet). `delta(a)` receives the arm
-#' definition.
+#' "reference" (fitted and documented only; not used for results), "todo"
+#' (cannot be built yet). `checks` (README §2.1): "full" = fit, ADH Tables
+#' 1-2, in-space placebos with the permutation test (30_inference.R), in-time
+#' placebo and leave-one-out; "fit_only" = the main fit, reported in the
+#' robustness table. `delta(a)` receives the arm definition.
 variant_entry <- function(arms, section, forms, description, delta = function(a) list(),
-                          status = "ready", note = "") {
+                          status = "ready", checks = "fit_only", note = "") {
+  if (!checks %in% check_levels) stop("Unknown checks: ", checks, call. = FALSE)
   list(arms = arms, section = section, forms = forms, description = description,
-       delta = delta, status = status, note = note)
+       delta = delta, status = status, checks = checks, note = note)
 }
 
 both_arms <- names(arms)
@@ -738,6 +782,7 @@ variant_registry <- list(
     both_arms, "main", "full_path",
     paste("Headline: every pre-period outcome year plus the covariates, V chosen by Synth to",
           "minimize the pre-treatment outcome fit (one stage; ADH 2015 fn. 17)"),
+    checks = "full",
     note = paste("report covariate balance, the attainable optimum and that V is not unique",
                  "(W at the optimum is; Kaul et al. 2022)")
   ),
@@ -745,6 +790,7 @@ variant_registry <- list(
     both_arms, "main", "two_avg",
     paste("Alternative 2: two outcome averages (1976-1984, 1985-1988) plus the covariates,",
           "V chosen by the one-stage outcome fit over the whole pre-period"),
+    checks = "full",
     note = "averages truncated at the last pre-treatment year (in-time placebo, holdout)"
   ),
   adh_cv = variant_entry(
@@ -760,7 +806,11 @@ variant_registry <- list(
     both_arms, "main", synth_forms,
     "shock-country donors excluded (README §5)",
     delta = function(a) list(excluded_donors = shock_donors(a$donor_pool)),
-    note = "arm 2: no STAN-8 donor qualifies, so the variant equals the baseline"
+    # Japan rule (README §2.1): run only for a reported arm-1 West10 fit that
+    # gives JPN a weight above `inference$loo_weight_tolerance`; otherwise the
+    # thesis states JPN's zero weight.
+    status = "conditional",
+    note = "arm 1: JPN; arm 2: no STAN-8 donor qualifies, so the variant equals the baseline"
   ),
   donors_stan76 = variant_entry(
     "gfcf_total", "main", synth_forms,
@@ -777,47 +827,65 @@ variant_registry <- list(
     "treatment date moved back (Abadie 2021): 1983 with start 1970, 1986 with start 1976",
     delta = function(a) list(treatment_year = backdate_year(a$start_year))
   ),
-  no_aut = variant_entry(
-    both_arms, "main", synth_forms,
-    "Austria excluded (main spillover candidate)",
-    delta = function(a) list(excluded_donors = "AUT"),
-    note = "arm 2: coincides with the leave-one-out run without AUT"
-  ),
-  spill_neighbours = variant_entry(
-    "gfcf_total", "main", synth_forms,
-    "spillover stage B: all direct neighbours excluded (AUT, BEL, CHE, DNK, FRA, NLD)",
-    delta = function(a) list(excluded_donors = intersect(a$donor_pool, neighbour_donors))
-  ),
+  # The single spillover check; Austria is covered by leave-one-out where it
+  # has weight (README §2.1).
   spill_trade = variant_entry(
     both_arms, "main", synth_forms,
     paste("spillover trade rule: donors with merchandise trade with West Germany",
           ">= 10% of donor GDP (mean 1984-1988) excluded (README §5)"),
     delta = function(a) list(excluded_donors = trade_exposed_donors(a$donor_pool)),
+    checks = "full",
     note = "arm 1 drops AUT, BEL, CHE, NLD; arm 2 drops AUT, BEL, NLD (5 donors left); DNK borderline"
   ),
+  # Headline form only: the variant changes the outcome measure, not the
+  # design, and is compared with the headline. In arm 1 the dropped covariate
+  # would equal the outcome. A short entry in the main text.
+  rate = variant_entry(
+    both_arms, "main", "full_path",
+    "nominal investment / nominal GDP; the investment covariate (gfcf_share) dropped",
+    delta = function(a) list(outcome_measure = "nominal_rate", covariates = "adh_without_invest"),
+    checks = "full",
+    note = "headline form only"
+  ),
+  # 21_est_mult_outcomes.R, following Tian et al.'s code (Germany.R).
   mo_concat = variant_entry(
     both_arms, c(gfcf_total = "appendix", new_assets_branch = "main"), "none",
-    "multiple-outcome SCM, concatenated objective (augsynth_multiout)",
+    paste("multiple-outcome SCM, concatenated objective (Tian et al. 2026 eq. 2.6; Sun et al.",
+          "2025), de-meaned; arm 1 GFCF + ADH gdp, infrate, trade; arm 2 the three branches"),
     delta = multiout_delta("concat"),
-    # Not implemented yet (21_est_multiout.R does not exist).
-    status = "todo"
+    note = "arm 2: the total is reported with the branch weights, not fitted"
   ),
   mo_avg = variant_entry(
     both_arms, c(gfcf_total = "appendix", new_assets_branch = "main"), "none",
-    "multiple-outcome SCM, averaged objective (augsynth_multiout)",
+    "multiple-outcome SCM, averaged objective (Sun et al. 2025), de-meaned; same series",
     delta = multiout_delta("avg"),
-    status = "todo"
+    note = "arm 2: the total is reported with the branch weights, not fitted"
+  ),
+  # The analogue of Tian et al.'s German exercise: their nine outcomes (their
+  # data replace ADH's where both have a variable: CPI inflation instead of
+  # `infrate`) plus the GFCF index, matched in levels over 1985-1988, the
+  # pre-treatment years their OECD extract covers. 1970-1984 are not matched.
+  mo_tian = variant_entry(
+    "gfcf_total", "appendix", "none",
+    paste("multiple-outcome SCM on Tian et al.'s (2026) nine outcomes plus GFCF, matched in",
+          "levels over 1985-1988 (concatenated objective; Tian's German exercise)"),
+    delta = function(a) list(
+      estimator = "multiout",
+      outcomes = a$outcomes,
+      multiout = list(
+        combine_method = "concat",
+        fitted_outcomes = "gfcf_total",
+        auxiliary_outcomes = tian_outcome_variables,
+        # Levels, as in Germany.R: over four years de-meaning would remove the
+        # cross-country levels these outcomes carry.
+        fixedeff = FALSE,
+        match_years = 1985:1988
+      )
+    ),
+    note = paste("no in-time placebo or backdating (Tian's data start in 1985); private social",
+                 "expenditure matched in 1985 and 1988 only (NOR missing 1986-1987)")
   ),
   # --- Appendix (README §2.2) ---
-  rate = variant_entry(
-    both_arms, "appendix", "full_path",
-    "nominal investment / nominal GDP; the investment covariate (gfcf_share) dropped",
-    delta = function(a) list(outcome_measure = "nominal_rate", covariates = "adh_without_invest"),
-    # Headline form only: the variant changes the outcome measure, not the
-    # design, and is compared with the headline. In arm 1 the dropped
-    # covariate would equal the outcome.
-    note = "headline form only"
-  ),
   # Penalized SC follows the authors' code (Abadie and L'Hour 2021; pensynth,
   # SOURCES.md §4.4; README §9 pitfall 11):
   #   - full-path form: the paper's application and the authors' aggregate
@@ -866,13 +934,6 @@ variant_registry <- list(
     # permutation test holds lambda fixed).
     note = paste("lambda re-selected by the same rule in every placebo and LOO run;",
                  "arm 2 optional; README §9 pitfall 11")
-  ),
-  # Normalization of the volume index over the whole pre-period instead of the
-  # common base 1976-1978. Headline form.
-  norm_preperiod = variant_entry(
-    both_arms, "appendix", "full_path",
-    "index normalized over the whole pre-period",
-    delta = function(a) list(normalization_base = "pre_period")
   ),
   sdid = variant_entry(
     both_arms, "appendix", "none",
@@ -928,6 +989,7 @@ variant_specification <- function(arm, variant, form = NULL) {
   spec$variant_id <- variant_id(variant, form)
   spec$section <- per_arm(entry$section, a$arm)
   spec$status <- status
+  spec$checks <- entry$checks
   spec$description <- entry$description
   spec$note <- entry$note
   complete_specification(spec)

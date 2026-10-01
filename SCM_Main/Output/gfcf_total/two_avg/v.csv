@@ -1,0 +1,9 @@
+"outcome","predictor","v_weight"
+"gfcf_total","gdp",0.378914959369086
+"gfcf_total","trade",0.0000458854110546202
+"gfcf_total","infrate",0.054732147044278
+"gfcf_total","gfcf_share",0.177809748763973
+"gfcf_total","special.investment_index.1976.1984",0.223305852759429
+"gfcf_total","special.investment_index.1985.1988",0.164907844222823
+"gfcf_total","special.industry.1981.1988",0.000252179663859131
+"gfcf_total","special.schooling.1980.1985",0.0000313827654978182

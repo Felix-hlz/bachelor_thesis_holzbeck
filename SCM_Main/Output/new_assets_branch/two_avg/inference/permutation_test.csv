@@ -1,0 +1,5 @@
+"variant","outcome","solution","statistic","units","rmspe_pre","rmspe_post","post_pre_ratio","mean_post_gap","gap_unit","mean_post_gap_pct_of_synthetic","ratio_rank","p_value","p_value_smallest_attainable","units_in_plot_filter","post_years"
+"two_avg","new_assets_total","synth","post/pre RMSPE ratio",9,3.29047610904994,12.9587141034727,3.938248956688,-10.8420388668682,"index points (1976-1978 = 100)",-7.27914602088681,7,0.777777777777778,0.111111111111111,7,"1989-2002"
+"two_avg","agriculture","synth","post/pre RMSPE ratio",9,3.77354387549518,20.2947547274531,5.37816847956748,-16.3522570129375,"index points (1976-1978 = 100)",-17.9022733442383,1,0.111111111111111,0.111111111111111,6,"1989-2002"
+"two_avg","producing_industry","synth","post/pre RMSPE ratio",9,3.53621995297849,44.4021243493368,12.5563808076864,-39.3909546134369,"index points (1976-1978 = 100)",-24.3085444828575,1,0.111111111111111,0.111111111111111,3,"1989-2002"
+"two_avg","services","synth","post/pre RMSPE ratio",9,3.05254359154209,7.4351462955746,2.43572157861257,3.25359473608738,"index points (1976-1978 = 100)",2.63480566745578,8,0.888888888888889,0.111111111111111,5,"1989-2002"
