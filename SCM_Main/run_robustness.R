@@ -5,14 +5,22 @@
 # headline's gap and with the range of the headline's in-space placebo gaps.
 # This script fits, per arm and outcome, the main West10 synthetic control of
 #   - every variant with `checks = "fit_only"` and status "ready" or
-#     "reference" (`donors_stan76`, `timing_1990`, `backdate`, `adh_cv`,
-#     `outcome_only`, and the multiple-outcome SCM `mo_concat`, `mo_avg` of
-#     21_est_mult_outcomes.R), and
-#   - the fully treated variants (`baseline`, `two_avg`, `spill_trade`,
-#     `rate`), so the table is complete. Their placebos, leave-one-out and
-#     permutation tests come from run_headline.R and 30_inference.R; their
-#     main fits here are checked against those runs' fit.csv.
-# `todo` variants (estimators not implemented) are not built.
+#     "reference" (`donors_stan76`, `timing_1990`, `backdate`, and the
+#     multiple-outcome SCM `mo_concat`, `mo_avg` of 21_est_mult_outcomes.R),
+#     and
+#   - the variants with `checks = "full"` (the selection candidates
+#     `baseline`, `blocks1`-`blocks3`, and `spill_trade`, `rate`), so the
+#     table is complete. Their placebos, leave-one-out and permutation tests
+#     come from run_headline.R and 30_inference.R; their main fits here are
+#     checked against those runs' fit.csv where it exists.
+# `todo` and `superseded` variants (`two_avg`, `adh_cv`, `outcome_only` since
+# 2026-10-01) are not built.
+#
+# Not yet adapted to the estimator selection of 2026-10-01 (README §2): the
+# robustness variants are still deltas of the full-path baseline (now with
+# direct weights), and the headline placebo range is read from
+# Output/<arm>/baseline/inference/. Moving them to the selected estimator is
+# a later step (user decision 2026-10-01); this script was not rerun.
 #
 # Japan rule (README §2.1): if a reported arm-1 fit gives the shock-country
 # donors (`shock_donors()`, currently JPN) a weight above
@@ -26,7 +34,7 @@
 # treatment date (for `timing_1990`, 1989 lies in its fit window; for
 # `backdate`, 1983/1986-1988 are pseudo-post years not in this mean). The
 # headline's placebo range is the smallest and largest mean post gap of the
-# headline's in-space placebos (Synth default,
+# headline's in-space placebos (Synth::generate_placebos(),
 # Output/<arm>/baseline/inference/permutation_ratios.csv). It is shown only
 # for variants on the headline's scale (volume index); `rate` is compared with
 # its own placebos in Output/<arm>/rate/inference/.
@@ -74,7 +82,6 @@ headline_placebo_range <- function(arm) {
     stop("Missing ", file, ". Run run_headline.R and R/30_inference.R first.", call. = FALSE)
   }
   r <- utils::read.csv(file)
-  r <- r[r$solution == "synth", ]
   do.call(rbind, lapply(split(r, r$outcome), function(x) {
     placebo <- x$mean_post_gap[!x$is_treated]
     data.frame(outcome = x$outcome[1L], headline_mean_gap_1989_2002 = x$mean_post_gap[x$is_treated],

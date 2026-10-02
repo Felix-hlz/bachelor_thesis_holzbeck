@@ -151,12 +151,15 @@ required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kern
 
 # Optional packages, checked by the module that uses them, e.g.
 # `check_packages("synthdid")` at the top of 23_est_sdid.R (appendix only).
-# LowRankQP is the solver of the authors' penalized SC code (22_est_psc.R).
+# LowRankQP is the solver of the authors' penalized SC code (22_est_psc.R)
+# and of the exact outcome-path optimum, a diagnostic in 20_est_synth.R.
 # quadprog is the solver of Tian et al.'s multiple-outcome code
 # (21_est_mult_outcomes.R).
 # haven reads the Stata 13+ TRADHIST file in the standalone 16_trade_exposure.R
 # (foreign reads only up to Stata 12).
-optional_packages <- c("synthdid", "LowRankQP", "quadprog", "haven")
+# MSCMT (Becker and Klößner 2018) checks the optimality of Synth's one-stage V
+# search in 37_mscmt_check.R (binary from Posit Package Manager for R 4.4).
+optional_packages <- c("synthdid", "LowRankQP", "quadprog", "haven", "MSCMT")
 # Both lists are also declared in _dependencies.R so that renv detects them.
 
 check_packages <- function(packages = required_packages) {
@@ -168,6 +171,14 @@ check_packages <- function(packages = required_packages) {
   invisible(TRUE)
 }
 check_packages()
+# Synth 1.2-0 (GitHub j-hai/Synth, commit 7ad2c8f, pinned in renv.lock;
+# 2026-10-02) provides Synth::generate_placebos() and Synth::mspe_test() for
+# the in-space placebos. synth(), dataprep() and synth.tab() give results
+# identical to the CRAN release 1.1-10 (checked 2026-10-02).
+if (utils::packageVersion("Synth") < "1.2.0") {
+  stop("Synth >= 1.2-0 is needed (renv.lock: GitHub j-hai/Synth); run renv::restore().",
+       call. = FALSE)
+}
 
 # ---------------------------------------------------------------------------
 # Seed

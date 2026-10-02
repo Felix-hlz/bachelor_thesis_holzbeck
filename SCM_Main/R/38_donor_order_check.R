@@ -1,0 +1,243 @@
+##########################################################################
+# Donor-order sensitivity of the one-stage V designs (robustness report).
+#
+# Synth's V search (`v_selection = "one_stage"`, the `blocks` designs) can
+# stop at different local solutions depending on the order of the donor
+# columns: 10 of 16 `blocks3` placebo fits differed between the package's and
+# the project's placebo routes (36_placebo_check.R, 2026-10-02). Abadie (2021,
+# fn. 7) asks researchers to show that results are not overly sensitive to
+# the choice of V. This script reruns West10's main fit and the full package
+# placebo test (Synth::generate_placebos(), Synth::mspe_test(), the route of
+# run_headline.R and 30_inference.R) under `donor_order_count` random donor
+# orders and reports the range of the results.
+#
+# Pre-specified (user decision 2026-10-02): a robustness report only. The
+# headline stays the fit in the canonical order (ascending unit ids); there is
+# no rule that switches estimators or picks the best order.
+#
+# Donor order: Synth::dataprep() mislabels the columns unless the control ids
+# are ascending (README §9, pitfall 9), so the dataprep object is built in the
+# canonical order and its donor columns (X0, Z0, Y0plot) are then permuted
+# together, as Synth::generate_placebos() permutes columns when it swaps a
+# donor into the treated slot. The data are unchanged; only the column order
+# the optimizer sees differs. Order 0 is the canonical order: its main fit
+# must reproduce the headline's fit.csv and weights.csv (check of this
+# script); its placebo results are taken from the headline's saved
+# inference/permutation_ratios.csv.
+#
+# Orders are drawn once with the specification's seed (`spec$seed`), so they
+# are reproducible. Each order is saved as
+# Output/<arm>/<variant>/inference/donor_order/order_<k>.rds, so the orders
+# can run in separate processes; the summary is written once all exist.
+#
+# Outputs (Output/<arm>/<variant>/inference/):
+#   donor_order_check.csv     one row per order (0 = canonical): donor order,
+#                             West10's pre-RMSPE, post gap, ratio, rank, p
+#   donor_order_weights.csv   West10's donor weights per order
+#   donor_order_placebos.csv  pre-RMSPE and post/pre ratio of every placebo
+#                             per order
+#   donor_order/order_<k>.rds per-order results; run record files
+#
+# Runtime: about 10 minutes per order for arm-1 `blocks3`. Run from the
+# repository root after run_headline.R and 30_inference.R, with the variant
+# ids as arguments (default: `selected`; designs without a V search are
+# skipped). `--orders=1,2` computes only those orders and does not write the
+# summary; without `--orders`, missing orders are computed and the summary is
+# written:
+#   Rscript SCM_Main/R/38_donor_order_check.R
+#   Rscript SCM_Main/R/38_donor_order_check.R gfcf_total:blocks3 --orders=1,2
+##########################################################################
+
+if (sys.nframe() == 0L && !exists("scm_root")) {
+  script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
+  source(file.path(dirname(script), "00_setup.R"))
+  for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
+              "12_data_covariates.R", "13_build_panel.R", "20_est_synth.R")) {
+    source_module(f)
+  }
+}
+if (!exists("fit_synth") || !exists("load_panel")) {
+  stop("Source R/00_setup.R, 01_, 13_ and 20_est_synth.R before R/38_donor_order_check.R.",
+       call. = FALSE)
+}
+
+# Number of random donor orders (pre-specified, user decision 2026-10-02).
+donor_order_count <- 10L
+
+#' The random donor orders of a specification (canonical order excluded)
+donor_orders <- function(spec, canonical, k = donor_order_count) {
+  with_seed(seed = spec$seed, {
+    out <- list()
+    while (length(out) < k) {
+      p <- sample(canonical)
+      if (!identical(p, canonical) && !any(vapply(out, identical, logical(1L), p))) {
+        out[[length(out) + 1L]] <- p
+      }
+    }
+    out
+  })
+}
+
+#' Permute the donor columns of a dataprep object (X0, Z0, Y0plot together)
+permute_donors <- function(dataprep, perm) {
+  out <- dataprep
+  for (m in c("X0", "Z0", "Y0plot")) out[[m]] <- dataprep[[m]][, perm, drop = FALSE]
+  if (!identical(colnames(out$X0), colnames(out$Z0)) ||
+      !identical(colnames(out$X0), colnames(out$Y0plot))) {
+    stop("donor columns of X0, Z0 and Y0plot differ after permutation.", call. = FALSE)
+  }
+  out
+}
+
+#' West10's main fit and the package placebo test for one donor order
+#'
+#' `fit` is the canonical fit_synth() result; `order` the donor units in the
+#' order to use. Returns the main-fit summary, weights and placebo table.
+order_result <- function(fit, spec, order, run_placebos = TRUE) {
+  dp0 <- fit$extra$dataprep_main
+  ids <- colnames(dp0$X0)
+  unit_of <- stats::setNames(fit$weights$unit, as.character(fit$extra$weights$unit_id))
+  perm <- match(order, unit_of[ids])
+  if (anyNA(perm) || anyDuplicated(perm)) stop("donor order does not match the fit's donors.", call. = FALSE)
+  dp <- permute_donors(dp0, perm)
+  args <- synth_arguments(spec, dp, spec$outcome_definition$variable)
+  so <- with_seed(seed = spec$seed, quietly(do.call(Synth::synth, c(list(data.prep.obj = dp), args))))
+  w <- stats::setNames(as.numeric(so$solution.w), unit_of[rownames(so$solution.w)])
+  synthetic <- as.numeric(dp$Y0plot %*% so$solution.w)
+  gap <- as.numeric(dp$Y1plot) - synthetic
+  pre <- fit$path$period == "pre"
+  post <- fit$path$period == "post"
+  main <- data.frame(
+    donor_order = paste(order, collapse = " "),
+    rmspe_pre = rmspe(gap[pre]), rmspe_post = rmspe(gap[post]),
+    post_pre_ratio = rmspe(gap[post]) / rmspe(gap[pre]),
+    mean_post_gap = mean(gap[post]),
+    mean_post_gap_pct = 100 * mean(gap[post] / synthetic[post]),
+    weight_shift_vs_canonical = sum(abs(w[fit$weights$unit] - fit$weights$weight)) / 2
+  )
+  placebos <- NULL
+  if (run_placebos) {
+    pl <- with_seed(seed = spec$seed, quietly(do.call(Synth::generate_placebos, c(
+      list(synth.res = so, dataprep.res = dp, treatment_time = spec$treatment_year), args
+    ))))
+    if (any(pl$failed)) {
+      stop("placebo refit(s) failed for ", paste(pl$donor_names[pl$failed], collapse = ", "),
+           call. = FALSE)
+    }
+    test <- Synth::mspe_test(pl)
+    ratios <- c(test$mspe_ratio_treated, test$mspe_ratios_placebos)
+    main$ratio_rank <- sum(ratios >= test$mspe_ratio_treated)
+    main$units <- length(ratios)
+    main$p_value <- test$pvalue
+    placebos <- data.frame(
+      unit = pl$donor_names,
+      rmspe_pre = sqrt(vapply(pl$placebos, function(x) x$pre_mspe, numeric(1L))),
+      post_pre_ratio = sqrt(test$mspe_ratios_placebos)
+    )
+  }
+  list(main = main, weights = data.frame(unit = names(w), weight = unname(w)),
+       placebos = placebos)
+}
+
+#' Canonical order (order 0): main fit recomputed and checked against the
+#' headline outputs; placebo results from the saved permutation test
+canonical_result <- function(fit, spec) {
+  canonical <- fit$weights$unit
+  r <- order_result(fit, spec, canonical, run_placebos = FALSE)
+  dir <- file.path(scm_root, "Output", spec$output_dir)
+  saved_fit <- utils::read.csv(file.path(dir, "fit.csv"))
+  saved_fit <- saved_fit[saved_fit$outcome == fit$outcome, ]
+  saved_w <- utils::read.csv(file.path(dir, "weights.csv"))
+  saved_w <- saved_w[saved_w$outcome == fit$outcome, ]
+  ratios <- utils::read.csv(file.path(dir, "inference", "permutation_ratios.csv"))
+  ratios <- ratios[ratios$outcome == fit$outcome, ]
+  test <- utils::read.csv(file.path(dir, "inference", "permutation_test.csv"))
+  test <- test[test$outcome == fit$outcome, ]
+  if (nrow(saved_fit) != 1L || nrow(test) != 1L ||
+      abs(r$main$rmspe_pre - saved_fit$rmspe_pre) > 1e-9 * max(1, saved_fit$rmspe_pre) ||
+      max(abs(r$weights$weight - saved_w$weight[match(r$weights$unit, saved_w$unit)])) > 1e-9) {
+    stop(spec$output_dir, ": canonical order does not reproduce the headline fit.", call. = FALSE)
+  }
+  r$main$ratio_rank <- test$ratio_rank
+  r$main$units <- test$units
+  r$main$p_value <- test$p_value
+  pl <- ratios[!ratios$is_treated, ]
+  r$placebos <- data.frame(unit = pl$unit, rmspe_pre = pl$rmspe_pre,
+                           post_pre_ratio = pl$post_pre_ratio)
+  r
+}
+
+#' Write the summary tables once every order exists
+write_donor_order_summary <- function(spec, outcome, results) {
+  bind <- function(part) {
+    out <- do.call(rbind, lapply(names(results), function(k) {
+      cbind(variant = spec$variant_id, outcome = outcome, order = as.integer(k),
+            results[[k]][[part]])
+    }))
+    rownames(out) <- NULL
+    out
+  }
+  rel <- file.path("Output", spec$output_dir, "inference")
+  dir <- file.path(scm_root, rel)
+  assert_outputs_writable(rel)
+  main <- bind("main")
+  write_csv_file(main, file.path(dir, "donor_order_check.csv"))
+  write_csv_file(bind("weights"), file.path(dir, "donor_order_weights.csv"))
+  write_csv_file(bind("placebos"), file.path(dir, "donor_order_placebos.csv"))
+  write_run_record(dir)
+  main
+}
+
+if (sys.nframe() == 0L) {
+  args <- commandArgs(trailingOnly = TRUE)
+  opt <- grep("^--orders=", args, value = TRUE)
+  args <- setdiff(args, opt)
+  requested <- if (length(opt)) {
+    as.integer(strsplit(sub("^--orders=", "", opt[1L]), ",", fixed = TRUE)[[1L]])
+  } else {
+    seq_len(donor_order_count)
+  }
+  if (anyNA(requested) || any(!requested %in% seq_len(donor_order_count))) {
+    stop("--orders must list integers between 1 and ", donor_order_count, ".", call. = FALSE)
+  }
+  targets <- run_targets(args)
+  for (k in seq_len(nrow(targets))) {
+    v <- targets$variant[k]
+    arm <- targets$arm[k]
+    spec <- if (v == "baseline") baseline_specification(arm) else variant_specification(arm, v)
+    if (!identical(spec$v_selection, "one_stage")) {
+      message(arm, " / ", v, ": skipped (v_selection \"", spec$v_selection,
+              "\"; donor order cannot matter without a V search).")
+      next
+    }
+    panel <- load_panel(spec)
+    for (o in spec$outcomes) {
+      fit <- fit_synth(panel, spec, outcome = o)
+      orders <- donor_orders(spec, fit$weights$unit)
+      odir <- file.path(scm_root, "Output", spec$output_dir, "inference", "donor_order")
+      file_of <- function(i) file.path(odir, sprintf("order_%02d_%s.rds", i, o))
+      for (i in requested) {
+        if (file.exists(file_of(i))) {
+          saved <- readRDS(file_of(i))
+          if (!identical(strsplit(saved$main$donor_order, " ")[[1L]], orders[[i]])) {
+            stop(file_of(i), " was computed for a different donor order.", call. = FALSE)
+          }
+          next
+        }
+        t0 <- Sys.time()
+        res <- order_result(fit, spec, orders[[i]])
+        write_rds_file(res, file_of(i))
+        message(sprintf("%s / %s / %s: order %d done in %.0f min (rank %d of %d, pre-RMSPE %.4f)",
+                        arm, v, o, i, as.numeric(Sys.time() - t0, units = "mins"),
+                        res$main$ratio_rank, res$main$units, res$main$rmspe_pre))
+      }
+      if (length(opt)) next
+      results <- c(list(`0` = canonical_result(fit, spec)),
+                   stats::setNames(lapply(seq_len(donor_order_count), function(i) readRDS(file_of(i))),
+                                   seq_len(donor_order_count)))
+      main <- write_donor_order_summary(spec, o, results)
+      print(main[c("order", "rmspe_pre", "mean_post_gap_pct", "post_pre_ratio", "ratio_rank",
+                   "units", "p_value", "weight_shift_vs_canonical")], digits = 5, row.names = FALSE)
+    }
+  }
+}

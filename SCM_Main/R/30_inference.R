@@ -3,59 +3,52 @@
 #
 # The test of Abadie, Diamond and Hainmueller (2010, JASA, §3.3, Figures 4-8)
 # as applied to West Germany in ADH (2015, AJPS, p. 507 and Figure 5;
-# `rep_updated.r`, block "Figure 5"):
+# `rep_updated.r`, block "Figure 5"), computed by the package (Synth 1.2-0,
+# Synth::mspe_test(); 2026-10-02):
 #   - every donor in turn is treated, with the other donors and West10 as its
 #     donor pool (ADH include West Germany among the placebo donors); the fits
-#     are run by run_headline.R and saved in paths.csv, so nothing is refitted
-#     here;
+#     are run by Synth::generate_placebos() in run_headline.R and saved in
+#     placebos_<outcome>.rds and paths.csv, so nothing is refitted here;
 #   - the test statistic of each unit is the ratio of its post- to its
-#     pre-treatment RMSPE (ADH 2015; ADH 2010 use the MSPE ratio, its square,
-#     which ranks the units identically);
-#   - the p-value is the share of all units, West10 included, whose ratio is
-#     at least as large as West10's: p = rank / N with rank 1 = largest and
-#     ties counted against West10. It uses **all** units; no pre-fit filter
+#     pre-treatment MSPE (ADH 2010; Synth::mspe_test()). Tables and figures
+#     report the RMSPE ratio of ADH (2015), its square root, which ranks the
+#     units identically;
+#   - the p-value is Synth::mspe_test()'s: the share of all units, West10
+#     included, whose ratio is at least as large as West10's (rank / N with
+#     rank 1 = largest, ties counted against West10). It uses **all** units:
+#     run_headline.R stops if a placebo refit fails, and no pre-fit filter
 #     enters the p-value (README §4). With N units the smallest attainable
 #     p-value is 1/N: 1/17 in arm 1, 1/9 in arm 2;
+#   - check: the ratios, rank and p-value are recomputed from paths.csv and
+#     must equal the package's;
 #   - the placebo gap plots of ADH (2010, Figures 4-7) are drawn twice: with
 #     all units, and without the units whose pre-period MSPE exceeds
 #     `inference$plot_filter_pre_mspe_multiple` (5) times West10's (ADH 2010,
 #     Figure 6). The filter is used for the plots only.
 #
-# Two solutions per unit (README §2, §2.5):
-#   - `synth`: Synth's default fit, the estimate;
-#   - `optimum`: the attainable optimum of the full-path design, i.e. the
-#     donor weights that minimize the pre-period outcome MSPE exactly
-#     (`outcome_path_optimum()`, 20_est_synth.R; columns `synthetic_optimum`
-#     and `gap_optimum` of paths.csv). The default search stops above it in
-#     some placebo runs (33_optimizer_check.R), so the optimum shows whether
-#     the permutation result depends on where the search stopped. It is a
-#     diagnostic, not a second estimate. Designs without an exact optimum
-#     (e.g. `two_avg`) have empty optimum columns and get the `synth`
-#     solution only. For `two_avg` the best fit of stronger Synth searches
-#     exists only for arm 1 (33_optimizer_check.R) and is not used here
-#     (README §2.5, pending the supervisor discussion).
+# Applied by default to the estimator selected for each arm
+# (35_estimator_selection.R; `selected`; user decision 2026-10-01: inference
+# for the selected estimator only); other variants with `checks = "full"`
+# can be named.
 #
-# Applied to every variant with `checks = "full"` in the registry (README
-# §2.1): `baseline`, `two_avg`, `spill_trade`, `rate`.
-#
-# The input is the long path table of a run folder (columns outcome, run,
-# treated_unit, excluded, year, treated, synthetic, gap, period,
-# synthetic_optimum, gap_optimum); only the runs "main" and "in_space" enter.
-# Any estimator whose placebo loop writes this table can use the same code.
+# Inputs of a run folder: placebos_<outcome>.rds (class synth_placebos) and
+# the long path table paths.csv (columns outcome, run, treated_unit,
+# excluded, year, treated, synthetic, gap, period); only the runs "main" and
+# "in_space" enter.
 #
 # Outputs (Output/<arm>/<variant>/inference/):
-#   permutation_ratios.csv   one row per outcome, solution and unit
-#   permutation_test.csv     one row per outcome and solution: West10's
-#                            ratio, rank and p-value
+#   permutation_ratios.csv   one row per outcome and unit
+#   permutation_test.csv     one row per outcome: West10's ratio, rank and
+#                            p-value
 #   Figures/permutation_ratios_<outcome>.{pdf,png}  ADH (2015) Figure 5
 #   Figures/placebo_gaps_<outcome>.{pdf,png}        ADH (2010) Figures 4, 6
 #   input_manifest.csv, session_info.txt            run record
 #
 # Run from the repository root after run_headline.R (a few seconds), with the
-# variant ids as arguments (default: every variant with `checks = "full"`;
-# a variant whose paths.csv does not exist yet is skipped with a message):
+# variant ids as arguments (default: `selected`; a variant whose paths.csv
+# does not exist yet is skipped with a message):
 #   Rscript SCM_Main/R/30_inference.R
-#   Rscript SCM_Main/R/30_inference.R baseline spill_trade
+#   Rscript SCM_Main/R/30_inference.R spill_trade
 ##########################################################################
 
 if (sys.nframe() == 0L && !exists("scm_root")) {
@@ -66,14 +59,6 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
 if (!exists("scm_root") || !exists("baseline_specification")) {
   stop("Source R/00_setup.R and 01_specifications.R before R/30_inference.R.", call. = FALSE)
 }
-
-# The two solutions and their columns in paths.csv.
-permutation_solutions <- list(
-  synth = c(synthetic = "synthetic", gap = "gap"),
-  optimum = c(synthetic = "synthetic_optimum", gap = "gap_optimum")
-)
-solution_labels <- c(synth = "Synth default (estimate)",
-                     optimum = "Attainable optimum (diagnostic)")
 
 unit_label <- function(unit) ifelse(unit == treated_unit, "West10", unit)
 
@@ -86,7 +71,7 @@ unit_label <- function(unit) ifelse(unit == treated_unit, "West10", unit)
 #' Reads Output/<arm>/<variant>/paths.csv and checks, per outcome: the
 #' treated unit once as "main" and every donor once as "in_space", each over
 #' the plot years; the period labels of the specification; no missing gaps in
-#' the pre- and post-period; the optimum columns either complete or empty.
+#' the pre- and post-period.
 read_run_paths <- function(spec) {
   file <- file.path(scm_root, "Output", spec$output_dir, "paths.csv")
   if (!file.exists(file)) {
@@ -96,7 +81,7 @@ read_run_paths <- function(spec) {
   x <- utils::read.csv(file)
   label <- paste0(spec$output_dir, "/paths.csv")
   require_columns(x, c("outcome", "run", "treated_unit", "excluded", "year", "treated",
-                       unlist(permutation_solutions), "period"), label)
+                       "synthetic", "gap", "period"), label)
   x <- x[x$run %in% c("main", "in_space"), , drop = FALSE]
   if (!setequal(unique(x$outcome), spec$outcomes)) {
     stop(label, ": outcomes ", paste(unique(x$outcome), collapse = ", "), ", expected ",
@@ -126,22 +111,31 @@ read_run_paths <- function(spec) {
   if (anyNA(x$gap[used]) || anyNA(x$synthetic[used])) {
     stop(label, ": missing Synth gaps in the pre- or post-period.", call. = FALSE)
   }
-  for (o in spec$outcomes) {
-    missing_opt <- is.na(x$gap_optimum[used & x$outcome == o])
-    if (any(missing_opt) && !all(missing_opt)) {
-      stop(label, " [", o, "]: the optimum path is missing for some units only.", call. = FALSE)
-    }
-  }
   x$period[!used] <- "other"
   rownames(x) <- NULL
   x
+}
+
+#' The package's placebo object of one outcome (Synth::generate_placebos())
+read_placebos <- function(spec, outcome) {
+  file <- file.path(scm_root, "Output", spec$output_dir, paste0("placebos_", outcome, ".rds"))
+  if (!file.exists(file)) {
+    stop(spec$variant_id, ": ", file, " not found; rerun run_headline.R.", call. = FALSE)
+  }
+  p <- readRDS(file)
+  if (!inherits(p, "synth_placebos") || any(p$failed) ||
+      !setequal(p$donor_names, spec$donors)) {
+    stop(file, ": not a complete synth_placebos object for the specification's donors.",
+         call. = FALSE)
+  }
+  p
 }
 
 # ---------------------------------------------------------------------------
 # Test
 # ---------------------------------------------------------------------------
 
-#' Post/pre RMSPE ratio of every unit, by outcome and solution
+#' Post/pre RMSPE ratio of every unit, by outcome, from paths.csv
 #'
 #' `ratio_rank` is 1 for the largest ratio; with ties a unit gets the lowest
 #' position of its group (rank = number of units with a ratio at least as
@@ -149,62 +143,58 @@ read_run_paths <- function(spec) {
 permutation_ratios <- function(paths, spec) {
   multiple <- spec$inference$plot_filter_pre_mspe_multiple
   out <- list()
-  for (o in spec$outcomes) for (s in names(permutation_solutions)) {
-    cols <- permutation_solutions[[s]]
+  for (o in spec$outcomes) {
     x <- paths[paths$outcome == o, , drop = FALSE]
-    if (all(is.na(x[[cols[["gap"]]]]))) next  # no exact optimum for this design
     units <- c(spec$treated_unit, sort(spec$donors))
     r <- do.call(rbind, lapply(units, function(u) {
       y <- x[x$treated_unit == u, , drop = FALSE]
       pre <- y$period == "pre"
       post <- y$period == "post"
-      gap <- y[[cols[["gap"]]]]
-      data.frame(unit = u, rmspe_pre = rmspe(gap[pre]), rmspe_post = rmspe(gap[post]),
-                 mean_post_gap = mean(gap[post]),
-                 mean_post_gap_pct_of_synthetic =
-                   100 * mean(gap[post] / y[[cols[["synthetic"]]]][post]))
+      data.frame(unit = u, rmspe_pre = rmspe(y$gap[pre]), rmspe_post = rmspe(y$gap[post]),
+                 mean_post_gap = mean(y$gap[post]),
+                 mean_post_gap_pct_of_synthetic = 100 * mean(y$gap[post] / y$synthetic[post]))
     }))
     r$post_pre_ratio <- r$rmspe_post / r$rmspe_pre
     r$ratio_rank <- rank(-r$post_pre_ratio, ties.method = "max")
     r$pre_mspe_multiple_of_treated <- r$rmspe_pre^2 / r$rmspe_pre[r$unit == spec$treated_unit]^2
     r$in_plot_filter <- r$pre_mspe_multiple_of_treated <= multiple
-    out[[length(out) + 1L]] <- cbind(outcome = o, solution = s,
-                                     is_treated = r$unit == spec$treated_unit, r)
+    out[[o]] <- cbind(outcome = o, is_treated = r$unit == spec$treated_unit, r)
   }
   out <- do.call(rbind, out)
   rownames(out) <- NULL
-  assert_unique_keys(out, c("outcome", "solution", "unit"), "permutation ratios")
-  # The optimum is the minimum of the pre-period outcome error, so no unit
-  # can fit better under Synth's default. Where Synth reaches the optimum,
-  # LowRankQP's interior-point solution can lie marginally above it (arm-2
-  # services, NLD placebo: 1.6e-5 relative, 2026-09-30); hence the tolerance.
-  both <- merge(out[out$solution == "synth", c("outcome", "unit", "rmspe_pre")],
-                out[out$solution == "optimum", c("outcome", "unit", "rmspe_pre")],
-                by = c("outcome", "unit"), suffixes = c("_synth", "_optimum"))
-  worse <- both$rmspe_pre_optimum > both$rmspe_pre_synth * (1 + 1e-4)
-  if (any(worse)) {
-    stop("Optimum above the Synth fit for ",
-         paste(both$outcome[worse], both$unit[worse], collapse = ", "), ".", call. = FALSE)
-  }
+  assert_unique_keys(out, c("outcome", "unit"), "permutation ratios")
   out
 }
 
-#' West10's statistic, rank and permutation p-value, by outcome and solution
+#' West10's statistic, rank and the package's permutation p-value, by outcome
+#'
+#' The p-value is Synth::mspe_test()'s. The package's MSPE ratios must equal
+#' the squared RMSPE ratios recomputed from paths.csv, and its p-value the
+#' recomputed rank / N.
 permutation_test <- function(ratios, spec) {
-  keys <- unique(ratios[c("outcome", "solution")])
-  out <- do.call(rbind, lapply(seq_len(nrow(keys)), function(i) {
-    r <- ratios[ratios$outcome == keys$outcome[i] & ratios$solution == keys$solution[i], ]
+  out <- do.call(rbind, lapply(spec$outcomes, function(o) {
+    r <- ratios[ratios$outcome == o, ]
     t <- r[r$is_treated, ]
     n <- nrow(r)
+    pkg <- Synth::mspe_test(read_placebos(spec, o))
+    pkg_ratios <- c(stats::setNames(pkg$mspe_ratio_treated, spec$treated_unit),
+                    pkg$mspe_ratios_placebos)
+    own <- stats::setNames(r$post_pre_ratio^2, r$unit)[names(pkg_ratios)]
+    if (pkg$n_valid_placebos != n - 1L || anyNA(own) ||
+        max(abs(pkg_ratios - own) / pmax(1, abs(own))) > 1e-8 ||
+        abs(pkg$pvalue - t$ratio_rank / n) > 1e-12) {
+      stop(spec$output_dir, " [", o, "]: Synth::mspe_test() differs from the ratios in ",
+           "paths.csv.", call. = FALSE)
+    }
     data.frame(
-      variant = spec$variant_id, outcome = keys$outcome[i], solution = keys$solution[i],
-      statistic = "post/pre RMSPE ratio",
+      variant = spec$variant_id, outcome = o,
+      statistic = "post/pre MSPE ratio (Synth::mspe_test); RMSPE ratio reported",
       units = n,
       rmspe_pre = t$rmspe_pre, rmspe_post = t$rmspe_post, post_pre_ratio = t$post_pre_ratio,
       mean_post_gap = t$mean_post_gap, gap_unit = gap_unit(spec),
       mean_post_gap_pct_of_synthetic = t$mean_post_gap_pct_of_synthetic,
       ratio_rank = t$ratio_rank,
-      p_value = t$ratio_rank / n,
+      p_value = pkg$pvalue,
       p_value_smallest_attainable = 1 / n,
       units_in_plot_filter = sum(r$in_plot_filter),
       post_years = format_year_set(spec$post_years)
@@ -220,12 +210,10 @@ check_against_fit <- function(test, spec) {
   if (!file.exists(file)) return(invisible(FALSE))
   fit <- utils::read.csv(file)
   close <- function(a, b) all(abs(a - b) <= 1e-9 * pmax(1, abs(b)))
-  s <- test[test$solution == "synth", ]
-  f <- fit[match(s$outcome, fit$outcome), ]
-  ok <- close(s$rmspe_pre, f$rmspe_pre) && close(s$post_pre_ratio, f$post_pre_ratio) &&
-    close(s$mean_post_gap, f$mean_post_gap)
-  o <- test[test$solution == "optimum", ]
-  if (nrow(o)) ok <- ok && close(o$rmspe_pre, fit$rmspe_pre_attainable[match(o$outcome, fit$outcome)])
+  f <- fit[match(test$outcome, fit$outcome), ]
+  ok <- close(test$rmspe_pre, f$rmspe_pre) && close(test$post_pre_ratio, f$post_pre_ratio) &&
+    close(test$mean_post_gap, f$mean_post_gap) &&
+    identical(sprintf("%d of %d", test$ratio_rank, test$units), f$west10_ratio_rank)
   if (!ok) stop(spec$output_dir, ": the paths do not reproduce fit.csv.", call. = FALSE)
   invisible(TRUE)
 }
@@ -243,58 +231,49 @@ run_permutation_inference <- function(spec) {
 # Figures
 # ---------------------------------------------------------------------------
 
-#' ADH (2015) Figure 5: post/pre RMSPE ratio of every unit, one panel per
-#' solution; West10 in black
+#' ADH (2015) Figure 5: post/pre RMSPE ratio of every unit; West10 in black
 draw_ratio_dotchart <- function(ratios, test, outcome, title) {
-  sols <- unique(ratios$solution[ratios$outcome == outcome])
-  old <- graphics::par(mfrow = c(1L, length(sols)), oma = c(0, 0, 2, 0))
+  r <- ratios[ratios$outcome == outcome, ]
+  r <- r[order(r$post_pre_ratio), ]
+  t <- test[test$outcome == outcome, ]
+  old <- graphics::par(oma = c(0, 0, 2, 0))
   on.exit(graphics::par(old))
-  xlim <- c(0, max(ratios$post_pre_ratio[ratios$outcome == outcome]) * 1.05)
-  for (s in sols) {
-    r <- ratios[ratios$outcome == outcome & ratios$solution == s, ]
-    r <- r[order(r$post_pre_ratio), ]
-    t <- test[test$outcome == outcome & test$solution == s, ]
-    graphics::dotchart(r$post_pre_ratio, labels = unit_label(r$unit), pch = 19,
-                       color = ifelse(r$is_treated, "black", "grey50"), xlim = xlim,
-                       xlab = "Post-period RMSPE / pre-period RMSPE",
-                       main = sprintf("%s\nWest10 rank %d of %d, p = %.3f",
-                                      solution_labels[[s]], t$ratio_rank, t$units, t$p_value),
-                       cex.main = 0.85)
-  }
+  graphics::dotchart(r$post_pre_ratio, labels = unit_label(r$unit), pch = 19,
+                     color = ifelse(r$is_treated, "black", "grey50"),
+                     xlim = c(0, max(r$post_pre_ratio) * 1.05),
+                     xlab = "Post-period RMSPE / pre-period RMSPE",
+                     main = sprintf("West10 rank %d of %d, p = %.3f", t$ratio_rank, t$units,
+                                    t$p_value),
+                     cex.main = 0.85)
   graphics::mtext(title, outer = TRUE, cex = 0.8)
 }
 
 #' ADH (2010) Figures 4 and 6: gaps of West10 (black) and the placebos (grey),
 #' all units and without those whose pre-period MSPE exceeds `multiple` times
-#' West10's; one row per solution
+#' West10's
 draw_placebo_gaps <- function(paths, ratios, outcome, spec, title) {
   multiple <- spec$inference$plot_filter_pre_mspe_multiple
-  sols <- unique(ratios$solution[ratios$outcome == outcome])
-  old <- graphics::par(mfrow = c(length(sols), 2L), mar = c(4, 4, 3, 1), oma = c(2, 0, 2, 0))
+  old <- graphics::par(mfrow = c(1L, 2L), mar = c(4, 4, 3, 1), oma = c(2, 0, 2, 0))
   on.exit(graphics::par(old))
   x <- paths[paths$outcome == outcome, ]
-  for (s in sols) {
-    gap <- permutation_solutions[[s]][["gap"]]
-    r <- ratios[ratios$outcome == outcome & ratios$solution == s, ]
-    panels <- list(all = r$unit,
-                   filtered = r$unit[r$in_plot_filter])
-    headings <- c(all = "all units",
-                  filtered = sprintf("pre-period MSPE at most %g x West10's (%d of %d units)",
-                                     multiple, sum(r$in_plot_filter), nrow(r)))
-    for (p in names(panels)) {
-      y <- x[x$treated_unit %in% panels[[p]], ]
-      graphics::plot(NA, xlim = range(y$year), ylim = range(y[[gap]]), xlab = "",
-                     ylab = paste("gap,", gap_unit(spec)),
-                     main = paste0(solution_labels[[s]], ": ", headings[[p]]), cex.main = 0.85)
-      graphics::abline(h = 0, col = "grey70")
-      graphics::abline(v = spec$treatment_year - 0.5, lty = 3)
-      units <- c(setdiff(panels[[p]], spec$treated_unit), spec$treated_unit)  # West10 on top
-      for (u in units) {
-        z <- y[y$treated_unit == u, ]
-        treated <- u == spec$treated_unit
-        graphics::lines(z$year, z[[gap]], col = if (treated) "black" else "grey60",
-                        lwd = if (treated) 2 else 1)
-      }
+  r <- ratios[ratios$outcome == outcome, ]
+  panels <- list(all = r$unit,
+                 filtered = r$unit[r$in_plot_filter])
+  headings <- c(all = "all units",
+                filtered = sprintf("pre-period MSPE at most %g x West10's (%d of %d units)",
+                                   multiple, sum(r$in_plot_filter), nrow(r)))
+  for (p in names(panels)) {
+    y <- x[x$treated_unit %in% panels[[p]], ]
+    graphics::plot(NA, xlim = range(y$year), ylim = range(y$gap), xlab = "",
+                   ylab = paste("gap,", gap_unit(spec)), main = headings[[p]], cex.main = 0.85)
+    graphics::abline(h = 0, col = "grey70")
+    graphics::abline(v = spec$treatment_year - 0.5, lty = 3)
+    units <- c(setdiff(panels[[p]], spec$treated_unit), spec$treated_unit)  # West10 on top
+    for (u in units) {
+      z <- y[y$treated_unit == u, ]
+      treated <- u == spec$treated_unit
+      graphics::lines(z$year, z$gap, col = if (treated) "black" else "grey60",
+                      lwd = if (treated) 2 else 1)
     }
   }
   graphics::par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
@@ -317,19 +296,16 @@ write_figure <- function(draw, stem, width, height) {
 }
 
 # ---------------------------------------------------------------------------
-# Script mode: every fully treated variant of both arms
+# Script mode: the selected estimator of each arm (or the named variants)
 # ---------------------------------------------------------------------------
 
 if (sys.nframe() == 0L) {
-  variants <- commandArgs(trailingOnly = TRUE)
-  if (!length(variants)) {
-    variants <- names(variant_registry)[vapply(variant_registry, function(e) {
-      identical(e$checks, "full")
-    }, logical(1L))]
-  }
+  targets <- run_targets(commandArgs(trailingOnly = TRUE))
   tests <- list()
   skipped <- character()
-  for (v in variants) for (arm in intersect(names(arms), variant_registry[[v]]$arms)) {
+  for (k in seq_len(nrow(targets))) {
+    v <- targets$variant[k]
+    arm <- targets$arm[k]
     spec <- if (v == "baseline") baseline_specification(arm) else variant_specification(arm, v)
     if (!identical(spec$checks, "full")) {
       stop(v, " has no placebo runs (checks = \"", spec$checks, "\").", call. = FALSE)
@@ -347,13 +323,12 @@ if (sys.nframe() == 0L) {
     for (o in spec$outcomes) {
       title <- sprintf("Arm %d: %s | %s | %s, first treated year %d", arms[[arm]]$number,
                        spec$outcome_definition$concept, o, spec$variant_id, spec$treatment_year)
-      n_sol <- length(unique(res$ratios$solution[res$ratios$outcome == o]))
       write_figure(function() draw_ratio_dotchart(res$ratios, res$test, o, title),
                    file.path(dir, "Figures", paste0("permutation_ratios_", o)),
-                   width = 5 * n_sol, height = 5.5)
+                   width = 5, height = 5.5)
       write_figure(function() draw_placebo_gaps(res$paths, res$ratios, o, spec, title),
                    file.path(dir, "Figures", paste0("placebo_gaps_", o)),
-                   width = 11, height = 4.2 * n_sol + 0.8)
+                   width = 11, height = 5)
     }
     write_run_record(dir)
     tests[[spec$output_dir]] <- cbind(arm = arm, res$test)
@@ -364,7 +339,7 @@ if (sys.nframe() == 0L) {
   }
   tests <- do.call(rbind, tests)
   rownames(tests) <- NULL
-  print(tests[c("arm", "variant", "outcome", "solution", "units", "rmspe_pre", "post_pre_ratio",
+  print(tests[c("arm", "variant", "outcome", "units", "rmspe_pre", "post_pre_ratio",
                 "mean_post_gap_pct_of_synthetic", "ratio_rank", "p_value",
                 "units_in_plot_filter")], digits = 4, row.names = FALSE)
 }

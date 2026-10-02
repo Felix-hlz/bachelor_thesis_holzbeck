@@ -1,0 +1,47 @@
+== gfcf_total/blocks3 [gfcf_total]
+Results reported by package Synth
+=================================
+
+Optimal V    : 0.0104414706972076 0.348061102219222 0.000000169207571192238 
+               0.00470301653934867 0.334117719308985 0.267105360191136 
+               0.0336627373691171 0.00189566574653923 0.0000127587208733488
+Optimal W*(V): 0.000000524596030746619 0.0000931874249313833 0.0616634240687531 
+               0.000000284677234157994 0.00370879598883823 0.414205851403203 
+               0.234887083138551 0.000000337067686516619 0.00000055560903578433 
+               0.00000011696986124565 0.000000784711115612363 
+               0.000477225812769886 0.000000203668694683025 0.284961167980769 
+               0.000000381141976321818 0.0000000757365930738588
+with corresponding predictor loss ('loss W') of 0.01153541 
+and corresponding dependent loss ('loss V') of 12.53926.
+
+
+Components of W*(V) do not sum to 1, dependent loss ('loss V') of 
+rescaled W*(V) is 12.53926.
+
+
+Feasibility of W*(V)
+====================
+
+WARNING: W*(V) is NOT optimal and thus infeasible!
+'True' W*(V): 0 0 0.061745850551633 0 0.000727229835512491 0.415587969975119 
+              0.23641751036193 0 0 0 0 0 0 0.285521439275805 0 0
+with corresponding predictor loss ('loss W') of 0.01153501 
+and corresponding dependent loss ('loss V') of 12.52188.
+
+
+Optimality of V
+===============
+
+WARNING: 'Optimal' V (as reported by package Synth) is not optimal (W*(V) was 
+         infeasible), (one of potentially many) 'true' optimal V* (with 
+         sum(V*)=1):
+Optimal V*    : 0.0534816753464993 0.00000000831881866470883 
+                0.00000000831881866470883 0.00000000831881866470883 
+                0.831881866470883 0.114636408269706 0.00000000831881866470883 
+                0.00000000831881866470883 0.00000000831881866470883
+Optimal W*(V*): 0 0 0.245838668485913 0 0 0.365075151472911 0 0 0 0 0 0 0 
+                0.389086180041176 0 0
+with corresponding predictor loss ('loss W') of 0.01719853 
+and corresponding dependent loss ('loss V') of 12.94123.
+
+

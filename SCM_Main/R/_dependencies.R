@@ -23,4 +23,5 @@ if (FALSE) {
   library(LowRankQP)
   library(quadprog)
   library(haven)
+  library(MSCMT)
 }

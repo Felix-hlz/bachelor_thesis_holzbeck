@@ -1,11 +1,12 @@
 # The headline and the other fully treated designs, step by step (README §2).
 #
-# This script shows the route from specification to result for every variant
-# with `checks = "full"` in the registry (README §2.1): the headline
-# (`baseline`: every pre-treatment outcome year plus the covariates, V chosen
-# by Synth to minimize the pre-treatment outcome fit, first treated year
-# 1989), Alternative 2 (`two_avg`), the trade-rule spillover check
-# (`spill_trade`) and the investment rate (`rate`). Per variant and arm:
+# This script shows the route from specification to result for variants with
+# `checks = "full"` in the registry (README §2.1). By default it runs the
+# headline: the estimator selected for each arm by 35_estimator_selection.R
+# (`selected`; user decision 2026-10-01: full checks for the selected
+# candidate only). Other fully treated variants (`spill_trade`, `rate`, or a
+# candidate by name) can be passed as arguments; a variant id runs in every
+# arm it is defined for. Per variant and arm:
 #   1. specification: outcome, treated unit, donors, years, predictors
 #      (01_specifications.R);
 #   2. prepared panel (13_build_panel.R);
@@ -16,17 +17,23 @@
 #   5. in-time placebo, in-space placebos (ADH Figure 5: post/pre RMSPE ratio
 #      of every unit) and leave-one-out;
 #   6. results and the run record in Output/<arm>/<variant>/.
-# paths.csv also holds each run's path at the attainable optimum
-# (`synthetic_optimum`, `gap_optimum`; 20_est_synth.R); empty for designs
-# without an exact optimum (`two_avg`). The permutation test (30_inference.R)
-# reads it; nothing here is interpreted as a test. Variants with
-# `checks = "fit_only"` are fitted by run_robustness.R.
+# The in-space placebos are run by the package (Synth 1.2-0,
+# Synth::generate_placebos(); 2026-10-02) with the main fit's Synth::synth()
+# arguments (`fit$extra$synth_args`): every donor is swapped into the treated
+# slot and West10 takes its place among the donors, as in ADH (2015). The
+# placebo objects are saved as placebos_<outcome>.rds; the permutation test
+# (30_inference.R, Synth::mspe_test()) reads them and paths.csv. The in-time
+# placebo and leave-one-out have no package function and call fit_synth().
+# R/36_placebo_check.R refits the placebos with fit_synth() as a check.
+# Variants with `checks = "fit_only"` are fitted by run_robustness.R.
 #
-# Needs only the prepared panels (no raw data). About 6 minutes per variant.
-# Run from the repository root, with the variant ids as arguments (default:
-# the headline):
+# Needs only the prepared panels (no raw data) and, for `selected`,
+# Output/selection/selection.csv. A few seconds per variant under direct
+# weights; about 15 minutes for an arm-1 `blocks` design (optimx "All" V
+# search per run). Run from the repository root, with the variant ids as arguments
+# (default: `selected`):
 #   Rscript SCM_Main/run_headline.R
-#   Rscript SCM_Main/run_headline.R baseline two_avg spill_trade rate
+#   Rscript SCM_Main/run_headline.R spill_trade rate
 
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 source(file.path(dirname(normalizePath(script)), "R", "00_setup.R"))
@@ -35,10 +42,9 @@ for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
   source_module(f)
 }
 
-variants <- commandArgs(trailingOnly = TRUE)
-if (!length(variants)) variants <- "baseline"
-for (v in variants) {
-  if (is.null(variant_registry[[v]]) || !identical(variant_registry[[v]]$checks, "full")) {
+targets <- run_targets(commandArgs(trailingOnly = TRUE))
+for (v in unique(targets$variant)) {
+  if (!identical(variant_registry[[v]]$checks, "full")) {
     stop(v, " is not a registered variant with checks = \"full\"; fit-only variants run in ",
          "run_robustness.R.", call. = FALSE)
   }
@@ -51,16 +57,46 @@ stack <- function(x) {
   out
 }
 
-#' Path of one run with its synthetic and gap at the attainable optimum
-#' (NA where the design has no exact optimum)
-run_path <- function(fit) {
-  opt <- fit$extra$outcome_path_optimum
-  cbind(fit$path,
-        synthetic_optimum = if (is.null(opt)) NA_real_ else opt$path$synthetic,
-        gap_optimum = if (is.null(opt)) NA_real_ else opt$path$gap)
+#' In-space placebos of a main fit by Synth::generate_placebos()
+#'
+#' Every donor is treated in turn, with the main fit's Synth::synth()
+#' arguments. Stops if a refit failed (the permutation test uses all units,
+#' README §4), if the placebos are not the specification's donors, or if the
+#' package's treated gap differs from the fit's.
+run_placebos <- function(fit, spec) {
+  if (spec$v_selection == "cross_validation") {
+    stop(spec$variant_id, ": cross-validated V would be transferred from West10 to every ",
+         "placebo; no package placebo route.", call. = FALSE)
+  }
+  placebos <- with_seed(seed = spec$seed, quietly(do.call(Synth::generate_placebos, c(
+    list(synth.res = fit$extra$synth_main, dataprep.res = fit$extra$dataprep_main,
+         treatment_time = spec$treatment_year),
+    fit$extra$synth_args
+  ))))
+  label <- paste0(spec$variant_id, " [", fit$outcome, "]")
+  if (any(placebos$failed)) {
+    stop(label, ": placebo refit(s) failed for ",
+         paste(placebos$donor_names[placebos$failed], collapse = ", "), ".", call. = FALSE)
+  }
+  if (!identical(sort(placebos$donor_names), sort(spec$donors)) ||
+      !identical(as.integer(placebos$time), fit$path$year) ||
+      max(abs(placebos$treated$gap - fit$path$gap)) > 1e-10) {
+    stop(label, ": package placebos do not match the main fit.", call. = FALSE)
+  }
+  placebos
 }
 
-for (v in variants) for (arm in intersect(names(arms), variant_registry[[v]]$arms)) {
+#' Path of placebo `i` (treated = the donor's own outcome)
+placebo_path <- function(placebos, i, fit) {
+  treated <- as.numeric(fit$extra$dataprep_main$Y0plot[, i])
+  gap <- placebos$placebos[[i]]$gap
+  data.frame(year = fit$path$year, treated = treated, synthetic = treated - gap, gap = gap,
+             period = fit$path$period)
+}
+
+for (k in seq_len(nrow(targets))) {
+  v <- targets$variant[k]
+  arm <- targets$arm[k]
   # 1. Specification -----------------------------------------------------------
   spec <- if (v == "baseline") baseline_specification(arm) else variant_specification(arm, v)
   main <- spec$stages$main
@@ -70,18 +106,25 @@ for (v in variants) for (arm in intersect(names(arms), variant_registry[[v]]$arm
               arm, spec$variant_id, spec$treated_unit, length(spec$donors),
               paste(spec$donors, collapse = " "), format_year_set(spec$fit_years),
               format_year_set(spec$post_years), gap_unit(spec)))
-  cat(sprintf("   predictors: outcome in every fit year (%d); %s over %s; %s\n",
+  cat(sprintf("   predictors: annual outcome values (%d); %s over %s; %s\n   V: %s\n",
               sum(annual), paste(main$regular, collapse = ", "),
               format_year_set(main$predictor_years),
-              paste(vapply(main$special[!annual], format_special, ""), collapse = "; ")))
+              paste(vapply(main$special[!annual], format_special, ""), collapse = "; "), main$v))
 
   # 2. Prepared panel ------------------------------------------------------------
   panel <- load_panel(spec)
   in_time <- in_time_specification(spec)
   panel_in_time <- load_panel(in_time)
 
-  fit_rows <- weight_rows <- balance_rows <- v_rows <- path_rows <- list()
+  fit_rows <- weight_rows <- balance_rows <- v_rows <- path_rows <- placebo_objects <- list()
   for (o in spec$outcomes) {
+    # Record a run's path.
+    add_run <- function(path, run, treated_unit, excluded) {
+      runs[[length(runs) + 1L]] <<- cbind(run = run, treated_unit = treated_unit,
+                                          excluded = excluded, path)
+    }
+    runs <- list()
+
     # 3. Synth ---------------------------------------------------------------------
     fit <- fit_synth(panel, spec, outcome = o)
 
@@ -96,33 +139,32 @@ for (v in variants) for (arm in intersect(names(arms), variant_registry[[v]]$arm
     weight_rows[[o]] <- cbind(outcome = o, fit$extra$weights)   # ADH Table 1
     balance_rows[[o]] <- cbind(outcome = o, fit$extra$balance)  # ADH Table 2
     v_rows[[o]] <- cbind(outcome = o, fit$extra$v)
-    runs <- list(cbind(run = "main", treated_unit = spec$treated_unit, excluded = "", run_path(fit)))
+    add_run(fit$path, "main", spec$treated_unit, "")
 
     # 5. Placebos and leave-one-out ---------------------------------------------------
     # In-time placebo: treatment moved to 1980 (arm 1) / 1983 (arm 2).
-    p <- fit_synth(panel_in_time, in_time, outcome = o)
-    runs[[length(runs) + 1L]] <- cbind(run = "in_time", treated_unit = spec$treated_unit,
-                                       excluded = "", run_path(p))
-    # In-space placebos: every donor treated in turn, West10 among its donors.
-    ratios <- data.frame(unit = spec$treated_unit, ratio = fit$extra$rmspe_ratio,
-                         rmspe_pre = fit$rmspe_pre)
-    for (d in spec$donors) {
-      p <- fit_synth(panel, spec, treated = d, donors = setdiff(c(spec$treated_unit, spec$donors), d),
-                     outcome = o)
-      runs[[length(runs) + 1L]] <- cbind(run = "in_space", treated_unit = d, excluded = "", run_path(p))
-      ratios <- rbind(ratios, data.frame(unit = d, ratio = p$extra$rmspe_ratio, rmspe_pre = p$rmspe_pre))
+    add_run(fit_synth(panel_in_time, in_time, outcome = o)$path, "in_time", spec$treated_unit, "")
+    # In-space placebos (Synth::generate_placebos()): every donor treated in
+    # turn, West10 among its donors.
+    placebos <- run_placebos(fit, spec)
+    for (i in seq_along(placebos$donor_names)) {
+      add_run(placebo_path(placebos, i, fit), "in_space", placebos$donor_names[i], "")
     }
+    placebo_objects[[o]] <- placebos
     # Leave-one-out: each donor with a positive weight dropped in turn.
     for (d in fit$weights$unit[fit$weights$weight > spec$inference$loo_weight_tolerance]) {
-      p <- fit_synth(panel, without_donors(spec, d), outcome = o)
-      runs[[length(runs) + 1L]] <- cbind(run = "leave_one_out", treated_unit = spec$treated_unit,
-                                         excluded = d, run_path(p))
+      add_run(fit_synth(panel, without_donors(spec, d), outcome = o)$path, "leave_one_out",
+              spec$treated_unit, d)
     }
     path_rows[[o]] <- cbind(outcome = o, stack(runs))
-    rank <- rank(-ratios$ratio, ties.method = "min")[1L]
-    fit_rows[[o]]$west10_ratio_rank <- sprintf("%d of %d", rank, nrow(ratios))
+    # West10's rank: units whose MSPE ratio is at least West10's (ties against
+    # West10, as in Synth::mspe_test()).
+    test <- Synth::mspe_test(placebos)
+    rank <- sum(c(test$mspe_ratio_treated, test$mspe_ratios_placebos) >= test$mspe_ratio_treated)
+    fit_rows[[o]]$west10_ratio_rank <- sprintf("%d of %d", rank, test$n_valid_placebos + 1L)
 
-    cat(sprintf("   %-18s pre-RMSPE %.3f (attainable %.3f) | mean post gap %.2f (%.2f%%) | ratio rank %s\n",
+    cat(sprintf("   %-18s pre-RMSPE %.3f (attainable %.3f) | mean post gap %.2f (%.2f%%) | ratio rank %s
+",
                 o, fit$rmspe_pre, fit$extra$outcome_path_optimum_rmspe, fit$extra$post_mean_gap,
                 fit$extra$post_mean_relative_gap_percent, fit_rows[[o]]$west10_ratio_rank))
   }
@@ -135,6 +177,9 @@ for (v in variants) for (arm in intersect(names(arms), variant_registry[[v]]$arm
   write_csv_file(stack(balance_rows), file.path(dir, "balance.csv"))
   write_csv_file(stack(v_rows), file.path(dir, "v.csv"))
   write_csv_file(stack(path_rows), file.path(dir, "paths.csv"))
+  for (o in names(placebo_objects)) {
+    write_rds_file(placebo_objects[[o]], file.path(dir, paste0("placebos_", o, ".rds")))
+  }
   write_rds_file(spec, file.path(dir, "specification.rds"))
   write_run_record(dir)
 }

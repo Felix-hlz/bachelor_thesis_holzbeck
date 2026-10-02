@@ -14,23 +14,29 @@
 # Design (README §2; the history of each decision is in project_context.md):
 #   - first treated year 1989 (supervisor's decision), so the pre-period and
 #     every predictor window end in 1988;
-#   - Synth's default optimizer for every fit (no genoud, no optimx "All");
-#   - headline form `full_path` (`baseline`): every pre-period year of the
-#     outcome plus the covariates, V chosen by Synth's numerical search so
-#     that W minimizes the outcome MSPE over the whole pre-period (one stage;
-#     ADH 2010, ADH 2015 fn. 17). With the full path V is not unique (Kaul,
-#     Klößner, Pfeifer and Schieler 2022), W at the optimum is; the V found is
-#     reported as is, next to the attainable optimum;
-#   - Alternative 2, form `two_avg` (`two_avg`): two outcome averages (1976 to
-#     1984 and 1985 to the last pre-treatment year) plus the covariates, V by
-#     the same one-stage search;
-#   - Alternative 1, form `averaged` (`adh_cv`): as close to ADH (2015) as the
-#     data allow, i.e. cross-validation with one outcome average, a training
-#     stage and V passed to the main stage through `custom.v`. Fitted only
-#     (status "reference"), to show its fit; no placebos.
-# Robustness variants run on the headline only. `baseline_specification(arm)`
-# returns the headline form; every variant is a delta against it, applied
-# after the form's own delta.
+#   - the estimator is chosen among candidates by a pre-treatment holdout
+#     (Kaul, Klößner, Pfeifer and Schieler 2022, §6; user decision
+#     2026-10-01; 35_estimator_selection.R): each candidate is fitted on the
+#     years before `selection_cutoff` (1984), the one with the smallest RMSPE
+#     over 1984-1988 is selected and refitted on the whole pre-period;
+#   - candidate `baseline`, form `full_path`: every pre-period year of the
+#     outcome, no V search: W minimizes the pre-period outcome MSPE directly
+#     (`v_selection = "direct"`). With the full path the nested Synth problem
+#     reaches the same W whatever the covariates (Kaul et al. 2022, §3.1), so
+#     the covariates enter the balance table only;
+#   - candidates `blocks1` to `blocks3`, form `blocks`: the k most recent
+#     five-year outcome averages before the cutoff (`outcome_block_windows()`)
+#     plus the covariates, V by Synth's one-stage search on the whole
+#     pre-period outcome fit (ADH 2010; ADH 2015 fn. 17), searched with
+#     optimx "All" (`optimizer`). Arm 2 has `blocks1` only: its second training block would be
+#     1976-1978, the normalization base (constant 100);
+#   - superseded on 2026-10-01 (kept buildable for the diagnostics 33_/34_ and
+#     the archive): `two_avg` (two outcome averages, Synth's default search)
+#     and `adh_cv` (ADH 2015 cross-validation; Klößner et al. 2018).
+# Robustness variants are deltas of `baseline_specification(arm)` (the
+# full-path form); they are to be moved to the selected estimator in a later
+# step. Every variant is a delta against the baseline, applied after the
+# form's own delta.
 #
 # Covariates (all designs): gdp, trade, infrate, industry and schooling from
 # the ADH (2015) data, plus the nominal GFCF share of GDP (`gfcf_share`, built
@@ -246,16 +252,39 @@ two_average_windows <- function(fit_years) {
   Filter(length, list(early, late))
 }
 
+# Length of the outcome blocks of the `blocks` form (years).
+outcome_block_length <- 5L
+
+#' The `k` outcome blocks of the `blocks` form for a fit window
+#'
+#' Five-year averages counted back from the last fit year, most recent first,
+#' the oldest truncated at the first fit year and an empty one omitted. Under
+#' the selection cutoff (last fit year 1983) arm 1 has 1979-1983, 1974-1978,
+#' 1970-1973; the full pre-period (1988) 1984-1988, 1979-1983, 1974-1978 for
+#' k <= 3, so the 1970-1973 block of the full pre-period is never a predictor
+#' (it still enters the outcome fit that chooses V). The in-time placebo
+#' truncates in the same way (arm 1, fit to 1979: 1975-1979, 1970-1974).
+outcome_block_windows <- function(fit_years, k, block_length = outcome_block_length) {
+  last <- max(fit_years)
+  first <- min(fit_years)
+  blocks <- lapply(seq_len(k), function(i) {
+    hi <- last - (i - 1L) * block_length
+    if (hi < first) integer() else seq.int(max(first, hi - block_length + 1L), hi)
+  })
+  Filter(length, blocks)
+}
+
 #' Synth stages for one fit window
 #'
 #' `w` gives the fit years, the main stage's covariate window and, for
 #' cross-validation, the training window. The main stage's predictor window
 #' doubles as the training stage's validation window (ADH 2015). Without
 #' cross-validation there is no training stage and V is chosen by the outcome
-#' fit over the whole fit window. The outcome enters as one average over the
-#' stage's predictor window ("average"), one special predictor per fit year
-#' ("path") or the two averages of `two_average_windows()` ("two_averages"),
-#' ahead of the covariates.
+#' fit over the whole fit window (or not at all: `v_selection = "direct"`).
+#' The outcome enters as one average over the stage's predictor window
+#' ("average"), one special predictor per fit year ("path"), the two averages
+#' of `two_average_windows()` ("two_averages") or the blocks of
+#' `outcome_block_windows()` ("blocks"), ahead of the covariates.
 synth_stages <- function(spec, w) {
   outcome <- outcome_definition(spec$arm, spec$outcome_measure)$variable
   make_stage <- function(predictor_years, optimize_years, v) {
@@ -267,6 +296,10 @@ synth_stages <- function(spec, w) {
     } else if (spec$outcome_predictor == "two_averages") {
       stage$special <- c(lapply(two_average_windows(w$fit_years), function(b) special(outcome, b)),
                          stage$special)
+    } else if (spec$outcome_predictor == "blocks") {
+      stage$special <- c(lapply(outcome_block_windows(w$fit_years, spec$outcome_blocks),
+                                function(b) special(outcome, b)),
+                         stage$special)
     }
     c(stage, list(predictor_years = as.integer(predictor_years),
                   optimize_years = as.integer(optimize_years), v = v))
@@ -277,7 +310,9 @@ synth_stages <- function(spec, w) {
       spec$v_selection,
       cross_validation = "custom.v from the training stage; W matches the predictors, optimize_years only report the loss",
       one_stage = "chosen by the outcome fit over optimize_years (one stage; ADH 2010, ADH 2015 fn. 17)",
-      identity = "identity on standardized predictors (penalized SC, authors' code); not chosen"
+      direct = paste("none: W minimizes the outcome MSPE over optimize_years directly",
+                     "(Kaul et al. 2022); covariates enter the balance table only"),
+      identity ="identity on standardized predictors (penalized SC, authors' code); not chosen"
     )
   )
   if (spec$v_selection != "cross_validation") return(list(main = main))
@@ -293,13 +328,37 @@ synth_stages <- function(spec, w) {
 # ---------------------------------------------------------------------------
 
 estimators <- c("synth", "multiout", "psc", "sdid")
-forms <- c("full_path", "two_avg", "averaged", "none")
-outcome_predictor_types <- c("path", "two_averages", "average", "none")
-# "one_stage": Synth's numerical minimization of the pre-period outcome MSPE
-# (headline and Alternative 2). "cross_validation": ADH (2015) training/main
-# stages (Alternative 1). "identity" is reserved for penalized SC, whose
-# authors never optimize V.
-v_selection_methods <- c("one_stage", "cross_validation", "identity", "none")
+forms <- c("full_path", "blocks", "two_avg", "averaged", "none")
+outcome_predictor_types <- c("path", "blocks", "two_averages", "average", "none")
+# "direct": no V; W minimizes the pre-period outcome MSPE of the full path
+# (`baseline`). "one_stage": Synth's numerical minimization of the pre-period
+# outcome MSPE over V (`blocks`, superseded `two_avg`). "cross_validation":
+# ADH (2015) training/main stages (superseded `adh_cv`). "identity" is
+# reserved for penalized SC, whose authors never optimize V.
+v_selection_methods <- c("direct", "one_stage", "cross_validation", "identity", "none")
+
+# Estimator selection (Kaul et al. 2022, §6; user decisions 2026-10-01;
+# 35_estimator_selection.R): candidates fitted with the first treated year
+# moved to `selection_cutoff`, so every window ends in 1983; the validation
+# years are `selection_cutoff` to the last pre-treatment year (1984-1988).
+selection_cutoff <- 1984L
+selection_candidates <- list(
+  gfcf_total = c("baseline", "blocks1", "blocks2", "blocks3"),
+  new_assets_branch = c("baseline", "blocks1")
+)
+# Arm 2 selects on its total; the selected estimator is applied to the branches.
+selection_outcome <- c(gfcf_total = "gfcf_total", new_assets_branch = "new_assets_total")
+# Ties (user decision 2026-10-02; README §2.0): candidates whose validation
+# RMSPE is within this relative tolerance of the smallest are tied; the
+# tolerance was the one 30_inference.R allowed between Synth's and the exact
+# (LowRankQP) solution until 2026-10-02.
+# Among tied candidates the tie is broken on economic grounds: a candidate
+# whose donor weights can respond to the covariates (any V selection other
+# than "direct") is preferred, then the first listed. First run: arm 1
+# `blocks3` reached the full path's training weights exactly (validation
+# RMSPE 14.3429 for both, relative difference 1.5e-7), so `blocks3` is
+# selected by this rule.
+selection_tie_tolerance <- 1e-4
 # Statuses say whether and when a variant is built; `checks` says which
 # checks it gets ("full" or "fit_only"); see `variant_entry()`.
 check_levels <- c("full", "fit_only")
@@ -314,7 +373,8 @@ derived_fields <- c(
 identity_fields <- c("arm", "variant", "form", "variant_id", "section", "status",
                      "checks", "description", "note")
 
-#' The headline (full-path) baseline of an arm (README §2), completed
+#' The full-path baseline of an arm (README §2), completed; a selection
+#' candidate and the base of every variant
 baseline_specification <- function(arm) {
   a <- arm_definition(arm)
   complete_specification(list(
@@ -350,16 +410,23 @@ baseline_specification <- function(arm) {
     # `norm_preperiod` variant was removed on 2026-09-30; README §2.5).
     normalization_base = 1976:1978,
     outcome_predictor = "path",
+    # Number of outcome blocks of the `blocks` form (unused otherwise).
+    outcome_blocks = NA_integer_,
+    # With the full path the covariates only enter the balance table
+    # (`v_selection = "direct"`).
     covariates = "adh",
-    v_selection = "one_stage",
-    # Arguments of Synth::synth() for every V search: Synth's default optimizer
-    # for V (optimxmethod Nelder-Mead and BFGS; its optimx tolerances are fixed
-    # inside Synth) and the ipop settings of rep_updated.r for W. Exception, as
-    # in rep_updated.r: the main stage of cross-validation (`adh_cv`) receives
-    # only custom.v and uses Synth's default ipop settings. The search can stop
-    # above the attainable fit; full-path fits report the attainable optimum
-    # (20_est_synth.R), and 33_optimizer_check.R shows the size of the problem.
-    optimizer = list(Margin.ipop = 0.005, Sigf.ipop = 7, Bound.ipop = 6),
+    v_selection = "direct",
+    # Optimizer arguments of every Synth::synth() call and of the in-space
+    # placebos (Synth::generate_placebos()), identical everywhere (user
+    # decisions 2026-10-02):
+    #   - the ipop settings of ADH's rep_updated.r for W. Synth's defaults
+    #     (Margin 5e-4, Sigf 5, Bound 10) solved the direct weights up to 2.4%
+    #     above the exact optimum and changed the arm-2 estimator selection;
+    #     these settings stay within 0.014%;
+    #   - optimx "All" for the V search, which runs every optimx method from
+    #     Synth's two starting values, a superset of the default Nelder-Mead
+    #     and BFGS (the default alone stopped above it in 8 of 23 runs).
+    optimizer = list(Margin.ipop = 0.005, Sigf.ipop = 7, Bound.ipop = 6, optimxmethod = "All"),
     inference = list(
       # ADH permutation: post/pre RMSPE ratio over all units.
       placebo_statistic = "post/pre RMSPE ratio, all units",
@@ -411,7 +478,10 @@ complete_specification <- function(spec) {
   form_ok <- switch(
     spec$form,
     full_path = spec$outcome_predictor == "path" &&
-      spec$v_selection %in% c("one_stage", "identity"),
+      spec$v_selection %in% c("direct", "identity"),
+    blocks = spec$outcome_predictor == "blocks" && spec$v_selection == "one_stage" &&
+      length(spec$outcome_blocks) == 1L && !is.na(spec$outcome_blocks) &&
+      spec$outcome_blocks %in% 1:3,
     two_avg = spec$outcome_predictor == "two_averages" && spec$v_selection == "one_stage",
     averaged = spec$outcome_predictor == "average" && spec$v_selection == "cross_validation",
     none = !uses_predictors
@@ -420,6 +490,15 @@ complete_specification <- function(spec) {
     stop(spec$variant_id, ": form '", spec$form, "' does not match outcome_predictor '",
          spec$outcome_predictor, "', v_selection '", spec$v_selection, "' and estimator '",
          spec$estimator, "'.", call. = FALSE)
+  }
+  if (spec$v_selection == "direct" && (spec$estimator != "synth" || spec$outcome_predictor != "path")) {
+    stop(spec$variant_id, ": direct weights need estimator 'synth' with the full path.", call. = FALSE)
+  }
+  o <- spec$optimizer
+  if (!is.list(o) || (length(o) && (is.null(names(o)) || any(!nzchar(names(o))))) ||
+      any(c("data.prep.obj", "custom.v") %in% names(o))) {
+    stop(spec$variant_id, ": `optimizer` must be a named list of Synth::synth() arguments ",
+         "(without data.prep.obj and custom.v).", call. = FALSE)
   }
   # Estimator-specific checks for penalized SC and SDID are added with their
   # estimators (22_, 23_; the registry entries are "todo").
@@ -665,12 +744,62 @@ check_stage_windows <- function(stages, fit_years, label) {
 
 # Deltas applied for each form before the variant's own delta.
 form_deltas <- list(
-  full_path = list(outcome_predictor = "path", v_selection = "one_stage"),
+  full_path = list(outcome_predictor = "path", v_selection = "direct"),
+  # The number of blocks is set by the variant (`blocks_variant()`).
+  blocks = list(outcome_predictor = "blocks", v_selection = "one_stage"),
   two_avg = list(outcome_predictor = "two_averages", v_selection = "one_stage"),
   # ADH (2015) cross-validation.
   averaged = list(outcome_predictor = "average", v_selection = "cross_validation"),
   none = list(outcome_predictor = "none", covariates = "none", v_selection = "none")
 )
+
+#' The selected candidate of each arm, named by arm
+#'
+#' Reads Output/selection/selection.csv, written by
+#' 35_estimator_selection.R, and checks it against `selection_candidates`.
+selected_variants <- function() {
+  path <- file.path(scm_root, "Output", "selection", "selection.csv")
+  if (!file.exists(path)) {
+    stop("Missing ", path, ". Run R/35_estimator_selection.R first.", call. = FALSE)
+  }
+  x <- utils::read.csv(path)
+  require_columns(x, c("arm", "selected"), "selection.csv")
+  if (!setequal(x$arm, names(selection_candidates)) || anyDuplicated(x$arm) ||
+      !all(mapply(function(a, v) v %in% selection_candidates[[a]], x$arm, x$selected))) {
+    stop("selection.csv: expected one selected candidate per arm.", call. = FALSE)
+  }
+  stats::setNames(x$selected, x$arm)
+}
+
+#' Arm-variant pairs of an entry script's arguments
+#'
+#' A variant id runs in every arm it is defined for, "arm:variant" in that arm
+#' only; "selected" (the default) stands for the selected candidate of each
+#' arm (`selected_variants()`).
+run_targets <- function(args) {
+  if (!length(args)) args <- "selected"
+  out <- list()
+  for (v in args) {
+    if (grepl(":", v, fixed = TRUE)) {
+      parts <- strsplit(v, ":", fixed = TRUE)[[1L]]
+      if (length(parts) != 2L || !parts[1L] %in% names(arms) ||
+          is.null(variant_registry[[parts[2L]]]) || !parts[1L] %in% variant_registry[[parts[2L]]]$arms) {
+        stop("Unknown arm:variant target: ", v, call. = FALSE)
+      }
+      out[[length(out) + 1L]] <- data.frame(arm = parts[1L], variant = parts[2L])
+    } else if (identical(v, "selected")) {
+      s <- selected_variants()
+      out[[length(out) + 1L]] <- data.frame(arm = names(s), variant = unname(s))
+    } else {
+      if (is.null(variant_registry[[v]])) stop("Unknown variant: ", v, call. = FALSE)
+      a <- intersect(names(arms), variant_registry[[v]]$arms)
+      out[[length(out) + 1L]] <- data.frame(arm = a, variant = rep(v, length(a)))
+    }
+  }
+  out <- unique(do.call(rbind, out))
+  rownames(out) <- NULL
+  out
+}
 
 #' Donors of `pool` in the shock-country list (README §5)
 #'
@@ -760,8 +889,10 @@ multiout_delta <- function(combine_method) {
 #' `section` and `status` may be named by arm. Status: "ready" (fully
 #' specified), "open" (a design choice awaits the user), "optional" (only if
 #' time and space allow), "conditional" (runs only if its trigger holds),
-#' "reference" (fitted and documented only; not used for results), "todo"
-#' (cannot be built yet). `checks` (README §2.1): "full" = fit, ADH Tables
+#' "reference" (fitted and documented only; not used for results),
+#' "superseded" (replaced by the estimator selection of 2026-10-01; buildable
+#' for the diagnostics and the archive, not run), "todo" (cannot be built
+#' yet). `checks` (README §2.1): "full" = fit, ADH Tables
 #' 1-2, in-space placebos with the permutation test (30_inference.R), in-time
 #' placebo and leave-one-out; "fit_only" = the main fit, reported in the
 #' robustness table. `delta(a)` receives the arm definition.
@@ -773,34 +904,56 @@ variant_entry <- function(arms, section, forms, description, delta = function(a)
 }
 
 both_arms <- names(arms)
-# Robustness variants run on the headline form only.
+# Robustness variants run on the full-path form (to be moved to the selected
+# estimator in a later step).
 synth_forms <- "full_path"
+
+#' Registry entry of a `blocks` candidate with `k` outcome blocks
+blocks_variant <- function(k, arms) {
+  variant_entry(
+    arms, "main", "blocks",
+    paste0("selection candidate: the ", k, " most recent five-year outcome average(s) before ",
+           "the cutoff plus the covariates, V by the one-stage outcome fit over the whole ",
+           "pre-period (optimx 'All' search)"),
+    delta = function(a) list(outcome_blocks = as.integer(k)),
+    checks = "full",
+    note = "full checks are run for the selected candidate only (user decision 2026-10-01)"
+  )
+}
 
 variant_registry <- list(
   # --- Main text (README §2.1) ---
+  # Selection candidates (35_estimator_selection.R); the selected one is the
+  # headline of its arm.
   baseline = variant_entry(
     both_arms, "main", "full_path",
-    paste("Headline: every pre-period outcome year plus the covariates, V chosen by Synth to",
-          "minimize the pre-treatment outcome fit (one stage; ADH 2015 fn. 17)"),
+    paste("selection candidate: every pre-period outcome year, W minimizing the pre-treatment",
+          "outcome fit directly (no V; Kaul et al. 2022); covariates in the balance table only"),
     checks = "full",
-    note = paste("report covariate balance, the attainable optimum and that V is not unique",
-                 "(W at the optimum is; Kaul et al. 2022)")
+    note = paste("equals the attainable optimum of the earlier full-path-plus-covariates design;",
+                 "base of the robustness variants")
   ),
+  blocks1 = blocks_variant(1L, both_arms),
+  # Arm 1 only: arm 2's second training block (1976-1978) equals the
+  # normalization base and is constant (100).
+  blocks2 = blocks_variant(2L, "gfcf_total"),
+  blocks3 = blocks_variant(3L, "gfcf_total"),
   two_avg = variant_entry(
     both_arms, "main", "two_avg",
-    paste("Alternative 2: two outcome averages (1976-1984, 1985-1988) plus the covariates,",
-          "V chosen by the one-stage outcome fit over the whole pre-period"),
+    paste("superseded Alternative 2: two outcome averages (1976-1984, 1985-1988) plus the",
+          "covariates, V chosen by the one-stage outcome fit over the whole pre-period"),
     checks = "full",
-    note = "averages truncated at the last pre-treatment year (in-time placebo, holdout)"
+    status = "superseded",
+    note = "replaced by the `blocks` candidates (2026-10-01); used by 33_/34_ diagnostics"
   ),
   adh_cv = variant_entry(
     both_arms, "main", "averaged",
-    paste("Alternative 1: as close to ADH (2015) as possible; cross-validation with one",
-          "outcome average, training 1971-1980 / 1976-1982, validation and main window",
+    paste("superseded Alternative 1: as close to ADH (2015) as possible; cross-validation with",
+          "one outcome average, training 1971-1980 / 1976-1982, validation and main window",
           "1981-1988 / 1983-1988"),
-    status = "reference",
-    note = paste("fit only, reported as the reason the design is not used further; no placebos;",
-                 "main stage with Synth's default ipop settings, as in rep_updated.r")
+    status = "superseded",
+    note = paste("dropped 2026-10-01: V transferred between stages can be ambiguous (Kloessner",
+                 "et al. 2018); replaced by the estimator selection")
   ),
   no_shock = variant_entry(
     both_arms, "main", synth_forms,
@@ -946,8 +1099,9 @@ variant_registry <- list(
     both_arms, "appendix", "full_path",
     "full outcome path without covariates",
     delta = function(a) list(covariates = "none"),
-    status = "reference",
-    note = "outcome-only benchmark; compares fit and W with the headline"
+    status = "superseded",
+    note = paste("since 2026-10-01 the baseline itself is outcome-only (direct W); this variant",
+                 "only drops the covariates from the balance table")
   )
 )
 

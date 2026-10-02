@@ -19,12 +19,21 @@
 #     specification (01_: `specification$stages`) instead of hard-coded values;
 #     every predictor window ends in the last pre-treatment year (1988 in the
 #     baseline; first treated year 1989), not 1990 (README §1);
-#   - V (README §2): the headline (full path) and
-#     Alternative 2 (two outcome averages) use `v_selection = "one_stage"`,
-#     Synth's numerical V search on the whole pre-period outcome fit (ADH 2015,
-#     fn. 17); Alternative 1 uses `"cross_validation"`, ADH's training/main
-#     scheme with `custom.v`. Every V search uses Synth's default optimizer and
-#     the rep_updated.r ipop settings (`specification$optimizer`);
+#   - every design is one Synth::synth() call with the arguments
+#     `synth_arguments()` (2026-10-02), so the in-space placebos can be run by
+#     the package's Synth::generate_placebos() with the same arguments:
+#     `specification$optimizer` (Synth's default ipop settings, optimx
+#     "All"), plus `custom.v` where V is not searched;
+#   - V (README §2; estimator selection of 2026-10-01): the full path
+#     (`baseline`) uses `v_selection = "direct"`: no V search, W minimizes the
+#     pre-period outcome MSPE directly, the optimum the nested Synth problem
+#     attains whatever the covariates (Kaul et al. 2022, §3.1). It is
+#     Synth::synth() with `custom.v = direct_custom_v()`, which undoes
+#     Synth's predictor scaling on the outcome-year rows and gives the
+#     covariates zero weight. The `blocks` candidates use `"one_stage"`,
+#     Synth's numerical V search on the whole pre-period outcome fit (ADH
+#     2015, fn. 17); the superseded `adh_cv` uses `"cross_validation"`, ADH's
+#     training/main scheme with `custom.v`;
 #   - the ADH tables of a single fit (Table 1: synthetic weights, without
 #     ADH's regression-weight column; Table 2: predictor balance) are returned
 #     as data, not written;
@@ -35,9 +44,9 @@
 #     saved placebo paths is 30_inference.R; ADH's sparse synthetic
 #     controls (Tables 3-4, Figure 7) are not part of the plan (README §2);
 #   - full-path fits report the attainable outcome-path optimum
-#     (`outcome_path_optimum()`: its pre-RMSPE, weights and path) next to
-#     Synth's fit, a diagnostic of where the default search stops
-#     (33_optimizer_check.R);
+#     (`outcome_path_optimum()`, solved exactly with LowRankQP: its
+#     pre-RMSPE, weights and path) as a diagnostic of how close Synth's ipop
+#     solution comes to it;
 #   - base R only: xtable, dplyr and gtools are not project dependencies.
 #
 # This module consumes a prepared panel (`load_panel(spec)`). It reads no raw
@@ -102,16 +111,59 @@ predictor_key <- function(data_prep) {
   sub("^invest[0-9]{2}$", "invest", key)
 }
 
+#' Rows of a dataprep's predictor matrix that hold one outcome year each
+#'
+#' Synth names a special predictor `list(dependent, year, "mean")`
+#' `special.<dependent>.<year>`. Returns a logical vector over the rows of X1.
+outcome_year_rows <- function(dataprep, dependent) {
+  rn <- rownames(dataprep$X1)
+  startsWith(rn, paste0("special.", dependent, ".")) & grepl("\\.[0-9]{4}$", rn)
+}
+
+#' `custom.v` of the direct weights (`v_selection = "direct"`)
+#'
+#' Synth::synth() divides every predictor row by its standard deviation over
+#' all units (treated and donors) and then chooses W to minimize
+#' (X1 - X0 W)' V (X1 - X0 W) on the scaled rows. With V equal to each
+#' outcome-year row's variance (normalized by synth()) and zero on the
+#' covariates, this is the unscaled pre-period outcome SSR, sum_t (Y1t -
+#' Y0t W)^2 over the fit years: the direct fit of Kaul et al. (2022, §3.1).
+#' The row variances do not depend on which unit is treated, so the same
+#' `custom.v` holds for every in-space placebo (Synth::generate_placebos()
+#' swaps a donor and the treated unit). Requires the full outcome path: one
+#' outcome row per fit year.
+direct_custom_v <- function(stage, dataprep, dependent) {
+  path <- outcome_year_rows(dataprep, dependent)
+  years <- as.integer(sub("^.*\\.", "", rownames(dataprep$X1)[path]))
+  if (!setequal(years, stage$optimize_years) || anyDuplicated(years)) {
+    stop("direct weights need one outcome row per fit year.", call. = FALSE)
+  }
+  ifelse(path, apply(cbind(dataprep$X0, dataprep$X1), 1L, stats::var), 0)
+}
+
+#' Synth::synth() arguments of a fit besides the dataprep object
+#'
+#' `specification$optimizer`, plus `custom.v` where V is not searched: the
+#' direct weights (`direct_custom_v()`) or the training V of
+#' cross-validation. The same list is passed to Synth::generate_placebos().
+synth_arguments <- function(specification, dataprep, dependent, custom_v = NULL) {
+  if (specification$v_selection == "direct") {
+    custom_v <- direct_custom_v(specification$stages$main, dataprep, dependent)
+  }
+  c(specification$optimizer, if (!is.null(custom_v)) list(custom.v = custom_v))
+}
+
 #' Attainable minimum of the outcome-path RMSPE over the fit years
 #'
-#' Diagnostic, not an estimator. When every fit year of the outcome is a
-#' predictor, the nested Synth problem (V chosen to minimize the outcome MSPE,
-#' W given V) attains the direct minimum of ||Z1 - Z0 w||^2 over the simplex
-#' (Kaul, Klößner, Pfeifer and Schieler 2022): V on the outcome predictors
-#' alone reproduces it. The minimum is solved with LowRankQP (the solver of the
-#' Abadie-L'Hour code, 22_est_psc.R). Returns list(rmspe, w) with the donor
-#' weights in the column order of `Z0`, or NULL if the stage does not contain
-#' the full outcome path or LowRankQP is not installed.
+#' A diagnostic of the full-path fits. When every fit year of the outcome is
+#' a predictor, the nested Synth problem (V chosen to minimize the outcome
+#' MSPE, W given V) attains the direct minimum of ||Z1 - Z0 w||^2 over the
+#' simplex (Kaul, Klößner, Pfeifer and Schieler 2022): V on the outcome
+#' predictors alone reproduces it. The minimum is solved exactly with
+#' LowRankQP (the solver of the Abadie-L'Hour code, 22_est_psc.R), to show
+#' how close Synth's ipop solution comes. Returns list(rmspe, w) with the
+#' donor weights in the column order of `Z0`, or NULL if the stage does not
+#' contain the full outcome path or LowRankQP is not installed.
 outcome_path_optimum <- function(stage, dataprep, dependent) {
   path_years <- unlist(lapply(stage$special, function(x) {
     if (identical(x[[1L]], dependent) && length(x[[2L]]) == 1L) x[[2L]]
@@ -160,17 +212,19 @@ quietly <- function(expr, quiet = TRUE) {
 #'   `rmspe_pre`, `rmspe_post` and `extra` (V, predictor balance = ADH
 #'   Table 2: treated, synthetic and population-weighted donor mean in the last
 #'   pre-treatment year; synthetic weights = ADH Table 1, losses, the dataprep
-#'   and synth objects of both stages).
+#'   and synth objects of both stages, and `synth_args`, the main stage's
+#'   Synth::synth() arguments for Synth::generate_placebos()).
 fit_synth <- function(panel, specification,
                       treated = specification$treated_unit,
                       donors = specification$donors,
                       outcome = NULL, quiet = TRUE) {
   spec <- specification
   if (!identical(spec$estimator, "synth") ||
-      !spec$v_selection %in% c("one_stage", "cross_validation")) {
-    stop(spec$variant_id, ": fit_synth() needs estimator 'synth' with one-stage or ",
-         "cross-validated V.", call. = FALSE)
+      !spec$v_selection %in% c("direct", "one_stage", "cross_validation")) {
+    stop(spec$variant_id, ": fit_synth() needs estimator 'synth' with direct weights, one-stage ",
+         "or cross-validated V.", call. = FALSE)
   }
+  direct <- spec$v_selection == "direct"
   if (is.null(outcome)) {
     if (length(spec$outcomes) != 1L) {
       stop(spec$variant_id, ": several outcomes; pass `outcome`.", call. = FALSE)
@@ -213,51 +267,49 @@ fit_synth <- function(panel, specification,
   # controls.identifier, so donors go in ascending id order (README §9, pitfall 9).
   control_ids <- sort(lookup$unit_id[match(donors, lookup$unit)])
   assert_ascending_controls(control_ids)
-  opt <- spec$optimizer
 
   fits <- with_seed(seed = spec$seed, {
+    dataprep.train <- NULL
+    synth.train <- NULL
+    custom_v <- NULL
     if (spec$v_selection == "cross_validation") {
       ## ADH: pick v by cross-validation
       # data setup for training model
       dataprep.train <- synth_dataprep(d, spec$stages$training, spec, dependent,
                                        treated_id, control_ids)
-      # fit training model (ipop settings of rep_updated.r, plus optimxmethod)
-      synth.train <- quietly(do.call(Synth::synth, c(list(data.prep.obj = dataprep.train), opt)),
-                             quiet)
-
-      # data prep for main model
-      dataprep.out <- synth_dataprep(d, spec$stages$main, spec, dependent,
-                                     treated_id, control_ids)
-      if (!identical(predictor_key(dataprep.train), predictor_key(dataprep.out))) {
-        stop(label, ": training and main predictors differ in identity or order: ",
-             paste(predictor_key(dataprep.train), collapse = ","), " vs ",
-             paste(predictor_key(dataprep.out), collapse = ","), call. = FALSE)
-      }
-      # fit main model with v from training model. As in rep_updated.r, only
-      # custom.v is passed: the ipop settings of `spec$optimizer` apply to the
-      # training stage's V search, while the main stage's W uses Synth's
-      # default ipop settings. Alternative 1 follows ADH here on purpose; the
-      # effect is small (README §2).
-      synth.out <- quietly(Synth::synth(
-        data.prep.obj = dataprep.out,
-        custom.v = as.numeric(synth.train$solution.v)
-      ), quiet)
-    } else {
-      ## One-stage V (headline; ADH 2015, fn. 17; ADH 2010): V chosen by
-      ## Synth's search so that W minimizes the outcome MSPE over the whole
-      ## pre-period.
-      dataprep.train <- NULL
-      synth.train <- NULL
-      dataprep.out <- synth_dataprep(d, spec$stages$main, spec, dependent,
-                                     treated_id, control_ids)
-      synth.out <- quietly(do.call(Synth::synth, c(list(data.prep.obj = dataprep.out), opt)),
-                           quiet)
+      # fit training model
+      synth.train <- quietly(do.call(Synth::synth, c(list(data.prep.obj = dataprep.train),
+                                                     spec$optimizer)), quiet)
+      # v from training model for the main model
+      custom_v <- as.numeric(synth.train$solution.v)
     }
+    # data prep for main model
+    dataprep.out <- synth_dataprep(d, spec$stages$main, spec, dependent,
+                                   treated_id, control_ids)
+    if (!is.null(dataprep.train) &&
+        !identical(predictor_key(dataprep.train), predictor_key(dataprep.out))) {
+      stop(label, ": training and main predictors differ in identity or order: ",
+           paste(predictor_key(dataprep.train), collapse = ","), " vs ",
+           paste(predictor_key(dataprep.out), collapse = ","), call. = FALSE)
+    }
+    ## Main model: one Synth::synth() call. One-stage V (ADH 2015, fn. 17;
+    ## ADH 2010): Synth's V search minimizes the outcome MSPE over the whole
+    ## pre-period. Direct weights (Kaul et al. 2022): custom.v of
+    ## direct_custom_v(). Cross-validation: the training V.
+    synth_args <- synth_arguments(spec, dataprep.out, dependent, custom_v)
+    synth.out <- quietly(do.call(Synth::synth, c(list(data.prep.obj = dataprep.out), synth_args)),
+                         quiet)
     list(dataprep.train = dataprep.train, synth.train = synth.train,
-         dataprep.out = dataprep.out, synth.out = synth.out)
+         dataprep.out = dataprep.out, synth.out = synth.out, synth_args = synth_args)
   })
   dataprep.out <- fits$dataprep.out
   synth.out <- fits$synth.out
+
+  # Attainable minimum of the outcome-path fit (exact, LowRankQP): a
+  # diagnostic for the fits that hold the full path (NULL otherwise).
+  optimum <- if (spec$v_selection %in% c("direct", "one_stage")) {
+    outcome_path_optimum(spec$stages$main, dataprep.out, dependent)
+  }
 
   #### ADH: Table 2 (predictor balance)
   # Unrounded here; rounding belongs to the output stage.
@@ -301,7 +353,7 @@ fit_synth <- function(panel, specification,
   )
 
   #### ADH: Figures 2 and 3 (treated and synthetic path, gap)
-  synthY0 <- as.numeric(dataprep.out$Y0plot %*% synth.out$solution.w)
+  synthY0 <- as.numeric(dataprep.out$Y0plot %*% w)
   Y1 <- as.numeric(dataprep.out$Y1plot)
   if (length(Y1) != length(spec$plot_years)) {
     stop(label, ": the Synth path does not match the plot years.", call. = FALSE)
@@ -328,14 +380,9 @@ fit_synth <- function(panel, specification,
   # which are the fit years.
   if (!identical(as.integer(spec$stages$main$optimize_years), path$year[pre]) ||
       abs(sqrt(as.numeric(synth.out$loss.v)) - rmspe_pre) > 1e-6 * max(1, rmspe_pre)) {
-    stop(label, ": pre-period RMSPE differs from Synth's loss.v.", call. = FALSE)
+    stop(label, ": pre-period RMSPE differs from the fit's loss.", call. = FALSE)
   }
-  # Full-path fits: the attainable pre-RMSPE, weights and path, reported to
-  # document how close Synth's numerical V search comes to the optimum and
-  # what the gap would be there (a diagnostic, not the estimate).
-  optimum <- if (spec$v_selection == "one_stage") {
-    outcome_path_optimum(spec$stages$main, dataprep.out, dependent)
-  }
+  # Full-path fits: the attainable pre-RMSPE, weights and path (diagnostic).
   path_optimum <- NULL
   if (!is.null(optimum)) {
     synth_opt <- as.numeric(dataprep.out$Y0plot %*% optimum$w)
@@ -362,8 +409,10 @@ fit_synth <- function(panel, specification,
     rmspe_pre = rmspe_pre,
     rmspe_post = rmspe_post,
     extra = list(
+      # NA under "direct": its custom.v (synth_args) only undoes Synth's
+      # scaling of the outcome rows and is not a chosen predictor weighting.
       v = data.frame(predictor = rownames(synth.tables$tab.v),
-                     v_weight = as.numeric(synth.out$solution.v)),
+                     v_weight = if (direct) NA_real_ else as.numeric(synth.out$solution.v)),
       balance = balance,
       weights = weights,
       # Attainable pre-RMSPE with the full outcome path (NA otherwise), and
@@ -381,6 +430,7 @@ fit_synth <- function(panel, specification,
         loss_v = c(if (is.null(fits$synth.train)) NA_real_ else as.numeric(fits$synth.train$loss.v),
                    as.numeric(synth.out$loss.v))
       ),
+      synth_args = fits$synth_args,
       dataprep_training = fits$dataprep.train,
       synth_training = fits$synth.train,
       dataprep_main = dataprep.out,
@@ -390,12 +440,12 @@ fit_synth <- function(panel, specification,
 }
 
 # ---------------------------------------------------------------------------
-# Script mode: headline and the two alternatives of both arms (nothing is
-# written)
+# Script mode: the selection candidates of both arms on the full pre-period
+# (nothing is written; V on covariates is NA under direct weights)
 # ---------------------------------------------------------------------------
 
 if (sys.nframe() == 0L) {
-  for (arm in names(arms)) for (variant in c("baseline", "two_avg", "adh_cv")) {
+  for (arm in names(arms)) for (variant in selection_candidates[[arm]]) {
     spec <- variant_specification(arm, variant)
     panel <- load_panel(spec)
     for (o in spec$outcomes) {
