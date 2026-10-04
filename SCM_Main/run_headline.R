@@ -98,7 +98,7 @@ for (k in seq_len(nrow(targets))) {
   v <- targets$variant[k]
   arm <- targets$arm[k]
   # 1. Specification -----------------------------------------------------------
-  spec <- if (v == "baseline") baseline_specification(arm) else variant_specification(arm, v)
+  spec <- variant_specification(arm, v)
   main <- spec$stages$main
   annual <- vapply(main$special, function(x) identical(x[[1L]], spec$outcome_definition$variable) &&
                      length(x[[2L]]) == 1L, logical(1L))

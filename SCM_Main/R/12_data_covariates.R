@@ -1,7 +1,7 @@
 # Covariates and auxiliary outcomes: Abadie, Diamond, and Hainmueller (ADH) (2015) replication data and the OECD
 # General Statistics extract of Tian, Lee and Panchenko (2026).
 #
-# 1. ADH covariates (baseline predictors; MO auxiliary outcomes of arm 1)
+# 1. ADH covariates (predictors of the base specification; MO auxiliary outcomes of arm 1)
 #    File: Data/External/Abadie et al 2015/repgermany_updated.dta
 #    Cite:
 #      Abadie, A., Diamond, A. and Hainmueller, J. (2015). "Comparative Politics
@@ -148,7 +148,7 @@ read_adh_covariates <- function(units = c(treated_unit, donor_pool_adh16),
            call. = FALSE)
     }
   }
-  # Windows used by the baseline, the in-time placebo and the MO auxiliary outcomes.
+  # Windows used by the base specification, the in-time placebo and the MO auxiliary outcomes.
   assert_no_missing(x, c("gdp", "trade", "infrate"), 1970:1989, "ADH covariates")
   assert_no_missing(x, "industry", 1971:1989, "ADH covariates")
   assert_no_missing(x, "schooling", seq(1965L, 1985L, 5L), "ADH covariates")

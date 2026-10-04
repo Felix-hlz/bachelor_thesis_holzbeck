@@ -18,14 +18,14 @@
 #   - data, windows and predictors come from the prepared panel (13_) and the
 #     specification (01_: `specification$stages`) instead of hard-coded values;
 #     every predictor window ends in the last pre-treatment year (1988 in the
-#     baseline; first treated year 1989), not 1990 (README §1);
+#     base specification; first treated year 1989), not 1990 (README §1);
 #   - every design is one Synth::synth() call with the arguments
 #     `synth_arguments()` (2026-10-02), so the in-space placebos can be run by
 #     the package's Synth::generate_placebos() with the same arguments:
 #     `specification$optimizer` (Synth's default ipop settings, optimx
 #     "All"), plus `custom.v` where V is not searched;
 #   - V (README §2; estimator selection of 2026-10-01): the full path
-#     (`baseline`) uses `v_selection = "direct"`: no V search, W minimizes the
+#     (`full_path`) uses `v_selection = "direct"`: no V search, W minimizes the
 #     pre-period outcome MSPE directly, the optimum the nested Synth problem
 #     attains whatever the covariates (Kaul et al. 2022, §3.1). It is
 #     Synth::synth() with `custom.v = direct_custom_v()`, which undoes
@@ -50,8 +50,8 @@
 #   - base R only: xtable, dplyr and gtools are not project dependencies.
 #
 # This module consumes a prepared panel (`load_panel(spec)`). It reads no raw
-# data and writes no files. Run as a script, it fits the baseline of both arms
-# and prints the headline numbers:
+# data and writes no files. Run as a script, it fits the selection candidates of both
+# arms and prints their main numbers:
 #   Rscript SCM_Main/R/20_est_synth.R
 ##########################################################################
 
@@ -317,7 +317,7 @@ fit_synth <- function(panel, specification,
                                    round.digit = 15)
   # Pop weight: ADH replace synth.tab()'s unweighted "Sample Mean" by the
   # donor mean weighted with population in 1990 ("Rest of OECD Sample"). Here
-  # the year is the last pre-treatment year (1988 in the baseline), as no
+  # the year is the last pre-treatment year (1988 in the base specification), as no
   # window of this project reaches the treatment date (README §1).
   pop_year <- spec$last_pre_year
   pop_rows <- d$year == pop_year

@@ -56,7 +56,7 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
   source(file.path(dirname(script), "00_setup.R"))
   source_module("01_specifications.R")
 }
-if (!exists("scm_root") || !exists("baseline_specification")) {
+if (!exists("scm_root") || !exists("base_specification")) {
   stop("Source R/00_setup.R and 01_specifications.R before R/30_inference.R.", call. = FALSE)
 }
 
@@ -306,7 +306,7 @@ if (sys.nframe() == 0L) {
   for (k in seq_len(nrow(targets))) {
     v <- targets$variant[k]
     arm <- targets$arm[k]
-    spec <- if (v == "baseline") baseline_specification(arm) else variant_specification(arm, v)
+    spec <- variant_specification(arm, v)
     if (!identical(spec$checks, "full")) {
       stop(v, " has no placebo runs (checks = \"", spec$checks, "\").", call. = FALSE)
     }

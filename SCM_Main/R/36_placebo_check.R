@@ -94,7 +94,7 @@ if (sys.nframe() == 0L) {
   for (k in seq_len(nrow(targets))) {
     v <- targets$variant[k]
     arm <- targets$arm[k]
-    spec <- if (v == "baseline") baseline_specification(arm) else variant_specification(arm, v)
+    spec <- variant_specification(arm, v)
     panel <- load_panel(spec)
     check <- do.call(rbind, lapply(spec$outcomes, function(o) {
       placebo_engine_check(spec, panel, o)

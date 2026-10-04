@@ -1,9 +1,9 @@
-# Specifications for the SCM_Main analysis: arms, the baseline specification of
+# Specifications for the SCM_Main analysis: arms, the base specification of
 # each arm and the variant registry (README §2, §7).
 #
 # A specification is a plain list and the single source of truth for one run.
 # It holds two kinds of fields:
-#   - choices: set by the baseline and changed by variants through
+#   - choices: set by the base specification and changed by variants through
 #     `modifyList()` deltas (donors, timing, outcome measure, predictors,
 #     V selection, estimator settings);
 #   - derived fields (`derived_fields`): recomputed from the choices by
@@ -19,7 +19,7 @@
 #     2026-10-01; 35_estimator_selection.R): each candidate is fitted on the
 #     years before `selection_cutoff` (1984), the one with the smallest RMSPE
 #     over 1984-1988 is selected and refitted on the whole pre-period;
-#   - candidate `baseline`, form `full_path`: every pre-period year of the
+#   - candidate `full_path` (id `baseline` until 2026-10-04), form `full_path`: every pre-period year of the
 #     outcome, no V search: W minimizes the pre-period outcome MSPE directly
 #     (`v_selection = "direct"`). With the full path the nested Synth problem
 #     reaches the same W whatever the covariates (Kaul et al. 2022, §3.1), so
@@ -33,9 +33,9 @@
 #   - superseded on 2026-10-01 (kept buildable for the diagnostics 33_/34_ and
 #     the archive): `two_avg` (two outcome averages, Synth's default search)
 #     and `adh_cv` (ADH 2015 cross-validation; Klößner et al. 2018).
-# Robustness variants are deltas of `baseline_specification(arm)` (the
+# Robustness variants are deltas of `base_specification(arm)` (the
 # full-path form); they are to be moved to the selected estimator in a later
-# step. Every variant is a delta against the baseline, applied after the
+# step. Every variant is a delta against the base specification, applied after the
 # form's own delta.
 #
 # Covariates (all designs): gdp, trade, infrate, industry and schooling from
@@ -126,7 +126,7 @@ outcome_measures <- c("volume_index", "nominal_rate")
 #' Concept, sources, price basis and scaling of an arm's outcome
 #'
 #' Metadata only; the loaders (10_/11_) implement it. `volume_index` is the
-#' baseline; `nominal_rate` is the appendix variant `rate`.
+#' base specification's measure; `nominal_rate` is the appendix variant `rate`.
 outcome_definition <- function(arm, measure) {
   a <- arm_definition(arm)
   measure <- match.arg(measure, outcome_measures)
@@ -135,7 +135,7 @@ outcome_definition <- function(arm, measure) {
       variable = "investment_index",
       price_basis = "real",
       scaling = paste("index, each unit's own mean over normalization_years = 100",
-                      "(baseline 1976-1978; normalize_index)")
+                      "(base specification 1976-1978; normalize_index)")
     )
     specific <- if (a$arm == "gfcf_total") {
       list(concept = "gross fixed capital formation (Bruttoanlageinvestitionen)",
@@ -187,7 +187,7 @@ gap_unit <- function(spec) {
 #     to the last pre-treatment year (1981-1988 / 1983-1988);
 #   - `covariate_years`: the one-stage designs average the covariates over the
 #     last 8 (start 1970) / 6 (start 1976) pre-treatment years, which equals
-#     the cross-validation main window at the baseline date and shifts with
+#     the cross-validation main window at the base specification's date and shifts with
 #     the treatment date (`backdate`, in-time placebo, holdout);
 #   - the in-time placebo date (fit 1970-1979 / 1976-1982).
 # `industry` starts in 1971 for the donors; schooling is observed every five
@@ -331,7 +331,7 @@ estimators <- c("synth", "multiout", "psc", "sdid")
 forms <- c("full_path", "blocks", "two_avg", "averaged", "none")
 outcome_predictor_types <- c("path", "blocks", "two_averages", "average", "none")
 # "direct": no V; W minimizes the pre-period outcome MSPE of the full path
-# (`baseline`). "one_stage": Synth's numerical minimization of the pre-period
+# (`full_path`). "one_stage": Synth's numerical minimization of the pre-period
 # outcome MSPE over V (`blocks`, superseded `two_avg`). "cross_validation":
 # ADH (2015) training/main stages (superseded `adh_cv`). "identity" is
 # reserved for penalized SC, whose authors never optimize V.
@@ -343,8 +343,8 @@ v_selection_methods <- c("direct", "one_stage", "cross_validation", "identity", 
 # years are `selection_cutoff` to the last pre-treatment year (1984-1988).
 selection_cutoff <- 1984L
 selection_candidates <- list(
-  gfcf_total = c("baseline", "blocks1", "blocks2", "blocks3"),
-  new_assets_branch = c("baseline", "blocks1")
+  gfcf_total = c("full_path", "blocks1", "blocks2", "blocks3"),
+  new_assets_branch = c("full_path", "blocks1")
 )
 # Arm 2 selects on its total; the selected estimator is applied to the branches.
 selection_outcome <- c(gfcf_total = "gfcf_total", new_assets_branch = "new_assets_total")
@@ -373,20 +373,20 @@ derived_fields <- c(
 identity_fields <- c("arm", "variant", "form", "variant_id", "section", "status",
                      "checks", "description", "note")
 
-#' The full-path baseline of an arm (README §2), completed; a selection
+#' The base specification of an arm, the full-path design (README §2), completed; a selection
 #' candidate and the base of every variant
-baseline_specification <- function(arm) {
+base_specification <- function(arm) {
   a <- arm_definition(arm)
   complete_specification(list(
     arm = a$arm,
-    variant = "baseline",
+    variant = "full_path",
     form = "full_path",
-    variant_id = "baseline",
+    variant_id = "full_path",
     section = "main",
     status = "ready",
     checks = "full",
-    description = variant_registry$baseline$description,
-    note = variant_registry$baseline$note,
+    description = variant_registry$full_path$description,
+    note = variant_registry$full_path$note,
     estimator = "synth",
     treated_unit = treated_unit,
     donor_pool = a$donor_pool,
@@ -639,7 +639,7 @@ complete_specification <- function(spec) {
 
 #' Normalization window of the volume index
 #'
-#' `normalization_base` holds years (baseline 1976-1978) or "pre_period" (the
+#' `normalization_base` holds years (base specification 1976-1978) or "pre_period" (the
 #' whole fit window; no registered variant since 2026-09-30). The base must
 #' lie inside the fit window, so no post-treatment value enters any unit's
 #' scale. The nominal rate is not indexed.
@@ -695,7 +695,7 @@ normalization_base_problem <- function(spec, stages, base) {
 #' Id of the prepared panel: arm, outcome measure and normalization window
 #'
 #' An index panel exists once per normalization window, e.g.
-#' "gfcf_total_index_1976-1978" for the arm-1 baseline.
+#' "gfcf_total_index_1976-1978" for the arm-1 base specification.
 panel_id <- function(arm, outcome_measure, normalization_years) {
   paste(c(
     arm,
@@ -925,7 +925,7 @@ variant_registry <- list(
   # --- Main text (README §2.1) ---
   # Selection candidates (35_estimator_selection.R); the selected one is the
   # headline of its arm.
-  baseline = variant_entry(
+  full_path = variant_entry(
     both_arms, "main", "full_path",
     paste("selection candidate: every pre-period outcome year, W minimizing the pre-treatment",
           "outcome fit directly (no V; Kaul et al. 2022); covariates in the balance table only"),
@@ -963,7 +963,7 @@ variant_registry <- list(
     # gives JPN a weight above `inference$loo_weight_tolerance`; otherwise the
     # thesis states JPN's zero weight.
     status = "conditional",
-    note = "arm 1: JPN; arm 2: no STAN-8 donor qualifies, so the variant equals the baseline"
+    note = "arm 1: JPN; arm 2: no STAN-8 donor qualifies, so the variant equals the base specification"
   ),
   donors_stan76 = variant_entry(
     "gfcf_total", "main", synth_forms,
@@ -1100,7 +1100,7 @@ variant_registry <- list(
     "full outcome path without covariates",
     delta = function(a) list(covariates = "none"),
     status = "superseded",
-    note = paste("since 2026-10-01 the baseline itself is outcome-only (direct W); this variant",
+    note = paste("since 2026-10-01 the full path itself is outcome-only (direct W); this variant",
                  "only drops the covariates from the balance table")
   )
 )
@@ -1136,7 +1136,7 @@ variant_specification <- function(arm, variant, form = NULL) {
   if (length(reserved)) {
     stop(variant, ": a delta may not set ", paste(reserved, collapse = ", "), ".", call. = FALSE)
   }
-  spec <- modifyList(baseline_specification(a$arm), form_deltas[[form]])
+  spec <- modifyList(base_specification(a$arm), form_deltas[[form]])
   spec <- modifyList(spec, delta)
   spec$variant <- variant
   spec$form <- form

@@ -10,10 +10,10 @@
 #
 # Design (01_specifications.R: `selection_candidates`, `selection_cutoff`,
 # `selection_outcome`):
-#   - candidates: arm 1 `baseline` (full outcome path, direct weights),
+#   - candidates: arm 1 `full_path` (full outcome path, direct weights),
 #     `blocks1`-`blocks3` (the 1-3 most recent five-year outcome averages plus
 #     the covariates, one-stage V, optimx "All" search); arm 2
-#     `baseline` and `blocks1` (a second training block would be 1976-1978,
+#     `full_path` and `blocks1` (a second training block would be 1976-1978,
 #     the normalization base, constant 100);
 #   - training: the candidate's specification with the first treated year
 #     moved to 1984 (`complete_specification()`), so every window ends in

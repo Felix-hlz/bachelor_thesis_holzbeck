@@ -37,8 +37,8 @@ The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 | Optimizer check (arm 1: headline and `two_avg`) | `Archive/33_optimizer_check.R` | done (§2.5) for the superseded design; **retired 2026-10-02** (user decision): obsolete since every fit uses optimx "All", and incompatible with the new `optimizer` (would pass `optimxmethod` twice); moved to `SCM_Main/Archive/`, outputs in `Output/diagnostics/optimizer/` kept |
 | Pre-treatment holdout | `34_holdout_check.R` | done (§2.5); superseded by the estimator selection (2026-10-01), not rerun |
 | Estimator selection (Kaul et al. 2022, §6) | `35_estimator_selection.R` | done 2026-10-01 (§2.0) |
-| Full-treatment runs, step by step | `run_headline.R [variants]` | default `selected`: the selected estimator of each arm (§2.0); fits, ADH Tables 1–2, in-time/in-space placebos, leave-one-out. Rerun 2026-10-02 with plain `synth()` calls and package placebos for arm 1 `blocks3` (headline), `baseline` (both arms; arm-2 headline), `spill_trade`, `rate`. Outputs of `two_avg` stem from the superseded design |
-| Robustness table (fit-only variants and all main fits) | `run_robustness.R` | rerun 2026-10-02 with the plain `synth()` calls; variants still deltas of the full path and the placebo range still read from `baseline` (to be moved to the selected estimator, later step, 2026-10-01); Japan rule applied automatically |
+| Full-treatment runs, step by step | `run_headline.R [variants]` | default `selected`: the selected estimator of each arm (§2.0); fits, ADH Tables 1–2, in-time/in-space placebos, leave-one-out. Rerun 2026-10-02 with plain `synth()` calls and package placebos for arm 1 `blocks3` (headline), `full_path` (both arms; arm-2 headline; id `baseline` until 2026-10-04, outputs regenerated under the new id and identical), `spill_trade`, `rate`. Outputs of `two_avg` stem from the superseded design |
+| Robustness table (fit-only variants and all main fits) | `run_robustness.R` | rerun 2026-10-02 with the plain `synth()` calls; variants still deltas of the full path and the placebo range still read from `full_path` (to be moved to the selected estimator, later step, 2026-10-01); Japan rule applied automatically |
 | Outputs (figures, tables for the thesis) | `40_` | not started |
 
 Run order from the repository root: `15` → `16` → `13` (then `14`, `20`, `21`, `34`) → `35_estimator_selection.R` → `run_headline.R` (selected estimator) → `30_inference.R` → `36_placebo_check.R` → `37_mscmt_check.R` → `38_donor_order_check.R` → `run_robustness.R` (not yet adapted, §2.0).
@@ -61,7 +61,7 @@ archived with their outputs in `SCM_Main/Archive/SCM_Main_2026-09-29/`
 | Pre-period | 1970–1988 | 1976–1988 |
 | Treatment / post | first treated year 1989 / 1989–2002 | 1989 / 1989–2002 |
 | Outcome scaling | index, own 1976–1978 mean = 100 | index, own 1976–1978 mean = 100 |
-| Headline design | `blocks3`: three five-year outcome averages plus covariates (tie with the full path in the holdout, broken on economic grounds; full path kept as robustness; §2.0) | `baseline`: full outcome path, direct weights (holdout winner over one block plus covariates; §2.0) |
+| Headline design | `blocks3`: three five-year outcome averages plus covariates (tie with the full path in the holdout, broken on economic grounds; full path kept as robustness; §2.0) | `full_path`: full outcome path, direct weights (holdout winner over one block plus covariates; §2.0) |
 
 - **First treated year 1989** (supervisor's decision, 2026-09-29): the Wall fell
   in November 1989; the pre-period and every predictor window end in 1988.
@@ -95,6 +95,8 @@ are seen.
 
 ### 2.0 Estimator selection (user decisions 2026-10-01)
 
+**Naming (2026-10-04, user decision):** the full-path candidate's variant id `baseline` was renamed **`full_path`** (its form name), because "baseline" suggests the main model although it is the arm-1 robustness model and the arm-2 headline; `baseline_specification()` was renamed **`base_specification()`** (the base of all robustness deltas). Output folders moved from `Output/<arm>/baseline/` to `Output/<arm>/full_path/` (regenerated, results identical). Dated records below (first runs, checks, decisions before 2026-10-04) keep the old id `baseline`; in the section "Designs before 2026-10-01", `baseline` denotes the superseded headline design (full path with Synth's V search). In the thesis: "full outcome path SCM (direct weights)" and "block-average SCM (`blocks3`)"; "main specification" only for the reported model of each arm.
+
 The headline estimator of each arm is chosen by a pre-treatment holdout, the
 "second-order" SCM estimator of Kaul, Klößner, Pfeifer and Schieler (2022,
 §6): every candidate is fitted on the early pre-treatment years, predicts
@@ -104,7 +106,7 @@ so no V is carried from one fit to another.
 
 | Candidate | Arm | Outcome predictors (training → refit) | Covariates | W / V |
 |---|---|---|---|---|
-| `baseline` | 1, 2 | every pre-period year | balance table only | **direct**: W minimizes the pre-period outcome MSPE (no V search; `v_selection = "direct"`; `Synth::synth()` with `custom.v` = outcome-row variances, 0 on covariates) |
+| `full_path` | 1, 2 | every pre-period year | balance table only | **direct**: W minimizes the pre-period outcome MSPE (no V search; `v_selection = "direct"`; `Synth::synth()` with `custom.v` = outcome-row variances, 0 on covariates) |
 | `blocks1` | 1, 2 | 1979–1983 → 1984–1988 | ADH set + `gfcf_share` | V by the one-stage outcome fit over the whole fit window; optimx `"All"` search |
 | `blocks2` | 1 | + 1974–1978 → + 1979–1983 | same | same |
 | `blocks3` | 1 | + 1970–1973 → + 1974–1978 | same | same |
@@ -131,7 +133,7 @@ so no V is carried from one fit to another.
   training window holds only three blocks, so a four-block model has no
   validated counterpart. Those years still enter every candidate's fit
   through the outcome MSPE that chooses V.
-- **Arm 2** compares `baseline` and `blocks1` on the total (`new_assets_total`)
+- **Arm 2** compares `full_path` and `blocks1` on the total (`new_assets_total`)
   and applies the winner to the three branches: its second training block
   would be 1976–1978, the normalization base, constant 100.
 - **Searches (until 2026-10-02):** the `blocks` candidates ran Synth's default and
@@ -270,7 +272,7 @@ but this shows how fragile the 1984–1988 criterion is.
   `outcome_only`. The design table below and §2.1–§2.5 describe the state
   before 2026-10-01 where they refer to these designs.
 - **Not yet adapted:** the robustness variants are still deltas of the
-  full-path baseline (now direct weights) and have not been rerun; moving
+  full-path base specification (`full_path`, direct weights); moving
   them to the selected estimator is a later step.
 
 **Designs before 2026-10-01** (user decisions 2026-09-29; superseded by §2.0). All use the classic `Synth` estimator
@@ -325,7 +327,7 @@ with the ADH donor pool of the arm and the covariates below:
   the same design come from the search stopping early, not from the
   non-uniqueness of V. For `two_avg` and `adh_cv` no such benchmark exists,
   and V genuinely steers W.
-- `baseline_specification(arm)` returns the headline; variants are deltas
+- `baseline_specification(arm)` (since 2026-10-04 `base_specification(arm)`) returned the headline; variants are deltas
   against it. Robustness variants (§2.1, §2.2) run on the headline form only
   (user decision 2026-09-29). Each registry entry records its `checks`
   (`"full"` or `"fit_only"`, §2.1).
@@ -760,7 +762,7 @@ SCM_Main/
 ├── run_robustness.R          # main fit of every variant -> robustness table; Japan rule (done)
 ├── R/
 │   ├── 00_setup.R            # paths, packages, seed, assert_*/write helpers (done)
-│   ├── 01_specifications.R   # baseline_specification(arm), variant registry (modifyList deltas) (done)
+│   ├── 01_specifications.R   # base_specification(arm), variant registry (modifyList deltas) (done)
 │   ├── 10_data_treated.R     # StaLa loaders (done)
 │   ├── 11_data_donors.R      # SNA93, STAN loaders (done)
 │   ├── 12_data_covariates.R  # ADH covariates / MO auxiliary outcomes (done)
@@ -783,7 +785,7 @@ SCM_Main/
 │   ├── External/             # third-party data, read-only
 │   └── Prepared/             # derived panels
 └── Output/
-    ├── gfcf_total/<variant>/ # run_headline.R (baseline, two_avg, spill_trade, rate): fit.csv, weights.csv (ADH Table 1), balance.csv (ADH Table 2),
+    ├── gfcf_total/<variant>/ # run_headline.R (full_path, blocks3, spill_trade, rate; two_avg superseded): fit.csv, weights.csv (ADH Table 1), balance.csv (ADH Table 2),
     │                         #   v.csv, paths.csv (main, in-time, in-space, LOO; default and optimum path),
     │                         #   specification.rds, run record; inference/ (30_: permutation tables, figures)
     ├── new_assets_branch/<variant>/  # the same, one block per outcome
@@ -794,7 +796,7 @@ SCM_Main/
 Code folder and file names are English.
 
 **Design principles.**
-1. **The specification is the single source of truth.** Each specification is a plain list. Variants are `modifyList(baseline_specification(arm), delta)`; `complete_specification()` derives every window from the choices. Each result folder holds its `specification.rds`.
+1. **The specification is the single source of truth.** Each specification is a plain list. Variants are `modifyList(base_specification(arm), delta)`; `complete_specification()` derives every window from the choices. Each result folder holds its `specification.rds`.
 2. **All estimators share one interface.** Every `fit_*()` takes `(panel, specification, treated, donors)` and returns the same object: `weights`, `path` (year, treated, synthetic), `gap`, `rmspe_pre`, `rmspe_post` and `extra`, so placebos and leave-one-out call the same code. `fit_synth()` also takes `outcome` (arm 2 has four outcomes, fitted separately).
 3. **Preparation is separate from estimation.** Panels are built once into `Data/Prepared/`, and estimation only reads them. Raw inputs are checked only when a loader reads them (`input_file()`), so estimation runs from the committed panels without the raw data.
 4. **Plain entry scripts, no framework.** `run_headline.R` runs the headline, and any variant with `checks = "full"` given as an argument, step by step (specification → panel → `dataprep()`/`synth()` → path, fit, ADH Tables 1–2 → in-time and in-space placebos, leave-one-out → results and run record). `run_robustness.R` fits every variant once for the robustness table; `30_inference.R` tests. Figures get an equally short script. A caching runner (`run_variants()`, cache keys) was planned and dropped as unnecessary for this project (user decision 2026-09-30).

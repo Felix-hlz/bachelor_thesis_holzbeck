@@ -9,7 +9,7 @@
 #     multiple-outcome SCM `mo_concat`, `mo_avg` of 21_est_mult_outcomes.R),
 #     and
 #   - the variants with `checks = "full"` (the selection candidates
-#     `baseline`, `blocks1`-`blocks3`, and `spill_trade`, `rate`), so the
+#     `full_path`, `blocks1`-`blocks3`, and `spill_trade`, `rate`), so the
 #     table is complete. Their placebos, leave-one-out and permutation tests
 #     come from run_headline.R and 30_inference.R; their main fits here are
 #     checked against those runs' fit.csv where it exists.
@@ -17,9 +17,9 @@
 # 2026-10-01) are not built.
 #
 # Not yet adapted to the estimator selection of 2026-10-01 (README §2): the
-# robustness variants are still deltas of the full-path baseline (now with
+# robustness variants are still deltas of the full-path base specification (now with
 # direct weights), and the headline placebo range is read from
-# Output/<arm>/baseline/inference/. Moving them to the selected estimator is
+# Output/<arm>/full_path/inference/. Moving them to the selected estimator is
 # a later step (user decision 2026-10-01); this script was not rerun.
 #
 # Japan rule (README §2.1): if a reported arm-1 fit gives the shock-country
@@ -35,7 +35,7 @@
 # `backdate`, 1983/1986-1988 are pseudo-post years not in this mean). The
 # headline's placebo range is the smallest and largest mean post gap of the
 # headline's in-space placebos (Synth::generate_placebos(),
-# Output/<arm>/baseline/inference/permutation_ratios.csv). It is shown only
+# Output/<arm>/full_path/inference/permutation_ratios.csv). It is shown only
 # for variants on the headline's scale (volume index); `rate` is compared with
 # its own placebos in Output/<arm>/rate/inference/.
 #
@@ -77,7 +77,7 @@ stack <- function(x) {
 
 #' Smallest and largest mean post gap of the headline's in-space placebos
 headline_placebo_range <- function(arm) {
-  file <- file.path(scm_root, "Output", arm, "baseline", "inference", "permutation_ratios.csv")
+  file <- file.path(scm_root, "Output", arm, "full_path", "inference", "permutation_ratios.csv")
   if (!file.exists(file)) {
     stop("Missing ", file, ". Run run_headline.R and R/30_inference.R first.", call. = FALSE)
   }
@@ -175,7 +175,7 @@ table$within_headline_placebo_range <- ifelse(
   index_scale, table$mean_gap_1989_2002 >= table$headline_placebo_gap_min &
     table$mean_gap_1989_2002 <= table$headline_placebo_gap_max, NA)
 table$japan_rule_triggered <- table$shock_donor_weight >
-  baseline_specification("gfcf_total")$inference$loo_weight_tolerance
+  base_specification("gfcf_total")$inference$loo_weight_tolerance
 rownames(table) <- NULL
 assert_unique_keys(table, c("arm", "variant", "outcome"), "robustness table")
 

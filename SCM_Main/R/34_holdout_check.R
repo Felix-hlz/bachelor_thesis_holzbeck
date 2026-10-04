@@ -1,7 +1,7 @@
 # Pre-treatment holdout check of the headline and Alternative 2. An earlier
 # comparison of candidate designs is archived in Archive/SCM_Main_2026-09-29/.
 #
-# Question: how well do the headline (`baseline`, full outcome path) and
+# Question: how well do the headline (`full_path`, id `baseline` until 2026-10-04, full outcome path) and
 # Alternative 2 (`two_avg`, two outcome averages) predict West10's own
 # pre-treatment outcomes when every part of the procedure uses only the years
 # before 1985?
@@ -50,7 +50,7 @@ if (!exists("fit_synth") || !exists("load_panel")) {
 }
 
 holdout_cutoff <- 1985L
-holdout_designs <- c("baseline", "two_avg")
+holdout_designs <- c("full_path", "two_avg")
 
 #' The holdout specification of a completed specification: treatment date
 #' moved to the cutoff, every derived field (windows, stages) recomputed

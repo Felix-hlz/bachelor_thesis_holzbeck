@@ -22,7 +22,7 @@
 #   - no material improvement: the main fit is at the optimum MSCMT finds,
 #     reported as such;
 #   - material improvement of the main fit: `blocks3` is not computed
-#     reliably by Synth, and `baseline` becomes the arm-1 headline (option A),
+#     reliably by Synth, and `full_path` becomes the arm-1 headline (option A),
 #     `blocks3` robustness. "Material" = MSCMT's pre-RMSPE is lower than
 #     Synth's by more than `selection_tie_tolerance` (relative 1e-4), the
 #     tolerance within which the project treats two fits as equivalent.
@@ -184,7 +184,7 @@ if (sys.nframe() == 0L) {
   for (k in seq_len(nrow(targets))) {
     v <- targets$variant[k]
     arm <- targets$arm[k]
-    spec <- if (v == "baseline") baseline_specification(arm) else variant_specification(arm, v)
+    spec <- variant_specification(arm, v)
     if (!identical(spec$v_selection, "one_stage")) {
       message(arm, " / ", v, ": skipped (v_selection \"", spec$v_selection,
               "\"; the check applies to one-stage V searches).")
