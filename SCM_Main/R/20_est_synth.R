@@ -21,7 +21,7 @@
 #     base specification; first treated year 1989), not 1990 (README §1);
 #   - every design is one Synth::synth() call with the arguments
 #     `synth_arguments()` (2026-10-02), so the in-space placebos can be run by
-#     the package's Synth::generate_placebos() with the same arguments:
+#     the package's Synth::synth_placebos() with the same arguments:
 #     `specification$optimizer` (Synth's default ipop settings, optimx
 #     "All"), plus `custom.v` where V is not searched;
 #   - V (README §2; estimator selection of 2026-10-01): the full path
@@ -129,7 +129,7 @@ outcome_year_rows <- function(dataprep, dependent) {
 #' covariates, this is the unscaled pre-period outcome SSR, sum_t (Y1t -
 #' Y0t W)^2 over the fit years: the direct fit of Kaul et al. (2022, §3.1).
 #' The row variances do not depend on which unit is treated, so the same
-#' `custom.v` holds for every in-space placebo (Synth::generate_placebos()
+#' `custom.v` holds for every in-space placebo (Synth::synth_placebos()
 #' swaps a donor and the treated unit). Requires the full outcome path: one
 #' outcome row per fit year.
 direct_custom_v <- function(stage, dataprep, dependent) {
@@ -145,7 +145,7 @@ direct_custom_v <- function(stage, dataprep, dependent) {
 #'
 #' `specification$optimizer`, plus `custom.v` where V is not searched: the
 #' direct weights (`direct_custom_v()`) or the training V of
-#' cross-validation. The same list is passed to Synth::generate_placebos().
+#' cross-validation. The same list is passed to Synth::synth_placebos().
 synth_arguments <- function(specification, dataprep, dependent, custom_v = NULL) {
   if (specification$v_selection == "direct") {
     custom_v <- direct_custom_v(specification$stages$main, dataprep, dependent)
@@ -213,7 +213,7 @@ quietly <- function(expr, quiet = TRUE) {
 #'   Table 2: treated, synthetic and population-weighted donor mean in the last
 #'   pre-treatment year; synthetic weights = ADH Table 1, losses, the dataprep
 #'   and synth objects of both stages, and `synth_args`, the main stage's
-#'   Synth::synth() arguments for Synth::generate_placebos()).
+#'   Synth::synth() arguments for Synth::synth_placebos()).
 fit_synth <- function(panel, specification,
                       treated = specification$treated_unit,
                       donors = specification$donors,

@@ -159,7 +159,10 @@ required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kern
 # (foreign reads only up to Stata 12).
 # MSCMT (Becker and Klößner 2018) checks the optimality of Synth's one-stage V
 # search in 37_mscmt_check.R (binary from Posit Package Manager for R 4.4).
-optional_packages <- c("synthdid", "LowRankQP", "quadprog", "haven", "MSCMT")
+# scinference (Wüthrich; GitHub kwuthrich/scinference, commit 567c688, pinned
+# in renv.lock) runs the conformal inference of Chernozhukov, Wüthrich and Zhu
+# (2021) for the full-path design in 41_conformal_cwz.R.
+optional_packages <- c("synthdid", "LowRankQP", "quadprog", "haven", "MSCMT", "scinference")
 # Both lists are also declared in _dependencies.R so that renv detects them.
 
 check_packages <- function(packages = required_packages) {
@@ -171,13 +174,16 @@ check_packages <- function(packages = required_packages) {
   invisible(TRUE)
 }
 check_packages()
-# Synth 1.2-0 (GitHub j-hai/Synth, commit 7ad2c8f, pinned in renv.lock;
-# 2026-10-02) provides Synth::generate_placebos() and Synth::mspe_test() for
-# the in-space placebos. synth(), dataprep() and synth.tab() give results
-# identical to the CRAN release 1.1-10 (checked 2026-10-02).
-if (utils::packageVersion("Synth") < "1.2.0") {
-  stop("Synth >= 1.2-0 is needed (renv.lock: GitHub j-hai/Synth); run renv::restore().",
-       call. = FALSE)
+# Synth 1.2-0 (GitHub j-hai/Synth, pinned in renv.lock: commit b3e2eaa of
+# 2026-10-04; commit 7ad2c8f from 2026-10-02) provides Synth::synth_placebos()
+# and Synth::synth_mspe_test() for the in-space placebos (named
+# generate_placebos() and mspe_test() before b3e2eaa). synth(), dataprep() and
+# synth.tab() give results identical to the CRAN release 1.1-10 (checked
+# 2026-10-02) and to 7ad2c8f (checked 2026-10-04).
+if (utils::packageVersion("Synth") < "1.2.0" ||
+    !"synth_placebos" %in% getNamespaceExports("Synth")) {
+  stop("Synth 1.2-0 with synth_placebos() is needed (renv.lock: GitHub j-hai/Synth, ",
+       "commit b3e2eaa); run renv::restore().", call. = FALSE)
 }
 
 # ---------------------------------------------------------------------------
@@ -342,11 +348,13 @@ write_rds_file <- function(x, path) {
 #' On Windows a file open in another program (typically a PDF in a viewer)
 #' cannot be overwritten. Checking first stops the run before it leaves outputs
 #' from two different runs side by side. The probe opens each file for update
-#' and closes it without writing.
+#' and closes it without writing. Targets are folders (checked recursively) or
+#' single files.
 assert_outputs_writable <- function(targets = c("Output", file.path("Data", "Prepared"))) {
   targets <- file.path(scm_root, targets)
-  existing <- unlist(lapply(targets[dir.exists(targets)], list.files,
-                            recursive = TRUE, full.names = TRUE))
+  existing <- c(unlist(lapply(targets[dir.exists(targets)], list.files,
+                              recursive = TRUE, full.names = TRUE)),
+                targets[file.exists(targets) & !dir.exists(targets)])
   writable <- vapply(existing, function(path) {
     con <- tryCatch(suppressWarnings(file(path, open = "r+b")), error = function(e) NULL)
     if (is.null(con)) return(FALSE)

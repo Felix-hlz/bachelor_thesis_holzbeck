@@ -7,7 +7,7 @@
 # the project's placebo routes (36_placebo_check.R, 2026-10-02). Abadie (2021,
 # fn. 7) asks researchers to show that results are not overly sensitive to
 # the choice of V. This script reruns West10's main fit and the full package
-# placebo test (Synth::generate_placebos(), Synth::mspe_test(), the route of
+# placebo test (Synth::synth_placebos(), Synth::synth_mspe_test(), the route of
 # run_headline.R and 30_inference.R) under `donor_order_count` random donor
 # orders and reports the range of the results.
 #
@@ -18,7 +18,7 @@
 # Donor order: Synth::dataprep() mislabels the columns unless the control ids
 # are ascending (README §9, pitfall 9), so the dataprep object is built in the
 # canonical order and its donor columns (X0, Z0, Y0plot) are then permuted
-# together, as Synth::generate_placebos() permutes columns when it swaps a
+# together, as Synth::synth_placebos() permutes columns when it swaps a
 # donor into the treated slot. The data are unchanged; only the column order
 # the optimizer sees differs. Order 0 is the canonical order: its main fit
 # must reproduce the headline's fit.csv and weights.csv (check of this
@@ -117,14 +117,14 @@ order_result <- function(fit, spec, order, run_placebos = TRUE) {
   )
   placebos <- NULL
   if (run_placebos) {
-    pl <- with_seed(seed = spec$seed, quietly(do.call(Synth::generate_placebos, c(
+    pl <- with_seed(seed = spec$seed, quietly(do.call(Synth::synth_placebos, c(
       list(synth.res = so, dataprep.res = dp, treatment_time = spec$treatment_year), args
     ))))
     if (any(pl$failed)) {
       stop("placebo refit(s) failed for ", paste(pl$donor_names[pl$failed], collapse = ", "),
            call. = FALSE)
     }
-    test <- Synth::mspe_test(pl)
+    test <- Synth::synth_mspe_test(pl)
     ratios <- c(test$mspe_ratio_treated, test$mspe_ratios_placebos)
     main$ratio_rank <- sum(ratios >= test$mspe_ratio_treated)
     main$units <- length(ratios)

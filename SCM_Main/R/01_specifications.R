@@ -417,7 +417,7 @@ base_specification <- function(arm) {
     covariates = "adh",
     v_selection = "direct",
     # Optimizer arguments of every Synth::synth() call and of the in-space
-    # placebos (Synth::generate_placebos()), identical everywhere (user
+    # placebos (Synth::synth_placebos()), identical everywhere (user
     # decisions 2026-10-02):
     #   - the ipop settings of ADH's rep_updated.r for W. Synth's defaults
     #     (Margin 5e-4, Sigf 5, Bound 10) solved the direct weights up to 2.4%
@@ -434,7 +434,29 @@ base_specification <- function(arm) {
       plot_filter_pre_mspe_multiple = 5,
       # Leave-one-out drops each donor with a weight above this value.
       loo_weight_tolerance = 1e-3,
-      conformal = TRUE
+      conformal = TRUE,
+      # Level of the Synth 1.2-0 prediction band (39_conformal_band.R; user
+      # decision 2026-10-04): 90%. With 13 pre-period years (arm 2) a 95%
+      # band is infinite.
+      conformal_alpha = 0.10,
+      # Conformal inference of Chernozhukov, Wüthrich and Zhu (2021) with
+      # scinference, full-path design only (41_conformal_cwz.R; user decision
+      # 2026-10-04), at conformal_alpha. Joint test of no effect in all post
+      # years with moving-block permutations (the package default); iid
+      # permutations (n_perm draws, seeded) as a check. Per-year intervals by
+      # test inversion on a grid of effects: step in outcome units, reaching
+      # `cwz_grid_margin` beyond the post-period gaps on both sides (the
+      # intervals reach up to about 140 index points below the gap).
+      cwz_n_perm = 5000L,
+      cwz_grid_step = 0.1,
+      cwz_grid_margin = 250,
+      # Solver of the package's SC fit (its `lsei_type` argument): 2 =
+      # limSolve::lsei via quadprog::solve.QP. The default 1 (Fortran lsei)
+      # fails at many null values (IsError, negative weights down to -18),
+      # which the package does not check; the failed fits split the accepted
+      # sets into spurious pieces far from the gap. Type 2: no failure in
+      # 42,070 grid fits of the five outcomes (2026-10-04).
+      cwz_lsei_type = 2L
     ),
     multiout = list(),
     psc = list(),

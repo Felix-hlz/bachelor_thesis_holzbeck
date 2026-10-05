@@ -34,7 +34,7 @@
 # treatment date (for `timing_1990`, 1989 lies in its fit window; for
 # `backdate`, 1983/1986-1988 are pseudo-post years not in this mean). The
 # headline's placebo range is the smallest and largest mean post gap of the
-# headline's in-space placebos (Synth::generate_placebos(),
+# headline's in-space placebos (Synth::synth_placebos(),
 # Output/<arm>/full_path/inference/permutation_ratios.csv). It is shown only
 # for variants on the headline's scale (volume index); `rate` is compared with
 # its own placebos in Output/<arm>/rate/inference/.

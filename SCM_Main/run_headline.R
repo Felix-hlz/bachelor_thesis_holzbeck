@@ -18,11 +18,11 @@
 #      of every unit) and leave-one-out;
 #   6. results and the run record in Output/<arm>/<variant>/.
 # The in-space placebos are run by the package (Synth 1.2-0,
-# Synth::generate_placebos(); 2026-10-02) with the main fit's Synth::synth()
+# Synth::synth_placebos(); 2026-10-02) with the main fit's Synth::synth()
 # arguments (`fit$extra$synth_args`): every donor is swapped into the treated
 # slot and West10 takes its place among the donors, as in ADH (2015). The
 # placebo objects are saved as placebos_<outcome>.rds; the permutation test
-# (30_inference.R, Synth::mspe_test()) reads them and paths.csv. The in-time
+# (30_inference.R, Synth::synth_mspe_test()) reads them and paths.csv. The in-time
 # placebo and leave-one-out have no package function and call fit_synth().
 # R/36_placebo_check.R refits the placebos with fit_synth() as a check.
 # Variants with `checks = "fit_only"` are fitted by run_robustness.R.
@@ -57,7 +57,7 @@ stack <- function(x) {
   out
 }
 
-#' In-space placebos of a main fit by Synth::generate_placebos()
+#' In-space placebos of a main fit by Synth::synth_placebos()
 #'
 #' Every donor is treated in turn, with the main fit's Synth::synth()
 #' arguments. Stops if a refit failed (the permutation test uses all units,
@@ -68,7 +68,7 @@ run_placebos <- function(fit, spec) {
     stop(spec$variant_id, ": cross-validated V would be transferred from West10 to every ",
          "placebo; no package placebo route.", call. = FALSE)
   }
-  placebos <- with_seed(seed = spec$seed, quietly(do.call(Synth::generate_placebos, c(
+  placebos <- with_seed(seed = spec$seed, quietly(do.call(Synth::synth_placebos, c(
     list(synth.res = fit$extra$synth_main, dataprep.res = fit$extra$dataprep_main,
          treatment_time = spec$treatment_year),
     fit$extra$synth_args
@@ -144,7 +144,7 @@ for (k in seq_len(nrow(targets))) {
     # 5. Placebos and leave-one-out ---------------------------------------------------
     # In-time placebo: treatment moved to 1980 (arm 1) / 1983 (arm 2).
     add_run(fit_synth(panel_in_time, in_time, outcome = o)$path, "in_time", spec$treated_unit, "")
-    # In-space placebos (Synth::generate_placebos()): every donor treated in
+    # In-space placebos (Synth::synth_placebos()): every donor treated in
     # turn, West10 among its donors.
     placebos <- run_placebos(fit, spec)
     for (i in seq_along(placebos$donor_names)) {
@@ -158,8 +158,8 @@ for (k in seq_len(nrow(targets))) {
     }
     path_rows[[o]] <- cbind(outcome = o, stack(runs))
     # West10's rank: units whose MSPE ratio is at least West10's (ties against
-    # West10, as in Synth::mspe_test()).
-    test <- Synth::mspe_test(placebos)
+    # West10, as in Synth::synth_mspe_test()).
+    test <- Synth::synth_mspe_test(placebos)
     rank <- sum(c(test$mspe_ratio_treated, test$mspe_ratios_placebos) >= test$mspe_ratio_treated)
     fit_rows[[o]]$west10_ratio_rank <- sprintf("%d of %d", rank, test$n_valid_placebos + 1L)
 

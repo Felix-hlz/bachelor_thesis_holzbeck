@@ -1,9 +1,9 @@
 ##########################################################################
 # Check of the package's in-space placebos against the project's own loop.
 #
-# run_headline.R runs the in-space placebos with Synth::generate_placebos()
+# run_headline.R runs the in-space placebos with Synth::synth_placebos()
 # (Synth 1.2-0), and 30_inference.R takes the p-value from
-# Synth::mspe_test(). This script refits every placebo with the project's
+# Synth::synth_mspe_test(). This script refits every placebo with the project's
 # fit_synth() (20_est_synth.R), the loop run_headline.R used before
 # 2026-10-02: each donor treated in turn, the other donors and West10 as its
 # donor pool in ascending id order, the same Synth::synth() arguments. The

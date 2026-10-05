@@ -24,4 +24,5 @@ if (FALSE) {
   library(quadprog)
   library(haven)
   library(MSCMT)
+  library(scinference)
 }

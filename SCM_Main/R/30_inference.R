@@ -4,16 +4,16 @@
 # The test of Abadie, Diamond and Hainmueller (2010, JASA, §3.3, Figures 4-8)
 # as applied to West Germany in ADH (2015, AJPS, p. 507 and Figure 5;
 # `rep_updated.r`, block "Figure 5"), computed by the package (Synth 1.2-0,
-# Synth::mspe_test(); 2026-10-02):
+# Synth::synth_mspe_test(); 2026-10-02):
 #   - every donor in turn is treated, with the other donors and West10 as its
 #     donor pool (ADH include West Germany among the placebo donors); the fits
-#     are run by Synth::generate_placebos() in run_headline.R and saved in
+#     are run by Synth::synth_placebos() in run_headline.R and saved in
 #     placebos_<outcome>.rds and paths.csv, so nothing is refitted here;
 #   - the test statistic of each unit is the ratio of its post- to its
-#     pre-treatment MSPE (ADH 2010; Synth::mspe_test()). Tables and figures
+#     pre-treatment MSPE (ADH 2010; Synth::synth_mspe_test()). Tables and figures
 #     report the RMSPE ratio of ADH (2015), its square root, which ranks the
 #     units identically;
-#   - the p-value is Synth::mspe_test()'s: the share of all units, West10
+#   - the p-value is Synth::synth_mspe_test()'s: the share of all units, West10
 #     included, whose ratio is at least as large as West10's (rank / N with
 #     rank 1 = largest, ties counted against West10). It uses **all** units:
 #     run_headline.R stops if a placebo refit fails, and no pre-fit filter
@@ -116,7 +116,7 @@ read_run_paths <- function(spec) {
   x
 }
 
-#' The package's placebo object of one outcome (Synth::generate_placebos())
+#' The package's placebo object of one outcome (Synth::synth_placebos())
 read_placebos <- function(spec, outcome) {
   file <- file.path(scm_root, "Output", spec$output_dir, paste0("placebos_", outcome, ".rds"))
   if (!file.exists(file)) {
@@ -168,7 +168,7 @@ permutation_ratios <- function(paths, spec) {
 
 #' West10's statistic, rank and the package's permutation p-value, by outcome
 #'
-#' The p-value is Synth::mspe_test()'s. The package's MSPE ratios must equal
+#' The p-value is Synth::synth_mspe_test()'s. The package's MSPE ratios must equal
 #' the squared RMSPE ratios recomputed from paths.csv, and its p-value the
 #' recomputed rank / N.
 permutation_test <- function(ratios, spec) {
@@ -176,19 +176,19 @@ permutation_test <- function(ratios, spec) {
     r <- ratios[ratios$outcome == o, ]
     t <- r[r$is_treated, ]
     n <- nrow(r)
-    pkg <- Synth::mspe_test(read_placebos(spec, o))
+    pkg <- Synth::synth_mspe_test(read_placebos(spec, o))
     pkg_ratios <- c(stats::setNames(pkg$mspe_ratio_treated, spec$treated_unit),
                     pkg$mspe_ratios_placebos)
     own <- stats::setNames(r$post_pre_ratio^2, r$unit)[names(pkg_ratios)]
     if (pkg$n_valid_placebos != n - 1L || anyNA(own) ||
         max(abs(pkg_ratios - own) / pmax(1, abs(own))) > 1e-8 ||
         abs(pkg$pvalue - t$ratio_rank / n) > 1e-12) {
-      stop(spec$output_dir, " [", o, "]: Synth::mspe_test() differs from the ratios in ",
+      stop(spec$output_dir, " [", o, "]: Synth::synth_mspe_test() differs from the ratios in ",
            "paths.csv.", call. = FALSE)
     }
     data.frame(
       variant = spec$variant_id, outcome = o,
-      statistic = "post/pre MSPE ratio (Synth::mspe_test); RMSPE ratio reported",
+      statistic = "post/pre MSPE ratio (Synth::synth_mspe_test); RMSPE ratio reported",
       units = n,
       rmspe_pre = t$rmspe_pre, rmspe_post = t$rmspe_post, post_pre_ratio = t$post_pre_ratio,
       mean_post_gap = t$mean_post_gap, gap_unit = gap_unit(spec),
