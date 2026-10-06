@@ -7,7 +7,8 @@
 # packages as unused and a later `renv::snapshot()` would drop them from
 # renv.lock.
 #
-# Keep in sync with `required_packages` and `optional_packages` in 00_setup.R.
+# Keep in sync with `required_packages` and `optional_packages` in 00_setup.R
+# (plus the replication-code packages at the end).
 
 if (FALSE) {
   # Required (checked when 00_setup.R is sourced)
@@ -25,4 +26,11 @@ if (FALSE) {
   library(haven)
   library(MSCMT)
   library(scinference)
+
+  # Third-party replication code in External/ (gitignored, so the scan skips
+  # it): ADH's rep_updated.r and Tian et al.'s Germany.R, used to check the
+  # project's implementation against the authors' (since 2026-10-06; both
+  # were recorded in renv.lock but reported as unused).
+  library(gtools)
+  library(xtable)
 }
