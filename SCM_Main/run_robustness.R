@@ -6,8 +6,7 @@
 # This script fits, per arm and outcome, the main West10 synthetic control of
 #   - every variant with `checks = "fit_only"` and status "ready" or
 #     "reference" (`donors_stan76`, `timing_1990`, `backdate`, and the
-#     multiple-outcome SCM `mo_concat`, `mo_avg` of 21_est_mult_outcomes.R),
-#     and
+#     multiple-outcome SCM variants `mo_*` of 21_est_mult_outcomes.R), and
 #   - the variants with `checks = "full"` (the selection candidates
 #     `full_path`, `blocks1`-`blocks3`, and `spill_trade`, `rate`), so the
 #     table is complete. Their placebos, leave-one-out and permutation tests
@@ -60,7 +59,7 @@ for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
 }
 
 #' Main fit of one outcome with the specification's estimator (Synth or the
-#' multiple-outcome SCM, `mo_concat` / `mo_avg`); both return the same fields
+#' multiple-outcome SCM, `mo_*`); both return the same fields
 fit_estimator <- function(panel, spec, outcome) {
   switch(spec$estimator,
          synth = fit_synth(panel, spec, outcome = outcome),
@@ -77,7 +76,8 @@ stack <- function(x) {
 
 #' Smallest and largest mean post gap of the headline's in-space placebos
 headline_placebo_range <- function(arm) {
-  file <- file.path(scm_root, "Output", arm, "full_path", "inference", "permutation_ratios.csv")
+  file <- file.path(scm_root, "Output", base_specification(arm)$output_dir, "inference",
+                    "permutation_ratios.csv")
   if (!file.exists(file)) {
     stop("Missing ", file, ". Run run_headline.R and R/30_inference.R first.", call. = FALSE)
   }
@@ -184,8 +184,8 @@ paths <- stack(lapply(records, `[[`, "path"))
 assert_unique_keys(weights, c("arm", "variant", "outcome", "unit"), "robustness weights")
 assert_unique_keys(paths, c("arm", "variant", "outcome", "year"), "robustness paths")
 
-dir <- file.path(scm_root, "Output", "summary")
-assert_outputs_writable(file.path("Output", "summary"))
+dir <- file.path(scm_root, output_rel("summary"))
+assert_outputs_writable(output_rel("summary"))
 write_csv_file(table, file.path(dir, "robustness_table.csv"))
 write_csv_file(weights, file.path(dir, "robustness_weights.csv"))
 write_csv_file(paths, file.path(dir, "robustness_paths.csv"))

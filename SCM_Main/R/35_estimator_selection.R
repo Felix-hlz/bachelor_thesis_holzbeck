@@ -19,7 +19,8 @@
 #     moved to 1984 (`complete_specification()`), so every window ends in
 #     1983: fit 1970-1983 / 1976-1983, outcome blocks counted back from 1983
 #     (1979-1983, 1974-1978, 1970-1973), covariates averaged over the last 8 /
-#     6 years (1976-1983 / 1978-1983), schooling 1975/1980. The
+#     6 years (1976-1983 / 1978-1983; since 2026-10-05 including the real
+#     long-term rate and real GDP growth), schooling 1975/1980. The
 #     normalization base 1976-1978 lies inside every training window, so no
 #     validation year enters any unit's scale;
 #   - validation: 1984-1988, West10's own pre-treatment outcomes. Criterion:
@@ -40,8 +41,18 @@
 # selected, its refit main fit of every outcome of the arm is repeated with
 # genoud (seed via `fit_synth()`) and compared with the optimx "All" fit; a
 # diagnostic only. Under direct weights no V is searched and no check is run.
+# Reliability step (user decision 2026-10-05; a deliberate exception to the
+# tie-break for large numerical instability): if genoud fits the selected
+# candidate's refit of the selection outcome better than optimx "All" by more
+# than `fit_equivalence_tolerance` (relative 1%, the threshold of the MSCMT
+# rule in 37_; 1e-4 until later on 2026-10-05), Synth does not compute the
+# candidate reliably. It is
+# then excluded from the headline, reported as robustness, and the rule is
+# applied again to the remaining candidates. First case: arm-2 `blocks1`
+# (genoud 11.7% better on the total), so arm 2 keeps `full_path`.
 #
-# Outputs (Output/selection/):
+# Outputs (Output/selection/; with SCM_COVARIATES=adh under
+# Output/covariates_adh/selection/, 01_specifications.R `output_rel()`):
 #   selection_table.csv     one row per arm and candidate: windows, training,
 #                           validation and refit fit, post gap, donors,
 #                           `tied_with_best`, `selected`, `tie_break`
@@ -81,6 +92,18 @@ training_specification <- function(spec, cutoff = selection_cutoff) {
   if (!all(s$normalization_years %in% s$fit_years) || max(s$fit_years) != cutoff - 1L) {
     stop(s$variant_id, ": training windows must end in ", cutoff - 1L,
          " and contain the normalization base.", call. = FALSE)
+  }
+  # No validation-window information in the training fit: every outcome,
+  # covariate and loss window of every stage (and the untargeted
+  # characteristics) ends before the cutoff.
+  used <- unlist(lapply(s$stages, function(st) {
+    c(st$optimize_years, if (length(st$regular)) st$predictor_years,
+      unlist(lapply(st$special, `[[`, 2L)), unlist(lapply(st$untargeted, `[[`, 2L)))
+  }))
+  if (!length(used) && s$estimator == "synth") stop(s$variant_id, ": no stage windows.", call. = FALSE)
+  if (any(used >= cutoff)) {
+    stop(s$variant_id, ": a training window reaches the validation years (", cutoff, "+).",
+         call. = FALSE)
   }
   s
 }
@@ -155,23 +178,50 @@ run_selection_arm <- function(arm) {
   }
   bind <- function(x) { out <- do.call(rbind, x); rownames(out) <- NULL; out }
   table <- bind(rows)
-  # Selection: smallest validation RMSPE. Candidates within
-  # `selection_tie_tolerance` (relative) of it are tied; among them a
-  # candidate whose W can respond to the covariates (not "direct") is
-  # preferred, then the first listed (user decision 2026-10-02).
-  best <- min(table$rmspe_validation)
-  table$tied_with_best <- table$rmspe_validation <= best * (1 + selection_tie_tolerance)
-  tied <- which(table$tied_with_best)
-  preferred <- tied[table$v_selection[tied] != "direct"]
-  winner <- if (length(preferred)) preferred[1L] else tied[1L]
-  table$selected <- seq_len(nrow(table)) == winner
+  table$tied_with_best <- table$rmspe_validation <=
+    min(table$rmspe_validation) * (1 + selection_tie_tolerance)
   table$validation_rank <- rank(table$rmspe_validation, ties.method = "first")
-  table$tie_break <- if (length(tied) > 1L) {
-    ifelse(table$selected, paste0("tie with ", paste(table$candidate[setdiff(tied, winner)], collapse = ", "),
-                                  " (relative tolerance ", selection_tie_tolerance,
-                                  "); covariate-responsive candidate preferred"), "")
-  } else ""
-  list(table = table, balance = bind(balance), weights = bind(weights), paths = bind(paths))
+  # Selection with the reliability step (header): pick, check the pick's V
+  # search, exclude it if genoud is materially better, pick again.
+  table$excluded_unreliable <- FALSE
+  table$reliability_note <- ""
+  checks <- list()
+  repeat {
+    pick <- pick_candidate(table, table$candidate[table$excluded_unreliable])
+    candidate <- table$candidate[pick$winner]
+    checks[[candidate]] <- search_check(arm, candidate)
+    main <- checks[[candidate]][checks[[candidate]]$outcome == outcome, ]
+    if (is.na(main$genoud_better_pct) || main$genoud_better_pct / 100 <= fit_equivalence_tolerance) break
+    table$excluded_unreliable[pick$winner] <- TRUE
+    table$reliability_note[pick$winner] <- sprintf(
+      "excluded from the headline: genoud refit of %s %.1f%% better than optimx 'All' (unreliable V search); robustness",
+      outcome, main$genoud_better_pct)
+  }
+  table$selected <- seq_len(nrow(table)) == pick$winner
+  excluded <- table$candidate[table$excluded_unreliable]
+  table$tie_break <- ifelse(table$selected, paste0(
+    if (length(pick$tied) > 1L) {
+      paste0("tie with ", paste(table$candidate[setdiff(pick$tied, pick$winner)], collapse = ", "),
+             " (relative tolerance ", selection_tie_tolerance, "); covariate-responsive candidate preferred")
+    } else "",
+    if (length(excluded)) paste0(if (length(pick$tied) > 1L) "; " else "",
+                                 paste(excluded, collapse = ", "), " excluded (unreliable V search)")
+  ), "")
+  list(table = table, balance = bind(balance), weights = bind(weights), paths = bind(paths),
+       checks = bind(checks))
+}
+
+#' The tie rule among the candidates not `excluded`: smallest validation
+#' RMSPE; candidates within `selection_tie_tolerance` (relative) of it are
+#' tied; among them a candidate whose W can respond to the covariates (not
+#' "direct") is preferred, then the first listed (user decisions 2026-10-02,
+#' 2026-10-05). Returns the winner's row and the tied rows.
+pick_candidate <- function(table, excluded) {
+  ok <- !table$candidate %in% excluded
+  best <- min(table$rmspe_validation[ok])
+  tied <- which(ok & table$rmspe_validation <= best * (1 + selection_tie_tolerance))
+  preferred <- tied[table$v_selection[tied] != "direct"]
+  list(winner = if (length(preferred)) preferred[1L] else tied[1L], tied = tied)
 }
 
 #' genoud check of the selected candidate's refit (every outcome of the arm)
@@ -237,7 +287,7 @@ draw_selection_gaps <- function(paths, table) {
 }
 
 if (sys.nframe() == 0L) {
-  rel <- file.path("Output", "selection")
+  rel <- output_rel("selection")
   dir <- file.path(scm_root, rel)
   assert_outputs_writable(rel)
   res <- lapply(names(selection_candidates), run_selection_arm)
@@ -258,13 +308,17 @@ if (sys.nframe() == 0L) {
   })
   selection$runner_up <- vapply(runner_up, function(r) r$candidate, "")
   selection$rmspe_validation_runner_up <- vapply(runner_up, function(r) r$rmspe_validation, numeric(1L))
+  selection$excluded_unreliable <- vapply(selection$arm, function(a) {
+    paste(table$candidate[table$arm == a & table$excluded_unreliable], collapse = ", ")
+  }, "")
   selection$selection_rule <- sprintf(
     paste("smallest RMSPE over %d-%d of the fit to %d (Kaul et al. 2022, sec. 6); ties within",
-          "relative %g broken in favour of a covariate-responsive candidate"),
-    selection_cutoff, first_treated_year - 1L, selection_cutoff - 1L, selection_tie_tolerance)
-  checks <- do.call(rbind, lapply(seq_len(nrow(selection)), function(i) {
-    search_check(selection$arm[i], selection$selected[i])
-  }))
+          "relative %g broken in favour of a covariate-responsive candidate; a pick whose genoud",
+          "refit of the selection outcome beats optimx 'All' by more than relative %g is excluded",
+          "as unreliably computed"),
+    selection_cutoff, first_treated_year - 1L, selection_cutoff - 1L, selection_tie_tolerance,
+    fit_equivalence_tolerance)
+  checks <- bind("checks")
 
   write_csv_file(table, file.path(dir, "selection_table.csv"))
   write_csv_file(selection, file.path(dir, "selection.csv"))

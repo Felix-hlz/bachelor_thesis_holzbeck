@@ -110,6 +110,10 @@ for (k in seq_len(nrow(targets))) {
               sum(annual), paste(main$regular, collapse = ", "),
               format_year_set(main$predictor_years),
               paste(vapply(main$special[!annual], format_special, ""), collapse = "; "), main$v))
+  if (length(main$untargeted)) {
+    cat(sprintf("   balance only (untargeted): %s\n",
+                paste(vapply(main$untargeted, format_special, ""), collapse = "; ")))
+  }
 
   # 2. Prepared panel ------------------------------------------------------------
   panel <- load_panel(spec)

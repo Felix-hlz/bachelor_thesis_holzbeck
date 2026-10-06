@@ -92,7 +92,15 @@ input_files <- c(
   oecd_stan08bis = raw_path("OECD", "OECD,DF_STAN08BIS,,filtered,2026-09-17 10-56-21.csv", check = FALSE),
   imf_banking_crises = raw_path("IMF", "SYSTEMIC_BANKING_CRISES_DATABASE_2026.xlsx", check = FALSE),
   cepii_tradhist = raw_path("CEPII", "TRADHIST_v4.dta", check = FALSE),
-  adh_covariates = external_path("Abadie et al 2015", "repgermany_updated.dta", check = FALSE)
+  adh_covariates = external_path("Abadie et al 2015", "repgermany_updated.dta", check = FALSE),
+  # Investment covariates (user decision 2026-10-05; SOURCES.md §3.9-§3.10),
+  # read by 18_prepare_bond_yields.R and 19_prepare_ameco_macro.R.
+  oecd_eo119_long_term_rates = raw_path("Bond Yields",
+                                        "OECD.ECO.MAD,DSD_EO@DF_EO,1.5,filtered,2026-10-04 15-59-02.csv",
+                                        check = FALSE),
+  ameco_long_term_rates = raw_path("Bond Yields", "ameco0_csv", "AMECO13.CSV", check = FALSE),
+  ameco_unemployment = raw_path("Bond Yields", "ameco0_csv", "AMECO1.CSV", check = FALSE),
+  ameco_real_gdp = raw_path("Bond Yields", "ameco0_csv", "AMECO6.CSV", check = FALSE)
   )
 
 # Optional inputs (README §6): Tian et al.'s data, used only to prepare the
@@ -153,8 +161,9 @@ required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kern
 # `check_packages("synthdid")` at the top of 23_est_sdid.R (appendix only).
 # LowRankQP is the solver of the authors' penalized SC code (22_est_psc.R)
 # and of the exact outcome-path optimum, a diagnostic in 20_est_synth.R.
-# quadprog is the solver of Tian et al.'s multiple-outcome code
-# (21_est_mult_outcomes.R).
+# quadprog was the solver of Tian et al.'s multiple-outcome code in
+# 21_est_mult_outcomes.R until 2026-10-05 (now augsynth); it stays declared as
+# the solver behind scinference's lsei_type 2 (limSolve, 41_conformal_cwz.R).
 # haven reads the Stata 13+ TRADHIST file in the standalone 16_trade_exposure.R
 # (foreign reads only up to Stata 12).
 # MSCMT (Becker and Klößner 2018) checks the optimality of Synth's one-stage V

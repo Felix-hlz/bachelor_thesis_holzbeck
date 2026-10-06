@@ -9,6 +9,10 @@
 #   * total GFCF: historical `BAI` (BAI_NAnl_jew.xls), post-1991 table 1;
 #   * new fixed assets: historical `NeuAnl_*`, post-1991 tables 3.1-3.4;
 #   * GDP: historical `BIP` (BIP_BWS_jew.xls), post-1991 R1B1 table 1.1.
+#   Real GDP 1970-1990 (derived; covariate `real_gdp_growth` and the series
+#   `real_gdp_index`, 2026-10-05): `build_stala_real_gdp()`, from nominal GDP
+#   and GDP per resident at current and 1995 prices (BIP_jew_pro_Kopf.xls,
+#   BIP_kon_pro_Kopf.xls).
 #
 # This file defines functions only; it reads data when `build_stala_series()`
 # is called and writes nothing. Raw inputs are read-only. Every check stops the
@@ -275,4 +279,77 @@ build_stala_series <- function(price_basis = c("real", "nominal"), catalog = NUL
   names(series)[names(series) == "value"] <- stala_value_column[[price_basis]]
   attr(series, "branch_additivity_max_difference") <- additivity
   series
+}
+
+# ---------------------------------------------------------------------------
+# West10 real GDP (derived; user decision 2026-10-05)
+# ---------------------------------------------------------------------------
+
+# The 1970-1990 GDP files hold GDP by Land at current prices and GDP per
+# resident at current and at 1995 prices, but no real GDP level (SOURCES.md
+# §1, "Baden-Württemberg statistical-office investment extracts", GDP
+# companion). Real GDP of a Land is therefore derived as
+# nominal GDP x (real / nominal GDP per resident), which equals real GDP per
+# resident x the population implied by the nominal tables. West10 is the sum
+# over the ten Laender without Berlin-West (1995 prices are fixed-base, so
+# additive). Checks: the same derivation through GDP per employed person, and
+# the 11-Land sum against the former federal territory's own figures.
+
+#' One historical GDP table (A3:M27): columns 2-12 the eleven western Laender
+#' including Berlin-West, column 13 the former federal territory. `unit` is the
+#' expected unit cell after `clean_label()` ("milleur" or "eur").
+read_stala_gdp_table <- function(file, sheet, unit, price_basis) {
+  path <- input_file(file)
+  read <- function(range) {
+    readxl::read_excel(path, sheet = sheet, range = range, col_names = FALSE,
+                       .name_repair = "unique_quiet")
+  }
+  if (!identical(unname(normalize_historical_label(unlist(read("A3:M3")))),
+                 normalize_historical_label(expected_historical_labels))) {
+    stop("Unexpected header layout in GDP sheet ", sheet, call. = FALSE)
+  }
+  if (!identical(unname(clean_label(unlist(read("A5")))), unit)) {
+    stop("GDP sheet ", sheet, " is not in the expected unit (", unit, ").", call. = FALSE)
+  }
+  if (!any(grepl(stala_price_marker[[price_basis]], unlist(read("A1:B1"))))) {
+    stop("GDP sheet ", sheet, " is not at ", price_basis, " prices.", call. = FALSE)
+  }
+  x <- read("A7:M27")
+  if (!identical(as.integer(x[[1L]]), 1970:1990)) {
+    stop("GDP sheet ", sheet, " does not cover 1970-1990.", call. = FALSE)
+  }
+  values <- numeric_matrix(x[2:13], paste0("GDP sheet ", sheet))
+  if (any(values <= 0)) stop("GDP sheet ", sheet, ": non-positive values.", call. = FALSE)
+  values
+}
+
+#' West10 real GDP 1970-1990, million EUR at 1995 prices (derived; see above)
+build_stala_real_gdp <- function() {
+  nominal <- read_stala_gdp_table("stala_gdp_nominal_1970_1990", "BIP", "milleur", "nominal")
+  per_resident_nominal <- read_stala_gdp_table("stala_gdp_pc_nominal_1970_1990", "BIP_je_Einw", "eur", "nominal")
+  per_resident_real <- read_stala_gdp_table("stala_gdp_pc_real_1970_1990", "BIP_je Einw", "eur", "real")
+  per_worker_nominal <- read_stala_gdp_table("stala_gdp_pc_nominal_1970_1990", "BIP_je ET", "eur", "nominal")
+  per_worker_real <- read_stala_gdp_table("stala_gdp_pc_real_1970_1990", "BIP_je ET ", "eur", "real")
+  laender <- 1:11
+  west10 <- c(1, 2, 4:11)  # column 3 is Berlin-West
+  land_sum <- max(abs(rowSums(nominal[, laender]) - nominal[, 12]))
+  if (land_sum >= source_rounding_tolerance) {
+    stop("Nominal GDP: Land sum differs from the former federal territory.", call. = FALSE)
+  }
+  real <- nominal[, laender] * per_resident_real[, laender] / per_resident_nominal[, laender]
+  via_workers <- max(abs(real / (nominal[, laender] * per_worker_real[, laender] /
+                                   per_worker_nominal[, laender]) - 1))
+  territory <- nominal[, 12] * per_resident_real[, 12] / per_resident_nominal[, 12]
+  via_territory <- max(abs(rowSums(real) / territory - 1))
+  if (via_workers > 1e-6 || via_territory > 1e-6) {
+    stop("Real GDP derivation: checks differ by more than 1e-6 (relative).", call. = FALSE)
+  }
+  data.frame(
+    year = 1970:1990,
+    west10_million_eur_1995 = rowSums(real[, west10]),
+    derivation = "sum over the ten Laender of nominal GDP x real / nominal GDP per resident",
+    check_route_employed_max_rel = via_workers,
+    check_land_sum_vs_territory_max_rel = via_territory,
+    calculation_status = "Backcast, calculation status 2001; ESVG 1995 before Revision 2005"
+  )
 }

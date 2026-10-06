@@ -211,7 +211,8 @@ quietly <- function(expr, quiet = TRUE) {
 #'   `weights`, `path` (year, treated, synthetic, gap, period), `gap`,
 #'   `rmspe_pre`, `rmspe_post` and `extra` (V, predictor balance = ADH
 #'   Table 2: treated, synthetic and population-weighted donor mean in the last
-#'   pre-treatment year; synthetic weights = ADH Table 1, losses, the dataprep
+#'   pre-treatment year, `role` "predictor", plus the untargeted
+#'   characteristics with `role` "untargeted"; synthetic weights = ADH Table 1, losses, the dataprep
 #'   and synth objects of both stages, and `synth_args`, the main stage's
 #'   Synth::synth() arguments for Synth::synth_placebos()).
 fit_synth <- function(panel, specification,
@@ -331,9 +332,9 @@ fit_synth <- function(panel, specification,
     predictor = rownames(synth.tables$tab.pred),
     treated = unname(synth.tables$tab.pred[, "Treated"]),
     synthetic = unname(synth.tables$tab.pred[, "Synthetic"]),
-    donor_mean_pop_weighted = as.numeric(X0orig %*% Wpop)
+    donor_mean_pop_weighted = as.numeric(X0orig %*% Wpop),
+    role = "predictor"
   )
-  attr(balance, "pop_year") <- pop_year
 
   #### ADH: Table 1 (synthetic weights; ADH's regression-weight column is not
   #### reported, as it is undefined for the full outcome path)
@@ -351,6 +352,27 @@ fit_synth <- function(panel, specification,
     unit_id = control_ids,
     weight = w
   )
+
+  # Untargeted characteristics (01_ `stage_covariates()`; user decision
+  # 2026-10-05): reported in the balance table, never matched. Means over the
+  # main stage's window (clipped to the available years, checked complete by
+  # 13_ `check_panel()`), synthetic = the fit's donor weights.
+  untargeted_rows <- lapply(spec$stages$main$untargeted, function(x) {
+    sel <- d$year %in% x[[2L]]
+    m <- tapply(d[[x[[1L]]]][sel], d$unit_id[sel], mean)
+    v0 <- unname(m[as.character(control_ids)])
+    v1 <- unname(m[as.character(treated_id)])
+    if (anyNA(c(v0, v1)) || sum(sel) != length(x[[2L]]) * (length(control_ids) + 1L)) {
+      stop(label, ": untargeted characteristic ", x[[1L]], " incomplete in ",
+           format_year_set(x[[2L]]), ".", call. = FALSE)
+    }
+    data.frame(predictor = paste("untargeted", x[[1L]], min(x[[2L]]), max(x[[2L]]), sep = "."),
+               treated = v1, synthetic = sum(v0 * w), donor_mean_pop_weighted = sum(v0 * Wpop),
+               role = "untargeted")
+  })
+  balance <- do.call(rbind, c(list(balance), untargeted_rows))
+  rownames(balance) <- NULL
+  attr(balance, "pop_year") <- pop_year
 
   #### ADH: Figures 2 and 3 (treated and synthetic path, gap)
   synthY0 <- as.numeric(dataprep.out$Y0plot %*% w)

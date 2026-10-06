@@ -344,3 +344,92 @@ tian_matching_variables <- function(years = tian_years[tian_years < first_treate
   if (treated_missing) stop("Tian matching outcomes: treated unit has missing values.", call. = FALSE)
   out
 }
+
+# ---------------------------------------------------------------------------
+# Investment covariates (prepared inputs; user decision 2026-10-05, README §2)
+# ---------------------------------------------------------------------------
+
+# 3. Long-term interest rates: Data/Prepared/long_term_interest_rates_annual_
+#    1970_1988.csv, written by 18_prepare_bond_yields.R from OECD Economic
+#    Outlook 119 (IRL, 15 donors) and AMECO (ILN, West Germany D_W and Greece);
+#    nominal, percent; Greece from 1973 (SOURCES.md §3.9). The real rate
+#    (nominal minus ADH `infrate`) is built in 13_build_panel.R.
+# 4. AMECO real GDP growth and unemployment: Data/Prepared/ameco_macro_annual_
+#    1970_1988.csv, written by 19_prepare_ameco_macro.R (OVGD growth, ZUTN;
+#    SOURCES.md §3.10). Unemployment is complete from 1972. Since 2026-10-05
+#    neither is used by the pipeline (real GDP: item 5; unemployment dropped,
+#    user decision); `read_ameco_macro()` and 19_ are kept but not called.
+# Both map West Germany (D_W) to the treated unit; territorial equivalence to
+# West10 is not established.
+# 5. Real GDP (user decision 2026-10-05; `read_real_gdp()`): donors from OECD
+#    SNA93 Table 1, B1_GE / V (constant prices, national base year), the table
+#    and vintage of the arm-1 donor outcome P51 / V (11_ `read_sna93_donors()`);
+#    West10 from StaLa, derived (10_ `build_stala_real_gdp()`), the vintage and
+#    territory of the treated outcome. SNA93 starts in 1970, so growth starts
+#    in 1971.
+
+long_term_rates_file <- "long_term_interest_rates_annual_1970_1988.csv"
+ameco_macro_file <- "ameco_macro_annual_1970_1988.csv"
+
+#' Prepared input of Data/Prepared, read-only; stops if it is missing
+read_prepared_input <- function(file, producer) {
+  path <- file.path(scm_root, "Data", "Prepared", file)
+  if (!file.exists(path)) stop("Missing ", path, ". Run ", producer, " first.", call. = FALSE)
+  utils::read.csv(path)
+}
+
+#' Nominal long-term interest rates, one row per observed unit and year
+#'
+#' 1970-1988 for West10 and the 16 ADH donors; Greece 1973-1988 (the only
+#' absent unit-years).
+read_long_term_rates <- function() {
+  x <- read_prepared_input(long_term_rates_file, "R/18_prepare_bond_yields.R")
+  require_columns(x, c("unit", "year", "long_term_interest_rate_pct"), long_term_rates_file)
+  units <- c(treated_unit, donor_pool_adh16)
+  assert_unique_keys(x, c("unit", "year"), long_term_rates_file)
+  expected <- expand.grid(unit = units, year = 1970:1988, stringsAsFactors = FALSE)
+  expected <- expected[!(expected$unit == "GRC" & expected$year < 1973L), ]
+  if (!setequal(paste(x$unit, x$year), paste(expected$unit, expected$year)) ||
+      anyNA(x$long_term_interest_rate_pct)) {
+    stop(long_term_rates_file, ": expected complete 1970-1988 for every unit, Greece from 1973.",
+         call. = FALSE)
+  }
+  data.frame(unit = x$unit, year = as.integer(x$year), long_term_rate = x$long_term_interest_rate_pct)
+}
+
+#' AMECO real GDP growth and unemployment rate, one row per unit and year
+read_ameco_macro <- function() {
+  x <- read_prepared_input(ameco_macro_file, "R/19_prepare_ameco_macro.R")
+  require_columns(x, c("unit", "year", "real_gdp_growth_pct", "unemployment_rate_pct"),
+                  ameco_macro_file)
+  units <- c(treated_unit, donor_pool_adh16)
+  assert_panel_coverage(x, units, 1970:1988, ameco_macro_file)
+  assert_no_missing(x, "real_gdp_growth_pct", 1970:1988, ameco_macro_file)
+  assert_no_missing(x, "unemployment_rate_pct", 1972:1988, ameco_macro_file)
+  data.frame(unit = x$unit, year = as.integer(x$year), real_gdp_growth = x$real_gdp_growth_pct,
+             unemployment_rate = x$unemployment_rate_pct)
+}
+
+real_gdp_years <- 1970:1988
+
+#' Real GDP of West10 and the ADH-16 donors, one row per unit and year
+#' 1970-1988 (item 5 above)
+#'
+#' `real_gdp` in source units (West10: million EUR at 1995 prices, derived;
+#' donors: national currency, millions, constant prices of the national base
+#' year, constant within each donor) and `real_gdp_growth`, percent, from 1971.
+read_real_gdp <- function() {
+  w <- build_stala_real_gdp()
+  w <- w[w$year %in% real_gdp_years, ]
+  d <- read_sna93_donors("B1_GE", "V", donors = donor_pool_adh16, years = real_gdp_years)
+  x <- rbind(data.frame(unit = treated_unit, year = w$year, real_gdp = w$west10_million_eur_1995),
+             data.frame(unit = d$unit, year = d$year, real_gdp = d$value))
+  x <- x[order(x$unit, x$year), ]
+  rownames(x) <- NULL
+  assert_unique_keys(x, c("unit", "year"), "real GDP")
+  assert_panel_coverage(x, c(treated_unit, donor_pool_adh16), real_gdp_years, "real GDP")
+  assert_no_missing(x, "real_gdp", real_gdp_years, "real GDP")
+  x$real_gdp_growth <- stats::ave(x$real_gdp, x$unit,
+                                  FUN = function(v) c(NA, 100 * (v[-1L] / v[-length(v)] - 1)))
+  x
+}

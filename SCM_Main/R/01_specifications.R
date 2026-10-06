@@ -42,7 +42,15 @@
 # the ADH (2015) data, plus the nominal GFCF share of GDP (`gfcf_share`, built
 # in 13_build_panel.R from StaLa for West10 and OECD SNA93 for the donors),
 # which replaces ADH's invest60/70/80: ADH's 1980s ratio covers 1989, a
-# treated year.
+# treated year. Since 2026-10-05 (user decision; set "investment", the
+# default) also the two core determinants of investment missing from ADH's
+# growth-predictor set: the real long-term interest rate (cost of capital)
+# and real GDP growth (accelerator), averaged over the same windows. ADH's
+# original set stays available: environment variable SCM_COVARIATES=adh
+# (`covariate_base_set`), with outputs under Output/covariates_adh/. Under
+# "adh" the two investment covariates are reported in the balance table as
+# untargeted characteristics, never matched (the AMECO unemployment rate was
+# reported the same way until it was dropped later on 2026-10-05).
 #
 # This file writes nothing. It reads only Data/Prepared/shock_countries.csv
 # (when the `no_shock` variant is built) and Data/Prepared/trade_exposure_wdeu.csv
@@ -65,6 +73,11 @@ donor_pool_adh16 <- c(
 )
 # The ADH donors with complete STAN branch series from 1976 (arm 2).
 donor_pool_stan8 <- c("AUS", "AUT", "BEL", "ITA", "NLD", "NOR", "ESP", "USA")
+# The STAN-8 donors with complete STAN branch series from 1970: all but AUT,
+# which has none in 1970-1975 (audit 2026-10-05). Variants `mo_concat_1970`,
+# `mo_avg_1970` (user decision 2026-10-05: a longer arm-2 pre-period at the
+# cost of Austria).
+donor_pool_stan7 <- setdiff(donor_pool_stan8, "AUT")
 reunification_year <- 1990L
 # First treated year of every specification (supervisor's decision): 1989,
 # the year the Wall fell (in November). The pre-period therefore ends in 1988;
@@ -218,23 +231,95 @@ format_special <- function(x) {
   paste0(x[[1L]], " [", format_year_set(x[[2L]]), "; ", x[[3L]], "]")
 }
 
-covariate_sets <- c("adh", "adh_without_invest", "none")
+# Covariate sets (user decision 2026-10-05):
+#   - "investment" (default): ADH's set (below) plus `real_long_rate` (nominal
+#     long-term interest rate minus ADH CPI inflation, ex post) and
+#     `real_gdp_growth` (total GDP; donors OECD SNA93 B1_GE / V, West10 StaLa,
+#     derived; AMECO until 2026-10-05), the cost of capital and the
+#     accelerator;
+#   - "adh": ADH's set as used until 2026-10-04 (gdp, trade, infrate,
+#     gfcf_share, industry, schooling);
+#   - "<set>_without_invest" drops `gfcf_share` (variant `rate`, whose outcome
+#     it would equal); "none" has no covariates.
+# The base set of every run comes from the environment variable
+# SCM_COVARIATES ("investment" if unset), so every entry script can be run
+# with ADH's original set, e.g. in PowerShell
+#   $env:SCM_COVARIATES = "adh"; Rscript SCM_Main/R/35_estimator_selection.R
+# Runs with another base set write to Output/covariates_<set>/
+# (`output_root()`), never over the default results.
+covariate_base_sets <- c("investment", "adh")
+covariate_base_set <- Sys.getenv("SCM_COVARIATES", unset = "investment")
+if (!covariate_base_set %in% covariate_base_sets) {
+  stop("SCM_COVARIATES must be one of ", paste(covariate_base_sets, collapse = ", "), ".",
+       call. = FALSE)
+}
+covariate_sets <- c(covariate_base_sets, paste0(covariate_base_sets, "_without_invest"), "none")
+investment_covariates <- c("real_long_rate", "real_gdp_growth")
+# Characteristics reported in the balance table but never matched (user
+# decision 2026-10-05: unemployment is not a predictor). Since later on
+# 2026-10-05 none (user decision: the AMECO unemployment rate is dropped; the
+# "adh" set still reports the two investment covariates as untargeted).
+untargeted_characteristics <- character()
+
+# Years in which a covariate of the investment set or an untargeted
+# characteristic is observed for every unit (13_build_panel.R): the prepared
+# inputs end in 1988; Greece's long-term rate starts in 1973 and real GDP
+# growth in 1971 (SNA93 levels start in 1970). No window uses 1970 or 1971.
+# A stage's window is
+# clipped to these years, so the arm-1 in-time placebo (window 1972-1979)
+# averages the real rate over 1973-1979 for every unit and `timing_1990`
+# (1982-1989) stops at 1988. The windows of the main fits (1981-1988 /
+# 1983-1988) and of the selection training (1976-1983 / 1978-1983) are not
+# clipped. The clipped years appear in the predictor names.
+covariate_available_years <- list(
+  real_long_rate = 1973:1988,
+  real_gdp_growth = 1971:1988
+)
+
+#' A special predictor of `variable` over `years` clipped to its available years
+clipped_special <- function(variable, years) {
+  kept <- intersect(as.integer(years), covariate_available_years[[variable]])
+  if (!length(kept)) {
+    stop(variable, ": no available year in the window ", format_year_set(years), ".", call. = FALSE)
+  }
+  special(variable, kept)
+}
 
 #' Covariates of one stage whose predictor window is `years`
 #'
 #' Regular predictors are averaged over the window by `dataprep()`: ADH gdp,
 #' trade and infrate and the nominal GFCF share of GDP (`gfcf_share`, which
 #' replaces ADH invest60/70/80). industry is averaged
-#' over the window from 1971, schooling taken at `schooling_points()`. The rate
-#' variant drops the investment covariate (README §2.2).
-adh_covariates <- function(set, years) {
-  if (set == "none") return(list(regular = character(), special = list()))
+#' over the window from 1971, schooling taken at `schooling_points()`; under
+#' "investment" the real long-term rate and real GDP growth are averaged over
+#' the window clipped to their available years (`covariate_available_years`).
+#' The rate variant drops the investment-share covariate (README §2.2).
+#' `untargeted`: characteristics over the same (clipped) window that enter the
+#' balance table only: under "adh" the two investment covariates, so that
+#' both sets report the same characteristics (`untargeted_characteristics`
+#' is empty since the AMECO unemployment rate was dropped, 2026-10-05).
+stage_covariates <- function(set, years) {
+  if (set == "none") return(list(regular = character(), special = list(), untargeted = list()))
+  base <- sub("_without_invest$", "", set)
   list(
-    regular = c("gdp", "trade", "infrate", if (set == "adh") "gfcf_share"),
-    special = list(special("industry", years[years >= 1971L]),
-                   special("schooling", schooling_points(max(years))))
+    regular = c("gdp", "trade", "infrate", if (!grepl("_without_invest$", set)) "gfcf_share"),
+    special = c(list(special("industry", years[years >= 1971L]),
+                     special("schooling", schooling_points(max(years)))),
+                if (base == "investment") lapply(investment_covariates, clipped_special, years = years)),
+    untargeted = lapply(c(if (base == "adh") investment_covariates, untargeted_characteristics),
+                        clipped_special, years = years)
   )
 }
+
+#' Output folder of the covariate base set, relative to Output/ (none for the
+#' default set "investment")
+output_root <- function() {
+  if (covariate_base_set == "investment") character() else paste0("covariates_", covariate_base_set)
+}
+
+#' Relative path of an output folder that belongs to no single specification
+#' (Output/selection, Output/summary), under the covariate set's root
+output_rel <- function(...) do.call(file.path, as.list(c("Output", output_root(), ...)))
 
 #' The two outcome averages of `two_avg` for a fit window: 1976 to 1984 and
 #' 1985 to the last fit year. Both are truncated
@@ -288,7 +373,7 @@ outcome_block_windows <- function(fit_years, k, block_length = outcome_block_len
 synth_stages <- function(spec, w) {
   outcome <- outcome_definition(spec$arm, spec$outcome_measure)$variable
   make_stage <- function(predictor_years, optimize_years, v) {
-    stage <- adh_covariates(spec$covariates, predictor_years)
+    stage <- stage_covariates(spec$covariates, predictor_years)
     if (spec$outcome_predictor == "average") {
       stage$regular <- c(outcome, stage$regular)
     } else if (spec$outcome_predictor == "path") {
@@ -328,6 +413,9 @@ synth_stages <- function(spec, w) {
 # ---------------------------------------------------------------------------
 
 estimators <- c("synth", "multiout", "psc", "sdid")
+# Objectives of the multiple-outcome SCM (21_est_mult_outcomes.R; Sun et al.
+# 2025): concatenated, averaged and combined weights.
+multiout_combine_methods <- c("concat", "avg", "avg_concat")
 forms <- c("full_path", "blocks", "two_avg", "averaged", "none")
 outcome_predictor_types <- c("path", "blocks", "two_averages", "average", "none")
 # "direct": no V; W minimizes the pre-period outcome MSPE of the full path
@@ -358,7 +446,19 @@ selection_outcome <- c(gfcf_total = "gfcf_total", new_assets_branch = "new_asset
 # `blocks3` reached the full path's training weights exactly (validation
 # RMSPE 14.3429 for both, relative difference 1.5e-7), so `blocks3` is
 # selected by this rule.
-selection_tie_tolerance <- 1e-4
+# Since 2026-10-05 (user decision): 1%. A candidate within 1% of the smallest
+# validation RMSPE is tied, because a difference that small over five
+# validation years is not evidence; economic reasoning (the tie-break above)
+# should then decide. Until then 1e-4, a solver-precision tolerance (now
+# `fit_equivalence_tolerance`).
+selection_tie_tolerance <- 0.01
+# Numerical equivalence of two fits of the same design (relative pre-RMSPE):
+# the threshold of the MSCMT optimality check's decision rule (37_; user
+# decision 2026-10-02) and of the reliability step of the estimator selection
+# (35_; user decision 2026-10-05). 1e-4 until later on 2026-10-05, then 1%
+# (user decision: a better optimum counts as material only if it improves the
+# pre-RMSPE by more than 1%, the same tolerance as the selection ties).
+fit_equivalence_tolerance <- 0.01
 # Statuses say whether and when a variant is built; `checks` says which
 # checks it gets ("full" or "fit_only"); see `variant_entry()`.
 check_levels <- c("full", "fit_only")
@@ -414,7 +514,9 @@ base_specification <- function(arm) {
     outcome_blocks = NA_integer_,
     # With the full path the covariates only enter the balance table
     # (`v_selection = "direct"`).
-    covariates = "adh",
+    # Covariate set (user decision 2026-10-05): "investment" unless
+    # SCM_COVARIATES selects ADH's original set ("adh").
+    covariates = covariate_base_set,
     v_selection = "direct",
     # Optimizer arguments of every Synth::synth() call and of the in-space
     # placebos (Synth::synth_placebos()), identical everywhere (user
@@ -529,20 +631,15 @@ complete_specification <- function(spec) {
   }
   if (spec$estimator == "multiout") {
     # 21_est_mult_outcomes.R: at least two fitted series; auxiliary series are
-    # annual ADH columns of the panel or Tian et al.'s outcomes; the matching
-    # window (default: the fit years) lies inside the fit years.
+    # annual ADH columns of the panel or Tian et al.'s outcomes.
     mo <- spec$multiout
     fitted <- c(mo$fitted_outcomes, mo$auxiliary_outcomes)
-    match_years <- as.integer(mo$match_years)
-    pre_years <- seq.int(spec$start_year, as.integer(spec$treatment_year) - 1L -
-                           length(spec$anticipation_years))
-    if (length(mo$combine_method) != 1L || !mo$combine_method %in% c("concat", "avg") ||
+    if (length(mo$combine_method) != 1L || !mo$combine_method %in% multiout_combine_methods ||
         !is.logical(mo$fixedeff) || length(mo$fixedeff) != 1L || is.na(mo$fixedeff) ||
         !length(mo$fitted_outcomes) || !all(mo$fitted_outcomes %in% a$outcomes) ||
         !all(mo$auxiliary_outcomes %in% c("gdp", "infrate", "trade", "industry",
-                                          tian_outcome_variables)) ||
-        length(fitted) < 2L || anyDuplicated(fitted) ||
-        anyNA(match_years) || !all(match_years %in% pre_years)) {
+                                          "real_gdp_index", tian_outcome_variables)) ||
+        length(fitted) < 2L || anyDuplicated(fitted)) {
       stop(spec$variant_id, ": invalid multiout settings.", call. = FALSE)
     }
   }
@@ -620,7 +717,7 @@ complete_specification <- function(spec) {
     normalization_years = in_time_normalization,
     post_years = seq.int(b$in_time_year, last_pre),
     plot_years = seq.int(spec$start_year, last_pre),
-    panel_id = panel_id(spec$arm, spec$outcome_measure, in_time_normalization)
+    panel_id = panel_id(spec$arm, spec$outcome_measure, in_time_normalization, spec$start_year)
   )
 
   if (uses_predictors) {
@@ -654,8 +751,9 @@ complete_specification <- function(spec) {
     }
   }
 
-  spec$panel_id <- panel_id(spec$arm, spec$outcome_measure, spec$normalization_years)
-  spec$output_dir <- file.path(spec$arm, spec$variant_id)
+  spec$panel_id <- panel_id(spec$arm, spec$outcome_measure, spec$normalization_years,
+                            spec$start_year)
+  spec$output_dir <- do.call(file.path, as.list(c(output_root(), spec$arm, spec$variant_id)))
   spec
 }
 
@@ -717,11 +815,16 @@ normalization_base_problem <- function(spec, stages, base) {
 #' Id of the prepared panel: arm, outcome measure and normalization window
 #'
 #' An index panel exists once per normalization window, e.g.
-#' "gfcf_total_index_1976-1978" for the arm-1 base specification.
-panel_id <- function(arm, outcome_measure, normalization_years) {
+#' "gfcf_total_index_1976-1978" for the arm-1 base specification. A
+#' specification that starts before its arm's first data year has its own
+#' panel (its donor pool from its start year; 13_ `panel_scope()`), marked
+#' "_from<year>", e.g. "new_assets_branch_index_1976-1978_from1970".
+panel_id <- function(arm, outcome_measure, normalization_years,
+                     start_year = arm_definition(arm)$start_year) {
   paste(c(
     arm,
-    if (outcome_measure == "volume_index") c("index", format_year_set(normalization_years)) else "rate"
+    if (outcome_measure == "volume_index") c("index", format_year_set(normalization_years)) else "rate",
+    if (start_year < arm_definition(arm)$start_year) paste0("from", start_year)
   ), collapse = "_")
 }
 
@@ -743,7 +846,8 @@ check_stage_windows <- function(stages, fit_years, label) {
     }
     years <- c(s$optimize_years,
                if (length(s$regular)) s$predictor_years,
-               unlist(lapply(s$special, function(x) if (!x[[1L]] %in% exempt) x[[2L]])))
+               unlist(lapply(s$special, function(x) if (!x[[1L]] %in% exempt) x[[2L]])),
+               unlist(lapply(s$untargeted, `[[`, 2L)))
     if (!all(years %in% fit_years)) {
       stop(label, ", ", name, " stage: windows reach outside ", format_year_set(fit_years), ".",
            call. = FALSE)
@@ -780,7 +884,7 @@ form_deltas <- list(
 #' Reads Output/selection/selection.csv, written by
 #' 35_estimator_selection.R, and checks it against `selection_candidates`.
 selected_variants <- function() {
-  path <- file.path(scm_root, "Output", "selection", "selection.csv")
+  path <- file.path(scm_root, output_rel("selection", "selection.csv"))
   if (!file.exists(path)) {
     stop("Missing ", path, ". Run R/35_estimator_selection.R first.", call. = FALSE)
   }
@@ -877,21 +981,30 @@ tian_outcome_variables <- c(
 #' and Feller 2025; 21_est_mult_outcomes.R; README §3, §9)
 #'
 #' `outcomes` are the reported outcomes (every outcome of the arm); the weights
-#' are fitted on `fitted_outcomes` and `auxiliary_outcomes` in every fit year.
-multiout_delta <- function(combine_method) {
+#' are fitted on `fitted_outcomes` and `auxiliary_outcomes`, each in the fit
+#' years in which every unit has it. Fitted: GFCF (arm 1) or the three branches
+#' (arm 2; the total is their sum, reported with the branch weights, not
+#' fitted). Auxiliary: `auxiliary` if given (`mo_concat_gdp`), Tian et al.'s
+#' nine outcomes if `tian` (`mo_tian`), otherwise ADH gdp, infrate and trade
+#' in arm 1 (superseded 2026-10-05) and none in arm 2. `start_year`/
+#' `donor_pool` for the 1970 designs.
+multiout_delta <- function(combine_method, tian = FALSE, start_year = NULL, donor_pool = NULL,
+                           auxiliary = NULL) {
+  aux_given <- auxiliary
   function(a) {
-    if (a$arm == "gfcf_total") {
-      fitted <- "gfcf_total"
+    fitted <- if (a$arm == "gfcf_total") "gfcf_total" else c("agriculture", "producing_industry", "services")
+    auxiliary <- if (!is.null(aux_given)) {
+      aux_given
+    } else if (tian) {
+      tian_outcome_variables
+    } else if (a$arm == "gfcf_total") {
       # Annual ADH series over the fit years (1970-1988); fitted only, their
       # treated values after 1988 are not effects (pitfall 5).
-      auxiliary <- c("gdp", "infrate", "trade")
+      c("gdp", "infrate", "trade")
     } else {
-      # The total is the sum of the branches: reported with the branch
-      # weights, not fitted (it would count the branches twice).
-      fitted <- c("agriculture", "producing_industry", "services")
-      auxiliary <- character()
+      character()
     }
-    list(
+    c(list(
       estimator = "multiout",
       outcomes = a$outcomes,
       multiout = list(
@@ -899,10 +1012,14 @@ multiout_delta <- function(combine_method) {
         fitted_outcomes = fitted,
         auxiliary_outcomes = auxiliary,
         # De-meaned estimators: Sun et al. eq. (1); Tian et al. Online
-        # Appendix B.1 and their Sweden application (pitfall 2).
-        fixedeff = TRUE
+        # Appendix B.1 and their Sweden application (pitfall 2). With Tian's
+        # outcomes levels, as in Germany.R (user decision 2026-10-05): over
+        # four years de-meaning would remove the cross-country levels these
+        # outcomes carry.
+        fixedeff = !tian
       )
-    )
+    ), if (!is.null(start_year)) list(start_year = start_year),
+    if (!is.null(donor_pool)) list(donor_pool = donor_pool))
   }
 }
 
@@ -1018,47 +1135,92 @@ variant_registry <- list(
   rate = variant_entry(
     both_arms, "main", "full_path",
     "nominal investment / nominal GDP; the investment covariate (gfcf_share) dropped",
-    delta = function(a) list(outcome_measure = "nominal_rate", covariates = "adh_without_invest"),
+    delta = function(a) list(outcome_measure = "nominal_rate",
+                             covariates = paste0(covariate_base_set, "_without_invest")),
     checks = "full",
     note = "headline form only"
   ),
-  # 21_est_mult_outcomes.R, following Tian et al.'s code (Germany.R).
+  # 21_est_mult_outcomes.R: weights from augsynth::augsynth_multiout() (Sun et
+  # al.'s package; user decision 2026-10-05), plain SCM. Arm 2 fits the three
+  # branches; the total is reported with the branch weights, not fitted.
+  # Arm 1 (GFCF + ADH gdp, infrate, trade) superseded on 2026-10-05 (user
+  # decision): not requested; inflation shares little of GFCF's factor
+  # structure, and `mo_avg` averaged GFCF with inflation; arm 1 keeps
+  # `mo_tian`. (ADH's nominal gdp is mostly a common trend; real GDP does
+  # share GFCF's structure, README §2.2.)
   mo_concat = variant_entry(
     both_arms, c(gfcf_total = "appendix", new_assets_branch = "main"), "none",
-    paste("multiple-outcome SCM, concatenated objective (Tian et al. 2026 eq. 2.6; Sun et al.",
-          "2025), de-meaned; arm 1 GFCF + ADH gdp, infrate, trade; arm 2 the three branches"),
+    paste("multiple-outcome SCM, concatenated weights (Sun et al. 2025; = Tian et al. 2026",
+          "eq. 2.6), de-meaned; arm 2 the three branches, STAN-8, 1976-1988"),
     delta = multiout_delta("concat"),
+    status = c(gfcf_total = "superseded", new_assets_branch = "ready"),
     note = "arm 2: the total is reported with the branch weights, not fitted"
   ),
   mo_avg = variant_entry(
     both_arms, c(gfcf_total = "appendix", new_assets_branch = "main"), "none",
-    "multiple-outcome SCM, averaged objective (Sun et al. 2025), de-meaned; same series",
+    "multiple-outcome SCM, averaged weights (Sun et al. 2025), de-meaned; same series",
     delta = multiout_delta("avg"),
+    status = c(gfcf_total = "superseded", new_assets_branch = "ready"),
     note = "arm 2: the total is reported with the branch weights, not fitted"
   ),
-  # The analogue of Tian et al.'s German exercise: their nine outcomes (their
-  # data replace ADH's where both have a variable: CPI inflation instead of
-  # `infrate`) plus the GFCF index, matched in levels over 1985-1988, the
-  # pre-treatment years their OECD extract covers. 1970-1984 are not matched.
-  mo_tian = variant_entry(
+  # Arm-1 multiple-outcome run with related outcomes that share GFCF's factor
+  # structure (user decision 2026-10-05; README §2.2): real GDP, measured like
+  # the outcome (`real_gdp_index`, 13_), and ADH trade openness; inflation
+  # excluded (no shared structure), concatenated only (averaging trade with
+  # GFCF fails the same-direction requirement, Sun et al. Assumption 4).
+  mo_concat_gdp = variant_entry(
     "gfcf_total", "appendix", "none",
-    paste("multiple-outcome SCM on Tian et al.'s (2026) nine outcomes plus GFCF, matched in",
-          "levels over 1985-1988 (concatenated objective; Tian's German exercise)"),
-    delta = function(a) list(
-      estimator = "multiout",
-      outcomes = a$outcomes,
-      multiout = list(
-        combine_method = "concat",
-        fitted_outcomes = "gfcf_total",
-        auxiliary_outcomes = tian_outcome_variables,
-        # Levels, as in Germany.R: over four years de-meaning would remove the
-        # cross-country levels these outcomes carry.
-        fixedeff = FALSE,
-        match_years = 1985:1988
-      )
-    ),
+    paste("multiple-outcome SCM, concatenated weights, de-meaned: GFCF plus real GDP",
+          "(index, SNA93 donors / StaLa West10) and trade openness, 1970-1988"),
+    delta = multiout_delta("concat", auxiliary = c("real_gdp_index", "trade")),
+    note = "replaces the superseded arm-1 mo_concat / mo_avg (GFCF + ADH gdp, infrate, trade)"
+  ),
+  # Sun et al.'s (2025, §4.5) combined-weights sensitivity for the main arm-2
+  # design (user decision 2026-10-05): nu by their heuristic (21_).
+  mo_combined = variant_entry(
+    "new_assets_branch", "main", "none",
+    paste("multiple-outcome SCM, combined weights (Sun et al. 2025, §4.5; augsynth",
+          "'avg_concat', nu = q_avg / q_cat at the concatenated weights), de-meaned; same series"),
+    delta = multiout_delta("avg_concat"),
+    note = "sensitivity of mo_concat / mo_avg"
+  ),
+  # Longer arm-2 pre-period without Austria (user decision 2026-10-05): STAN-7
+  # from 1970, own panel (`panel_id()`). `mo_concat_noaut` separates the effect
+  # of dropping AUT from that of the six added years.
+  mo_concat_1970 = variant_entry(
+    "new_assets_branch", "main", "none",
+    "as mo_concat, STAN-7 (AUT dropped: no STAN data 1970-1975), 1970-1988",
+    delta = multiout_delta("concat", start_year = 1970L, donor_pool = donor_pool_stan7),
+    note = "arm 2: the total is reported with the branch weights, not fitted"
+  ),
+  mo_avg_1970 = variant_entry(
+    "new_assets_branch", "main", "none",
+    "as mo_avg, STAN-7 (AUT dropped: no STAN data 1970-1975), 1970-1988",
+    delta = multiout_delta("avg", start_year = 1970L, donor_pool = donor_pool_stan7),
+    note = "arm 2: the total is reported with the branch weights, not fitted"
+  ),
+  mo_concat_noaut = variant_entry(
+    "new_assets_branch", "appendix", "none",
+    "bridge: as mo_concat without AUT, 1976-1988 (between mo_concat and mo_concat_1970)",
+    delta = function(a) c(multiout_delta("concat")(a), list(excluded_donors = "AUT")),
+    status = "reference"
+  ),
+  # Tian et al.'s German exercise: their nine outcomes (their data replace
+  # ADH's where both have a variable: CPI inflation instead of `infrate`) plus
+  # the arm's investment series, concatenated, in levels. Each series is
+  # matched in the pre-treatment years in which every unit has it (Tian et al.
+  # Online Appendix B.3.2; user decision 2026-10-05: the longest possible
+  # window): GFCF 1970-1988 / branches 1976-1988, Tian's outcomes 1985-1988
+  # (their OECD extract starts in 1985).
+  mo_tian = variant_entry(
+    both_arms, c(gfcf_total = "appendix", new_assets_branch = "main"), "none",
+    paste("multiple-outcome SCM on Tian et al.'s (2026) nine outcomes plus GFCF (arm 1) or",
+          "the three branches (arm 2), concatenated weights, levels; investment series over",
+          "the whole pre-period, Tian's outcomes over 1985-1988"),
+    delta = multiout_delta("concat", tian = TRUE),
     note = paste("no in-time placebo or backdating (Tian's data start in 1985); private social",
-                 "expenditure matched in 1985 and 1988 only (NOR missing 1986-1987)")
+                 "expenditure matched in 1985 and 1988 only (NOR missing 1986-1987); until",
+                 "2026-10-05 arm 1 only, with GFCF matched over 1985-1988 only")
   ),
   # --- Appendix (README §2.2) ---
   # Penalized SC follows the authors' code (Abadie and L'Hour 2021; pensynth,

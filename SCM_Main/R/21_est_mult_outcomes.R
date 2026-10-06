@@ -1,82 +1,56 @@
 ##########################################################################
 # Multiple-outcome synthetic control for the SCM_Main analysis.
 #
-# The estimator is the one proposed in
+# Methods:
+#   Sun, L., Ben-Michael, E. and Feller, A. (2025) "Using multiple outcomes to
+#   improve the synthetic control method", Review of Economics and Statistics,
+#   doi:10.1162/rest_a_01592: concatenated, averaged and combined weights
+#   (§4.1, §4.5), de-meaned estimators (eq. 1), low-rank diagnostics (§4.5);
+#   Tian, W., Lee, S. and Panchenko, V. (2026) "Synthetic controls with
+#   multiple outcomes", The Econometrics Journal, 29(3), 343-359,
+#   doi:10.1093/ectj/utag005: the concatenated estimator (eq. 2.6; Sun et al.
+#   §4.1: the same weights) and the German application whose nine outcomes
+#   `mo_tian` uses.
 #
-#   Tian, W., Lee, S. and Panchenko, V. (2026)
-#   "Synthetic controls with multiple outcomes"
-#   The Econometrics Journal, 29(3), 343-359. doi:10.1093/ectj/utag005
+# Weights come from Sun et al.'s package augsynth (Ben-Michael, GitHub
+# ebenmichael/augsynth 0.2.0, commit 7e70072 in renv.lock; user decision
+# 2026-10-05, README §3): augsynth_multiout(progfunc = "None", scm = TRUE),
+# plain SCM without the ridge augmentation. Until 2026-10-05 this file copied
+# Tian et al.'s solver (fn_W() from Germany.R, quadprog); the package gives
+# the same weights for the same objective (README §3).
 #
-# (eq. 2.6: one set of simplex weights that minimizes the pre-treatment
-# imbalance of all related outcomes stacked together), which
+# Objectives (`multiout$combine_method`), in the package's scaling:
+#   "concat"     every series in each of its matching years, each series
+#                scaled by 1 / (sqrt(#years) * its SD over the donors);
+#   "avg"        the yearly mean of the series, each divided by its SD over
+#                the donors;
+#   "avg_concat" Sun et al.'s combined weights: the package minimizes
+#                nu * q_avg^2 + (1 - nu) * q_cat^2 with nu = q_avg / q_cat at
+#                the concatenated weights (Sun et al.'s heuristic). The paper
+#                mixes the unsquared imbalances, so the package's nu indexes
+#                the same frontier on another scale.
+# De-meaned (`fixedeff = TRUE`): every series in deviations from each unit's
+# mean over its matching years; synthetic = the unit's mean + the weighted
+# donor deviations (Sun et al. eq. 1). `mo_tian` matches levels, as Germany.R.
 #
-#   Sun, L., Ben-Michael, E. and Feller, A. (2025)
-#   "Using multiple outcomes to improve the synthetic control method"
-#   Review of Economics and Statistics. doi:10.1162/rest_a_01592
+# Matching years: each series in the fit years in which every unit of the arm
+# has it (Tian et al. Online Appendix B.3.2), e.g. in `mo_tian` the investment
+# series over the whole pre-period and Tian's outcomes over 1985-1988 (private
+# social expenditure in 1985 and 1988: NOR lacks 1986-1987). "avg" and
+# "avg_concat" need the same years for every series.
 #
-# call the concatenated weights (`combine_method = "concat"`, variants
-# `mo_concat`, `mo_tian`). Sun et al. add the averaged weights, which fit the
-# average of the standardized outcomes (`"avg"`, variant `mo_avg`).
+# Package pitfalls handled in `multiout_weights()` (README §9, pitfall 3):
+#   - augsynth fits the units sorted by name but labels the weights in data
+#     order; the units therefore get keys that sort in the run's order, and
+#     the package's data matrix is checked against the input;
+#   - augsynth needs at least one post-treatment year; its weights depend on
+#     the pre-treatment years only and its predictions are not used, so one
+#     placeholder year of zeros is passed.
 #
-# The code follows the authors' replication code for Tian et al.'s German
-# application (`Germany.R`, replication package doi:10.5281/zenodo.18931234;
-# local copy Archive/External/Tian et al 2026 replication set Germany/). Blocks
-# marked "## Tian:" follow it:
-#   - fn_W() is copied verbatim: W by quadprog::solve.QP() on the simplex, with
-#     Tian's ridge of 1e-7;
-#   - the matching matrix Z has one row per unit and one column per matching
-#     variable, is scaled without centring, and gets equal V = 1/ncol(Z);
-#   - the synthetic path is t(Y0) %*% W.
-# Changes against Germany.R (README §3, §9):
-#   - data come from the prepared panel (13_) and the specification (01_:
-#     `spec$multiout`) instead of repgermany.dta and all.xlsx. The matching
-#     variables are each fitted series in every year of the matching window
-#     (default: the fit years 1970-1988 / 1976-1988), not one year (Tian: 1989):
-#       `mo_concat`, `mo_avg`, arm 1: the GFCF index plus ADH gdp, infrate and
-#              trade (auxiliary outcomes, fitted only; their treated values
-#              after 1988 are not effects, README §9 pitfall 5);
-#       `mo_concat`, `mo_avg`, arm 2: the three branch indices; the total is
-#              reported with the branch weights but not fitted, because it is
-#              the sum of the branches;
-#       `mo_tian`, arm 1: the GFCF index plus Tian et al.'s nine outcomes
-#              (Data/Prepared/tian_outcomes_1985-1988.csv, built as in
-#              Germany.R), matched over 1985-1988, the pre-treatment years
-#              their OECD extract covers; 1970-1984 are not matched;
-#   - a series is matched in the years of the window in which every unit of
-#     the arm has it (Tian et al. Online Appendix B.3.2: each outcome is
-#     matched in the periods in which it is observed), and each series is
-#     weighted by 1/(its number of years), relative to the longest series (their
-#     1/#pre-periods). Only `mo_tian` has such a series (private social
-#     expenditure: NOR missing 1986-1987, so matched in 1985 and 1988);
-#   - de-meaned outcomes (`fixedeff = TRUE`, `mo_concat`, `mo_avg`): every
-#     series in deviations from each unit's own mean over its matching years,
-#     and the synthetic outcome is the treated unit's mean plus the weighted
-#     donor deviations (Sun et al. eq. 1; Tian et al. Online Appendix B.1,
-#     eq. B.1.1, and their Sweden application, B.3.2). `mo_tian` matches levels
-#     (`fixedeff = FALSE`), as Germany.R does;
-#   - scaling: Germany.R divides each column of Z by its SD across units. With
-#     one year per outcome that is one SD per outcome. With several years per
-#     outcome, each series is divided by one SD, of its (de-meaned) values over
-#     all units and matching years, as Sun et al. (§4.5) recommend. Column-wise
-#     scaling would weight years by how similar the units are in that year:
-#     under the 1976-1978 index base the SD across units is 2.2 index points in
-#     1977 against 21.9 in 1988 (arm 1, not de-meaned), so 1977 would get
-#     about 100 times the weight of 1988;
-#   - `fit_multiout()` returns the shared estimator interface of fit_synth()
-#     (README §7), one outcome per call, so run_robustness.R and the placebo
-#     loops can use either estimator. W does not depend on `outcome`. The
-#     pre-RMSPE covers all fit years, matched or not;
-#   - the low-rank diagnostics Sun et al. (§4.5) recommend are added
-#     (`multiout_diagnostics()`).
-# Not implemented: Sun et al.'s combined-weights sensitivity (§4.5), augmented
-# (ridge) SCM, which Tian et al. recommend when the fit is poor, and inference
-# (Tian et al. Online Appendix B.3.3 use ADH permutation; README §4).
-#
-# This module consumes the prepared panel (`load_panel(spec)`) and, for
-# `mo_tian`, the prepared Tian outcomes (`load_tian_outcomes()`). It reads no
-# raw data and writes no files. Run as a script, it fits every
-# multiple-outcome variant of both arms and prints the results and the
-# diagnostics:
+# Reads the prepared panel (`load_panel(spec)`) and, for `mo_tian`, the
+# prepared Tian outcomes (`load_tian_outcomes()`); reads no raw data and writes
+# no files. Run as a script, it fits every multiple-outcome variant with status
+# "ready" or "reference" and prints fits, weights, balance and diagnostics:
 #   Rscript SCM_Main/R/21_est_mult_outcomes.R
 ##########################################################################
 
@@ -92,29 +66,9 @@ if (!exists("scm_root") || !exists("complete_specification") || !exists("load_ti
   stop("Source R/00_setup.R, 01_specifications.R and 13_build_panel.R before ",
        "R/21_est_mult_outcomes.R.", call. = FALSE)
 }
-check_packages("quadprog")
 
 # ---------------------------------------------------------------------------
-# Tian et al. (2026): weights (Germany.R, copied verbatim)
-# ---------------------------------------------------------------------------
-
-## Tian: fn_W
-# Zi: matching variables of the treated unit (column vector); ZJ: one row per
-# donor; V: diagonal matrix of variable weights. Minimizes
-# (Zi - t(ZJ) W)' V (Zi - t(ZJ) W) subject to sum(W) = 1 and W >= 0.
-fn_W = function(Zi,ZJ,V){
-  require("quadprog")
-  J = nrow(ZJ)
-  Dmat = ZJ %*% V %*% t(ZJ)+ (10^-7) * diag(J)
-  dvec = ZJ %*% V %*% Zi
-  Amat = cbind(cbind(rep(1,J)),diag(1,J,J))
-  bvec = c(1,rep(0,J))
-  W = solve.QP(Dmat, dvec, Amat, bvec, meq = 1)$solution
-  return(W)
-}
-
-# ---------------------------------------------------------------------------
-# Helpers
+# Data
 # ---------------------------------------------------------------------------
 
 # Tian et al.'s outcomes, read once per session (only `mo_tian` needs them).
@@ -128,9 +82,9 @@ tian_outcome_data <- function() {
 #'
 #' A series is an outcome of the panel (rows `outcome == series`, column
 #' `investment_index`), one of Tian et al.'s outcomes (`tian_*`, prepared file)
-#' or an auxiliary ADH column of the panel (gdp, infrate, trade). The ADH
-#' columns are identical in every outcome's rows, so they are read from the
-#' rows of the arm's first outcome. Stops on any missing value unless
+#' or an auxiliary unit-year column of the panel (ADH gdp, infrate, trade;
+#' `real_gdp_index`). These columns are identical in every outcome's rows, so
+#' they are read from the rows of the arm's first outcome. Stops on any missing value unless
 #' `allow_missing`.
 series_matrix <- function(panel, spec, series, units, years, allow_missing = FALSE) {
   if (series %in% panel$outcome) {
@@ -150,28 +104,18 @@ series_matrix <- function(panel, spec, series, units, years, allow_missing = FAL
   Y
 }
 
-#' Matching years of one series
+#' Matching years of one series: the fit years in which every unit of the arm
+#' (treated unit and donor pool) has it
 #'
-#' The years of the matching window (`multiout$match_years`, default the fit
-#' years) in which every unit of the arm (treated unit and donor pool) has the
-#' series. Fixed per arm, so placebo and leave-one-out runs match the same
-#' years. Stops if the window leaves the run's fit years (e.g. the in-time
-#' placebo of `mo_tian`, whose data start in 1985).
+#' Fixed per arm, so placebo and leave-one-out runs match the same years. Stops
+#' if there is none (e.g. the in-time placebo of `mo_tian`, whose Tian data
+#' start in 1985).
 series_match_years <- function(panel, spec, series) {
-  window <- if (length(spec$multiout$match_years)) {
-    as.integer(spec$multiout$match_years)
-  } else {
-    spec$fit_years
-  }
-  if (!all(window %in% spec$fit_years)) {
-    stop(spec$variant_id, ": matching years ", format_year_set(window),
-         " lie outside the fit years ", format_year_set(spec$fit_years), ".", call. = FALSE)
-  }
-  Y <- series_matrix(panel, spec, series, c(spec$treated_unit, spec$donor_pool), window,
+  Y <- series_matrix(panel, spec, series, c(spec$treated_unit, spec$donor_pool), spec$fit_years,
                      allow_missing = TRUE)
-  years <- window[colSums(is.na(Y)) == 0L]
+  years <- spec$fit_years[colSums(is.na(Y)) == 0L]
   if (!length(years)) {
-    stop(spec$variant_id, ": ", series, " has no year in which every unit is observed.",
+    stop(spec$variant_id, ": ", series, " has no fit year in which every unit is observed.",
          call. = FALSE)
   }
   years
@@ -185,48 +129,74 @@ multiout_series <- function(panel, spec, series, units) {
   })
 }
 
-#' De-mean each matrix by row if `fixedeff`
+#' De-mean each matrix by row if `fixedeff` (Sun et al. eq. 1)
 multiout_centre <- function(Y_list, fixedeff) {
-  ## Sun et al. eq. (1); Tian et al. Online Appendix B.1: deviations from each
-  ## unit's mean over the matching years
   if (!isTRUE(fixedeff)) return(Y_list)
   lapply(Y_list, function(Y) Y - rowMeans(Y))
 }
 
-#' Standardized matching matrix Z of a set of matrices
-#'
-#' Each series divided by its SD over all units and matching years (see
-#' header) and weighted by 1/(its number of years), relative to the longest
-#' series (Tian et al. Online Appendix B.3.2), then stacked side by side
-#' ("concat", Tian et al. eq. 2.6) or averaged year by year ("avg", Sun et
-#' al.'s averaged objective, which needs the same years for every series).
-multiout_Z <- function(Y_list, combine_method) {
-  n_years <- vapply(Y_list, ncol, integer(1L))
-  Z_list <- lapply(Y_list, function(Y) {
-    Y / stats::sd(as.numeric(Y)) * sqrt(max(n_years) / ncol(Y))
-  })
-  if (combine_method == "avg" &&
-      length(unique(lapply(Y_list, colnames))) != 1L) {
-    stop("combine_method 'avg' needs the same matching years for every series.", call. = FALSE)
-  }
-  switch(combine_method,
-         concat = do.call(cbind, Z_list),
-         avg = Reduce(`+`, Z_list) / length(Z_list),
-         stop("Unknown combine_method: ", combine_method, call. = FALSE))
-}
+# ---------------------------------------------------------------------------
+# Weights (augsynth)
+# ---------------------------------------------------------------------------
 
-#' Donor weights from a matching matrix Z (treated unit in the first row)
-multiout_solve <- function(Z) {
-  ## Tian: V = rep(1/ncol(Z),ncol(Z))
-  ##       W = fn_W(cbind(Z[treated,]),Z[donors,],diag(V,ncol(Z)))
-  V <- rep(1 / ncol(Z), ncol(Z))
-  W <- suppressPackageStartupMessages(
-    fn_W(cbind(Z[1L, ]), Z[-1L, , drop = FALSE], diag(V, ncol(Z)))
+#' Donor weights from augsynth::augsynth_multiout()
+#'
+#' `Y_list`: one units x years matrix per series over its matching years,
+#' treated unit in the first row, as observed (the package de-means if
+#' `fixedeff` and standardizes). `nu`: only for "avg_concat".
+multiout_weights <- function(Y_list, combine_method, fixedeff, nu = NULL) {
+  n <- nrow(Y_list[[1L]])
+  key <- sprintf("u%03d", seq_len(n))  # sorts in the run's order (augsynth sorts by name)
+  pre_years <- sort(unique(as.integer(unlist(lapply(Y_list, colnames)))))
+  t_int <- max(pre_years) + 1L         # placeholder post-treatment year (header)
+  long <- expand.grid(year = c(pre_years, t_int), unit = key, stringsAsFactors = FALSE)
+  long$trt <- as.integer(long$unit == key[1L])
+  pre <- long$year < t_int
+  X <- list()
+  for (s in names(Y_list)) {
+    j <- match(long$year, as.integer(colnames(Y_list[[s]])))
+    long[[s]] <- ifelse(pre, Y_list[[s]][cbind(match(long$unit, key), j)], 0)
+    X[[s]] <- matrix(long[[s]][pre], n, length(pre_years), byrow = TRUE)
+  }
+  form <- stats::as.formula(paste0("cbind(", paste(names(Y_list), collapse = ", "), ") ~ trt"))
+  call_package <- function(...) {
+    augsynth::augsynth_multiout(form, unit, year, t_int, long, progfunc = "None", scm = TRUE,
+                                fixedeff = fixedeff, combine_method = combine_method, ...)
+  }
+  fit <- withCallingHandlers(
+    if (is.null(nu)) call_package() else call_package(nu = nu),
+    # `nu` is also handed on to the (unused) ridge step, which warns about it.
+    warning = function(w) {
+      if (grepl("Unused parameters in using ridge augmented weights: nu", conditionMessage(w),
+                fixed = TRUE)) invokeRestart("muffleWarning")
+    }
   )
-  if (any(W < -1e-8) || abs(sum(W) - 1) > 1e-8) {
-    stop("fn_W(): weights violate the simplex constraints.", call. = FALSE)
+  # Pitfall: the package must have seen the units in the run's order.
+  if (!identical(as.integer(fit$data$trt), c(1L, rep(0L, n - 1L))) ||
+      !isTRUE(all.equal(unname(fit$data$X), unname(do.call(cbind, X))))) {
+    stop("augsynth_multiout(): units not in the expected order.", call. = FALSE)
+  }
+  W <- as.numeric(fit$weights)
+  if (any(W < -1e-6) || abs(sum(W) - 1) > 1e-6) {
+    stop("augsynth_multiout(): weights violate the simplex constraints.", call. = FALSE)
   }
   W
+}
+
+#' Standardized pre-treatment gaps (years x series) of weights W, each series
+#' divided by its SD over the donors, as augsynth standardizes it
+standardized_gaps <- function(Y_pre, W) {
+  sapply(Y_pre, function(Y) {
+    Z <- Y / stats::sd(Y[-1L, ])
+    Z[1L, ] - as.numeric(t(Z[-1L, , drop = FALSE]) %*% W)
+  })
+}
+
+#' Sun et al.'s heuristic nu = q_avg / q_cat at the concatenated weights
+#' (§4.5), on the de-meaned (if `fixedeff`) and standardized series
+sun_nu <- function(Y_pre, W_concat) {
+  gap <- standardized_gaps(Y_pre, W_concat)
+  sqrt(mean(rowMeans(gap)^2)) / sqrt(mean(gap^2))
 }
 
 #' Treated path, synthetic path and gap of one series, given donor weights
@@ -234,7 +204,7 @@ multiout_solve <- function(Z) {
 #' `Y` holds the plot years, treated unit first. De-meaned: synthetic = the
 #' treated unit's mean over `centre_years` + the weighted donor deviations
 #' from their own means over those years (Sun et al. eq. 1). Levels:
-#' t(Y0) %*% W.
+#' t(Y0) %*% W, as in Tian et al.'s Germany.R.
 multiout_path <- function(Y, W, spec, centre_years) {
   years <- as.integer(colnames(Y))
   if (isTRUE(spec$multiout$fixedeff)) {
@@ -245,7 +215,6 @@ multiout_path <- function(Y, W, spec, centre_years) {
     mean_treated <- 0
     mean_donors <- 0
   }
-  ## Tian: synthY0 = t(Y[donors,])%*%W
   synthetic <- mean_treated + as.numeric(t(Y[-1L, , drop = FALSE] - mean_donors) %*% W)
   data.frame(
     year = years,
@@ -267,8 +236,8 @@ multiout_path <- function(Y, W, spec, centre_years) {
 #'
 #' @param panel Prepared panel of the specification (`load_panel(spec)`).
 #' @param specification Completed specification with `estimator = "multiout"`
-#'   (variants `mo_concat`, `mo_avg`, `mo_tian`); also the run specifications
-#'   of `in_time_specification()` and `without_donors()`.
+#'   (variants `mo_*`); also the run specifications of
+#'   `in_time_specification()` and `without_donors()`.
 #' @param treated Unit code of the treated unit (in-space placebos pass a donor).
 #' @param donors Unit codes of the donor pool.
 #' @param outcome Reported outcome (one of `specification$outcomes`). The
@@ -277,12 +246,12 @@ multiout_path <- function(Y, W, spec, centre_years) {
 #' @return The shared estimator interface of fit_synth() (README §7):
 #'   `weights`, `path` (year, treated, synthetic, gap, period), `gap`,
 #'   `rmspe_pre` (all fit years), `rmspe_post` and `extra` (weights with unit
-#'   ids; `balance`: per fitted series its matching years, treated, synthetic
-#'   and unweighted donor means over them (the analogue of Tian et al.'s
-#'   Table 2) and pre-treatment RMSPE of the synthetic control and the donor
-#'   mean; `rmspe_matched`, the reported outcome's RMSPE over its matching
-#'   years; `outcome_path_optimum` NULL, as for designs without an exact
-#'   optimum).
+#'   ids; `nu` of the combined weights; `balance`: per fitted series its
+#'   matching years, treated, synthetic and unweighted donor means over them
+#'   (the analogue of Tian et al.'s Table 2) and pre-treatment RMSPE of the
+#'   synthetic control and the donor mean; `rmspe_matched`, the reported
+#'   outcome's RMSPE over its matching years; `outcome_path_optimum` NULL, as
+#'   for designs without an exact optimum).
 fit_multiout <- function(panel, specification,
                          treated = specification$treated_unit,
                          donors = specification$donors,
@@ -323,10 +292,16 @@ fit_multiout <- function(panel, specification,
   units <- c(treated, donors)
   series <- c(mo$fitted_outcomes, mo$auxiliary_outcomes)
 
-  ## Tian: Z = scale(Z, center = F, scale = sd); V = 1/ncol(Z); W = fn_W(...)
   Y_raw <- multiout_series(panel, spec, series, units)
   Y_pre <- multiout_centre(Y_raw, mo$fixedeff)
-  W <- multiout_solve(multiout_Z(Y_pre, mo$combine_method))
+  if (mo$combine_method != "concat" && length(unique(lapply(Y_raw, colnames))) != 1L) {
+    stop(spec$variant_id, ": '", mo$combine_method, "' needs the same matching years for ",
+         "every series.", call. = FALSE)
+  }
+  nu <- if (mo$combine_method == "avg_concat") {
+    sun_nu(Y_pre, multiout_weights(Y_raw, "concat", mo$fixedeff))
+  }
+  W <- multiout_weights(Y_raw, mo$combine_method, mo$fixedeff, nu)
   weights <- data.frame(unit = donors, unit_id = lookup$unit_id[match(donors, lookup$unit)],
                         weight = W)
 
@@ -343,13 +318,13 @@ fit_multiout <- function(panel, specification,
   # Balance (Tian et al. Table 2, over each series' matching years): means of
   # the treated unit, the synthetic control and the unweighted donor mean as
   # observed, and the pre-treatment RMSPE (de-meaned if fixedeff) in the
-  # series' own units and in SDs.
+  # series' own units and in SDs over the donors.
   balance <- do.call(rbind, lapply(series, function(s) {
     raw <- Y_raw[[s]]
     fit <- Y_pre[[s]]
     fit_gap <- fit[1L, ] - as.numeric(t(fit[-1L, , drop = FALSE]) %*% W)
     mean_gap <- fit[1L, ] - colMeans(fit[-1L, , drop = FALSE])
-    sd_s <- stats::sd(as.numeric(fit))
+    sd_s <- stats::sd(fit[-1L, ])
     data.frame(series = s, fitted_as = if (s %in% mo$fitted_outcomes) "outcome" else "auxiliary",
                years = format_year_set(as.integer(colnames(raw))),
                treated_mean = mean(raw[1L, ]),
@@ -375,12 +350,13 @@ fit_multiout <- function(panel, specification,
       weights = weights,
       balance = balance,
       combine_method = mo$combine_method,
+      nu = nu,
       fixedeff = isTRUE(mo$fixedeff),
       fitted_series = series,
       outcome_fitted = outcome %in% series,
       matched_years = matched_years,
       rmspe_matched = rmspe(path$gap[path$year %in% matched_years]),
-      # No exact optimum to compare with: W is the exact solution of the QP.
+      # No exact optimum to compare with: W solves the package's QP.
       outcome_path_optimum_rmspe = NA_real_,
       outcome_path_optimum = NULL,
       rmspe_ratio = rmspe_post / rmspe_pre,
@@ -398,32 +374,31 @@ fit_multiout <- function(panel, specification,
 #' Low-rank diagnostics of a multiple-outcome specification
 #'
 #' Sun et al. (§4.5, "Assess the low-rank assumption"):
-#'   - `singular_values`: share of the squared singular values of the stacked,
-#'     (de-meaned) and standardized matching matrix (all units x series and
-#'     matching years) carried by the first components;
+#'   - `singular_values`: share of the squared singular values of the stacked
+#'     (de-meaned) pre-treatment matrix, scaled as the concatenated objective
+#'     scales it, carried by the first components;
 #'   - `held_out`: each fitted series left out in turn; its pre-treatment RMSPE
-#'     (in SDs) under the concatenated weights of the other series, against
-#'     its own separate weights (the single-outcome estimator, same
-#'     de-meaning and solver). A ratio near 1 supports a shared factor
-#'     structure. With few matching years (`mo_tian`: 1985-1988) a single
-#'     series is fitted almost exactly by its own weights, so the ratio is
-#'     uninformative there; read the held-out RMSPE itself.
+#'     (in SDs over the donors) under the concatenated weights of the other
+#'     series, against its own separate weights. Sun et al. read the level of
+#'     the held-out fit. The ratio is inflated whenever a series is fitted
+#'     almost exactly by its own weights: a series dominated by a common trend
+#'     (ADH's nominal gdp: own 0.016, held-out 0.117, ratio 7.5) or one with few
+#'     matching years (Tian's outcomes, 1985-1988). Read the held-out RMSPE
+#'     itself, not the ratio alone.
 multiout_diagnostics <- function(panel, spec) {
   units <- c(spec$treated_unit, spec$donors)
   series <- c(spec$multiout$fitted_outcomes, spec$multiout$auxiliary_outcomes)
-  Y_pre <- multiout_centre(multiout_series(panel, spec, series, units), spec$multiout$fixedeff)
-  d <- svd(multiout_Z(Y_pre, "concat"))$d
+  fixedeff <- spec$multiout$fixedeff
+  Y_raw <- multiout_series(panel, spec, series, units)
+  Y_pre <- multiout_centre(Y_raw, fixedeff)
+  Z <- do.call(cbind, lapply(Y_pre, function(Y) Y / (stats::sd(Y[-1L, ]) * sqrt(ncol(Y)))))
+  d <- svd(Z)$d
   singular_values <- data.frame(component = seq_along(d), share = d^2 / sum(d^2),
                                 cumulative_share = cumsum(d^2) / sum(d^2))
-
-  std_rmspe <- function(s, W) {
-    Zs <- Y_pre[[s]] / stats::sd(as.numeric(Y_pre[[s]]))
-    rmspe(Zs[1L, ] - as.numeric(t(Zs[-1L, , drop = FALSE]) %*% W))
-  }
+  std_rmspe <- function(s, W) rmspe(standardized_gaps(Y_pre[s], W))
   held_out <- do.call(rbind, lapply(series, function(s) {
-    own <- std_rmspe(s, multiout_solve(multiout_Z(Y_pre[s], "concat")))
-    others <- setdiff(series, s)
-    held <- std_rmspe(s, multiout_solve(multiout_Z(Y_pre[others], "concat")))
+    own <- std_rmspe(s, multiout_weights(Y_raw[s], "concat", fixedeff))
+    held <- std_rmspe(s, multiout_weights(Y_raw[setdiff(series, s)], "concat", fixedeff))
     data.frame(series = s, rmspe_pre_sd_own_weights = own,
                rmspe_pre_sd_held_out = held, ratio = held / own)
   }))
@@ -431,35 +406,34 @@ multiout_diagnostics <- function(panel, spec) {
 }
 
 # ---------------------------------------------------------------------------
-# Script mode: every multiple-outcome variant of both arms (nothing is written)
+# Script mode: every ready or reference multiple-outcome variant (nothing is
+# written)
 # ---------------------------------------------------------------------------
 
 if (sys.nframe() == 0L) {
   for (arm in names(arms)) {
-    variants <- Filter(function(v) arm %in% variant_registry[[v]]$arms,
-                       c("mo_concat", "mo_avg", "mo_tian"))
-    for (variant in variants) {
-      spec <- variant_specification(arm, variant)
+    specs <- Filter(function(s) s$estimator == "multiout",
+                    arm_specifications(arm, statuses = c("ready", "reference")))
+    for (spec in specs) {
       panel <- load_panel(spec)
-      cat(sprintf("\n== %s / %s | fitted: %s | de-meaned %s | matched %s\n", arm, spec$variant_id,
-                  paste(c(spec$multiout$fitted_outcomes, spec$multiout$auxiliary_outcomes),
-                        collapse = ", "),
-                  spec$multiout$fixedeff,
-                  format_year_set(if (length(spec$multiout$match_years)) spec$multiout$match_years
-                                  else spec$fit_years)))
+      cat(sprintf("\n== %s / %s | %s, de-meaned %s | donors %s | fit %s\n", arm, spec$variant_id,
+                  spec$multiout$combine_method, spec$multiout$fixedeff,
+                  paste(spec$donors, collapse = " "), format_year_set(spec$fit_years)))
       for (o in spec$outcomes) {
         fit <- fit_multiout(panel, spec, outcome = o)
-        cat(sprintf(paste0("   %-18s pre-RMSPE %.3f (%s; matched years %.3f) | ",
+        cat(sprintf(paste0("   %-18s pre-RMSPE %.3f (matched years %.3f) | ",
                            "mean post gap %.2f (%.2f%%)%s\n"), o,
-                    fit$rmspe_pre, format_year_set(spec$fit_years), fit$extra$rmspe_matched,
+                    fit$rmspe_pre, fit$extra$rmspe_matched,
                     fit$extra$post_mean_gap, fit$extra$post_mean_relative_gap_percent,
                     if (fit$extra$outcome_fitted) "" else " [not fitted]"))
       }
       top <- fit$weights[fit$weights$weight > 0.001, ]
       top <- top[order(-top$weight), ]
-      cat("   weights:", paste(sprintf("%s %.3f", top$unit, top$weight), collapse = ", "), "\n")
+      cat("   weights:", paste(sprintf("%s %.3f", top$unit, top$weight), collapse = ", "),
+          if (!is.null(fit$extra$nu)) sprintf("| nu %.3f", fit$extra$nu), "\n")
       print(fit$extra$balance, digits = 3, row.names = FALSE)
-      # The diagnostics use the concatenated objective; `mo_avg` shares its series.
+      # The diagnostics use the concatenated objective; `mo_avg`, `mo_combined`
+      # and `mo_avg_1970` share the series of a concatenated variant.
       if (spec$multiout$combine_method != "concat") next
       diagnostics <- multiout_diagnostics(panel, spec)
       cat(sprintf("-- diagnostics: first 1/2/3 singular components carry %s of the variation\n",

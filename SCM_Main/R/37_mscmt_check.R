@@ -24,8 +24,11 @@
 #   - material improvement of the main fit: `blocks3` is not computed
 #     reliably by Synth, and `full_path` becomes the arm-1 headline (option A),
 #     `blocks3` robustness. "Material" = MSCMT's pre-RMSPE is lower than
-#     Synth's by more than `selection_tie_tolerance` (relative 1e-4), the
-#     tolerance within which the project treats two fits as equivalent.
+#     Synth's by more than `fit_equivalence_tolerance`, the tolerance within
+#     which the project treats two fits as equivalent: relative 1e-4 until
+#     2026-10-05 (named `selection_tie_tolerance` until then), 1% since then
+#     (user decision 2026-10-05, the same threshold as the selection's ties
+#     and reliability step).
 # MSCMT's own flags (relative MSPE tolerance 1e-5) are reported as well.
 #
 # Three solutions are compared (added after the first run, 2026-10-02,
@@ -144,7 +147,7 @@ mscmt_check <- function(spec, panel, outcome) {
   }
   rel_inner <- e[["rmspe_pre"]] / s[["rmspe_pre"]] - 1
   rel_outer <- m[["rmspe_pre"]] / min(s[["rmspe_pre"]], e[["rmspe_pre"]]) - 1
-  tol <- selection_tie_tolerance
+  tol <- fit_equivalence_tolerance
   row <- data.frame(
     variant = spec$variant_id, outcome = outcome,
     rmspe_pre_synth = s[["rmspe_pre"]], rmspe_pre_exact_w = e[["rmspe_pre"]],
@@ -166,7 +169,7 @@ mscmt_check <- function(spec, panel, outcome) {
     post_pre_ratio_mscmt = m[["rmspe_post"]] / m[["rmspe_pre"]],
     weight_shift_exact_w = sum(abs(w_exact - w_synth)) / 2,
     weight_shift_mscmt = sum(abs(w_mscmt - w_synth)) / 2,
-    # Decision rule (header): more than `selection_tie_tolerance` lower.
+    # Decision rule (header): more than `fit_equivalence_tolerance` lower.
     inner_below_tolerance = rel_inner < -tol,
     outer_below_tolerance = rel_outer < -tol
   )
