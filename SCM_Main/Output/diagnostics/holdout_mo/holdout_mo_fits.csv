@@ -34,3 +34,7 @@
 "new_assets_branch","mo_tian","multiple outcomes","multiout","concat",8,"agriculture",,,,,,,,,"not possible: Tian's outcomes start in 1985, after the cutoff"
 "new_assets_branch","mo_tian","multiple outcomes","multiout","concat",8,"producing_industry",,,,,,,,,"not possible: Tian's outcomes start in 1985, after the cutoff"
 "new_assets_branch","mo_tian","multiple outcomes","multiout","concat",8,"services",,,,,,,,,"not possible: Tian's outcomes start in 1985, after the cutoff"
+"new_assets_branch","mo_tian_1970","multiple outcomes","multiout","concat",7,"new_assets_total",,,,,,,,,"not possible: Tian's outcomes start in 1985, after the cutoff"
+"new_assets_branch","mo_tian_1970","multiple outcomes","multiout","concat",7,"agriculture",,,,,,,,,"not possible: Tian's outcomes start in 1985, after the cutoff"
+"new_assets_branch","mo_tian_1970","multiple outcomes","multiout","concat",7,"producing_industry",,,,,,,,,"not possible: Tian's outcomes start in 1985, after the cutoff"
+"new_assets_branch","mo_tian_1970","multiple outcomes","multiout","concat",7,"services",,,,,,,,,"not possible: Tian's outcomes start in 1985, after the cutoff"
