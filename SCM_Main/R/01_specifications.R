@@ -33,10 +33,13 @@
 #   - superseded on 2026-10-01 (kept buildable for the diagnostics 33_/34_ and
 #     the archive): `two_avg` (two outcome averages, Synth's default search)
 #     and `adh_cv` (ADH 2015 cross-validation; Klößner et al. 2018).
-# Robustness variants are deltas of `base_specification(arm)` (the
-# full-path form); they are to be moved to the selected estimator in a later
-# step. Every variant is a delta against the base specification, applied after the
-# form's own delta.
+# Every variant is a delta against the base specification, applied after the
+# form's own delta. Robustness variants (`on_candidate` in the registry:
+# `no_shock`, `donors_stan76`, `timing_1990`, `backdate`, `spill_trade`,
+# `rate`) are deltas of a selection candidate instead: by default the arm's
+# selected candidate (`robustness_base()`; user decision 2026-10-06), any other
+# candidate on request (`variant_specification(..., base = )`). Until
+# 2026-10-06 they were deltas of `base_specification(arm)` (the full path).
 #
 # Covariates (all designs): gdp, trade, infrate, industry and schooling from
 # the ADH (2015) data, plus the nominal GFCF share of GDP (`gfcf_share`, built
@@ -53,8 +56,10 @@
 # reported the same way until it was dropped later on 2026-10-05).
 #
 # This file writes nothing. It reads only Data/Prepared/shock_countries.csv
-# (when the `no_shock` variant is built) and Data/Prepared/trade_exposure_wdeu.csv
-# (when `spill_trade` is built). Source R/00_setup.R first.
+# (when the `no_shock` variant is built), Data/Prepared/trade_exposure_wdeu.csv
+# (when `spill_trade` is built) and Output/selection/selection.csv (when a
+# robustness variant is built on the selected candidate, the default; since
+# 2026-10-06). Source R/00_setup.R first.
 
 if (!exists("scm_root") || !exists("analysis_seed")) {
   stop("Source R/00_setup.R before R/01_specifications.R.", call. = FALSE)
@@ -349,19 +354,29 @@ outcome_block_length <- 5L
 #' k <= 3, so the 1970-1973 block of the full pre-period is never a predictor
 #' (it still enters the outcome fit that chooses V). The in-time placebo
 #' truncates in the same way (arm 1, fit to 1979: 1975-1979, 1970-1974).
-outcome_block_windows <- function(fit_years, k, block_length = outcome_block_length) {
+#' A block that equals the normalization base (`normalization_years`) is
+#' dropped (since 2026-10-06): it is 100 for every unit, so it cannot affect W,
+#' and Synth cannot scale a constant predictor. This happens only on a 1976
+#' start with k = 3 (1976-1978; `donors_stan76` on `blocks3`) and changes no
+#' design that ran before.
+outcome_block_windows <- function(fit_years, k, block_length = outcome_block_length,
+                                  normalization_years = integer()) {
   last <- max(fit_years)
   first <- min(fit_years)
   blocks <- lapply(seq_len(k), function(i) {
     hi <- last - (i - 1L) * block_length
     if (hi < first) integer() else seq.int(max(first, hi - block_length + 1L), hi)
   })
-  Filter(length, blocks)
+  blocks <- Filter(function(b) length(b) && !(length(normalization_years) &&
+                                                 setequal(b, normalization_years)), blocks)
+  if (!length(blocks)) stop("No outcome block left in ", format_year_set(fit_years), ".", call. = FALSE)
+  blocks
 }
 
 #' Synth stages for one fit window
 #'
-#' `w` gives the fit years, the main stage's covariate window and, for
+#' `w` gives the fit years, the main stage's covariate window, the
+#' normalization years (for `outcome_block_windows()`) and, for
 #' cross-validation, the training window. The main stage's predictor window
 #' doubles as the training stage's validation window (ADH 2015). Without
 #' cross-validation there is no training stage and V is chosen by the outcome
@@ -382,7 +397,8 @@ synth_stages <- function(spec, w) {
       stage$special <- c(lapply(two_average_windows(w$fit_years), function(b) special(outcome, b)),
                          stage$special)
     } else if (spec$outcome_predictor == "blocks") {
-      stage$special <- c(lapply(outcome_block_windows(w$fit_years, spec$outcome_blocks),
+      stage$special <- c(lapply(outcome_block_windows(w$fit_years, spec$outcome_blocks,
+                                                      normalization_years = w$normalization_years),
                                 function(b) special(outcome, b)),
                          stage$special)
     }
@@ -471,7 +487,7 @@ derived_fields <- c(
   "stages", "in_time", "panel_id", "output_dir"
 )
 identity_fields <- c("arm", "variant", "form", "variant_id", "section", "status",
-                     "checks", "description", "note")
+                     "checks", "description", "note", "base")
 
 #' The base specification of an arm, the full-path design (README §2), completed; a selection
 #' candidate and the base of every variant
@@ -729,7 +745,8 @@ complete_specification <- function(spec) {
       covariate_window(last_pre, spec$start_year, b$covariate_years)
     }
     spec$stages <- synth_stages(spec, list(
-      fit_years = fit_years, train_years = b$train_years, main_years = main_years
+      fit_years = fit_years, train_years = b$train_years, main_years = main_years,
+      normalization_years = spec$normalization_years
     ))
     check_stage_windows(spec$stages, fit_years, spec$variant_id)
     problem <- normalization_base_problem(spec, spec$stages, spec$normalization_years)
@@ -743,7 +760,8 @@ complete_specification <- function(spec) {
     } else {
       spec$in_time$stages <- synth_stages(spec, list(
         fit_years = in_time_fit,
-        main_years = covariate_window(b$in_time_year - 1L, spec$start_year, b$covariate_years)
+        main_years = covariate_window(b$in_time_year - 1L, spec$start_year, b$covariate_years),
+        normalization_years = in_time_normalization
       ))
       check_stage_windows(spec$in_time$stages, in_time_fit, paste(spec$variant_id, "in-time"))
       in_time_problem <- normalization_base_problem(spec, spec$in_time$stages, in_time_normalization)
@@ -1035,17 +1053,27 @@ multiout_delta <- function(combine_method, tian = FALSE, start_year = NULL, dono
 #' 1-2, in-space placebos with the permutation test (30_inference.R), in-time
 #' placebo and leave-one-out; "fit_only" = the main fit, reported in the
 #' robustness table. `delta(a)` receives the arm definition.
+#' `on_candidate = TRUE` (robustness variants): the delta is applied to a
+#' selection candidate (`robustness_base()`), whose form the variant takes;
+#' `forms` is then "candidate".
 variant_entry <- function(arms, section, forms, description, delta = function(a) list(),
-                          status = "ready", checks = "fit_only", note = "") {
+                          status = "ready", checks = "fit_only", note = "", on_candidate = FALSE) {
   if (!checks %in% check_levels) stop("Unknown checks: ", checks, call. = FALSE)
+  if (on_candidate && !identical(forms, "candidate")) {
+    stop("A variant on a candidate has forms = 'candidate'.", call. = FALSE)
+  }
   list(arms = arms, section = section, forms = forms, description = description,
-       delta = delta, status = status, checks = checks, note = note)
+       delta = delta, status = status, checks = checks, note = note, on_candidate = on_candidate)
 }
 
 both_arms <- names(arms)
-# Robustness variants run on the full-path form (to be moved to the selected
-# estimator in a later step).
-synth_forms <- "full_path"
+
+#' The selection candidate the robustness variants of an arm are built on by
+#' default: the arm's selected candidate (`selected_variants()`, from
+#' Output/selection/selection.csv; user decision 2026-10-06), so the variants
+#' follow the headline when the selection changes. Currently arm 1 `blocks3`,
+#' arm 2 `full_path`. Until 2026-10-06 always `full_path`.
+robustness_base <- function(arm) selected_variants()[[arm]]
 
 #' Registry entry of a `blocks` candidate with `k` outcome blocks
 blocks_variant <- function(k, arms) {
@@ -1070,7 +1098,7 @@ variant_registry <- list(
           "outcome fit directly (no V; Kaul et al. 2022); covariates in the balance table only"),
     checks = "full",
     note = paste("equals the attainable optimum of the earlier full-path-plus-covariates design;",
-                 "base of the robustness variants")
+                 "base of the robustness variants where selected (robustness_base())")
   ),
   blocks1 = blocks_variant(1L, both_arms),
   # Arm 1 only: arm 2's second training block (1976-1978) equals the
@@ -1095,50 +1123,58 @@ variant_registry <- list(
                  "et al. 2018); replaced by the estimator selection")
   ),
   no_shock = variant_entry(
-    both_arms, "main", synth_forms,
+    both_arms, "main", "candidate",
     "shock-country donors excluded (README §5)",
     delta = function(a) list(excluded_donors = shock_donors(a$donor_pool)),
     # Japan rule (README §2.1): run only for a reported arm-1 West10 fit that
     # gives JPN a weight above `inference$loo_weight_tolerance`; otherwise the
     # thesis states JPN's zero weight.
     status = "conditional",
-    note = "arm 1: JPN; arm 2: no STAN-8 donor qualifies, so the variant equals the base specification"
+    note = "arm 1: JPN; arm 2: no STAN-8 donor qualifies, so the variant equals its base candidate",
+    on_candidate = TRUE
   ),
+  # On `blocks3` the third block (1976-1978) equals the normalization base
+  # and is dropped (`outcome_block_windows()`), so two blocks remain.
   donors_stan76 = variant_entry(
-    "gfcf_total", "main", synth_forms,
+    "gfcf_total", "main", "candidate",
     "GFCF against the STAN-8 donors from 1976 (bridge between the arms)",
-    delta = function(a) list(donor_pool = donor_pool_stan8, start_year = 1976L)
+    delta = function(a) list(donor_pool = donor_pool_stan8, start_year = 1976L),
+    on_candidate = TRUE
   ),
   timing_1990 = variant_entry(
-    both_arms, "main", synth_forms,
+    both_arms, "main", "candidate",
     "ADH timing: first treated year 1990 (pre-period ends 1989)",
-    delta = function(a) list(treatment_year = reunification_year)
+    delta = function(a) list(treatment_year = reunification_year),
+    on_candidate = TRUE
   ),
   backdate = variant_entry(
-    both_arms, "main", synth_forms,
+    both_arms, "main", "candidate",
     "treatment date moved back (Abadie 2021): 1983 with start 1970, 1986 with start 1976",
-    delta = function(a) list(treatment_year = backdate_year(a$start_year))
+    delta = function(a) list(treatment_year = backdate_year(a$start_year)),
+    on_candidate = TRUE
   ),
   # The single spillover check; Austria is covered by leave-one-out where it
   # has weight (README §2.1).
   spill_trade = variant_entry(
-    both_arms, "main", synth_forms,
+    both_arms, "main", "candidate",
     paste("spillover trade rule: donors with merchandise trade with West Germany",
           ">= 10% of donor GDP (mean 1984-1988) excluded (README §5)"),
     delta = function(a) list(excluded_donors = trade_exposed_donors(a$donor_pool)),
     checks = "full",
-    note = "arm 1 drops AUT, BEL, CHE, NLD; arm 2 drops AUT, BEL, NLD (5 donors left); DNK borderline"
+    note = "arm 1 drops AUT, BEL, CHE, NLD; arm 2 drops AUT, BEL, NLD (5 donors left); DNK borderline",
+    on_candidate = TRUE
   ),
   # Headline form only: the variant changes the outcome measure, not the
   # design, and is compared with the headline. In arm 1 the dropped covariate
   # would equal the outcome. A short entry in the main text.
   rate = variant_entry(
-    both_arms, "main", "full_path",
+    both_arms, "main", "candidate",
     "nominal investment / nominal GDP; the investment covariate (gfcf_share) dropped",
     delta = function(a) list(outcome_measure = "nominal_rate",
                              covariates = paste0(covariate_base_set, "_without_invest")),
     checks = "full",
-    note = "headline form only"
+    note = "headline form only",
+    on_candidate = TRUE
   ),
   # 21_est_mult_outcomes.R: weights from augsynth::augsynth_multiout() (Sun et
   # al.'s package; user decision 2026-10-05), plain SCM. Arm 2 fits the three
@@ -1305,13 +1341,25 @@ variant_id <- function(variant, form) {
 #' Completed specification of one variant in one form
 #'
 #' `form` defaults to the variant's first form. A "todo" variant stops.
-variant_specification <- function(arm, variant, form = NULL) {
+#' A variant on a candidate (`on_candidate`) is its delta applied to the
+#' selection candidate `base` and takes the candidate's form; `base` defaults
+#' to `robustness_base(arm)`, the selected candidate. Given explicitly, the
+#' candidate is appended to the id ("timing_1990_on_full_path"), so the run
+#' gets its own output folder.
+variant_specification <- function(arm, variant, form = NULL, base = NULL) {
   a <- arm_definition(arm)
   entry <- variant_registry[[variant]]
   if (is.null(entry)) stop("Unknown variant: ", variant, call. = FALSE)
   if (!a$arm %in% entry$arms) stop(variant, " is not defined for arm ", a$arm, ".", call. = FALSE)
-  if (is.null(form)) form <- entry$forms[[1L]]
-  if (!form %in% entry$forms) stop(variant, " has no form '", form, "'.", call. = FALSE)
+  on_candidate <- isTRUE(entry$on_candidate)
+  if (on_candidate && !is.null(form)) {
+    stop(variant, " takes the form of its base candidate; pass `base`.", call. = FALSE)
+  }
+  if (!on_candidate && !is.null(base)) stop(variant, " is not built on a candidate.", call. = FALSE)
+  if (!on_candidate) {
+    if (is.null(form)) form <- entry$forms[[1L]]
+    if (!form %in% entry$forms) stop(variant, " has no form '", form, "'.", call. = FALSE)
+  }
   status <- per_arm(entry$status, a$arm)
   if (status == "todo") stop(variant, " cannot be built yet (status todo).", call. = FALSE)
 
@@ -1320,11 +1368,29 @@ variant_specification <- function(arm, variant, form = NULL) {
   if (length(reserved)) {
     stop(variant, ": a delta may not set ", paste(reserved, collapse = ", "), ".", call. = FALSE)
   }
-  spec <- modifyList(base_specification(a$arm), form_deltas[[form]])
+  if (on_candidate) {
+    candidate <- if (is.null(base)) robustness_base(a$arm) else base
+    if (length(candidate) != 1L || !candidate %in% selection_candidates[[a$arm]]) {
+      stop(variant, ": base must be a selection candidate of ", a$arm, " (",
+           paste(selection_candidates[[a$arm]], collapse = ", "), ").", call. = FALSE)
+    }
+    spec <- variant_specification(a$arm, candidate)
+    spec[intersect(names(spec), derived_fields)] <- NULL
+    form <- spec$form
+  } else {
+    spec <- modifyList(base_specification(a$arm), form_deltas[[form]])
+  }
   spec <- modifyList(spec, delta)
+  spec$base <- if (on_candidate) candidate else NULL
   spec$variant <- variant
   spec$form <- form
-  spec$variant_id <- variant_id(variant, form)
+  spec$variant_id <- if (!on_candidate) {
+    variant_id(variant, form)
+  } else if (is.null(base)) {
+    variant
+  } else {
+    paste0(variant, "_on_", base)
+  }
   spec$section <- per_arm(entry$section, a$arm)
   spec$status <- status
   spec$checks <- entry$checks
@@ -1336,7 +1402,10 @@ variant_specification <- function(arm, variant, form = NULL) {
 #' All specifications of an arm, named by variant id
 #'
 #' Filters by section and status; the default builds what is ready to run.
-arm_specifications <- function(arm, sections = c("main", "appendix"), statuses = "ready") {
+#' `base`: the candidate of the variants on a candidate (default: the
+#' selected one, `robustness_base()`).
+arm_specifications <- function(arm, sections = c("main", "appendix"), statuses = "ready",
+                               base = NULL) {
   a <- arm_definition(arm)
   specs <- list()
   for (variant in names(variant_registry)) {
@@ -1344,6 +1413,11 @@ arm_specifications <- function(arm, sections = c("main", "appendix"), statuses =
     if (!a$arm %in% entry$arms) next
     if (!per_arm(entry$section, a$arm) %in% sections) next
     if (!per_arm(entry$status, a$arm) %in% statuses) next
+    if (isTRUE(entry$on_candidate)) {
+      spec <- variant_specification(a$arm, variant, base = base)
+      specs[[spec$variant_id]] <- spec
+      next
+    }
     for (form in entry$forms) {
       spec <- variant_specification(a$arm, variant, form)
       specs[[spec$variant_id]] <- spec

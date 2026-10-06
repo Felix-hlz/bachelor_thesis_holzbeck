@@ -356,10 +356,15 @@ check_panel <- function(panel, spec) {
 #' panel.
 build_panels <- function(specs = NULL) {
   # Default: every specification of both arms that can run. "todo" variants
-  # (estimators not implemented yet) are left out.
+  # (estimators not implemented yet) are left out. The robustness variants are
+  # built on `full_path` here, so that panels can be built before the
+  # estimator selection (35_) exists: the panel id does not depend on the base
+  # candidate, and the full path's windows contain every candidate's. Each run
+  # checks its panel again when it loads it (`load_panel()`).
   if (is.null(specs)) {
     specs <- unlist(lapply(names(arms), arm_specifications,
-                           statuses = c("ready", "optional", "conditional", "reference")),
+                           statuses = c("ready", "optional", "conditional", "reference"),
+                           base = "full_path"),
                     recursive = FALSE)
   }
   # Each specification also needs the panel of its in-time placebo (the same
