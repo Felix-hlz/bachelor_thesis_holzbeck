@@ -30,7 +30,7 @@ The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 | Classic SCM | `20_est_synth.R` | done: every design is one `Synth::synth()` call (2026-10-02): direct full-path weights via `custom.v`, the `blocks` candidates with an optimx `"All"` V search; superseded designs still buildable |
 | Multiple outcomes | `21_est_mult_outcomes.R` | done: `mo_concat`, `mo_avg`, `mo_tian` (Tian et al.'s code, §3), fit only, in `run_robustness.R`; no placebos or inference yet. *2026-10-05 (user decisions):* weights now from `augsynth::augsynth_multiout()` (Sun et al.'s package, §3); new arm-2 variants `mo_combined`, `mo_concat_1970`, `mo_avg_1970`, `mo_concat_noaut`, `mo_tian`; arm-1 `mo_concat`/`mo_avg` superseded; `mo_tian` matches the investment series over the whole pre-period. Validated against Tian et al.'s solver; `run_robustness.R` not yet rerun (§10) |
 | Penalized SC, SDID | `22_`, `23_` | not started |
-| Inference: ADH permutation | `30_inference.R` | default: the selected estimator of each arm (`selected`, 2026-10-01); p-value from `Synth::synth_mspe_test()` on `Synth::synth_placebos()` (Synth 1.2-0, 2026-10-02; named `mspe_test()` / `generate_placebos()` before commit `b3e2eaa`, 2026-10-04), recomputed from `paths.csv` as a check; `two_avg` outputs stem from the superseded design (§4); conformal: separate scripts `39_` (Synth 1.2-0 band) and `41_` (CWZ, `scinference`), 2026-10-04 |
+| Inference: ADH permutation | `30_inference.R` | default: the selected estimator of each arm (`selected`, 2026-10-01); p-value from `Synth::synth_mspe_test()` on `Synth::synth_placebos()` (Synth 1.2-0, 2026-10-02; named `mspe_test()` / `generate_placebos()` before commit `b3e2eaa`, 2026-10-04), recomputed from `paths.csv` as a check; `two_avg` outputs stem from the superseded design (§4; removed 2026-10-06, §2.0); conformal: separate scripts `39_` (Synth 1.2-0 band) and `41_` (CWZ, `scinference`), 2026-10-04 |
 | Placebo engine check | `36_placebo_check.R` | own `fit_synth()` loop against the package's placebos (2026-10-02) |
 | Prediction band of Synth 1.2-0 (`synth_inference`, conformal option) | `39_conformal_band.R` | done 2026-10-04 (§4): 90% band for arm 1 `blocks3` and `full_path`, arm 2 `full_path`, with an in-time diagnostic; not the CWZ procedure (user decision to report it for discussion) |
 | Holdout of the arm-2 multiple-outcome runs | `42_mo_holdout.R` | done 2026-10-05 (§4; user request): every arm-2 MO run and the headline fitted to 1983, RMSPE over 1984–1988 (the selection's holdout); `mo_tian` not possible |
@@ -41,13 +41,13 @@ The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 | Optimality check of the main fit (MSCMT) | `37_mscmt_check.R` | done 2026-10-02 for arm-1 `blocks3` (§4); `MSCMT::improveSynth()` plus the exact inner W; main fit only (user decision) |
 | Falsification, spillovers | `run_headline.R`, `run_robustness.R` | covered there; `31_`/`32_` not created (user decision 2026-09-30, §4) |
 | Optimizer check (arm 1: headline and `two_avg`) | `Archive/33_optimizer_check.R` | done (§2.5) for the superseded design; **retired 2026-10-02** (user decision): obsolete since every fit uses optimx "All", and incompatible with the new `optimizer` (would pass `optimxmethod` twice); moved to `SCM_Main/Archive/`, outputs in `Output/diagnostics/optimizer/` kept |
-| Pre-treatment holdout | `34_holdout_check.R` | done (§2.5); superseded by the estimator selection (2026-10-01), not rerun |
+| Pre-treatment holdout | `34_holdout_check.R` | done (§2.5); superseded by the estimator selection (2026-10-01), not rerun. *Archived locally 2026-10-06 (user decision) with its outputs and the `33_` optimizer outputs: `Archive/holdout_optimizer_diagnostics_2026-10-06/` (gitignored)* |
 | Estimator selection (Kaul et al. 2022, §6) | `35_estimator_selection.R` | done 2026-10-01 (§2.0) |
-| Full-treatment runs, step by step | `run_headline.R [variants]` | default `selected`: the selected estimator of each arm (§2.0); fits, ADH Tables 1–2, in-time/in-space placebos, leave-one-out. Rerun 2026-10-02 with plain `synth()` calls and package placebos for arm 1 `blocks3` (headline), `full_path` (both arms; arm-2 headline; id `baseline` until 2026-10-04, outputs regenerated under the new id and identical), `spill_trade`, `rate`. Outputs of `two_avg` stem from the superseded design. *2026-10-06: `spill_trade` and `rate` built on the selected candidate (arm 1 `blocks3`, arm 2 `full_path`) and rerun (§2.0, §4)* |
+| Full-treatment runs, step by step | `run_headline.R [variants]` | default `selected`: the selected estimator of each arm (§2.0); fits, ADH Tables 1–2, in-time/in-space placebos, leave-one-out. Rerun 2026-10-02 with plain `synth()` calls and package placebos for arm 1 `blocks3` (headline), `full_path` (both arms; arm-2 headline; id `baseline` until 2026-10-04, outputs regenerated under the new id and identical), `spill_trade`, `rate`. Outputs of `two_avg` stem from the superseded design (removed 2026-10-06, §2.0). *2026-10-06: `spill_trade` and `rate` built on the selected candidate (arm 1 `blocks3`, arm 2 `full_path`) and rerun (§2.0, §4)* |
 | Robustness table (fit-only variants and all main fits) | `run_robustness.R [<arm>:<candidate>]` | rerun 2026-10-02 with the plain `synth()` calls; variants still deltas of the full path and the placebo range still read from `full_path` (to be moved to the selected estimator, later step, 2026-10-01); Japan rule applied automatically. *2026-10-06 (user decisions): the robustness variants are deltas of the selected candidate (`robustness_base()`: arm 1 `blocks3`, arm 2 `full_path`) and compared with its placebo range; any other candidate via `<arm>:<candidate>` (own output folder); candidates excluded as unreliable (arm-2 `blocks1`) reported with their optimx and genoud fits; rerun (§4)* |
 | Outputs (figures, tables for the thesis) | `40_` | not started |
 
-Run order from the repository root: `15` → `16` → `18` → `13` (then `14`, `20`, `21`, `34`) → `35_estimator_selection.R` → `run_headline.R` (selected estimator) and `run_headline.R spill_trade rate` → `30_inference.R` (the same targets) → `36_placebo_check.R` → `37_mscmt_check.R` → `38_donor_order_check.R` → `39_conformal_band.R` → `41_conformal_cwz.R` → `42_mo_holdout.R` (after `35_`; 2026-10-05) → `43_common_weights.R`, `44_spill_trade_holdout.R` (2026-10-06) → `run_robustness.R` (on the selected candidates since 2026-10-06, §2.0). *Until 2026-10-06 `19` ran after `18`; removed (user decision). After a change of specification, data or tolerance, rerun from `35_` on: `spill_trade`, `rate` and the robustness variants follow the selected candidate, and `run_robustness.R` stops if its fits no longer match `Output/selection/search_check.csv` or the base candidate's placebo files.*
+Run order from the repository root: `15` → `16` → `18` → `13` (then `14`, `20`, `21`; `34` archived 2026-10-06) → `35_estimator_selection.R` → `run_headline.R` (selected estimator) and `run_headline.R spill_trade rate` → `30_inference.R` (the same targets) → `36_placebo_check.R` → `37_mscmt_check.R` → `38_donor_order_check.R` → `39_conformal_band.R` → `41_conformal_cwz.R` → `42_mo_holdout.R` (after `35_`; 2026-10-05) → `43_common_weights.R`, `44_spill_trade_holdout.R` (2026-10-06) → `run_robustness.R` (on the selected candidates since 2026-10-06, §2.0). *Until 2026-10-06 `19` ran after `18`; removed (user decision). After a change of specification, data or tolerance, rerun from `35_` on: `spill_trade`, `rate` and the robustness variants follow the selected candidate, and `run_robustness.R` stops if its fits no longer match `Output/selection/search_check.csv` or the base candidate's placebo files.*
 Until 2026-10-01: `run_headline.R baseline two_avg spill_trade rate` → `30` → `run_robustness.R`.
 `01_specifications.R` reads the outputs of `15` and `16`.
 **Covariate set (2026-10-05):** every script uses the set "investment" (ADH's set plus the real long-term interest rate and real GDP growth, §2) unless the environment variable `SCM_COVARIATES` is `adh` (ADH's original set). Runs with `adh` write to `Output/covariates_adh/` (same structure, including `selection/` and `summary/`), never over the default results; e.g. in PowerShell `$env:SCM_COVARIATES = "adh"; Rscript SCM_Main/R/35_estimator_selection.R`, then `Remove-Item Env:SCM_COVARIATES`.
@@ -181,7 +181,8 @@ so no V is carried from one fit to another.
   CRAN 1.1-10 (checked on 8 fits). Code
   and outputs before the change: `Archive/SCM_Main_2026-10-02_pre_synth_refactor/`.
 - **Caveats:** 1985–1988 were used in earlier model development
-  (`34_holdout_check.R`), so this is selection evidence, not an untouched test;
+  (`34_holdout_check.R`, archived 2026-10-06), so this is selection evidence,
+  not an untouched test;
   the winner's validation RMSPE is the minimum over candidates and does not
   assess it independently; a winner can still predict poorly.
 - **Rerun with the covariate set "investment" (2026-10-05; `Output/selection/`; user decision to add the real long-term rate and real GDP growth and make the result the headline).** Validation RMSPE 1984–1988 (training RMSPE; refit pre-RMSPE; refit mean post gap): arm 1 `full_path` 14.3439 (1.848; 3.330; −4.23%), `blocks1` 26.640 (3.528; 4.768; −5.48%), `blocks2` 28.016 (3.642; 3.597; −4.71%), `blocks3` 14.3425 (1.848; 3.608; −2.34%); arm 2 `full_path` 11.775 (0.761; 3.185; −3.32%), `blocks1` 12.021 (0.795; 3.754; −13.30%). **Selected as before:** arm 1 `blocks3` (tie with `full_path` within 1e-4, tie rule), arm 2 `full_path` (its weights ignore covariates). Regression test: with `SCM_COVARIATES=adh` (`Output/covariates_adh/selection/`) every selection output is byte-identical to the previous run, the balance table only gains the untargeted rows.
@@ -328,6 +329,14 @@ but this shows how fragile the 1984–1988 criterion is.
   (V transferred between stages can be ambiguous; Klößner et al. 2018) and
   `outcome_only`. The design table below and §2.1–§2.5 describe the state
   before 2026-10-01 where they refer to these designs.
+  *Removed 2026-10-06 (user decision):* `two_avg` was deleted, because the
+  estimator selection, whose `blocks` candidates are its systematic successor,
+  made it unnecessary. Deleted: its registry entry, design form and window
+  function in `01_specifications.R`; `Output/gfcf_total/two_avg/`,
+  `Output/new_assets_branch/two_avg/`; the two `optimizer_gaps_two_avg`
+  figures. All are recoverable from Git history (last in commit `a0e2a4c`).
+  Every other specification is unchanged (checked). The dated `two_avg`
+  entries in this README remain as history.
 - **Not yet adapted:** the robustness variants are still deltas of the
   full-path base specification (`full_path`, direct weights); moving
   them to the selected estimator is a later step.
@@ -464,6 +473,7 @@ with the ADH donor pool of the arm and the covariates below:
 | `mo_concat_1970`, `mo_avg_1970` | 2 | as `mo_concat`/`mo_avg` over **1970–1988** with the **STAN-7** donors (STAN-8 without AUT, which has no STAN branch data 1970–1975; user decision 2026-10-05: a longer pre-period at the cost of Austria). Own panel `new_assets_branch_index_1976-1978_from1970` (§7). Fit only. |
 | `mo_concat_noaut` | 2 | reference (bridge): `mo_concat` without AUT over 1976–1988, separating the effect of dropping AUT from that of the six added years in `mo_concat_1970`. Fit only. |
 | `mo_tian` | 2 | the three branches plus Tian et al.'s nine outcomes (as in arm 1, §2.2), concatenated, levels; branches over 1976–1988, Tian's outcomes over 1985–1988 (user decision 2026-10-05). Fit only. *Open (user, 2026-10-05): whether to run it also on the 7-donor 1970–1988 design; not decided.* |
+| `mo_tian_1970` | 2 | `mo_tian` on the Austria-free 1970 design of `mo_concat_1970` (user decision 2026-10-06): the three branches over 1970–1988 with the STAN-7 donors plus Tian et al.'s nine outcomes over 1985–1988, concatenated, levels. Appendix, fit only; cannot be held out. First fit: weights NLD .75, USA .25; pre-RMSPE total 7.32 (branches 8.0–11.1); mean post gap about −20% for every series, as `mo_tian` (NLD .69, USA .25, AUT .06). Adds a few seconds per run. |
 
 **Scope of the checks (user decisions 2026-09-30).** Inference is carried out
 for the main estimates, not for every robustness variant (ADH 2010, 2015;
@@ -478,7 +488,7 @@ Abadie 2021):
 - **Fit only:** the other robustness variants (`donors_stan76`,
   `timing_1990`, `backdate`, `outcome_only`, `mo_concat`, `mo_avg`, `mo_tian`,
   since 2026-10-05 also `mo_combined`, `mo_concat_1970`, `mo_avg_1970`,
-  `mo_concat_noaut`, `mo_concat_gdp`, and `no_shock` if triggered),
+  `mo_concat_noaut`, `mo_concat_gdp`, since 2026-10-06 `mo_tian_1970`, and `no_shock` if triggered),
   reported in one robustness table with pre-RMSPE, attainable pre-RMSPE, mean
   post gap, weights and path, and compared with the headline's gap and the
   range of the headline's placebo gaps (`run_robustness.R`, which also holds
@@ -545,6 +555,17 @@ both are also reported without JPN; all other arm-1 fits give JPN at most
 arm 1 and the other three arm-2 series, all ≤ 1e-6), excluding it leaves the
 attainable optimum essentially unchanged (W is unique there), which the
 thesis states.
+*Update 2026-10-06 (user decision: the leave-one-out without Austria is to be
+highlighted in the thesis; current headlines, `Output/<arm>/<headline>/paths.csv`,
+run `leave_one_out`, excluded AUT):*
+- arm 1 `blocks3`: AUT weight 2.2e-5, so no leave-one-out run, and dropping
+  AUT cannot change the estimate;
+- arm-2 total: AUT weight 0.029; without AUT pre-RMSPE 3.19 (unchanged),
+  mean post gap −4.62 index points / −2.99% (headline −5.08 / −3.32%);
+- arm-2 agriculture: AUT weight 0.474; without AUT pre-RMSPE 4.81 (3.76),
+  mean post gap −14.27 / −16.08% (headline −15.99 / −17.59%);
+- arm-2 producing industry and services: AUT weight ≤ 4e-7, no run.
+The Austria-free multiple-outcome bridge `mo_concat_noaut` complements this.
 `spill_trade` excludes AUT as well. Inclusive SCM for Austria stays an outlook
 (§2.4).
 *2026-10-05 (user decision):* the arm-2 multiple-outcome variants
@@ -702,7 +723,8 @@ the four `norm_preperiod` panels were deleted with the user's confirmation):
   gap without GRC −11.5% vs −15.9%). West10's rank of the post/pre RMSPE ratio
   is 10 of 17 under both. This documents the optimization problem for the
   thesis; the estimates use the default.
-- **Pre-treatment holdout** (`34_holdout_check.R`): fitted to 1984 and
+- **Pre-treatment holdout** (`34_holdout_check.R`; archived 2026-10-06 in
+  `Archive/holdout_optimizer_diagnostics_2026-10-06/`): fitted to 1984 and
   evaluated on 1985–1988, both designs over-predict West10 investment in the
   late 1980s (arm 1: mean gap −10.6% full path, −15.4% two averages; held-out
   RMSPE 13.3 / 20.1). This weakens the credibility of interpreting the
@@ -726,7 +748,7 @@ the four `norm_preperiod` panels were deleted with the user's confirmation):
   **Reporting (user decision 2026-09-30):** the default estimate is reported
   with the better (best-found) fit next to it.
 - **`two_avg` in arm 2: no stronger searches yet (user decision 2026-09-30,
-  to be discussed with the supervisor first).** The best-found comparison
+  to be discussed with the supervisor first).** *Removed 2026-10-06 (user decision): `two_avg` was deleted, code and outputs, because the estimator selection made it unnecessary.* The supervisor question below has lapsed. The best-found comparison
   above exists for arm 1 only. Consequences until it is decided:
   - arm-2 `two_avg` (full treatment since 2026-09-30) is reported with
     Synth's default fit only: main fit, placebos, leave-one-out and
@@ -1100,6 +1122,37 @@ plausible explanation: only a few small activities cross the broad branches,
 and it would shift the level ratio in every year. In chained data the arm-2
 total is not the sum of the branches; the StaLa 1995-price data are additive.
 
+*Post-1991 vintage divergence: a limitation to mention briefly (user decision
+2026-10-06; `Output/diagnostics/seam/seam_series.csv`).*
+- **Nominal, the comparison to cite:** StaLa and Revision 2005 agree closely
+  until 2000 (RMS index gap 1970–1989 0.10 points, 1970–1989 mean = 100). The
+  2001 value was revised: StaLa lies 5.0 points below Revision 2005 in 2001
+  and 2002 (total new fixed assets; mean gap 1990–2002 −0.9). By branch:
+  services −8.1 / −6.9 points in 2001 / 2002, producing industry +4.0 / +1.0,
+  agriculture about 0.
+- **Real** (recorded 2026-09-26, no longer produced): −14.3 points in 2002,
+  mean −7.0 over 1990–2002. This includes the volume method as well as the
+  data revision: StaLa uses fixed 1995 prices, Revision 2005 chain-linked
+  volumes (self-chained for West10). In ordinary years the real growth
+  difference drifts by −0.44 pp a year, the nominal one by −0.06 pp.
+- **Why nominal (decision 2026-09-27; §9 pitfall 10):** nominal values are
+  additive current-price data in both vintages, so differences reflect data
+  revisions only. A real comparison mixes in the change of volume method and
+  needs a self-chained West10 index. The SCM outcome itself is real (1995
+  prices), so the nominal check measures the data revision, not how the real
+  outcome would look in the newer vintage.
+- **Why new fixed assets only (verified 2026-10-06):** Revision 2005 has no
+  full GFCF before 1991. `vgrdl_r3b1_bs2006.xlsx` (1970–1991) carries
+  investment only as "Bruttoanlageinvestitionen – Neue Anlagen" (tables 15–16);
+  GFCF appears only in `vgrdl_r1b3_bs2010_0.xlsx` (1991–2008). So no GFCF series
+  in this vintage covers 1970–2002, and arm 1 is checked only through new fixed
+  assets.
+- **Relevance:** on the newer vintage West10 would sit higher in 2001–2002, so
+  the arm-2 gap would be less negative in those two years. The nominal
+  revision (−0.9 points on average over 1990–2002) is small against the arm-2
+  headline gap (−5.1); the real difference including the method change
+  (−7.0) is not.
+
 **Aggregation of STAN donor volumes (explain briefly in the thesis).**
 - STAN `GFCK` volumes are chain-linked and not additive, so producing industry (`1041` + `4500`) is not a plain sum. `R/11_data_donors.R` (`aggregate_volumes()`) follows the OECD STAN procedure (Horvát and Webb 2020, OECD STI Working Paper, https://doi.org/10.1787/ece98fd3-en, §5.2 step 7 and Annex 6): chained Laspeyres over previous-year prices by default, chained Fisher for USA, plain sum for ESP (fixed-base volumes, additive in the data).
 - Check: the same method rebuilds the published STAN total `0199` from the four branches within 0.006% (0.13% for USA); a plain sum misses by up to 1.07%.
@@ -1142,18 +1195,17 @@ SCM_Main/
 │   ├── 42_mo_holdout.R       # arm-2 multiple-outcome runs and headline fitted to 1983, held out 1984-1988 (done 2026-10-05)
 │   ├── 43_common_weights.R   # arm-2 branches with the total's weights, Born et al. 2019 (done 2026-10-06)
 │   ├── 44_spill_trade_holdout.R # spill_trade and headline fitted to 1983, held out 1984-1988 (done 2026-10-06)
-│   ├── 34_holdout_check.R    # headline and two_avg fitted to 1984, held out 1985-1988 (done)
 │   └── 40_outputs.R          # per-run tables and figures for the thesis
 ├── Data/
 │   ├── Raw/                  # as delivered, read-only
 │   ├── External/             # third-party data, read-only
 │   └── Prepared/             # derived panels
 └── Output/
-    ├── gfcf_total/<variant>/ # run_headline.R (full_path, blocks3, spill_trade, rate; two_avg superseded): fit.csv, weights.csv (ADH Table 1), balance.csv (ADH Table 2),
+    ├── gfcf_total/<variant>/ # run_headline.R (full_path, blocks3, spill_trade, rate; two_avg removed 2026-10-06): fit.csv, weights.csv (ADH Table 1), balance.csv (ADH Table 2),
     │                         #   v.csv, paths.csv (main, in-time, in-space, LOO; default and optimum path),
     │                         #   specification.rds, run record; inference/ (30_: permutation tables, figures)
     ├── new_assets_branch/<variant>/  # the same, one block per outcome
-    ├── diagnostics/          # seam diagnosis, optimizer check, holdout
+    ├── diagnostics/          # seam diagnosis, holdout_mo (42_), holdout_spill_trade (44_); optimizer and holdout outputs archived 2026-10-06
     └── summary/              # run_robustness.R: robustness_table.csv, robustness_weights.csv, robustness_paths.csv, run record; robustness_<arm>-<candidate>_.../ for a non-selected base (§2.1)
 ```
 
@@ -1184,7 +1236,7 @@ Checks are inline `stopifnot`-style asserts, not separate audit reports:
 - **control ids in ascending order before `Synth::dataprep()`** (known labelling quirk);
 - `Y0 %*% w` equals the synthetic path;
 - MD5 checksums of the raw inputs in an input manifest, plus `sessionInfo()`
-  (`write_run_record()`): written next to the outputs of `run_headline.R`, `run_robustness.R`, `30_`, `33_` and `34_`
+  (`write_run_record()`): written next to the outputs of `run_headline.R`, `run_robustness.R`, `30_`, `33_` and `34_` (the last two archived)
   (`input_manifest.csv`, `session_info.txt`; inputs not present locally are
   listed with `present = FALSE`).
 
@@ -1260,7 +1312,7 @@ arm-2 total 3.199 vs 3.185, agriculture 3.773 vs 3.758, producing industry
 - [x] Variant runs (2026-09-30): full treatment for `baseline`, `two_avg`, `spill_trade`, `rate` (`run_headline.R` with variant ids), permutation test for all four (`30_`), robustness table with every main fit (`run_robustness.R`).
 - [x] Japan rule (§2.1): automated in `run_robustness.R`; triggered for `adh_cv` and `backdate` (arm 1), both also reported without JPN.
 - [ ] Thesis text: Japan (crisis 1997–2001, zero weight) and Austria (zero weight or leave-one-out) sentences (§2.1); argument for the 1976–1978 base instead of whole-pre-period normalization (§2.5).
-- [ ] Conformal inference: later, possibly for both the headline and the multiple-outcome variants (user, 2026-09-30). *2026-10-06 (user decision): the reporting choice stays undecided; any future conformal inference must compute both the Synth 1.2-0 band and the CWZ procedure with `scinference`.*
+- [ ] Conformal inference: later, possibly for both the headline and the multiple-outcome variants (user, 2026-09-30). *2026-10-06 (user decision): the reporting choice stays undecided; any future conformal inference must compute both the Synth 1.2-0 band and the CWZ procedure with `scinference`.* *Later on 2026-10-06 (user decision, "doing both should be the safe way to go for now"): both are computed and reported side by side for now.*
   - 2026-10-04: implemented for discussion: the Synth 1.2-0 band (`39_`, `blocks3` and `full_path`) and the CWZ procedure with `scinference` (`41_`, `full_path` only; §4). Open: which result the thesis reports; the `augsynth` cross-check; CWZ for the multiple-outcome variants.
 - [ ] Covariate set for the investment outcome (assessed 2026-10-05; reasoning, literature and pre-1989 balance diagnostics in `../thesis_writing_notes.md` A4, "Covariate choice for an investment outcome"). *Implemented 2026-10-05 (user decision; covariate set "investment", §2; selection rerun §2.0). Open: how to handle the V-search result (the new covariates get zero weight; the arm-1 refit lands on a worse local V than the nested ADH solution; §2.0); downstream reruns.* Original proposal: one pre-specified augmented `blocks3` with the real long-term interest rate (prepared yields minus `infrate`) and real GDP growth (AMECO `OVGD`), compared with the current `blocks3` on pre-1989 evidence only (V weights, holdout RMSPE, balance, in-time placebo), then a rerun of the estimator selection; unemployment and the World Uncertainty Index only as untargeted balance diagnostics; dropping existing covariates afterwards. New sources go into `SOURCES.md` once used.
 - [ ] Multiple outcomes (`21_est_mult_outcomes.R`, 2026-09-30): decide whether `mo_concat` (arm 2 in the main text) gets full treatment (placebos, leave-one-out, permutation test as in Tian et al. Online Appendix B.3.3; `fit_multiout()` already has the `fit_synth()` interface), whether to add Sun et al.'s combined-weights sensitivity, and whether `mo_avg` stays in arm 1, where it averages GFCF with inflation and trade openness.
@@ -1279,7 +1331,7 @@ arm-2 total 3.199 vs 3.185, agriculture 3.773 vs 3.758, producing industry
   - *Open:*
     - full treatment / permutation inference for the arm-2 MO variants (the smallest attainable p-value is 1/9 with 8 donors, 1/8 with 7);
     - rerun `run_robustness.R`, which needs the pending reruns under the covariate set "investment" first: its `check_against_full_run()` stops on the stale ADH-set `blocks3` fit.csv. `Output/summary/` still holds the 2026-09-30 MO rows. *Done 2026-10-05 (rerun under the current data, §4); again 2026-10-06 with the robustness variants on the selected candidate.*
-- [ ] `two_avg`, arm 2: stronger searches (optimx "All", genoud) as for arm 1, to be discussed with the supervisor first (user decision 2026-09-30); what it takes and the consequences until then: §2.5.
+- [x] `two_avg`, arm 2: stronger searches (optimx "All", genoud) as for arm 1, to be discussed with the supervisor first (user decision 2026-09-30); what it takes and the consequences until then: §2.5. *Closed 2026-10-06: `two_avg` removed (user decision; §2.0), so the question has lapsed.*
 - [x] `spill_trade` holdout: `34_holdout_check.R` covers `baseline` and `two_avg` only; the user's criterion for giving `spill_trade` more weight rests on holdout performance (project_context.md, entry of 2026-09-30), so its holdout (at the default and the attainable optimum) is needed after the thresholds are fixed. *Done 2026-10-06 (user request) with `44_spill_trade_holdout.R`, the selection's holdout on the selected candidate (§4): `spill_trade` predicts 1984–1988 about a third worse than the headline in both arms. The "attainable optimum" route is obsolete: arm 2 now uses direct weights, and arm 1 `blocks3` has no attainable optimum.*
-- [ ] Open: operational thresholds for the user's `spill_trade` criterion (better holdout performance, or similar holdout performance with more confidence in the design; recorded 2026-09-30 before its results): what counts as similar held-out RMSPE, and which pre-treatment diagnostics count as more robust. Its post-1989 results (2026-09-30) must not enter the choice. *Clarification 2026-10-06:* this criterion is separate from the exclusion rule that defines `spill_trade` (donors with trade with West Germany ≥ 10% of their GDP, mean 1984–1988, `16_trade_exposure.R`). That rule is implemented and unchanged. With the holdout results (§4) neither condition holds unless "similar" were set at about 33% or more.
+- [x] Open: operational thresholds for the user's `spill_trade` criterion (better holdout performance, or similar holdout performance with more confidence in the design; recorded 2026-09-30 before its results): what counts as similar held-out RMSPE, and which pre-treatment diagnostics count as more robust. Its post-1989 results (2026-09-30) must not enter the choice. *Decision 2026-10-06 (user):* `spill_trade` is not made the headline (its holdout is about a third worse) and stays a robustness check; the leave-one-out without Austria is to be highlighted instead (§2.1, Austria). *Clarification 2026-10-06:* this criterion is separate from the exclusion rule that defines `spill_trade` (donors with trade with West Germany ≥ 10% of their GDP, mean 1984–1988, `16_trade_exposure.R`). That rule is implemented and unchanged. With the holdout results (§4) neither condition holds unless "similar" were set at about 33% or more.
 - [ ] *Recorded 2026-10-06 (user decisions):* MO inference discussion: not yet. Penalized SC, SDID and other estimators: not yet. Figures and tables (`40_`): later. Thesis text: later (user). Arm-2 `mo_tian` on the 7-donor 1970 design: undecided (explained in the context file, 2026-10-06). Suggested order of the remaining work (assistant's suggestion, not a decision): `../thesis_writing_notes.md` A8.

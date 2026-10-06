@@ -91,6 +91,7 @@ The user reorganized the project folders, and the paths in this catalogue were u
 - **Years:** 1970–1991.
 - **Units/geography:** the 11 West-German Länder including Berlin-West and the former Federal territory aggregate. Price bases include current prices, 2000 prices and replacement values, depending on table.
 - **Primary path:** `SCM_Main/Data/Raw/VGRdL/Revision 2005/vgrdl_r3b1_bs2006.xlsx`.
+- *Verified 2026-10-06 (sheet titles read):* investment appears only as "15. Bruttoanlageinvestitionen – Neue Anlagen in jeweiligen Preisen" and "16. … (preisbereinigt, verkettet)" (15.1/16.1 total, .2–.4 branches). Tables 18–21 are capital stock. There is **no full GFCF table for 1970–1991**; full GFCF exists only in `vgrdl_r1b3_bs2010_0.xlsx` (1991–2008). Hence no Revision-2005 GFCF series covers 1970–2002.
 - **Mirror:** `Archive/Investment Data/vgrdl_r3b1_bs2006.xlsx` and self-contained analysis copies.
 - **Use in `SCM_Main` (added 2026-09-26; covers this file and `vgrdl_r1b3_bs2010_0.xlsx`; copies in `SCM_Main/Data/Raw/VGRdL/Revision 2005/`):** seam diagnosis only (`SCM_Main/R/14_seam_diagnosis.R`).
   - Sheets used: r3b1 `15.1` (new assets, current prices, million EUR, 1970–1991, rows 6–27) and `16.1` (price-adjusted chained Land growth rates, percent, 1971–1991); r1b3 `2.1` and `6.1` (same concepts, 1991–2008, column „alte Bundesländer ohne Berlin“ = West10).

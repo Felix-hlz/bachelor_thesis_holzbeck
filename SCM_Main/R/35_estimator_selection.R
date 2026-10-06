@@ -32,8 +32,8 @@
 #     is applied to the three branches in run_headline.R;
 #   - refit: every candidate on the whole pre-period (1970-1988 / 1976-1988),
 #     reported for comparison; the selected one is the headline.
-# The validation years 1985-1988 were already used in model development
-# (34_holdout_check.R), so this is selection evidence, not an untouched test.
+# The validation years 1985-1988 were already used in model development, so
+# this is selection evidence, not an untouched test.
 # The selected candidate's validation RMSPE is the minimum over candidates and
 # not an independent assessment of it.
 #

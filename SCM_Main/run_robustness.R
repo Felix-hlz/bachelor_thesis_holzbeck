@@ -12,8 +12,8 @@
 #     table is complete. Their placebos, leave-one-out and permutation tests
 #     come from run_headline.R and 30_inference.R; their main fits here are
 #     checked against those runs' fit.csv where it exists.
-# `todo` and `superseded` variants (`two_avg`, `adh_cv`, `outcome_only` since
-# 2026-10-01) are not built.
+# `todo` and `superseded` variants (`adh_cv`, `outcome_only` since 2026-10-01)
+# are not built; `two_avg` was removed on 2026-10-06.
 #
 # Base candidate (user decision 2026-10-06; 01_ `robustness_base()`): the
 # robustness variants (`on_candidate` in the registry: `donors_stan76`,

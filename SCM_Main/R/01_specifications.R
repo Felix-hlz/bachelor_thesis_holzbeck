@@ -30,9 +30,10 @@
 #     pre-period outcome fit (ADH 2010; ADH 2015 fn. 17), searched with
 #     optimx "All" (`optimizer`). Arm 2 has `blocks1` only: its second training block would be
 #     1976-1978, the normalization base (constant 100);
-#   - superseded on 2026-10-01 (kept buildable for the diagnostics 33_/34_ and
-#     the archive): `two_avg` (two outcome averages, Synth's default search)
-#     and `adh_cv` (ADH 2015 cross-validation; Klößner et al. 2018).
+#   - superseded on 2026-10-01: `adh_cv` (ADH 2015 cross-validation; Klößner
+#     et al. 2018), kept buildable for the archive, and `two_avg` (two outcome
+#     averages, Synth's default search), removed on 2026-10-06 (user decision:
+#     the estimator selection made it unnecessary).
 # Every variant is a delta against the base specification, applied after the
 # form's own delta. Robustness variants (`on_candidate` in the registry:
 # `no_shock`, `donors_stan76`, `timing_1990`, `backdate`, `spill_trade`,
@@ -326,22 +327,6 @@ output_root <- function() {
 #' (Output/selection, Output/summary), under the covariate set's root
 output_rel <- function(...) do.call(file.path, as.list(c("Output", output_root(), ...)))
 
-#' The two outcome averages of `two_avg` for a fit window: 1976 to 1984 and
-#' 1985 to the last fit year. Both are truncated
-#' at the last fit year; a late average of one year is merged into the early
-#' one and an empty one is omitted. Covariates are never dropped.
-two_average_windows <- function(fit_years) {
-  last <- max(fit_years)
-  if (last < 1977L) stop("two_avg needs fit years through at least 1977.", call. = FALSE)
-  early <- seq.int(1976L, min(1984L, last))
-  late <- if (last >= 1985L) seq.int(1985L, last) else integer()
-  if (length(late) == 1L) {
-    early <- c(early, late)
-    late <- integer()
-  }
-  Filter(length, list(early, late))
-}
-
 # Length of the outcome blocks of the `blocks` form (years).
 outcome_block_length <- 5L
 
@@ -382,8 +367,7 @@ outcome_block_windows <- function(fit_years, k, block_length = outcome_block_len
 #' cross-validation there is no training stage and V is chosen by the outcome
 #' fit over the whole fit window (or not at all: `v_selection = "direct"`).
 #' The outcome enters as one average over the stage's predictor window
-#' ("average"), one special predictor per fit year ("path"), the two averages
-#' of `two_average_windows()` ("two_averages") or the blocks of
+#' ("average"), one special predictor per fit year ("path") or the blocks of
 #' `outcome_block_windows()` ("blocks"), ahead of the covariates.
 synth_stages <- function(spec, w) {
   outcome <- outcome_definition(spec$arm, spec$outcome_measure)$variable
@@ -393,9 +377,6 @@ synth_stages <- function(spec, w) {
       stage$regular <- c(outcome, stage$regular)
     } else if (spec$outcome_predictor == "path") {
       stage$special <- c(lapply(w$fit_years, function(y) special(outcome, y)), stage$special)
-    } else if (spec$outcome_predictor == "two_averages") {
-      stage$special <- c(lapply(two_average_windows(w$fit_years), function(b) special(outcome, b)),
-                         stage$special)
     } else if (spec$outcome_predictor == "blocks") {
       stage$special <- c(lapply(outcome_block_windows(w$fit_years, spec$outcome_blocks,
                                                       normalization_years = w$normalization_years),
@@ -432,11 +413,11 @@ estimators <- c("synth", "multiout", "psc", "sdid")
 # Objectives of the multiple-outcome SCM (21_est_mult_outcomes.R; Sun et al.
 # 2025): concatenated, averaged and combined weights.
 multiout_combine_methods <- c("concat", "avg", "avg_concat")
-forms <- c("full_path", "blocks", "two_avg", "averaged", "none")
-outcome_predictor_types <- c("path", "blocks", "two_averages", "average", "none")
+forms <- c("full_path", "blocks", "averaged", "none")
+outcome_predictor_types <- c("path", "blocks", "average", "none")
 # "direct": no V; W minimizes the pre-period outcome MSPE of the full path
 # (`full_path`). "one_stage": Synth's numerical minimization of the pre-period
-# outcome MSPE over V (`blocks`, superseded `two_avg`). "cross_validation":
+# outcome MSPE over V (`blocks`). "cross_validation":
 # ADH (2015) training/main stages (superseded `adh_cv`). "identity" is
 # reserved for penalized SC, whose authors never optimize V.
 v_selection_methods <- c("direct", "one_stage", "cross_validation", "identity", "none")
@@ -622,7 +603,6 @@ complete_specification <- function(spec) {
     blocks = spec$outcome_predictor == "blocks" && spec$v_selection == "one_stage" &&
       length(spec$outcome_blocks) == 1L && !is.na(spec$outcome_blocks) &&
       spec$outcome_blocks %in% 1:3,
-    two_avg = spec$outcome_predictor == "two_averages" && spec$v_selection == "one_stage",
     averaged = spec$outcome_predictor == "average" && spec$v_selection == "cross_validation",
     none = !uses_predictors
   )
@@ -891,7 +871,6 @@ form_deltas <- list(
   full_path = list(outcome_predictor = "path", v_selection = "direct"),
   # The number of blocks is set by the variant (`blocks_variant()`).
   blocks = list(outcome_predictor = "blocks", v_selection = "one_stage"),
-  two_avg = list(outcome_predictor = "two_averages", v_selection = "one_stage"),
   # ADH (2015) cross-validation.
   averaged = list(outcome_predictor = "average", v_selection = "cross_validation"),
   none = list(outcome_predictor = "none", covariates = "none", v_selection = "none")
@@ -1105,14 +1084,10 @@ variant_registry <- list(
   # normalization base and is constant (100).
   blocks2 = blocks_variant(2L, "gfcf_total"),
   blocks3 = blocks_variant(3L, "gfcf_total"),
-  two_avg = variant_entry(
-    both_arms, "main", "two_avg",
-    paste("superseded Alternative 2: two outcome averages (1976-1984, 1985-1988) plus the",
-          "covariates, V chosen by the one-stage outcome fit over the whole pre-period"),
-    checks = "full",
-    status = "superseded",
-    note = "replaced by the `blocks` candidates (2026-10-01); used by 33_/34_ diagnostics"
-  ),
+  # `two_avg` (superseded Alternative 2: two outcome averages 1976-1984 and
+  # 1985-1988 plus the covariates, Synth's default V search) was removed on
+  # 2026-10-06 (user decision): the estimator selection, whose `blocks`
+  # candidates are its systematic successor, made it unnecessary.
   adh_cv = variant_entry(
     both_arms, "main", "averaged",
     paste("superseded Alternative 1: as close to ADH (2015) as possible; cross-validation with",
@@ -1257,6 +1232,15 @@ variant_registry <- list(
     note = paste("no in-time placebo or backdating (Tian's data start in 1985); private social",
                  "expenditure matched in 1985 and 1988 only (NOR missing 1986-1987); until",
                  "2026-10-05 arm 1 only, with GFCF matched over 1985-1988 only")
+  ),
+  # `mo_tian` on the Austria-free 1970 design of `mo_concat_1970` (user
+  # decision 2026-10-06): branches over 1970-1988 with the STAN-7 donors;
+  # Tian's outcomes still over 1985-1988, so only the branch part is longer.
+  mo_tian_1970 = variant_entry(
+    "new_assets_branch", "appendix", "none",
+    "as mo_tian, STAN-7 (AUT dropped: no STAN data 1970-1975), branches over 1970-1988",
+    delta = multiout_delta("concat", tian = TRUE, start_year = 1970L, donor_pool = donor_pool_stan7),
+    note = "no in-time placebo or backdating (Tian's data start in 1985); the total is reported with the branch weights, not fitted"
   ),
   # --- Appendix (README §2.2) ---
   # Penalized SC follows the authors' code (Abadie and L'Hour 2021; pensynth,

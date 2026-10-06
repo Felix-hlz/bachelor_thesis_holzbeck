@@ -14,18 +14,19 @@
 # Runs, per arm:
 #   - every multiple-outcome variant with status "ready" or "reference" (arm 1:
 #     `mo_concat_gdp`, `mo_tian`; arm 2: `mo_concat`, `mo_avg`, `mo_combined`,
-#     `mo_concat_1970`, `mo_avg_1970`, `mo_concat_noaut`, `mo_tian`);
+#     `mo_concat_1970`, `mo_avg_1970`, `mo_concat_noaut`, `mo_tian`, since
+#     2026-10-06 `mo_tian_1970`);
 #     `mo_combined` recomputes its nu from the training years;
 #   - as a benchmark, the arm's headline (the candidate selected by 35_, a
 #     single-outcome Synth fit per outcome); its selection outcome must
 #     reproduce the validation RMSPE in Output/selection/selection_table.csv;
-#   - `mo_tian` cannot be held out: Tian et al.'s outcomes start in 1985,
-#     after the cutoff. It is listed with NA.
+#   - `mo_tian` and `mo_tian_1970` cannot be held out: Tian et al.'s outcomes
+#     start in 1985, after the cutoff. They are listed with NA.
 #
 # Reading: which design best predicts pre-1989 years it was not fitted on.
 # The validation years were already used for the estimator selection and in
-# model development (34_), so this is comparative evidence, not an untouched
-# test, and it is not inference.
+# model development, so this is comparative evidence, not an untouched test,
+# and it is not inference.
 #
 # Outputs (Output/diagnostics/holdout_mo/; with SCM_COVARIATES=adh under
 # Output/covariates_adh/, 01_ `output_rel()`):
