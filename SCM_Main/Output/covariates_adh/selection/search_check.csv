@@ -1,0 +1,6 @@
+"arm","candidate","outcome","rmspe_optimx_all","rmspe_genoud","genoud_better_pct","weight_shift","note"
+"gfcf_total","blocks3","gfcf_total",3.54108232746028,5.30710260593225,-33.2765429576946,0.383974991718294,""
+"new_assets_branch","full_path","new_assets_total",,,,,"direct weights: no V search, no check needed"
+"new_assets_branch","full_path","agriculture",,,,,"direct weights: no V search, no check needed"
+"new_assets_branch","full_path","producing_industry",,,,,"direct weights: no V search, no check needed"
+"new_assets_branch","full_path","services",,,,,"direct weights: no V search, no check needed"
