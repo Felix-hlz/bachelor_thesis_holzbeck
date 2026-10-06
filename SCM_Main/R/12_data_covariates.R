@@ -354,13 +354,15 @@ tian_matching_variables <- function(years = tian_years[tian_years < first_treate
 #    Outlook 119 (IRL, 15 donors) and AMECO (ILN, West Germany D_W and Greece);
 #    nominal, percent; Greece from 1973 (SOURCES.md §3.9). The real rate
 #    (nominal minus ADH `infrate`) is built in 13_build_panel.R.
-# 4. AMECO real GDP growth and unemployment: Data/Prepared/ameco_macro_annual_
-#    1970_1988.csv, written by 19_prepare_ameco_macro.R (OVGD growth, ZUTN;
-#    SOURCES.md §3.10). Unemployment is complete from 1972. Since 2026-10-05
-#    neither is used by the pipeline (real GDP: item 5; unemployment dropped,
-#    user decision); `read_ameco_macro()` and 19_ are kept but not called.
-# Both map West Germany (D_W) to the treated unit; territorial equivalence to
-# West10 is not established.
+# 4. AMECO real GDP growth and unemployment (OVGD growth, ZUTN; SOURCES.md
+#    §3.10): prepared by 19_prepare_ameco_macro.R into Data/Prepared/
+#    ameco_macro_annual_1970_1988.csv from 2026-10-05; since later that day
+#    neither is used (real GDP: item 5; unemployment dropped, user decision).
+#    The script, its prepared file and the loader `read_ameco_macro()` were
+#    removed on 2026-10-06 (user decision); the raw AMECO files stay. The
+#    long-term rates of item 3 do not depend on them.
+# Item 3 maps West Germany (D_W) to the treated unit; territorial equivalence
+# to West10 is not established.
 # 5. Real GDP (user decision 2026-10-05; `read_real_gdp()`): donors from OECD
 #    SNA93 Table 1, B1_GE / V (constant prices, national base year), the table
 #    and vintage of the arm-1 donor outcome P51 / V (11_ `read_sna93_donors()`);
@@ -369,7 +371,6 @@ tian_matching_variables <- function(years = tian_years[tian_years < first_treate
 #    in 1971.
 
 long_term_rates_file <- "long_term_interest_rates_annual_1970_1988.csv"
-ameco_macro_file <- "ameco_macro_annual_1970_1988.csv"
 
 #' Prepared input of Data/Prepared, read-only; stops if it is missing
 read_prepared_input <- function(file, producer) {
@@ -395,19 +396,6 @@ read_long_term_rates <- function() {
          call. = FALSE)
   }
   data.frame(unit = x$unit, year = as.integer(x$year), long_term_rate = x$long_term_interest_rate_pct)
-}
-
-#' AMECO real GDP growth and unemployment rate, one row per unit and year
-read_ameco_macro <- function() {
-  x <- read_prepared_input(ameco_macro_file, "R/19_prepare_ameco_macro.R")
-  require_columns(x, c("unit", "year", "real_gdp_growth_pct", "unemployment_rate_pct"),
-                  ameco_macro_file)
-  units <- c(treated_unit, donor_pool_adh16)
-  assert_panel_coverage(x, units, 1970:1988, ameco_macro_file)
-  assert_no_missing(x, "real_gdp_growth_pct", 1970:1988, ameco_macro_file)
-  assert_no_missing(x, "unemployment_rate_pct", 1972:1988, ameco_macro_file)
-  data.frame(unit = x$unit, year = as.integer(x$year), real_gdp_growth = x$real_gdp_growth_pct,
-             unemployment_rate = x$unemployment_rate_pct)
 }
 
 real_gdp_years <- 1970:1988

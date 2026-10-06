@@ -93,14 +93,14 @@ input_files <- c(
   imf_banking_crises = raw_path("IMF", "SYSTEMIC_BANKING_CRISES_DATABASE_2026.xlsx", check = FALSE),
   cepii_tradhist = raw_path("CEPII", "TRADHIST_v4.dta", check = FALSE),
   adh_covariates = external_path("Abadie et al 2015", "repgermany_updated.dta", check = FALSE),
-  # Investment covariates (user decision 2026-10-05; SOURCES.md §3.9-§3.10),
-  # read by 18_prepare_bond_yields.R and 19_prepare_ameco_macro.R.
+  # Investment covariate: long-term interest rates (user decision 2026-10-05;
+  # SOURCES.md §3.9), read by 18_prepare_bond_yields.R. The AMECO real GDP
+  # (AMECO6.CSV) and unemployment (AMECO1.CSV) inputs of 19_prepare_ameco_macro.R
+  # were unregistered when that script was removed (2026-10-06, user decision).
   oecd_eo119_long_term_rates = raw_path("Bond Yields",
                                         "OECD.ECO.MAD,DSD_EO@DF_EO,1.5,filtered,2026-10-04 15-59-02.csv",
                                         check = FALSE),
-  ameco_long_term_rates = raw_path("Bond Yields", "ameco0_csv", "AMECO13.CSV", check = FALSE),
-  ameco_unemployment = raw_path("Bond Yields", "ameco0_csv", "AMECO1.CSV", check = FALSE),
-  ameco_real_gdp = raw_path("Bond Yields", "ameco0_csv", "AMECO6.CSV", check = FALSE)
+  ameco_long_term_rates = raw_path("Bond Yields", "ameco0_csv", "AMECO13.CSV", check = FALSE)
   )
 
 # Optional inputs (README §6): Tian et al.'s data, used only to prepare the
