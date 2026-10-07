@@ -84,6 +84,7 @@ The prepared panels in `SCM_Main/Data/Prepared/` are included. Estimation can th
 ## Reproducibility
 
 - R packages are managed with `renv`. Run `renv::restore()` to install the versions recorded in `renv.lock`.
+- renv's sandbox of the R system library is disabled in `.Rprofile` (`RENV_CONFIG_SANDBOX_ENABLED = "FALSE"`; user decision 2026-10-07). The system library holds only R's own base and recommended packages, so the packages the project sees are unchanged. The sandbox's startup lock had made new R processes wait for up to 93 minutes while a long run held it.
 - Raw source files are treated as read-only. Derived data are written only to `SCM_Main/Data/Prepared/` and `SCM_Main/Output/`.
 - Nominal, real, index and GDP-share variables are named and documented separately.
 
