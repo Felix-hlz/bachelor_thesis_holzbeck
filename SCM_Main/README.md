@@ -24,7 +24,7 @@ The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 | Setup, specifications | `00_setup.R`, `01_specifications.R` | done |
 | Data loaders | `10_data_treated.R`, `11_data_donors.R`, `12_data_covariates.R` | done (functions only) |
 | Prepared panels | `13_build_panel.R` | done |
-| Seam diagnosis | `14_seam_diagnosis.R` | done |
+| Seam diagnosis | `14_seam_diagnosis.R` | done. *2026-10-07: also the concept drift between new fixed assets and GFCF in index and rate terms (`seam_concept_drift.csv`; new columns in `seam_price_check.csv`) and the appendix figure `Figures/concept_drift_index_rate` (§2.0, rate reporting)* |
 | Donor exclusion rules | `15_shock_countries.R`, `16_trade_exposure.R` | done |
 | Investment covariates (data) | `18_prepare_bond_yields.R`, `19_prepare_ameco_macro.R` | done: long-term interest rates (2026-10-04) and AMECO real GDP growth / unemployment (2026-10-05) prepared; in the panels since 2026-10-05 as `real_long_rate`, `real_gdp_growth` (predictors of the covariate set "investment") and `unemployment_rate` (balance only); §2, §6. *Later on 2026-10-05: real GDP from OECD SNA93 (donors) and StaLa West10 (derived; `10_`, `12_`) instead of AMECO; new panel column `real_gdp_index`* *2026-10-06 (user decision): `19_prepare_ameco_macro.R` and `Data/Prepared/ameco_macro_annual_1970_1988.csv` removed (unused since 2026-10-05); `18_` does not depend on them (rerun, output byte-identical)* |
 | Classic SCM | `20_est_synth.R` | done: every design is one `Synth::synth()` call (2026-10-02): direct full-path weights via `custom.v`, the `blocks` candidates with an optimx `"All"` V search; superseded designs still buildable |
@@ -42,12 +42,12 @@ The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 | Falsification, spillovers | `run_headline.R`, `run_robustness.R` | covered there; `31_`/`32_` not created (user decision 2026-09-30, §4) |
 | Optimizer check (arm 1: headline and `two_avg`) | `Archive/33_optimizer_check.R` | done (§2.5) for the superseded design; **retired 2026-10-02** (user decision): obsolete since every fit uses optimx "All", and incompatible with the new `optimizer` (would pass `optimxmethod` twice); moved to `SCM_Main/Archive/`, outputs in `Output/diagnostics/optimizer/` kept |
 | Pre-treatment holdout | `34_holdout_check.R` | done (§2.5); superseded by the estimator selection (2026-10-01), not rerun. *Archived locally 2026-10-06 (user decision) with its outputs and the `33_` optimizer outputs: `Archive/holdout_optimizer_diagnostics_2026-10-06/` (gitignored)* |
-| Estimator selection (Kaul et al. 2022, §6) | `35_estimator_selection.R` | done 2026-10-01 (§2.0) |
+| Estimator selection (Kaul et al. 2022, §6) | `35_estimator_selection.R [rate]` | done 2026-10-01 (§2.0). *Rate mode 2026-10-06 (user decisions): the same selection for the rate outcome, outputs in `Output/selection/rate/` (§2.0, "Rate selection")* |
 | Full-treatment runs, step by step | `run_headline.R [variants]` | default `selected`: the selected estimator of each arm (§2.0); fits, ADH Tables 1–2, in-time/in-space placebos, leave-one-out. Rerun 2026-10-02 with plain `synth()` calls and package placebos for arm 1 `blocks3` (headline), `full_path` (both arms; arm-2 headline; id `baseline` until 2026-10-04, outputs regenerated under the new id and identical), `spill_trade`, `rate`. Outputs of `two_avg` stem from the superseded design (removed 2026-10-06, §2.0). *2026-10-06: `spill_trade` and `rate` built on the selected candidate (arm 1 `blocks3`, arm 2 `full_path`) and rerun (§2.0, §4)* |
 | Robustness table (fit-only variants and all main fits) | `run_robustness.R [<arm>:<candidate>]` | rerun 2026-10-02 with the plain `synth()` calls; variants still deltas of the full path and the placebo range still read from `full_path` (to be moved to the selected estimator, later step, 2026-10-01); Japan rule applied automatically. *2026-10-06 (user decisions): the robustness variants are deltas of the selected candidate (`robustness_base()`: arm 1 `blocks3`, arm 2 `full_path`) and compared with its placebo range; any other candidate via `<arm>:<candidate>` (own output folder); candidates excluded as unreliable (arm-2 `blocks1`) reported with their optimx and genoud fits; rerun (§4)* |
 | Outputs (figures, tables for the thesis) | `40_` | not started |
 
-Run order from the repository root: `15` → `16` → `18` → `13` (then `14`, `20`, `21`; `34` archived 2026-10-06) → `35_estimator_selection.R` → `run_headline.R` (selected estimator) and `run_headline.R spill_trade rate` → `30_inference.R` (the same targets) → `36_placebo_check.R` → `37_mscmt_check.R` → `38_donor_order_check.R` → `39_conformal_band.R` → `41_conformal_cwz.R` → `42_mo_holdout.R` (after `35_`; 2026-10-05) → `43_common_weights.R`, `44_spill_trade_holdout.R` (2026-10-06) → `run_robustness.R` (on the selected candidates since 2026-10-06, §2.0). *Until 2026-10-06 `19` ran after `18`; removed (user decision). After a change of specification, data or tolerance, rerun from `35_` on: `spill_trade`, `rate` and the robustness variants follow the selected candidate, and `run_robustness.R` stops if its fits no longer match `Output/selection/search_check.csv` or the base candidate's placebo files.*
+Run order from the repository root: `15` → `16` → `18` → `13` (then `14`, `20`, `21`; `34` archived 2026-10-06) → `35_estimator_selection.R` → `run_headline.R` (selected estimator) and `run_headline.R spill_trade rate` → `30_inference.R` (the same targets) → since 2026-10-06 `35_estimator_selection.R rate` → `run_headline.R selected_rate` → `30_inference.R selected_rate` → `36_placebo_check.R` → `37_mscmt_check.R` → `38_donor_order_check.R` → `39_conformal_band.R` → `41_conformal_cwz.R` → `42_mo_holdout.R` (after `35_`; 2026-10-05) → `43_common_weights.R`, `44_spill_trade_holdout.R` (2026-10-06) → `run_robustness.R` (on the selected candidates since 2026-10-06, §2.0). *Until 2026-10-06 `19` ran after `18`; removed (user decision). After a change of specification, data or tolerance, rerun from `35_` on: `spill_trade`, `rate` and the robustness variants follow the selected candidate, and `run_robustness.R` stops if its fits no longer match `Output/selection/search_check.csv` or the base candidate's placebo files.*
 Until 2026-10-01: `run_headline.R baseline two_avg spill_trade rate` → `30` → `run_robustness.R`.
 `01_specifications.R` reads the outputs of `15` and `16`.
 **Covariate set (2026-10-05):** every script uses the set "investment" (ADH's set plus the real long-term interest rate and real GDP growth, §2) unless the environment variable `SCM_COVARIATES` is `adh` (ADH's original set). Runs with `adh` write to `Output/covariates_adh/` (same structure, including `selection/` and `summary/`), never over the default results; e.g. in PowerShell `$env:SCM_COVARIATES = "adh"; Rscript SCM_Main/R/35_estimator_selection.R`, then `Remove-Item Env:SCM_COVARIATES`.
@@ -239,6 +239,89 @@ so no V is carried from one fit to another.
   - The stronger search mattered: `blocks2` refit 6.235 (default) vs 3.766
     ("All"), `blocks3` refit 3.778 vs 3.541. The genoud check of `blocks3`'s
     refit found a worse fit (5.792 vs 3.541).
+#### Rate selection (user decisions 2026-10-06)
+
+The variant `rate` (nominal investment / nominal GDP; the investment covariate
+`gfcf_share` dropped) gets its own estimator selection. A full rate pipeline
+was decided against; only the basic results are produced: pre-treatment fit,
+effect, holdout and permutation p-values.
+- **Procedure:** `35_estimator_selection.R rate` runs the same holdout (fit to
+  1983, RMSPE over 1984–1988, ties within 1%, covariate-responsive tie-break,
+  genoud reliability step) on `rate` built on each candidate
+  (`variant_specification(arm, "rate", base = )`). Arm 2 selects on the total
+  rate.
+- **Candidates** (`selection_candidates_rate`): the index candidates plus
+  arm-2 `blocks2` (user decision). For the index it is excluded only because
+  its second training block equals the normalization base; the rate is not
+  normalized. In the registry arm-2 `blocks2` has status `rate_only`, so no
+  index run builds it.
+- **Outputs:** `Output/selection/rate/` (same files as the index selection);
+  the index selection in `Output/selection/` is unchanged.
+- **Runs of the rate's winners:** `run_headline.R selected_rate` and
+  `30_inference.R selected_rate`. Where the rate's winner differs from the
+  index headline, the run is `rate_on_<candidate>` in
+  `Output/<arm>/rate_on_<candidate>/`. The existing `rate` runs on the index
+  headlines stay (user decision), so both are reported.
+- **Not produced for the rate (user decision):** robustness variants, the
+  1970 STAN run, `donors_stan76`, common weights, multiple outcomes, the
+  optimizer, donor-order and conformal checks.
+- **Caveats for arm 2 (rates are matched in levels, the index was not; to be
+  reported, user decision):**
+  - West10's agriculture rate (mean 0.57% of GDP) lies below every donor's in
+    5 of 8 training years, outside the donors' convex hull, so it cannot be
+    matched.
+  - West10's Neue Anlagen exceed its GFCF by 0.23–0.49 pp of GDP over
+    1976–1988, rising over time, while the donors' series are GFCF. That is of
+    the order of the arm-2 rate fit (total pre-RMSPE 0.40 pp). The index
+    normalization absorbed the level difference, not the trend.
+    *Added 2026-10-07 (both West10 series run to 2002):* the gap widens after
+    1989, from a mean of 0.32 pp (1976–1988) to 0.51 pp (1989–2002), reaching
+    0.71 pp in 2002. Since the donors report GFCF, about 0.2 pp of the
+    post-1989 arm-2 rate gap is concept drift, roughly a third of the own
+    winner's total effect (−0.62 pp).
+  - Arm 1 is clean: West10's GFCF rate lies inside the donors' range in every
+    year, and treated and donors share the concept.
+  - Checks: scratch `rate_feasibility.R`
+    (`Archive/scratch_evidence_2026-10-05_06/`). A scratch dry run selected arm 1 `blocks2`
+    and arm 2 `blocks1`, both reliable under genoud (`rate_selection_dryrun.R`).
+- **Results (2026-10-07; `Output/selection/rate/`, `Output/<arm>/rate_on_<candidate>/`; all runs exit 0):**
+  - **Holdout** (validation RMSPE 1984–1988, pp of GDP):
+    - arm 1: `full_path` 1.996, `blocks1` 2.214, **`blocks2` 1.933 (selected)**, `blocks3` 1.996. The margin of 3.3% is not a tie under 1%.
+    - arm 2 (total): `full_path` 0.487, **`blocks1` 0.312 (selected)**, `blocks2` 1.197.
+    - Genoud reliability check: identical in arm 1 and within 0.002% on all four arm-2 series, so neither winner is excluded. For the index, arm-2 `blocks1` was excluded.
+  - **The rate's winners** (pre-RMSPE; mean post gap 1989–2002, pp of GDP and % of synthetic; permutation rank / p):
+
+    | Arm, series | Rate on its own winner | Rate on the index headline (`rate`) |
+    |---|---|---|
+    | Arm 1 GFCF | `blocks2`: 0.926; −1.12 pp (−5.4%); 6/17, 0.353 | `blocks3`: 0.843; −0.74 pp (−3.6%); 8/17, 0.471 |
+    | Arm 2 total | `blocks1`: 0.669; −0.62 pp (−2.9%); 4/9, 0.444 | `full_path`: 0.402; +1.02 pp (+5.4%); 2/9, 0.222 |
+    | Agriculture | 0.084; 0.00 pp (+1.3%); 9/9, 1.000 | 0.084; 0.00 pp (+1.3%); 9/9, 1.000 |
+    | Producing industry | 0.287; +0.01 pp (+0.0%); 1/9, 0.111 | 0.141; −0.70 pp (−14.0%); 1/9, 0.111 |
+    | Services | 0.510; +0.61 pp (+4.1%); 6/9, 0.667 | 0.499; +0.68 pp (+4.6%); 5/9, 0.556 |
+
+  - **Weights of the rate's winners:**
+    - arm 1: NLD .59, FRA .17, USA .13, AUT .11;
+    - arm-2 total: AUT .42, USA .41, NLD .17;
+    - agriculture: BEL .71, USA .29;
+    - producing industry: NLD .43, USA .31, NOR .15, AUT .12;
+    - services: ITA .56, AUT .39.
+  - **Reading:**
+    - **Arm 1:** negative under both estimators (−3.6% / −5.4%), not significant.
+    - **Arm 2:** the total's sign depends on the estimator (+5.4% / −2.9%).
+    - **Producing industry:** rank 1 of 9 under both. On `blocks1` its gap averages about 0 but swings: +0.6 to +1.0 pp in 1989–1992, −0.4 to −0.85 pp in 1993–1998. The rank rests on the size of the post-period deviations, not on a mean shift.
+    - **Agriculture:** both runs reach the same corner fit, because West10 lies outside the donors' range (caveat above).
+  - **Runtime:** the rate selection's wall time (9.7 h) includes a suspended computer; the scratch dry run with identical results took 13.6 min. `run_headline.R selected_rate` took 41 min.
+- **Reporting (user decision 2026-10-07):**
+  - **Arm 1:** the rate result reported is the own winner (`rate_on_blocks2`: −1.12 pp, −5.4%, p 0.353), with a brief mention of the rate on the index estimator (`rate` on `blocks3`: −0.74 pp, −3.6%, p 0.471).
+  - **Arm 2:** not interpreted as a finding. The thesis shows why:
+    1. **The Neue Anlagen–GFCF difference is worse for the rate than for the index** (scratch `na_gfcf_drift.R`; since 2026-10-07 reproducible in `14_seam_diagnosis.R`, `Output/diagnostics/seam/seam_concept_drift.csv`; West10, StaLa). The "shift after 1989" is the difference between the mean over 1989–2002 and the mean over 1976–1988, neither a per-year rate nor an endpoint change. Path of the rate difference: 0.31 pp (1983), 0.49 (1988), 0.56 (1989), 0.35 (1991), 0.71 (2002).
+       - The index normalization removes the pre-1989 level difference. In the rate it is 0.32 pp of GDP (1.5% of the rate) and must be matched in levels, so it affects which donors get weight.
+       - The widening after 1989 is similar in relative terms: index +0.95 index points (0.7% of the level), rate +0.19 pp (0.9%). Against the arm-2 total effect it is larger for the rate: about a fifth of the index effect (−5.08 points), about a third of the rate's own-winner effect (−0.62 pp).
+       - **Appendix figure (user plan 2026-10-07):** `Output/diagnostics/seam/Figures/concept_drift_index_rate.{pdf,png}` (`14_seam_diagnosis.R`, `draw_concept_drift()`). Two panels side by side, West10 1970–2002: GFCF and new fixed assets as real indices (1976–1978 = 100) and as rates (% of nominal GDP), with the mean differences before and after 1989 in the subtitles. The two index lines nearly coincide; the rate lines show the level gap and its widening. The thesis puts the figure in the appendix and refers to it in the text.
+    2. **Agriculture lies outside the donors' convex hull:** West10's rate is below every donor's in 5 of 8 training years.
+    3. **The arm-2 rate estimates are unstable:** total +5.4% (`full_path`) vs −2.9% (`blocks1`); producing industry −14.0% vs about 0.
+  - *Correction (2026-10-07) of an assistant statement in chat (2026-10-06), not of this README:* the drift was described as "about 1% of the level" that "hardly matters" in the index. It is 0.7% of the level there, about a fifth of the index effect, so not negligible. The rate's disadvantage lies in the level matching and the larger share of the effect, as stated above.
+
 #### Arm-1 headline: `blocks3` (user decision 2026-10-02)
 
 **The headline of arm 1 is `blocks3`**: the three most recent five-year
@@ -466,7 +549,7 @@ with the ADH donor pool of the arm and the covariates below:
 | `donors_stan76` | 1 | GFCF against the STAN-8 donors from 1976: bridge between the arms (same concept, other donors). *Since 2026-10-06 on `blocks3` (§2.0): two blocks, 1984–1988 and 1979–1983 (the third, 1976–1978, is the normalization base and dropped)* |
 | `timing_1990` | 1, 2 | ADH timing: first treated year 1990, pre-period to 1989 |
 | `backdate` | 1, 2 | treatment date moved back (Abadie 2021): to **1983** when the pre-period starts in 1970 (arm 1), to **1986** when it starts in 1976 (arm 2 and `donors_stan76`); six / three pseudo-post years before 1989 |
-| `rate` | 1, 2 | nominal investment / nominal GDP. The West10 GDP comes from the same StaLa vintage; branches use **total GDP**. The investment covariate `gfcf_share` is dropped (in arm 1 it equals the outcome). Donors: SNA93 `P51/C` over `B1_GE/C`; arm 2 uses STAN nominal branch GFCF over SNA93 GDP. Short entry in the main text; **full treatment** (user decisions 2026-09-30): the whole headline is rerun on the rate outcome (fit, ADH Tables 1–2, in-space placebos with the permutation test, in-time placebo, leave-one-out). |
+| `rate` | 1, 2 | nominal investment / nominal GDP. The West10 GDP comes from the same StaLa vintage; branches use **total GDP**. The investment covariate `gfcf_share` is dropped (in arm 1 it equals the outcome). Donors: SNA93 `P51/C` over `B1_GE/C`; arm 2 uses STAN nominal branch GFCF over SNA93 GDP. Short entry in the main text; **full treatment** (user decisions 2026-09-30): the whole headline is rerun on the rate outcome (fit, ADH Tables 1–2, in-space placebos with the permutation test, in-time placebo, leave-one-out). *2026-10-06: also its own estimator selection (§2.0, "Rate selection"); the existing runs on the index headlines stay.* |
 | `spill_trade` | 1, 2 | donors whose merchandise trade with West Germany is ≥ 10% of donor GDP (mean 1984–1988) excluded (§5). Arm 1 drops AUT, BEL, CHE, NLD; arm 2 drops AUT, BEL, NLD. The single spillover check ("no spillovers"; user decision 2026-09-30); **full treatment**. |
 | `mo_concat`, `mo_avg` | 2 | multiple-outcome SCM (Tian, Lee and Panchenko 2026; Sun, Ben-Michael and Feller 2025), `21_est_mult_outcomes.R`: one set of de-meaned weights fitted on the three branches jointly (concatenated or averaged objective); the total is reported with these weights but not fitted (it is the sum of the branches). Fit only (§3). *Since 2026-10-05 the weights come from `augsynth_multiout()` (§3).* |
 | `mo_combined` | 2 | Sun et al.'s (2025, §4.5) combined-weights sensitivity of `mo_concat`/`mo_avg` (user decision 2026-10-05): `augsynth` `combine_method = "avg_concat"`, nu = q_avg / q_cat at the concatenated weights (Sun et al.'s heuristic; 0.757 on 2026-10-05). Fit only. Stays in the main section (user decision 2026-10-05). |
