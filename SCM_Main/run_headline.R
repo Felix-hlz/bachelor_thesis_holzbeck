@@ -34,6 +34,10 @@
 # (default: `selected`):
 #   Rscript SCM_Main/run_headline.R
 #   Rscript SCM_Main/run_headline.R spill_trade rate
+# `selected_rate` (since 2026-10-06) runs `rate` on the rate selection's
+# candidate of each arm (35_ with `rate`); where that differs from the index
+# headline the run is `rate_on_<candidate>` in Output/<arm>/rate_on_<candidate>/:
+#   Rscript SCM_Main/run_headline.R selected_rate
 
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 source(file.path(dirname(normalizePath(script)), "R", "00_setup.R"))
@@ -42,7 +46,7 @@ for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
   source_module(f)
 }
 
-targets <- run_targets(commandArgs(trailingOnly = TRUE))
+targets <- run_targets(commandArgs(trailingOnly = TRUE), allow_base = TRUE)
 for (v in unique(targets$variant)) {
   if (!identical(variant_registry[[v]]$checks, "full")) {
     stop(v, " is not a registered variant with checks = \"full\"; fit-only variants run in ",
@@ -98,7 +102,7 @@ for (k in seq_len(nrow(targets))) {
   v <- targets$variant[k]
   arm <- targets$arm[k]
   # 1. Specification -----------------------------------------------------------
-  spec <- variant_specification(arm, v)
+  spec <- variant_specification(arm, v, base = if (is.na(targets$base[k])) NULL else targets$base[k])
   main <- spec$stages$main
   annual <- vapply(main$special, function(x) identical(x[[1L]], spec$outcome_definition$variable) &&
                      length(x[[2L]]) == 1L, logical(1L))

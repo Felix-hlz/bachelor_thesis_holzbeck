@@ -49,6 +49,7 @@
 # does not exist yet is skipped with a message):
 #   Rscript SCM_Main/R/30_inference.R
 #   Rscript SCM_Main/R/30_inference.R spill_trade
+#   Rscript SCM_Main/R/30_inference.R selected_rate   # rate on the rate selection's candidates
 ##########################################################################
 
 if (sys.nframe() == 0L && !exists("scm_root")) {
@@ -300,13 +301,13 @@ write_figure <- function(draw, stem, width, height) {
 # ---------------------------------------------------------------------------
 
 if (sys.nframe() == 0L) {
-  targets <- run_targets(commandArgs(trailingOnly = TRUE))
+  targets <- run_targets(commandArgs(trailingOnly = TRUE), allow_base = TRUE)
   tests <- list()
   skipped <- character()
   for (k in seq_len(nrow(targets))) {
     v <- targets$variant[k]
     arm <- targets$arm[k]
-    spec <- variant_specification(arm, v)
+    spec <- variant_specification(arm, v, base = if (is.na(targets$base[k])) NULL else targets$base[k])
     if (!identical(spec$checks, "full")) {
       stop(v, " has no placebo runs (checks = \"", spec$checks, "\").", call. = FALSE)
     }

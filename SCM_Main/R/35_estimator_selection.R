@@ -66,10 +66,21 @@
 #   Figures/selection_gaps.{pdf,png}  training-fit gaps of all candidates
 #   input_manifest.csv, session_info.txt  run record (write_run_record())
 #
+# Rate mode (user decisions 2026-10-06; argument `rate`): the same selection
+# for the outcome of the variant `rate` (nominal investment / nominal GDP, the
+# investment covariate dropped), i.e. `rate` on every candidate of
+# `selection_candidates_rate` (01_): the index candidates plus arm-2
+# `blocks2`, which only the index's normalization base excludes. The rate is
+# selected on its own holdout and does not change the index selection.
+# Outputs in Output/selection/rate/ (01_ `selection_rel()`); the selected
+# candidates are read by `selected_variants("nominal_rate")` and run with
+# `run_headline.R selected_rate` and `30_inference.R selected_rate`.
+#
 # Runtime: about 10 minutes (each arm-1 `blocks` fit about 70 s), plus about
 # 5 minutes per outcome for the genoud check if a `blocks` candidate wins.
 # Run from the repository root (after 13_build_panel.R):
 #   Rscript SCM_Main/R/35_estimator_selection.R
+#   Rscript SCM_Main/R/35_estimator_selection.R rate
 
 if (sys.nframe() == 0L && !exists("scm_root")) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
@@ -108,6 +119,13 @@ training_specification <- function(spec, cutoff = selection_cutoff) {
   s
 }
 
+#' Specification of a candidate for the index or, in rate mode, the variant
+#' `rate` on that candidate (01_ `variant_specification(base = )`)
+candidate_specification <- function(arm, candidate, measure = "volume_index") {
+  if (measure == "nominal_rate") variant_specification(arm, "rate", base = candidate)
+  else variant_specification(arm, candidate)
+}
+
 #' Outcome blocks (or "annual") of a specification's main stage
 outcome_predictor_label <- function(spec) {
   if (spec$outcome_predictor == "path") {
@@ -125,12 +143,12 @@ top_weights <- function(fit) {
 }
 
 #' Training and refit of every candidate of one arm on its selection outcome
-run_selection_arm <- function(arm) {
+run_selection_arm <- function(arm, measure = "volume_index") {
   outcome <- selection_outcome[[arm]]
   validation_years <- seq.int(selection_cutoff, first_treated_year - 1L)
   rows <- balance <- weights <- paths <- list()
-  for (candidate in selection_candidates[[arm]]) {
-    full <- variant_specification(arm, candidate)
+  for (candidate in candidates_of(arm, measure)) {
+    full <- candidate_specification(arm, candidate, measure)
     train <- training_specification(full)
     fits <- list(training = fit_synth(load_panel(train), train, outcome = outcome),
                  refit = fit_synth(load_panel(full), full, outcome = outcome))
@@ -143,7 +161,8 @@ run_selection_arm <- function(arm) {
     }
     rf_post <- rf$path$period == "post"
     rows[[candidate]] <- data.frame(
-      arm = arm, outcome = outcome, candidate = candidate, form = full$form,
+      arm = arm, outcome = outcome, outcome_measure = full$outcome_measure,
+      candidate = candidate, form = full$form,
       v_selection = full$v_selection,
       outcome_predictors_training = outcome_predictor_label(train),
       outcome_predictors_refit = outcome_predictor_label(full),
@@ -189,7 +208,7 @@ run_selection_arm <- function(arm) {
   repeat {
     pick <- pick_candidate(table, table$candidate[table$excluded_unreliable])
     candidate <- table$candidate[pick$winner]
-    checks[[candidate]] <- search_check(arm, candidate)
+    checks[[candidate]] <- search_check(arm, candidate, measure)
     main <- checks[[candidate]][checks[[candidate]]$outcome == outcome, ]
     if (is.na(main$genoud_better_pct) || main$genoud_better_pct / 100 <= fit_equivalence_tolerance) break
     table$excluded_unreliable[pick$winner] <- TRUE
@@ -225,8 +244,8 @@ pick_candidate <- function(table, excluded) {
 }
 
 #' genoud check of the selected candidate's refit (every outcome of the arm)
-search_check <- function(arm, candidate) {
-  spec <- variant_specification(arm, candidate)
+search_check <- function(arm, candidate, measure = "volume_index") {
+  spec <- candidate_specification(arm, candidate, measure)
   if (spec$v_selection == "direct") {
     return(data.frame(arm = arm, candidate = candidate, outcome = spec$outcomes,
                       rmspe_optimx_all = NA_real_, rmspe_genoud = NA_real_,
@@ -265,7 +284,7 @@ draw_selection_gaps <- function(paths, table) {
     g <- x[x$arm == a, ]
     cands <- unique(g$candidate)
     graphics::plot(NA, xlim = range(g$year), ylim = range(g$gap), xlab = "",
-                   ylab = "gap (index points, 1976-1978 = 100)",
+                   ylab = paste0("gap (", table$gap_unit[table$arm == a][1L], ")"),
                    main = paste(a, unique(g$outcome)), cex.main = 0.9)
     graphics::abline(h = 0, col = "grey60")
     graphics::abline(v = selection_cutoff - 0.5, lty = 3)
@@ -287,10 +306,13 @@ draw_selection_gaps <- function(paths, table) {
 }
 
 if (sys.nframe() == 0L) {
-  rel <- output_rel("selection")
+  args <- commandArgs(trailingOnly = TRUE)
+  if (length(setdiff(args, "rate"))) stop("The only argument is `rate`.", call. = FALSE)
+  measure <- if ("rate" %in% args) "nominal_rate" else "volume_index"
+  rel <- selection_rel(measure)
   dir <- file.path(scm_root, rel)
   assert_outputs_writable(rel)
-  res <- lapply(names(selection_candidates), run_selection_arm)
+  res <- lapply(names(selection_candidates), run_selection_arm, measure = measure)
   names(res) <- names(selection_candidates)
   bind <- function(part) {
     out <- do.call(rbind, lapply(res, `[[`, part))

@@ -1,0 +1,6 @@
+"arm","candidate","outcome","rmspe_optimx_all","rmspe_genoud","genoud_better_pct","weight_shift","note"
+"gfcf_total","blocks2","gfcf_total",0.925962369344851,0.925962369344851,0,0,""
+"new_assets_branch","blocks1","new_assets_total",0.669092714267429,0.669080016904112,0.00189773464995824,0.0000982353726388319,""
+"new_assets_branch","blocks1","agriculture",0.0836334923973494,0.0836334923973494,0,0,""
+"new_assets_branch","blocks1","producing_industry",0.286928885303347,0.286928885303347,0,0,""
+"new_assets_branch","blocks1","services",0.510229647167673,0.510229645779351,0.000000272097411269101,0.000000921648791756517,""

@@ -431,6 +431,28 @@ selection_candidates <- list(
   gfcf_total = c("full_path", "blocks1", "blocks2", "blocks3"),
   new_assets_branch = c("full_path", "blocks1")
 )
+# Rate selection (user decisions 2026-10-06; 35_ with the argument `rate`):
+# the same estimator selection for the outcome of the variant `rate` (nominal
+# investment / nominal GDP, without the investment covariate), with the same
+# candidates plus arm-2 `blocks2`. For the index that candidate is excluded
+# only because its second training block equals the normalization base; the
+# rate is not normalized. Results in Output/selection/rate/.
+selection_candidates_rate <- list(
+  gfcf_total = c("full_path", "blocks1", "blocks2", "blocks3"),
+  new_assets_branch = c("full_path", "blocks1", "blocks2")
+)
+selection_measures <- c("volume_index", "nominal_rate")
+
+#' Selection candidates of an arm for the index ("volume_index") or the rate
+candidates_of <- function(arm, measure = "volume_index") {
+  if (!measure %in% selection_measures) stop("Unknown selection measure: ", measure, call. = FALSE)
+  if (measure == "nominal_rate") selection_candidates_rate[[arm]] else selection_candidates[[arm]]
+}
+
+#' Relative output folder of a selection run (index or rate)
+selection_rel <- function(measure = "volume_index", ...) {
+  output_rel("selection", if (measure == "nominal_rate") "rate", ...)
+}
 # Arm 2 selects on its total; the selected estimator is applied to the branches.
 selection_outcome <- c(gfcf_total = "gfcf_total", new_assets_branch = "new_assets_total")
 # Ties (user decision 2026-10-02; README §2.0): candidates whose validation
@@ -878,17 +900,19 @@ form_deltas <- list(
 
 #' The selected candidate of each arm, named by arm
 #'
-#' Reads Output/selection/selection.csv, written by
-#' 35_estimator_selection.R, and checks it against `selection_candidates`.
-selected_variants <- function() {
-  path <- file.path(scm_root, output_rel("selection", "selection.csv"))
+#' Reads Output/selection/selection.csv (index) or
+#' Output/selection/rate/selection.csv (rate, since 2026-10-06), written by
+#' 35_estimator_selection.R, and checks it against the candidates.
+selected_variants <- function(measure = "volume_index") {
+  path <- file.path(scm_root, selection_rel(measure, "selection.csv"))
   if (!file.exists(path)) {
-    stop("Missing ", path, ". Run R/35_estimator_selection.R first.", call. = FALSE)
+    stop("Missing ", path, ". Run R/35_estimator_selection.R",
+         if (measure == "nominal_rate") " rate", " first.", call. = FALSE)
   }
   x <- utils::read.csv(path)
   require_columns(x, c("arm", "selected"), "selection.csv")
   if (!setequal(x$arm, names(selection_candidates)) || anyDuplicated(x$arm) ||
-      !all(mapply(function(a, v) v %in% selection_candidates[[a]], x$arm, x$selected))) {
+      !all(mapply(function(a, v) v %in% candidates_of(a, measure), x$arm, x$selected))) {
     stop("selection.csv: expected one selected candidate per arm.", call. = FALSE)
   }
   stats::setNames(x$selected, x$arm)
@@ -898,8 +922,12 @@ selected_variants <- function() {
 #'
 #' A variant id runs in every arm it is defined for, "arm:variant" in that arm
 #' only; "selected" (the default) stands for the selected candidate of each
-#' arm (`selected_variants()`).
-run_targets <- function(args) {
+#' arm (`selected_variants()`). "selected_rate" (since 2026-10-06) stands for
+#' the variant `rate` on the rate selection's candidate of each arm
+#' (`selected_variants("nominal_rate")`), in column `base`; where that is the
+#' index's selected candidate, `base` stays NA and the run is plain `rate`.
+#' Only scripts that pass `base` on may accept it (`allow_base`).
+run_targets <- function(args, allow_base = FALSE) {
   if (!length(args)) args <- "selected"
   out <- list()
   for (v in args) {
@@ -909,18 +937,27 @@ run_targets <- function(args) {
           is.null(variant_registry[[parts[2L]]]) || !parts[1L] %in% variant_registry[[parts[2L]]]$arms) {
         stop("Unknown arm:variant target: ", v, call. = FALSE)
       }
-      out[[length(out) + 1L]] <- data.frame(arm = parts[1L], variant = parts[2L])
+      out[[length(out) + 1L]] <- data.frame(arm = parts[1L], variant = parts[2L], base = NA_character_)
     } else if (identical(v, "selected")) {
       s <- selected_variants()
-      out[[length(out) + 1L]] <- data.frame(arm = names(s), variant = unname(s))
+      out[[length(out) + 1L]] <- data.frame(arm = names(s), variant = unname(s), base = NA_character_)
+    } else if (identical(v, "selected_rate")) {
+      s <- selected_variants("nominal_rate")
+      own <- s != selected_variants()[names(s)]
+      out[[length(out) + 1L]] <- data.frame(arm = names(s), variant = "rate",
+                                            base = ifelse(own, unname(s), NA_character_))
     } else {
       if (is.null(variant_registry[[v]])) stop("Unknown variant: ", v, call. = FALSE)
       a <- intersect(names(arms), variant_registry[[v]]$arms)
-      out[[length(out) + 1L]] <- data.frame(arm = a, variant = rep(v, length(a)))
+      out[[length(out) + 1L]] <- data.frame(arm = a, variant = rep(v, length(a)), base = NA_character_)
     }
   }
   out <- unique(do.call(rbind, out))
   rownames(out) <- NULL
+  if (!allow_base && any(!is.na(out$base))) {
+    stop("A target on a non-default base candidate (selected_rate) is accepted only by ",
+         "run_headline.R and R/30_inference.R.", call. = FALSE)
+  }
   out
 }
 
@@ -1027,11 +1064,12 @@ multiout_delta <- function(combine_method, tian = FALSE, start_year = NULL, dono
 #' time and space allow), "conditional" (runs only if its trigger holds),
 #' "reference" (fitted and documented only; not used for results),
 #' "superseded" (replaced by the estimator selection of 2026-10-01; buildable
-#' for the diagnostics and the archive, not run), "todo" (cannot be built
-#' yet). `checks` (README §2.1): "full" = fit, ADH Tables
-#' 1-2, in-space placebos with the permutation test (30_inference.R), in-time
-#' placebo and leave-one-out; "fit_only" = the main fit, reported in the
-#' robustness table. `delta(a)` receives the arm definition.
+#' for the diagnostics and the archive, not run), "rate_only" (a selection
+#' candidate built only as a base of `rate` for the rate selection; since
+#' 2026-10-06), "todo" (cannot be built yet). `checks` (README §2.1): "full"
+#' = fit, ADH Tables 1-2, in-space placebos with the permutation test
+#' (30_inference.R), in-time placebo and leave-one-out; "fit_only" = the main
+#' fit, reported in the robustness table. `delta(a)` receives the arm definition.
 #' `on_candidate = TRUE` (robustness variants): the delta is applied to a
 #' selection candidate (`robustness_base()`), whose form the variant takes;
 #' `forms` is then "candidate".
@@ -1080,9 +1118,15 @@ variant_registry <- list(
                  "base of the robustness variants where selected (robustness_base())")
   ),
   blocks1 = blocks_variant(1L, both_arms),
-  # Arm 1 only: arm 2's second training block (1976-1978) equals the
-  # normalization base and is constant (100).
-  blocks2 = blocks_variant(2L, "gfcf_total"),
+  # Arm 1 for the index; arm 2's second training block (1976-1978) equals the
+  # normalization base and is constant (100). In arm 2 status "rate_only"
+  # (since 2026-10-06): built only as a base of `rate` for the rate selection
+  # (`selection_candidates_rate`), never by `arm_specifications()`.
+  blocks2 = modifyList(blocks_variant(2L, both_arms), list(
+    status = c(gfcf_total = "ready", new_assets_branch = "rate_only"),
+    note = paste("full checks are run for the selected candidate only (user decision 2026-10-01);",
+                 "arm 2: candidate of the rate selection only (2026-10-06)")
+  )),
   blocks3 = blocks_variant(3L, "gfcf_total"),
   # `two_avg` (superseded Alternative 2: two outcome averages 1976-1984 and
   # 1985-1988 plus the covariates, Synth's default V search) was removed on
@@ -1354,9 +1398,11 @@ variant_specification <- function(arm, variant, form = NULL, base = NULL) {
   }
   if (on_candidate) {
     candidate <- if (is.null(base)) robustness_base(a$arm) else base
-    if (length(candidate) != 1L || !candidate %in% selection_candidates[[a$arm]]) {
+    # `rate` may also sit on the rate selection's extra candidates (arm-2 `blocks2`).
+    allowed <- candidates_of(a$arm, if (is.null(delta$outcome_measure)) "volume_index" else delta$outcome_measure)
+    if (length(candidate) != 1L || !candidate %in% allowed) {
       stop(variant, ": base must be a selection candidate of ", a$arm, " (",
-           paste(selection_candidates[[a$arm]], collapse = ", "), ").", call. = FALSE)
+           paste(allowed, collapse = ", "), ").", call. = FALSE)
     }
     spec <- variant_specification(a$arm, candidate)
     spec[intersect(names(spec), derived_fields)] <- NULL
