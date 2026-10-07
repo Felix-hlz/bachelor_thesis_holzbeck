@@ -24,7 +24,7 @@ The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 | Setup, specifications | `00_setup.R`, `01_specifications.R` | done |
 | Data loaders | `10_data_treated.R`, `11_data_donors.R`, `12_data_covariates.R` | done (functions only) |
 | Prepared panels | `13_build_panel.R` | done |
-| Seam diagnosis | `14_seam_diagnosis.R` | done. *2026-10-07: also the concept drift between new fixed assets and GFCF in index and rate terms (`seam_concept_drift.csv`; new columns in `seam_price_check.csv`) and the appendix figure `Figures/concept_drift_index_rate` (§2.0, rate reporting)* |
+| Seam diagnosis | `14_seam_diagnosis.R` | done. *2026-10-07: also the concept drift between new fixed assets and GFCF in index and rate terms (`seam_concept_drift.csv`; new columns in `seam_price_check.csv`) and the appendix figure `Figures/concept_drift_index_rate` (§2.0, rate reporting). Since later on 2026-10-07 the drift's share of the effect is reported with its sign* |
 | Donor exclusion rules | `15_shock_countries.R`, `16_trade_exposure.R` | done |
 | Investment covariates (data) | `18_prepare_bond_yields.R`, `19_prepare_ameco_macro.R` | done: long-term interest rates (2026-10-04) and AMECO real GDP growth / unemployment (2026-10-05) prepared; in the panels since 2026-10-05 as `real_long_rate`, `real_gdp_growth` (predictors of the covariate set "investment") and `unemployment_rate` (balance only); §2, §6. *Later on 2026-10-05: real GDP from OECD SNA93 (donors) and StaLa West10 (derived; `10_`, `12_`) instead of AMECO; new panel column `real_gdp_index`* *2026-10-06 (user decision): `19_prepare_ameco_macro.R` and `Data/Prepared/ameco_macro_annual_1970_1988.csv` removed (unused since 2026-10-05); `18_` does not depend on them (rerun, output byte-identical)* |
 | Classic SCM | `20_est_synth.R` | done: every design is one `Synth::synth()` call (2026-10-02): direct full-path weights via `custom.v`, the `blocks` candidates with an optimx `"All"` V search; superseded designs still buildable |
@@ -281,6 +281,10 @@ effect, holdout and permutation p-values.
     0.71 pp in 2002. Since the donors report GFCF, about 0.2 pp of the
     post-1989 arm-2 rate gap is concept drift, roughly a third of the own
     winner's total effect (−0.62 pp).
+    *Refined 2026-10-07 (refit; "Direction of the Neue Anlagen–GFCF drift"
+    below):* the drift raises the gap. With West10's GFCF the own winner gives
+    −0.82 pp instead of −0.62, and the rate on the index estimator +0.81
+    instead of +1.02.
   - Arm 1 is clean: West10's GFCF rate lies inside the donors' range in every
     year, and treated and donors share the concept.
   - Checks: scratch `rate_feasibility.R`
@@ -319,10 +323,57 @@ effect, holdout and permutation p-values.
     1. **The Neue Anlagen–GFCF difference is worse for the rate than for the index** (scratch `na_gfcf_drift.R`; since 2026-10-07 reproducible in `14_seam_diagnosis.R`, `Output/diagnostics/seam/seam_concept_drift.csv`; West10, StaLa). The "shift after 1989" is the difference between the mean over 1989–2002 and the mean over 1976–1988, neither a per-year rate nor an endpoint change. Path of the rate difference: 0.31 pp (1983), 0.49 (1988), 0.56 (1989), 0.35 (1991), 0.71 (2002).
        - The index normalization removes the pre-1989 level difference. In the rate it is 0.32 pp of GDP (1.5% of the rate) and must be matched in levels, so it affects which donors get weight.
        - The widening after 1989 is similar in relative terms: index +0.95 index points (0.7% of the level), rate +0.19 pp (0.9%). Against the arm-2 total effect it is larger for the rate: about a fifth of the index effect (−5.08 points), about a third of the rate's own-winner effect (−0.62 pp).
+         - *Refined 2026-10-07 (refit; "Direction of the Neue Anlagen–GFCF drift" below):* these shares are unsigned approximations. Refitted with West10's GFCF, the estimates are lower by 1.11 index points (index: −6.19 instead of −5.08) and by 0.19 pp (rate own winner: −0.82 instead of −0.62). The drift moves the negative estimates toward zero.
        - **Appendix figure (user plan 2026-10-07):** `Output/diagnostics/seam/Figures/concept_drift_index_rate.{pdf,png}` (`14_seam_diagnosis.R`, `draw_concept_drift()`). Two panels side by side, West10 1970–2002: GFCF and new fixed assets as real indices (1976–1978 = 100) and as rates (% of nominal GDP), with the mean differences before and after 1989 in the subtitles. The two index lines nearly coincide; the rate lines show the level gap and its widening. The thesis puts the figure in the appendix and refers to it in the text.
     2. **Agriculture lies outside the donors' convex hull:** West10's rate is below every donor's in 5 of 8 training years.
     3. **The arm-2 rate estimates are unstable:** total +5.4% (`full_path`) vs −2.9% (`blocks1`); producing industry −14.0% vs about 0.
   - *Correction (2026-10-07) of an assistant statement in chat (2026-10-06), not of this README:* the drift was described as "about 1% of the level" that "hardly matters" in the index. It is 0.7% of the level there, about a fifth of the index effect, so not negligible. The rate's disadvantage lies in the level matching and the larger share of the effect, as stated above.
+
+#### Direction of the Neue Anlagen–GFCF drift for the arm-2 total (refit, 2026-10-07)
+
+*User request 2026-10-07: precise enough to argue that the arm-2 estimates are conservative with respect to the concept difference. Evidence (scratch, nothing in the project written): `Archive/scratch_evidence_2026-10-05_06/2026-10-07_review_fixes/concept_drift_refit.{R,log,csv}`. Refines the two approximate, unsigned statements above ("about a fifth of the index effect", "about a third of the own winner's effect").*
+
+- **Definition (verified; StaLa text part `Data/Raw/VGRdL/StaLa BaWu/Investitionen/TextteilR1B3_BS2004.xlsx`, sheet „Definitionen“, text box):**
+  - GFCF (Bruttoanlageinvestitionen) is the acquisition of new fixed assets plus the balance of purchases and sales of used fixed assets.
+  - Hence new fixed assets − GFCF = sales − purchases of used fixed assets, i.e. West10's **net sales of used fixed assets**. The positive and widening difference means that West10's investing sectors sold, on balance, more used fixed assets to buyers outside them after 1989.
+  - The same text explains why investment by branch is published only as new fixed assets: used-asset transactions between branches cannot be traced. So the arm-2 branches have no GFCF counterpart.
+- **Refit (verified):** each arm-2 total run was refitted with West10's GFCF as the treated series, i.e. in the donors' concept.
+  - The GFCF series is StaLa, from the arm-1 panels: real 1995 prices, own 1976–1978 = 100 for the index; % of nominal GDP for the rate. Both rate panels use identical West10 GDP.
+  - Donors, years, specification, covariates and estimator are unchanged. The three base fits reproduce the saved `fit.csv` exactly.
+
+  | Run (unit) | Pre-RMSPE: Neue Anlagen / GFCF | Mean post gap 1989–2002: Neue Anlagen / GFCF | % of synthetic | Neue Anlagen − GFCF | Years with the GFCF gap below the NA gap | Weight shift (L1/2) |
+  |---|---|---|---|---|---|---|
+  | Index headline `full_path` (index points) | 3.185 / 3.474 | −5.080 / −6.187 | −3.32 / −4.10 | **+1.107** | 13 of 14 | 0.026 |
+  | Rate on the index estimator `rate` (pp of GDP) | 0.402 / 0.405 | +1.024 / +0.807 | +5.43 / +4.39 | +0.217 | 14 of 14 | 0.062 |
+  | Rate own winner `rate_on_blocks1` (pp; genoud identical) | 0.669 / 0.677 | −0.623 / −0.815 | −2.90 / −3.86 | +0.192 | 12 of 14 | 0.071 |
+
+- **Decomposition (index; identity of the refit):** gap(Neue Anlagen) − gap(GFCF) = d − (synthetic(Neue Anlagen) − synthetic(GFCF)), where d is West10's Neue Anlagen index minus its GFCF index.
+  - **Post means:** 1.275 − 0.168 = 1.107. **Pre means:** d = 0.324, synthetic difference = 0.363.
+  - The earlier "shift of the mean" (0.95 = 1.275 − 0.324) assumed that the synthetic control absorbs the pre-1989 level difference after 1989 as well. In the refit it absorbs only 0.17 after 1989, so the estimate changes by 1.11, not 0.95.
+  - `seam_concept_drift.csv` reports `shift_share_of_effect` = |shift / gap|, without a sign.
+    - *Changed later on 2026-10-07 (user: "14_seam_diagnosis.R should report drift shares with sign"):* the column is now `shift / gap` with its sign. Negative means the drift and the effect have opposite signs, i.e. the drift pulls the estimate toward zero. Rerun of `14_` (exit 0): index headline −0.19, rate own winner −0.30, rate on the index estimator +0.18; all other seam CSVs unchanged. The share still rests on the shift of the mean (0.95 index points); the refit above gives the actual change in the estimate (1.11).
+- **Verified statement:** for the arm-2 total, measuring West10 by new fixed assets instead of the donors' GFCF raises the estimated mean post gap in all three runs:
+  - by 1.11 index points in the index headline (−5.08 instead of −6.19; −3.3% instead of −4.1% of the synthetic control);
+  - by 0.19 pp of GDP in the rate own winner;
+  - by 0.22 pp in the rate on the index estimator.
+
+  So the concept difference moves the negative estimates toward zero; it does not produce them.
+- **What "conservative" can mean (assessment, with its conditions):**
+  - **Against the concept-matched comparison** (West10 GFCF vs donor GFCF), the index headline is conservative without further condition: it is 1.1 index points (22%) less negative.
+  - **For the arm-2 estimand, the effect on new fixed assets,** the answer depends on why West10's net sales of used assets widened. The cause cannot be identified (§6: "statistical or used-asset transactions around reunification cannot be told"):
+    - (a) *Widening unrelated to reunification* (it would have happened anyway): the donors' GFCF does not contain it, so the GFCF-matched estimate is the consistent one, and the new-assets headline understates the decline by about 1.1 index points.
+    - (b) *Widening caused by reunification* (e.g. net sales of used fixed assets to buyers outside West10's investing sectors, which after 1990 include the new Länder): it is an effect on GFCF, not on new investment. The new-assets headline is then not biased by it, and the GFCF figure overstates the decline in new investment.
+    - *Mixed:* the headline is biased toward zero by between 0 and about 1.1 points, provided that reunification did not push West10's net used-asset sales below their path without reunification. The widening began before 1989 (index difference 0.23 in 1983, 1.26 in 1988; rate 0.31 → 0.49 pp), which speaks against a falling counterfactual path.
+    - **In none of these cases does the concept difference exaggerate the estimated decline,** given the maintained assumption below.
+  - **Maintained assumption (cannot be checked):** the donors' GFCF moves as their new fixed assets would. Only a rise in the donors' own net purchases of used fixed assets after 1989, i.e. GFCF growing faster than new fixed assets, would bias the arm-2 estimate downward and work against the conservative reading. The donors report only GFCF.
+- **Scope and limits:**
+  - Arm-2 total only. The branches have no GFCF series (definition above), so they cannot be checked against the matched concept.
+  - Point estimates only: placebo ranks and p-values of the GFCF version were not computed.
+  - The estimator is held fixed; no separate holdout selection was run on the GFCF series.
+  - The GFCF version fits the pre-period slightly worse (index pre-RMSPE 3.47 vs 3.19).
+  - "Conservative" refers to the concept difference only. Other issues work in the opposite direction, e.g. the post-1991 vintage revision: in the newer vintage West10 sits higher in 2001–2002, which would make the arm-2 gap less negative (§6).
+  - The arm-2 rate stays uninterpreted (user decision 2026-10-07). For the rate on the index estimator (+1.02 pp), the drift inflates a positive gap.
+  - The refit is a scratch check, not a pipeline output. Moving it into a diagnostic script would need a decision.
 
 #### Arm-1 headline: `blocks3` (user decision 2026-10-02)
 

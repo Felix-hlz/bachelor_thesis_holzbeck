@@ -77,8 +77,9 @@
 #                         series) and GFCF (what the donors report), West10
 #                         (`seam_concept_drift()`, user request 2026-10-06): per
 #                         scale, the means over 1976-1988 and 1989-2002, the
-#                         shift of the mean after 1989, and its share of the
-#                         arm-2 total effect where the run's fit.csv exists;
+#                         shift of the mean after 1989, and its signed share of
+#                         the arm-2 total effect where the run's fit.csv exists
+#                         (negative: the drift pulls the estimate toward zero);
 #   Figures/concept_drift_index_rate.{pdf,png}  GFCF and new fixed assets,
 #                         West10 1970-2002, side by side as real indices
 #                         (1976-1978 = 100) and as rates (% of nominal GDP);
@@ -535,7 +536,9 @@ seam_concept_drift <- function(price) {
       value_1983 = d[price$year == 1983L], value_1988 = d[price$year == 1988L],
       value_1989 = d[price$year == 1989L], value_2002 = d[price$year == 2002L],
       effect_run = if (is.na(run)) NA_character_ else paste0("new_assets_branch/", run, " (", role, ")"),
-      effect_mean_post_gap = gap, shift_share_of_effect = abs(shift / gap)
+      # With sign (since 2026-10-07): negative when the drift and the effect
+      # have opposite signs, i.e. the drift pulls the estimate toward zero.
+      effect_mean_post_gap = gap, shift_share_of_effect = shift / gap
     )
   }
   na_index <- 100 * price$new_assets_real_million_eur_1995 /
@@ -680,7 +683,7 @@ run_seam_diagnosis <- function(outcomes = seam_outcomes) {
   for (i in seq_len(nrow(drift))) {
     message(sprintf(paste0("Concept drift (%s): new assets minus GFCF %.2f (1976-1988) -> %.2f ",
                            "(1989-2002) %s, shift of the mean %+.2f (%.2f%% of the level); ",
-                           "share of the arm-2 total effect of %s: %.2f"),
+                           "share of the arm-2 total effect of %s: %+.2f"),
                     drift$scale[i], drift$mean_1976_1988[i], drift$mean_1989_2002[i], drift$unit[i],
                     drift$shift_of_mean[i], drift$shift_pct_of_post_level[i],
                     drift$effect_run[i], drift$shift_share_of_effect[i]))
