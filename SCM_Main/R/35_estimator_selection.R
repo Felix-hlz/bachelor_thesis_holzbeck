@@ -49,7 +49,9 @@
 # candidate reliably. It is
 # then excluded from the headline, reported as robustness, and the rule is
 # applied again to the remaining candidates. First case: arm-2 `blocks1`
-# (genoud 11.7% better on the total), so arm 2 keeps `full_path`.
+# (genoud 11.7% better on the total), so arm 2 keeps `full_path`. If the
+# genoud run of a V-search pick fails, the pick stands and the failure is
+# reported in `reliability_note` and as a warning (2026-10-07).
 #
 # Outputs (Output/selection/; with SCM_COVARIATES=adh under
 # Output/covariates_adh/selection/, 01_specifications.R `output_rel()`):
@@ -57,7 +59,8 @@
 #                           validation and refit fit, post gap, donors,
 #                           `tied_with_best`, `selected`, `tie_break`
 #   selection.csv           one row per arm: the selected candidate (read by
-#                           run_headline.R and 30_inference.R)
+#                           run_headline.R and 30_inference.R), the runner-up
+#                           among the candidates not excluded (NA if none)
 #   selection_balance.csv   covariate balance (treated, synthetic, population-
 #                           weighted donor mean) of every training and refit
 #   selection_weights.csv   donor weights of every training and refit
@@ -210,7 +213,16 @@ run_selection_arm <- function(arm, measure = "volume_index") {
     candidate <- table$candidate[pick$winner]
     checks[[candidate]] <- search_check(arm, candidate, measure)
     main <- checks[[candidate]][checks[[candidate]]$outcome == outcome, ]
-    if (is.na(main$genoud_better_pct) || main$genoud_better_pct / 100 <= fit_equivalence_tolerance) break
+    # NA: direct weights (no V search, nothing to check) or a failed genoud
+    # run. Either way the pick stands; a failed run is reported.
+    if (is.na(main$genoud_better_pct)) {
+      if (table$v_selection[pick$winner] != "direct") {
+        table$reliability_note[pick$winner] <- paste("not verified:", main$note)
+        warning(arm, " / ", candidate, ": reliability not verified (", main$note, ")", call. = FALSE)
+      }
+      break
+    }
+    if (main$genoud_better_pct / 100 <= fit_equivalence_tolerance) break
     table$excluded_unreliable[pick$winner] <- TRUE
     table$reliability_note[pick$winner] <- sprintf(
       "excluded from the headline: genoud refit of %s %.1f%% better than optimx 'All' (unreliable V search); robustness",
@@ -323,9 +335,11 @@ if (sys.nframe() == 0L) {
   assert_unique_keys(table, c("arm", "candidate"), "selection table")
   selection <- table[table$selected, c("arm", "outcome", "candidate", "rmspe_validation", "tie_break")]
   names(selection)[names(selection) == "candidate"] <- "selected"
-  # Runner-up: the best candidate not selected.
+  # Runner-up: the best candidate neither selected nor excluded as unreliable
+  # (NA if there is none).
   runner_up <- lapply(selection$arm, function(a) {
-    t <- table[table$arm == a & !table$selected, ]
+    t <- table[table$arm == a & !table$selected & !table$excluded_unreliable, ]
+    if (!nrow(t)) return(list(candidate = NA_character_, rmspe_validation = NA_real_))
     t[which.min(t$rmspe_validation), c("candidate", "rmspe_validation")]
   })
   selection$runner_up <- vapply(runner_up, function(r) r$candidate, "")

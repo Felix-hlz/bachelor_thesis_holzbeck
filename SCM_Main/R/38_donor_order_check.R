@@ -29,6 +29,11 @@
 # are reproducible. Each order is saved as
 # Output/<arm>/<variant>/inference/donor_order/order_<k>.rds, so the orders
 # can run in separate processes; the summary is written once all exist.
+# Each file also stores the inputs it was computed from (2026-10-07, external
+# code review): a saved order is reused only if they are unchanged, otherwise
+# it is recomputed. The draw depends only on the donor list and the seed, so a
+# check of the donor order alone would reuse results after a change of the
+# data, covariates or settings.
 #
 # Outputs (Output/<arm>/<variant>/inference/):
 #   donor_order_check.csv     one row per order (0 = canonical): donor order,
@@ -216,16 +221,17 @@ if (sys.nframe() == 0L) {
       orders <- donor_orders(spec, fit$weights$unit)
       odir <- file.path(scm_root, "Output", spec$output_dir, "inference", "donor_order")
       file_of <- function(i) file.path(odir, sprintf("order_%02d_%s.rds", i, o))
+      dp <- fit$extra$dataprep_main
       for (i in requested) {
-        if (file.exists(file_of(i))) {
-          saved <- readRDS(file_of(i))
-          if (!identical(strsplit(saved$main$donor_order, " ")[[1L]], orders[[i]])) {
-            stop(file_of(i), " was computed for a different donor order.", call. = FALSE)
-          }
-          next
-        }
+        # What the order is computed from: data and predictors, Synth settings
+        # and seed. A saved order is reused only if they are unchanged.
+        inputs <- list(order = orders[[i]], seed = spec$seed,
+                       dataprep = dp[c("X0", "X1", "Z0", "Z1", "Y0plot", "Y1plot")],
+                       synth_args = synth_arguments(spec, dp, spec$outcome_definition$variable))
+        if (file.exists(file_of(i)) && identical(readRDS(file_of(i))$inputs, inputs)) next
         t0 <- Sys.time()
         res <- order_result(fit, spec, orders[[i]])
+        res$inputs <- inputs
         write_rds_file(res, file_of(i))
         message(sprintf("%s / %s / %s: order %d done in %.0f min (rank %d of %d, pre-RMSPE %.4f)",
                         arm, v, o, i, as.numeric(Sys.time() - t0, units = "mins"),
