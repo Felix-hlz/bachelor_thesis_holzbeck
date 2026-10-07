@@ -70,6 +70,19 @@
 #                         ratio. The comparison above is nominal new assets; the
 #                         headline is real GFCF, so the deflators and the ratio
 #                         show whether the steps between them break at the seam.
+#                         Since 2026-10-06 also nominal GDP and the
+#                         new-assets-minus-GFCF difference in both outcome
+#                         scales (index points; pp of GDP);
+#   seam_concept_drift.csv  concept drift between new assets (arm-2 treated
+#                         series) and GFCF (what the donors report), West10
+#                         (`seam_concept_drift()`, user request 2026-10-06): per
+#                         scale, the means over 1976-1988 and 1989-2002, the
+#                         shift of the mean after 1989, and its share of the
+#                         arm-2 total effect where the run's fit.csv exists;
+#   Figures/concept_drift_index_rate.{pdf,png}  GFCF and new fixed assets,
+#                         West10 1970-2002, side by side as real indices
+#                         (1976-1978 = 100) and as rates (% of nominal GDP);
+#                         for the thesis appendix (user plan 2026-10-07).
 #
 # Raw inputs are read only. Run from the repository root or from SCM_Main:
 #   Rscript SCM_Main/R/14_seam_diagnosis.R
@@ -446,8 +459,9 @@ seam_price_check <- function() {
   g_n <- pick(nominal, "gfcf_total", "nominal")
   a_r <- pick(real, "new_assets_total", "real")
   a_n <- pick(nominal, "new_assets_total", "nominal")
+  gdp_n <- pick(nominal, "gdp_total", "nominal")
   if (!identical(g_r$year, g_n$year) || !identical(g_r$year, a_r$year) ||
-      !identical(g_r$year, a_n$year)) {
+      !identical(g_r$year, a_n$year) || !identical(g_r$year, gdp_n$year)) {
     stop("Seam price check: StaLa series cover different years.", call. = FALSE)
   }
   out <- data.frame(
@@ -465,11 +479,128 @@ seam_price_check <- function() {
   out$ratio_gfcf_new_assets_real <- out$gfcf_real_million_eur_1995 / out$new_assets_real_million_eur_1995
   out$ratio_gfcf_new_assets_nominal <- out$gfcf_nominal_million_eur / out$new_assets_nominal_million_eur
   out$ratio_real_change <- c(NA_real_, diff(out$ratio_gfcf_new_assets_real))
+  # The two concepts in the two outcome scales (since 2026-10-06): real
+  # indices with the panels' base 1976-1978 = 100, and nominal rates in % of
+  # nominal GDP (same-vintage StaLa GDP, as in the `rate` panels).
+  base <- out$year %in% 1976:1978
+  index_of <- function(x) 100 * x / mean(x[base])
+  out$gdp_nominal_million_eur <- gdp_n[[2L]]
+  out$new_assets_minus_gfcf_index_points <- index_of(out$new_assets_real_million_eur_1995) -
+    index_of(out$gfcf_real_million_eur_1995)
+  out$new_assets_minus_gfcf_rate_pp <- 100 * (out$new_assets_nominal_million_eur -
+                                                out$gfcf_nominal_million_eur) / out$gdp_nominal_million_eur
   # Interval t-1/t is stored on year t; 1991 is the seam, the other intervals
   # are the ordinary ones (as in seam_summary()).
   out$is_seam <- out$year == 1991L
   assert_unique_keys(out, "year", "Seam price check")
   out
+}
+
+#' Concept drift between new fixed assets and GFCF, West10 (user request
+#' 2026-10-06; README §2.0, "Rate selection")
+#'
+#' The arm-2 treated series is new fixed assets, the donors report GFCF. Per
+#' outcome scale, from `seam_price_check()`: the mean difference over the
+#' arm-2 fit years 1976-1988 and over 1989-2002, and the shift of the mean
+#' after 1989 (the difference of the two means; neither a per-year rate nor an
+#' endpoint change). It is compared with mean post-1989 gaps because the
+#' effect estimates are such means. The index normalization removes the level,
+#' so only the change over time matters for the index; the rate keeps both.
+#' Only West10 is observed; the donors' new-assets/GFCF ratio is unknown.
+#' Where the run's fit.csv exists, the shift is set against the arm-2 total
+#' effect of the index headline, of the rate on its own winner and of the rate
+#' on the index estimator (rerun this script after those runs).
+seam_concept_drift <- function(price) {
+  pre <- price$year %in% 1976:1988
+  post <- price$year %in% 1989:2002
+  effect <- function(run) {
+    f <- file.path(scm_root, "Output", "new_assets_branch", run, "fit.csv")
+    if (!file.exists(f)) return(NA_real_)
+    x <- utils::read.csv(f)
+    x$mean_post_gap[x$outcome == "new_assets_total"]
+  }
+  runs <- tryCatch({
+    idx <- selected_variants()[["new_assets_branch"]]
+    own <- selected_variants("nominal_rate")[["new_assets_branch"]]
+    list(index = idx, rate_own = if (own == idx) "rate" else paste0("rate_on_", own))
+  }, error = function(e) list(index = NA_character_, rate_own = NA_character_))
+  row <- function(scale, unit, col, level_col, run, role) {
+    d <- price[[col]]
+    shift <- mean(d[post]) - mean(d[pre])
+    gap <- if (is.na(run)) NA_real_ else effect(run)
+    data.frame(
+      scale = scale, unit = unit,
+      mean_1976_1988 = mean(d[pre]), mean_1989_2002 = mean(d[post]), shift_of_mean = shift,
+      shift_pct_of_post_level = 100 * shift / mean(level_col[post]),
+      value_1983 = d[price$year == 1983L], value_1988 = d[price$year == 1988L],
+      value_1989 = d[price$year == 1989L], value_2002 = d[price$year == 2002L],
+      effect_run = if (is.na(run)) NA_character_ else paste0("new_assets_branch/", run, " (", role, ")"),
+      effect_mean_post_gap = gap, shift_share_of_effect = abs(shift / gap)
+    )
+  }
+  na_index <- 100 * price$new_assets_real_million_eur_1995 /
+    mean(price$new_assets_real_million_eur_1995[price$year %in% 1976:1978])
+  na_rate <- 100 * price$new_assets_nominal_million_eur / price$gdp_nominal_million_eur
+  out <- rbind(
+    row("index", "index points (1976-1978 = 100)", "new_assets_minus_gfcf_index_points", na_index,
+        runs$index, "index headline"),
+    row("rate", "pp of nominal GDP", "new_assets_minus_gfcf_rate_pp", na_rate,
+        runs$rate_own, "rate, own winner"),
+    row("rate", "pp of nominal GDP", "new_assets_minus_gfcf_rate_pp", na_rate,
+        if (is.na(runs$index)) NA_character_ else "rate", "rate, index estimator")
+  )
+  if (anyNA(out$effect_mean_post_gap)) {
+    message("Concept drift: some effect runs have no fit.csv yet; their shares are NA.")
+  }
+  out
+}
+
+#' GFCF and new fixed assets, West10 1970-2002: real indices (1976-1978 =
+#' 100, the panels' normalization) and rates (% of nominal GDP), side by side
+#' (user plan 2026-10-07: appendix figure). Subtitles give the mean
+#' difference new assets minus GFCF before and after 1989 (`seam_concept_drift()`).
+draw_concept_drift <- function(price, drift) {
+  base <- price$year %in% 1976:1978
+  index_of <- function(x) 100 * x / mean(x[base])
+  panels <- list(
+    list(gfcf = index_of(price$gfcf_real_million_eur_1995),
+         na = index_of(price$new_assets_real_million_eur_1995),
+         ylab = "Index (real, 1976-1978 = 100)", title = "Index (real, 1995 prices)",
+         d = drift[drift$scale == "index", ][1L, ], unit = "index points"),
+    list(gfcf = 100 * price$gfcf_nominal_million_eur / price$gdp_nominal_million_eur,
+         na = 100 * price$new_assets_nominal_million_eur / price$gdp_nominal_million_eur,
+         ylab = "% of nominal GDP", title = "Rate (nominal investment / nominal GDP)",
+         d = drift[drift$scale == "rate", ][1L, ], unit = "pp of GDP")
+  )
+  old <- graphics::par(mfrow = c(1L, 2L), oma = c(0, 0, 1.6, 0))
+  on.exit(graphics::par(old))
+  for (k in seq_along(panels)) {
+    x <- panels[[k]]
+    seam_par(mar = c(3.2, 4.4, 3.6, 1))
+    yl <- range(c(x$gfcf, x$na))
+    yl[2] <- yl[2] + 0.18 * diff(yl)  # headroom for the legend
+    graphics::plot(NA, xlim = range(price$year), ylim = yl, xlab = "", ylab = x$ylab,
+                   main = "", cex.lab = 0.85)
+    if (k == 1L) {
+      graphics::rect(1975.5, yl[1] - 1e3, 1978.5, yl[2] + 1e3, col = seam_viz$seam, border = NA)
+    }
+    graphics::abline(h = pretty(yl), col = seam_viz$grid)
+    graphics::abline(v = first_treated_year - 0.5, col = seam_viz$bar, lty = 3)
+    graphics::lines(price$year, x$gfcf, col = seam_viz$stala, lwd = 2)
+    graphics::lines(price$year, x$na, col = seam_viz$vgrdl, lwd = 2, lty = 2)
+    graphics::box(bty = "l")
+    graphics::mtext(x$title, side = 3, line = 2.1, adj = 0, cex = 0.85, col = seam_viz$ink)
+    graphics::mtext(sprintf("new assets minus GFCF: mean %.2f (1976-1988), %.2f (1989-2002) %s",
+                            x$d$mean_1976_1988, x$d$mean_1989_2002, x$unit),
+                    side = 3, line = 0.5, adj = 0, cex = 0.7, col = seam_viz$ink_secondary)
+    graphics::legend("topleft", bty = "n", cex = 0.8, lwd = 2, lty = c(1, 2),
+                     col = c(seam_viz$stala, seam_viz$vgrdl), text.col = seam_viz$ink,
+                     legend = c("GFCF (arm 1; what the donors report)",
+                                "New fixed assets (arm-2 treated series)"))
+  }
+  graphics::mtext(paste("West10, StaLa (ESVG 1995 before Revision 2005); dotted line: first treated year 1989;",
+                        "shaded: index base 1976-1978"),
+                  side = 3, outer = TRUE, line = 0.3, adj = 0, cex = 0.7, col = seam_viz$ink_secondary)
 }
 
 #' Run the seam diagnosis for all series and write the outputs to Output/diagnostics/seam
@@ -518,6 +649,10 @@ run_seam_diagnosis <- function(outcomes = seam_outcomes) {
                    width = 10, height = 4.2)
   price <- seam_price_check()
   write_csv_file(price, file.path(dir, "seam_price_check.csv"))
+  drift <- seam_concept_drift(price)
+  write_csv_file(drift, file.path(dir, "seam_concept_drift.csv"))
+  save_seam_figure(dir, "concept_drift_index_rate", function() draw_concept_drift(price, drift),
+                   width = 11, height = 4.6)
 
   message(sprintf("VGRdL checks: Land sums max. %.3g / %.3g, 1991 overlap max. |%.4f| million EUR.",
                   max(checks$hist_land_sum), max(checks$post_land_sum),
@@ -542,8 +677,16 @@ run_seam_diagnosis <- function(outcomes = seam_outcomes) {
                   price$gfcf_deflator_growth_pct[price$year == 1992L],
                   price$new_assets_deflator_growth_pct[price$year == 1992L],
                   seam_row$ratio_real_change, max(abs(ordinary$ratio_real_change))))
+  for (i in seq_len(nrow(drift))) {
+    message(sprintf(paste0("Concept drift (%s): new assets minus GFCF %.2f (1976-1988) -> %.2f ",
+                           "(1989-2002) %s, shift of the mean %+.2f (%.2f%% of the level); ",
+                           "share of the arm-2 total effect of %s: %.2f"),
+                    drift$scale[i], drift$mean_1976_1988[i], drift$mean_1989_2002[i], drift$unit[i],
+                    drift$shift_of_mean[i], drift$shift_pct_of_post_level[i],
+                    drift$effect_run[i], drift$shift_share_of_effect[i]))
+  }
   invisible(list(comparison = comparison, summary = summary, report = report, checks = checks,
-                 price = price))
+                 price = price, drift = drift))
 }
 
 if (sys.nframe() == 0L) seam <- run_seam_diagnosis()
