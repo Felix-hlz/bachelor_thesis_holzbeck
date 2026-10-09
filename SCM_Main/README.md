@@ -34,6 +34,7 @@ The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 | Placebo engine check | `36_placebo_check.R` | own `fit_synth()` loop against the package's placebos (2026-10-02) |
 | Prediction band of Synth 1.2-0 (`synth_inference`, conformal option) | `39_conformal_band.R` | done 2026-10-04 (§4): 90% band for arm 1 `blocks3` and `full_path`, arm 2 `full_path`, with an in-time diagnostic; not the CWZ procedure (user decision to report it for discussion) |
 | Holdout of the arm-2 multiple-outcome runs | `42_mo_holdout.R` | done 2026-10-05 (§4; user request): every arm-2 MO run and the headline fitted to 1983, RMSPE over 1984–1988 (the selection's holdout); `mo_tian` not possible |
+| Multiple-outcome balance and diagnostics | `45_mo_diagnostics.R` | done 2026-10-08 (§4; user request): balance tables and Sun et al.'s low-rank diagnostics of every MO run, written to `Output/diagnostics/mo/` (until then printed by `21_` only) |
 | Arm-2 branches with the total's weights (Born et al. 2019) | `43_common_weights.R` | done 2026-10-06 (user decision; design §2.3, results §4): not a registry variant, no inference |
 | Holdout of `spill_trade` against the headline | `44_spill_trade_holdout.R` | done 2026-10-06 (user request; §4): the selection's holdout (fit to 1983, RMSPE over 1984–1988) for the headline and `spill_trade` on the same candidate |
 | Conformal inference of Chernozhukov, Wüthrich and Zhu (2021) with `scinference` | `41_conformal_cwz.R` | done 2026-10-04 (§4; user decision): `full_path`, both arms, 90%; joint moving-block test, per-year intervals by test inversion, in-time diagnostic, comparison with the Synth 1.2-0 band of the same fits; package solver option `lsei_type = 2` (its default fails, §9 pitfall 13); not applicable to `blocks3`. Numbered 41 because `40_` is reserved for the thesis outputs |
@@ -605,10 +606,12 @@ with the ADH donor pool of the arm and the covariates below:
 | `rate` | 1, 2 | nominal investment / nominal GDP. The West10 GDP comes from the same StaLa vintage; branches use **total GDP**. The investment covariate `gfcf_share` is dropped (in arm 1 it equals the outcome). Donors: SNA93 `P51/C` over `B1_GE/C`; arm 2 uses STAN nominal branch GFCF over SNA93 GDP. Short entry in the main text; **full treatment** (user decisions 2026-09-30): the whole headline is rerun on the rate outcome (fit, ADH Tables 1–2, in-space placebos with the permutation test, in-time placebo, leave-one-out). *2026-10-06: also its own estimator selection (§2.0, "Rate selection"); the existing runs on the index headlines stay.* |
 | `spill_trade` | 1, 2 | donors whose merchandise trade with West Germany is ≥ 10% of donor GDP (mean 1984–1988) excluded (§5). Arm 1 drops AUT, BEL, CHE, NLD; arm 2 drops AUT, BEL, NLD. The single spillover check ("no spillovers"; user decision 2026-09-30); **full treatment**. |
 | `mo_concat`, `mo_avg` | 2 | multiple-outcome SCM (Tian, Lee and Panchenko 2026; Sun, Ben-Michael and Feller 2025), `21_est_mult_outcomes.R`: one set of de-meaned weights fitted on the three branches jointly (concatenated or averaged objective); the total is reported with these weights but not fitted (it is the sum of the branches). Fit only (§3). *Since 2026-10-05 the weights come from `augsynth_multiout()` (§3).* |
-| `mo_combined` | 2 | Sun et al.'s (2025, §4.5) combined-weights sensitivity of `mo_concat`/`mo_avg` (user decision 2026-10-05): `augsynth` `combine_method = "avg_concat"`, nu = q_avg / q_cat at the concatenated weights (Sun et al.'s heuristic; 0.757 on 2026-10-05). Fit only. Stays in the main section (user decision 2026-10-05). |
+| `mo_combined` | 2 | Sun et al.'s (2025, §4.5) combined-weights sensitivity of `mo_concat`/`mo_avg` (user decision 2026-10-05): `augsynth` `combine_method = "avg_concat"`, nu = q_avg / q_cat at the concatenated weights (Sun et al.'s heuristic; 0.757 on 2026-10-05). Fit only. Stays in the main section (user decision 2026-10-05). *Since 2026-10-08 (user decision: the heuristic follows Sun et al. 2025):* Sun's printed objective nu·q_avg + (1−nu)·q_cat with nu = sqrt(q_avg/q_cat) = 0.870, solved with the package (package nu 0.920; §3). |
+| `mo_concat_plus_gdp`, `mo_avg_plus_gdp`, `mo_combined_plus_gdp` | 2 | (2026-10-08, user decisions) as `mo_concat`/`mo_avg`/`mo_combined` plus **total real GDP as an index** (`real_gdp_index`, 1976–1978 = 100; SNA93 `B1_GE`/`V` donors, StaLa West10) as a **matched** series: GDP enters the weights over 1976–1988, its post-1988 path is not reported. No trade. New variants beside the branch-only ones; no inclusion rule fixed; no ADH test. Fit only. Results §4. *Later on 2026-10-08 (user decision): full checks (placebos, permutation test, in-time placebo, leave-one-out), §4.* |
+| `mo_concat_spill`, `mo_avg_spill`, `mo_combined_spill`, `mo_concat_plus_gdp_spill`, `mo_avg_plus_gdp_spill`, `mo_combined_plus_gdp_spill` | 2 | (2026-10-08, user request) the six arm-2 MO estimators without the trade-exposed donors (`spill_trade` rule, §5: AUT, BEL, NLD; 5 donors left). Appendix, fit only. **Limited decisive power** (user): the rule removes the donors that carry most of the MO weight (0.47–0.88) and leaves a very small pool. Results §4. |
 | `mo_concat_1970`, `mo_avg_1970` | 2 | as `mo_concat`/`mo_avg` over **1970–1988** with the **STAN-7** donors (STAN-8 without AUT, which has no STAN branch data 1970–1975; user decision 2026-10-05: a longer pre-period at the cost of Austria). Own panel `new_assets_branch_index_1976-1978_from1970` (§7). Fit only. |
 | `mo_concat_noaut` | 2 | reference (bridge): `mo_concat` without AUT over 1976–1988, separating the effect of dropping AUT from that of the six added years in `mo_concat_1970`. Fit only. |
-| `mo_tian` | 2 | the three branches plus Tian et al.'s nine outcomes (as in arm 1, §2.2), concatenated, levels; branches over 1976–1988, Tian's outcomes over 1985–1988 (user decision 2026-10-05). Fit only. *Open (user, 2026-10-05): whether to run it also on the 7-donor 1970–1988 design; not decided.* |
+| `mo_tian` | 2 | the three branches plus Tian et al.'s nine outcomes (as in arm 1, §2.2), concatenated, levels; branches over 1976–1988, Tian's outcomes over 1985–1988 (user decision 2026-10-05). Fit only. *Open (user, 2026-10-05): whether to run it also on the 7-donor 1970–1988 design; not decided.* *(2026-10-06: implemented as `mo_tian_1970`.)* *2026-10-08 (user decision): moved to the appendix (registry `section`); whether it is reported at all is open.* |
 | `mo_tian_1970` | 2 | `mo_tian` on the Austria-free 1970 design of `mo_concat_1970` (user decision 2026-10-06): the three branches over 1970–1988 with the STAN-7 donors plus Tian et al.'s nine outcomes over 1985–1988, concatenated, levels. Appendix, fit only; cannot be held out. First fit: weights NLD .75, USA .25; pre-RMSPE total 7.32 (branches 8.0–11.1); mean post gap about −20% for every series, as `mo_tian` (NLD .69, USA .25, AUT .06). Adds a few seconds per run. |
 
 **Scope of the checks (user decisions 2026-09-30).** Inference is carried out
@@ -629,6 +632,11 @@ Abadie 2021):
   post gap, weights and path, and compared with the headline's gap and the
   range of the headline's placebo gaps (`run_robustness.R`, which also holds
   the main fits of the fully treated variants). `adh_cv` is fitted only.
+  *2026-10-08 (user request: leave-one-out and basic inference):* the three
+  arm-2 MO estimators `mo_concat`, `mo_avg` and `mo_combined` get the full
+  checks (registry `checks = "full"`; `run_headline.R` with
+  `run_multiout_full()`, `30_inference.R`; results §4). The arm-1 entries of
+  `mo_concat`/`mo_avg` stay superseded. The other MO variants stay fit only.
 - **Base candidate of the robustness variants (since 2026-10-06; user
   decision; §2.0).** By default every robustness variant is built on the
   arm's selected candidate (arm 1 `blocks3`, arm 2 `full_path`) and compared
@@ -980,6 +988,78 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
   Sun et al.'s heuristic nu = q_avg / q_cat at the concatenated weights. The
   package mixes the squared imbalances while the paper mixes the unsquared
   ones; both trace the same frontier, but nu is on a different scale.
+- **Source-check clarification (2026-10-07):** the attribution of the numeric
+  ratio above to Sun's printed heuristic is unresolved. Their p. 18 prints
+  `sqrt(q_avg/q_cat)` (q denotes RMS imbalance); `sun_nu()` uses `q_avg/q_cat`.
+  Together with squared versus unsquared losses and the paper's inconsistent
+  prose on the weighting convention, this needs reconciliation before claiming
+  exact replication. The code is unchanged. The brief overview comparison,
+  conditional theoretical claims and current holdout evidence are recorded in
+  [thesis writing notes, A5](../thesis_writing_notes.md), "Sun/Tian overview:
+  corrections and implications" (2026-10-07). No headline or reporting decision
+  follows automatically from this literature check.
+- **Combined weights as printed (2026-10-08, user decision: "The heuristic
+  should follow that of the sun et al 2025 paper"; no nu frontier).** This
+  supersedes the "Combined weights" bullet and resolves the source-check
+  clarification above; both are kept for the record.
+  - **Objective:** Sun et al. p. 18, argmin nu·q_avg + (1−nu)·q_cat with the
+    RMS imbalances of p. 11 and nu = sqrt(q_avg/q_cat) at the concatenated
+    weights. Nu weights the averaged objective, as the formula and the sentence
+    "nu = 0 corresponds to the concatenated objective" state. The preceding
+    sentence of the paper states the reverse.
+  - **Solution:** the package solves only the squared objective
+    nu_pkg·q_avg² + (1−nu_pkg)·q_cat². Both problems are convex, and their
+    first-order conditions coincide when nu_pkg = nu·q_cat / (nu·q_cat +
+    (1−nu)·q_avg) at the solution. `combined_weights()` finds nu_pkg by
+    `uniroot()`, so the weights still come from `augsynth`.
+  - **Values:** nu 0.870, package nu 0.920 (training to 1983: 0.786 / 0.909);
+    weights AUT .597, USA .195, BEL .162, NOR .030, ESP .016. Mean post gap
+    of the total: −14.8% of the synthetic (before: −12.9%).
+  - **Check (scratch; archived in `Archive/scratch_evidence_2026-10-05_06/2026-10-08_multiple_outcomes/check_combined.{R,log}`):** an independent solution of the same objective
+    (majorize-minimize with Tian et al.'s `fn_W()`/quadprog) agrees within
+    2e-7 (training fit 3e-8). The objective equals the best of a 0.001 grid
+    over the package's nu.
+- **Provenance of the package (checked 2026-10-08, user question).** The
+  package does not cite either paper; the link is documented from the other
+  side:
+  - Sun et al. (2025), title-page acknowledgement: "See augsynth for the
+    associated R library", hyperlinked to `github.com/ebenmichael/augsynth`.
+    Ben-Michael is a co-author of Sun et al. and the package's maintainer.
+  - The package's history of `R/multi_outcomes.R`: "Added option to average
+    multiple outcomes together" (c163b76, 2022-04-18) and "Added joint
+    averaging and concatenating for multiple outcomes" (c3dc7e1, 2024-02-02),
+    both by Ben-Michael (GitHub API, retrieved 2026-10-08).
+  - Tian et al. (2026) implement their estimator with their own `fn_W()`;
+    their replication package bundles augsynth only for the augmented-SCM
+    comparison. Sun et al. (p. 11) state that their concatenated objective
+    coincides with Tian et al.'s estimator.
+  - **Numerical check (scratch, 2026-10-08; archived as `proof_tian_sun.{R,log}` in the same folder):**
+    - Sun's printed q_cat and q_avg, written out and solved with `fn_W()`,
+      reproduce the package's weights within 2e-7 (arm-2 branches, de-meaned).
+    - On Tian et al.'s own German data (1989, nine outcomes), their code
+      reproduces their Table 2. The package's weights differ from theirs by at
+      most 0.0099, because Tian divides each outcome by its SD over all units
+      and the package by its SD over the donors. With the donors' SD, `fn_W()`
+      reproduces the package within 1.5e-7.
+    - Tian's eq. (2.6) itself is unstandardized; the standardization belongs
+      to their application.
+- **Adding outcomes: the trade-off (documented 2026-10-08, user request; Sun
+  et al. 2025, Theorem 1 p. 14, eq. 5 p. 9, Assumptions 2a/2b pp. 7–8).**
+  - **Gain:** each added outcome lowers the overfitting term of the bias
+    bound (∝ 1/√(T0·K), concatenated and averaged weights); for averaged
+    weights also the noise term of the imbalance (∝ 1/√K).
+  - **Cost:** the bound is proportional to r/ξ with r = rank(L) = r0 +
+    Σ_k (r_k − r0). Every factor an added outcome does not share raises r, and
+    may lower ξ.
+  - **Low-rank assumption:** oracle weights balancing all outcomes exist only
+    if r < N − 1 (Assumption 2a, Proposition 1): r ≤ 7 in arm 2 (N = 9) and
+    r ≤ 15 in arm 1 (N = 17). Each outcome-specific factor makes a failure
+    more likely; once it fails, the bound does not apply.
+  - **No trade-off** if the added outcome loads only on shared factors (r_k =
+    r0). The gain also assumes errors independent across outcomes (fn. 4).
+  - **Which side an outcome falls on** is assessed with Sun et al.'s
+    diagnostics (`45_`; §4).
+  - Notes A5, "What the papers say about adding outcomes", has the wording.
 - **Checks (2026-10-05):**
   - With every objective written out and solved by the `fn_W()` copied from
     `Germany.R`, the package's weights agree within 6e-6 for all 10 variant
@@ -1128,6 +1208,8 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
   - Every run underpredicts the validation years. The mean gap of the total is −7.9% to −12.3% of the synthetic, against training RMSPEs of 0.8–3.1.
   - In this holdout, concatenated weights beat averaged ones, and the 1976 designs beat the 1970 designs.
   - In `mo_concat`, AUT enters only with the 1984–1988 years (training weight 0, refit 0.469); the weights move by 1.23 (sum of absolute differences) between training fit and refit.
+  - *Update 2026-10-08 (combined weights as printed in Sun et al., §3):* `mo_combined` now has **14.11 / 13.78** (was 12.28 / 12.80), behind the headline on both criteria (rank 5 on the total, 4 on the branches). Training weights NLD .501, ITA .289, USA .139, AUS .072 (nu 0.786). Every other row is unchanged; only the ranks of `full_path` (branches 4 → 3) and `mo_concat_1970` (total 5 → 4) moved. Rerun `42_mo_holdout.R`, exit 0.
+  - *Same date, `run_robustness.R` (exit 0):* only the four `mo_combined` rows differ from the committed table. Total: pre-RMSPE 4.07 (was 3.72), mean post gap −14.78% (was −12.88%). Agriculture −9.09% (−7.83%), producing industry −18.74% (−19.91%), services −16.27% (−13.58%). All four remain within the headline's placebo range. The other 67 rows are identical.
 - **Arm 1 (added later on 2026-10-05; the script now covers both arms):** the headline `blocks3` reproduces the selection's 14.342.
   - `mo_concat_gdp` (GFCF + real GDP + trade): **9.63** for GFCF (training 2.26; mean validation gap −7.3% against −10.9% for the headline; refit pre-RMSPE 3.27).
   - Its weights move by 0.42 between training fit and refit, against 1.23 for `blocks3`.
@@ -1142,6 +1224,171 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
   - The arm-2 benchmark is `full_path` again, with the same numbers as in the first arm-2 table above (total 11.78, branches pooled 12.97).
   - Arm 1 is unchanged (`blocks3` 14.34, `mo_concat_gdp` 9.63).
   - The `blocks1` holdout numbers in the bullet above remain valid as robustness information.
+
+**Balance and low-rank diagnostics of the multiple-outcome runs (2026-10-08; `R/45_mo_diagnostics.R`; user request).**
+- **What it writes (`Output/diagnostics/mo/`):**
+  - `mo_balance.csv`: the balance table of every MO variant, which `21_` previously only printed. One row per fitted series: matching years; treated, synthetic and donor means; SD over the donors; pre-RMSPE of the synthetic control and of the donor mean.
+  - `mo_singular_values.csv` and `mo_held_out.csv`: Sun et al.'s low-rank diagnostics, for the concatenated variants only.
+  - Run: exit 0, 17 s. The balance pre-RMSPEs equal the robustness table (e.g. `mo_combined` agriculture 4.588).
+- **Spectral shares** (first one / two / three components of the standardized pre-treatment matrix):
+  - arm 1 `mo_concat_gdp`: 69 / 83 / 88% (17 units);
+  - arm 2 `mo_concat`: 48 / 66 / 82% (9 units); `mo_concat_1970` 51 / 64 / 77%; `mo_concat_noaut` 48 / 67 / 83%;
+  - the Tian variants: 93–95% on the first component, because the levels of Tian's outcomes differ greatly across countries.
+- **Held-out fit against uniform weights** (Sun et al.'s reading, Online Appendix Fig. E.1). Pre-RMSPE of each series in SDs over the donors, under the concatenated weights of the other series, divided by the unweighted donor mean's; squared = MSPE ratio:
+  - **arm 1 `mo_concat_gdp`:** GFCF 0.33, real GDP 0.11, trade 0.33. The weights from the other two series predict each one far better than uniform weights, so the shared structure is supported.
+  - **arm 2 `mo_concat`:** agriculture 2.20, producing industry 1.08, services 1.11. Weights fitted on two branches predict the third no better than the donor mean, so the cross-branch shared structure is weak. `mo_concat_1970`: 1.58 / 1.06 / 0.92; `mo_concat_noaut`: 2.84 / 1.70 / 1.61.
+  - **Reading (assessment):** this conflicts in part with the 1984–1988 holdout, in which joint branch weights predict better than separate ones (12.14 vs 12.97 pooled). Pooling may help there through regularization rather than shared factors. Sun et al. describe the held-out check with combined weights (Fig. E.1: nu = 0.5); `multiout_diagnostics()` uses concatenated weights. *(Later on 2026-10-08: the combined-weights version was added; see the next bullet.)*
+- **Shared structure of the arm-2 branches, examined again (later on 2026-10-08; user: "this is very important … must be documented precisely").** `45_` writes all numbers below (pre-treatment data only, 1976–1988, STAN-8; de-meaned, standardized by the SD over the donors).
+  - **Sun et al.'s check exactly as they describe it** (combined weights with nu = 0.5 on the other series, MSPE relative to uniform weights, Online Appendix Fig. E.1): agriculture 2.14, producing industry 1.08, services 1.19 (concatenated: 2.20 / 1.08 / 1.11). The finding does not depend on the choice of weights.
+  - **What the check measures.** In Sun et al.'s factor model (eq. 4–5) each series is driven by factors μ_tk (e.g. financing conditions or policy uncertainty) through unit-specific loadings φ_i. The weights must reproduce the treated unit's loadings. Two parts of a common factor's influence must be told apart:
+    - The part that works through the **average loading** is the same in every country. Any weights summing to one balance it (Definition 1, eq. 3). It does not help choose donors, and uniform donor weights (after de-meaning, a difference-in-differences comparison) absorb it as well.
+    - Pooled weights can do better than uniform weights only if *countries' loadings differ from the average*, and if those loadings are shared across the branches (Sun et al.'s r0).
+  - **Split of each series along the factor model** (`mo_common_components.csv`, `mo_series_pairs.csv`). The **common component** is the cross-country mean per year: the factors weighted by the average loading. The **country-specific component** is each country's deviation from it: the factors weighted by its loading deviation, plus noise.
+    - **Share of the common component in the variation:** agriculture 0.22, producing industry 0.38, services 0.43.
+    - **Correlation of the common components across branches:** producing industry ~ services **0.89**; agriculture ~ producing industry −0.59, agriculture ~ services −0.40.
+    - **Correlation of the country-specific components across branches:** producing industry ~ services 0.04, agriculture ~ producing industry 0.18, agriculture ~ services −0.17. Mean within-country correlation over the years: 0.13, 0.19, 0.01.
+    - **For comparison, arm 1:** GFCF ~ real GDP: common components 0.93, country-specific components **0.64** (within-country 0.70).
+  - **Statement (verified numbers; interpretation as labelled):**
+    - Producing industry and services are driven by common factors: their average-loading components correlate 0.89. This is consistent with factors such as financing conditions or uncertainty affecting both.
+    - The country-specific components, which the donor weights must reproduce, are almost uncorrelated across the branches.
+    - *Interpretation:* on its own, this is consistent with three explanations:
+      - countries' loadings on the common factors differ from branch to branch;
+      - the factor paths differ by branch;
+      - noise dominates the country-specific components.
+
+      Sun et al.'s held-out check (above) addresses the shared loadings directly. Weights that balance the loadings through two branches do not fit the third better than uniform weights. In Sun et al.'s notation, r0 (shared loadings) appears small relative to the r_k, and Assumption 2a (rank < N − 1 = 8) leaves little room for branch-specific factors.
+  - **Agriculture** is the exception at the common level as well: its common component moves against the other two branches (−0.59, −0.40) and against real GDP (−0.70). For averaging this approaches the edge case that Sun et al.'s Assumption 4 excludes (factor components moving in opposite directions). This is a possible reason why `mo_avg` predicts worst.
+  - **Limits:** 9 units and 13 years. Sun et al. (p. 9, fn. 2) stress that the power of such diagnostics "is necessarily limited". With noisy series, uniform weights average the noise over 8 donors, a demanding benchmark. In the 1970 design (STAN-7, 1970–1988), producing industry ~ services country-specific components correlate 0.28.
+  - *Wording corrected later on 2026-10-08 (user: "I think I never mentioned shocks. This should be about factors instead"):* the first version of this bullet called the common component a "common shock" and wrote `mo_common_shocks.csv`. The numbers are unchanged.
+  - **Pairwise transfer and candidate sets (scratch, archived: `Archive/scratch_evidence_2026-10-05_06/2026-10-08_multiple_outcomes/shared_structure.{R,log}`):** weights fitted on one series alone, MSPE of another relative to uniform weights.
+    - Services is predicted better than uniform by weights from the total (0.16), real GDP (0.52) and producing industry (0.90).
+    - Producing industry and agriculture are predicted better than uniform by no other series. The exception is agriculture from the real long-term rate (0.61), which has no evident economic reason.
+    - The country-specific components of real GDP correlate with services (0.54; within-country 0.66), not with producing industry (0.16) or agriculture (−0.11).
+    - Held out of {branches + real GDP}: agriculture 1.80, producing industry 1.07, services 0.91, real GDP 0.34. With the nominal long-term rate added: 1.00 / 1.12 / 0.98, real GDP 0.21, rate 0.27.
+
+**Full treatment of the arm-2 multiple-outcome estimators (2026-10-08; user request: leave-one-out, including leaving out Austria in the 1976 design, and basic inference).**
+- **Implementation:** `run_headline.R` (`run_multiout_full()`) runs, for `mo_concat`, `mo_avg` and `mo_combined`:
+  - the main fit;
+  - the in-time placebo (first treated year 1983);
+  - in-space placebos: every donor treated in turn, West10 among its donors, weights refitted on the same series and matching years;
+  - leave-one-out for every donor with weight > 0.001.
+
+  `30_inference.R` computes the headline's statistic (post/pre MSPE ratio, p = rank / 9) from `paths.csv`. There is no package placebo object, and Sun et al. (§4.4) note that the permutation "can be applied directly" with multiple outcomes. Their conformal alternative relies on "many control units". Tian et al. (Online Appendix B.3.3) use a one-sided variant; the two-sided statistic is kept so the runs compare with the headline.
+- **Runs:** `Rscript SCM_Main/run_headline.R new_assets_branch:mo_concat new_assets_branch:mo_avg mo_combined` (exit 0, 44 s), then `R/30_inference.R` with the same targets (exit 0). The paths reproduce `fit.csv` (30_ check), and the main fits equal the robustness table.
+- **Permutation test** (mean post gap in % of the synthetic; West10's rank of 9; p; smallest attainable p = 0.111):
+
+  | Outcome | `full_path` (headline) | `mo_concat` | `mo_avg` | `mo_combined` |
+  |---|---|---|---|---|
+  | total | −3.3%; 8; 0.889 | −12.3%; 2; 0.222 | −20.1%; 4; 0.444 | −14.8%; 2; 0.222 |
+  | agriculture | −17.6%; 1; 0.111 | −8.4%; 4; 0.444 | −8.8%; 4; 0.444 | −9.1%; 4; 0.444 |
+  | producing industry | −16.2%; 1; 0.111 | −22.2%; 1; 0.111 | −17.5%; 1; 0.111 | −18.7%; 1; 0.111 |
+  | services | +2.6%; 8; 0.889 | −12.0%; 6; 0.667 | −22.8%; 6; 0.667 | −16.3%; 6; 0.667 |
+
+  Producing industry ranks first under every estimator. The total does not reach the smallest attainable p under any of them.
+- **Leave-one-out, `mo_concat`** (mean post gap, % of synthetic; main / without each donor with positive weight):
+  - total −12.3 / AUT −11.1, BEL −12.0, ITA −12.2, NLD −11.8, NOR −14.3, USA −11.5;
+  - agriculture −8.4 / AUT **−2.8**, BEL −14.4, ITA −8.2, NLD −6.6, NOR −11.7, USA −14.1;
+  - producing industry −22.2 / AUT −26.8, BEL **−11.9**, ITA −22.1, NLD −22.8, NOR −23.3, USA −16.3;
+  - services −11.9 / AUT −8.2, BEL −13.7, ITA −12.0, NLD −11.2, NOR −14.2, USA −12.3.
+  - **Leaving out Austria (1976 design)** reproduces the bridge variant `mo_concat_noaut` exactly (largest gap difference 0). The total is stable without any single donor (−11.1% to −14.3%). The branches depend on single donors: agriculture on AUT, producing industry on BEL.
+- **In-time placebo** (treatment moved to 1983; mean gap 1983–1988, % of synthetic; total / agriculture / producing industry / services):
+  - `full_path` −6.4 / −6.8 / −2.6 / −14.3;
+  - `mo_concat` −6.4 / −4.3 / −3.8 / −9.3;
+  - `mo_avg` −8.0 / +1.8 / −2.5 / −11.9;
+  - `mo_combined` −7.8 / −0.9 / −3.3 / −11.4.
+
+  Every estimator underpredicts 1983–1988, the known pre-1989 prediction failure.
+
+**Total GFCF as a reported, unfitted outcome of the arm-2 MO runs (2026-10-08; user decision: "total GFCF along with total Neue Anlagen should both be displayed as reported but unfitted outcomes in a balancing table").**
+- **Definition:** `total_gfcf` compares West10's StaLa real GFCF (the concept the donors report) with the donors' STAN total GFCF, which is also the donor series of `new_assets_total`. It is a concept-matched counterpart of the Neue Anlagen total. Like the total, it is reported with the branch weights and never fitted.
+- **Implementation:**
+  - `13_` writes the panel column (data preparation).
+  - `01_` `multiout_reported_series` adds it to every arm-2 MO variant's outcomes.
+  - `fit_multiout()` lists both totals in the balance table with `fitted_as` "reported, not fitted". The table appears as `balance.csv` of the full-treatment runs and as `Output/diagnostics/mo/mo_balance.csv`.
+  - The robustness table, holdout, paths and permutation tests now carry it as an outcome.
+- **Runs (all exit 0):**
+  - `13_build_panel.R`: only the two arm-2 volume-index panels changed, by the new column; checks in SOURCES.md.
+  - `run_headline.R` and `30_inference.R` for `mo_concat`, `mo_avg`, `mo_combined`;
+  - `45_mo_diagnostics.R`, `42_mo_holdout.R`, `run_robustness.R`.
+
+  The fitted outcomes' results are unchanged.
+- **Balance, `mo_concat`** (1976–1988 means, index points; treated / synthetic / donor mean; pre-RMSPE, de-meaned):
+  - Neue Anlagen total: 105.73 / 103.39 / 107.00; 3.78;
+  - total GFCF: 105.41 / 103.39 / 107.00; 4.04.
+
+  The synthetic and donor values coincide because the donor series are the same.
+- **Results** (mean post gap, % of synthetic; West10's rank of 9, p):
+
+  | Estimator | Neue Anlagen total | Total GFCF |
+  |---|---|---|
+  | `mo_concat` | −12.27%; 2, 0.222 | −12.89%; 2, 0.222 |
+  | `mo_avg` | −20.06%; 4, 0.444 | −20.63%; 4, 0.444 |
+  | `mo_combined` | −14.78%; 2, 0.222 | −15.39%; 2, 0.222 |
+
+  For the de-meaned estimators the GFCF gap equals the Neue Anlagen gap minus (d_t − mean over 1976–1988 of d), where d is West10's Neue Anlagen minus GFCF index. On average after 1988 that is −0.95 index points (the shift of the mean, §2.0): −21.08 vs −20.12 points for `mo_concat`. The concept difference moves the multiple-outcome total by about 0.6 percentage points, toward a larger decline.
+- **Holdout 1984–1988** (validation RMSPE): total GFCF 11.03 / 15.28 / 14.91 against the Neue Anlagen total 10.22 / 14.48 / 14.11 (`mo_concat` / `mo_avg` / `mo_combined`).
+
+**Arm-2 MO runs with total real GDP as a matched series (2026-10-08; user decisions: matched only, total real GDP as an index, no trade, new variants, no inclusion rule, no ADH test).**
+- **Variants:** `mo_concat_plus_gdp`, `mo_avg_plus_gdp`, `mo_combined_plus_gdp` (§2.1). They fit the branches plus `real_gdp_index` (1976–1978 = 100) over 1976–1988; GDP's post-1988 path is not reported. Fit only (no placebos yet).
+- **Runs (all exit 0):** `45_mo_diagnostics.R`, `42_mo_holdout.R`, `run_robustness.R`. The robustness table gains 15 rows for the new variants; all other rows are unchanged.
+- **Sun et al.'s diagnostics** (`mo_concat_plus_gdp`; MSPE relative to uniform weights, concatenated / combined ν = 0.5):
+  - held-out: agriculture 1.80 / 1.60, producing industry 1.06 / 1.11, services 0.91 / 0.97, real GDP 0.34 / 0.39 (branches only: 2.20 / 1.08 / 1.11);
+  - first one / two / three singular components: 57 / 71 / 84% (branches only: 48 / 66 / 82%).
+- **Results** (pre-RMSPE in index points; mean post gap 1989–2002 in % of synthetic; holdout = validation RMSPE 1984–1988, training to 1983):
+
+  | Run | Pre-RMSPE total / agr / prod / serv | Mean post gap total / agr / prod / serv | Holdout total / agr / prod / serv |
+  |---|---|---|---|
+  | `full_path` (separate fits) | 3.19 / 3.76 / 2.54 / 3.05 | −3.3 / −17.6 / −16.2 / +2.6 | 11.78 / 10.87 / 8.63 / 17.66 |
+  | `mo_concat` | 3.78 / 4.85 / 4.48 / 5.00 | −12.3 / −8.4 / −22.2 / −11.9 | 10.22 / 13.33 / 9.97 / 12.83 |
+  | `mo_avg` | 6.42 / 6.42 / 6.27 / 10.98 | −20.1 / −8.8 / −17.4 / −22.8 | 14.48 / 11.58 / 13.07 / 17.48 |
+  | `mo_combined` | 4.07 / 4.59 / 5.23 / 6.64 | −14.8 / −9.1 / −18.7 / −16.3 | 14.11 / 11.33 / 11.98 / 17.26 |
+  | `mo_concat_plus_gdp` | 3.97 / 4.65 / 4.54 / 5.27 | −13.8 / −11.5 / −22.8 / −13.7 | 10.91 / 12.78 / 10.66 / 13.47 |
+  | `mo_avg_plus_gdp` | 3.99 / 4.74 / 6.16 / 6.80 | −14.9 / −10.7 / −16.2 / −17.1 | 14.05 / 8.29 / 10.02 / 18.01 |
+  | `mo_combined_plus_gdp` | 3.72 / 4.83 / 5.39 / 5.71 | −13.9 / −10.2 / −19.1 / −15.2 | 13.79 / 9.73 / 11.01 / 17.23 |
+
+  - **Pooled branch holdout:** 12.97 (separate fits); 12.14 / 14.26 / 13.78 (branches only: concat / avg / combined); 12.36 / 12.82 / 13.07 (with GDP).
+  - **Real GDP's own pre-RMSPE:** 1.38 / 1.73 / 1.50.
+  - **Total GFCF** (reported, not fitted), with GDP: −14.4 / −15.5 / −14.6%.
+  - **Weights, with GDP:**
+    - concat: AUT .51, BEL .26, USA .12, NLD .10;
+    - avg: AUT .72, USA .17, BEL .12;
+    - combined (ν 0.831): AUT .68, BEL .19, USA .12.
+- **Reading (assessment, not a decision):**
+  - Adding GDP mainly changes the averaged and combined estimators: their pre-fit and holdout improve, and their total estimates move to about −14 to −15%. The concatenated estimator changes little (holdout slightly worse: 10.91 vs 10.22).
+  - With GDP the three MO estimators agree closely on the total (−13.8 to −14.9%), against −12.3 to −20.1% without it.
+  - GDP raises Austria's weight (to .51–.72), so leave-one-out and `spill_trade` matter more.
+  - The validation window was used before (comparative evidence only).
+- *Full treatment of the GDP variants (later on 2026-10-08, user decision):* `run_headline.R mo_concat_plus_gdp mo_avg_plus_gdp mo_combined_plus_gdp` and `30_` (exit 0).
+  - **Permutation test** (rank of 9; p): total 2 (0.222) under all three.
+    - Producing industry: 1 (0.111) concat; 2 (0.222) avg and combined.
+    - Agriculture: 4, 5, 5. Services: 5, 6, 5.
+  - **Leave-one-out** (mean gap of the total, % of synthetic; range):
+    - concat with GDP −12.2 to −14.2;
+    - avg with GDP −11.8 (without USA) to −25.1 (without AUT);
+    - combined with GDP −12.2 to −21.2 (without AUT).
+
+    For comparison: branch-only concat −11.1 to −14.3; avg −12.0 to −21.3; combined −12.2 to −18.0; separate fits −3.0 to −12.5 (without ITA). Dropping Austria makes the averaged and combined declines larger, not smaller.
+
+**MO estimators without the trade-exposed donors (2026-10-08; user request; limited decisive power).**
+- **Variants and runs:** `mo_*_spill` (§2.1): AUT, BEL, NLD excluded, 5 donors. Fit only; `42_`, `45_`, `run_robustness.R` (exit 0).
+- **Results** (pre-RMSPE total; mean post gap total / agr / prod / serv, % of synthetic; holdout total / pooled branches):
+  - separate fits (`spill_trade`): 4.67; +1.0 / −7.8 / −16.2 / +8.9; 15.65 / 19.32;
+  - concat: 5.63; −6.3 / +0.5 / −14.0 / −5.5; 15.32 / 13.61;
+  - avg: 9.09; −21.6 / −1.9 / −19.4 / −23.9; 17.70 / 16.46;
+  - combined: 7.60; −16.0 / +0.9 / −16.7 / −17.5; 17.05 / 15.71;
+  - concat + GDP: 5.67; −8.5 / −1.3 / −15.5 / −8.0; 15.98 / 14.39;
+  - avg + GDP: 9.74; −25.1 / −5.1 / −21.8 / −27.6; 18.55 / 18.07;
+  - combined + GDP: 8.31; −21.0 / −1.3 / −19.6 / −23.1; 17.77 / 16.98.
+- **Reading (user's framing):** the check removes the donors that carry most of the weight and leaves five donors; fit and holdout deteriorate everywhere. It has very limited power to confirm or reject the main estimates. Producing industry stays at −14% to −22% under every estimator; the totals spread further (+1% to −25%).
+
+**Appendix tables of the arm-2 estimator comparison (2026-10-08; user request; `R/46_arm2_comparison_tables.R`).**
+- **What it does:** rebuilds from saved outputs, without estimating, six tables as `.csv` and `.tex` in `Output/tables/arm2_estimator_comparison/`: `pre_fit`, `effects`, `holdout`, `inference`, `leave_one_out`, `spill_trade`. LaTeX labels `tab:arm2-*`.
+- **Rows:** separate fits; MO on the branches (concat / avg / combined); MO + real GDP. The `spill_trade` table has the same rows without AUT, BEL, NLD.
+- **Inputs:** the robustness table, `42_`/`44_` holdout outputs, and each run's `paths.csv` and `inference/permutation_test.csv`.
+- **Checks:** every value must exist; the pooled holdout must equal `42_`'s summary; the main gaps in `paths.csv` must equal the robustness table.
+- **LaTeX:** plain `tabular` with `\hline`, because the thesis template loads no `booktabs`; not compiled here (no TeX installation).
+- **Run** after `run_robustness.R`, `42_`, `44_`, `run_headline.R` and `30_` for the seven compared runs: `Rscript SCM_Main/R/46_arm2_comparison_tables.R` (exit 0, 2026-10-08).
+- The numbers equal those in the bullets above. Conclusions and wording: notes A5, "Arm-2 estimator comparison".
 
 ---
 
@@ -1187,6 +1434,7 @@ All inputs are read, never modified. Raw folder names stay as delivered.
 | Long-term interest rates (OECD EO 119 `IRL`, AMECO `ILN`) | `Data/Raw/Bond Yields/` → `R/18_prepare_bond_yields.R` → `Data/Prepared/long_term_interest_rates_annual_1970_1988.csv` | covariate `real_long_rate` (since 2026-10-05; `SOURCES.md` §3.9) |
 | AMECO real GDP (`OVGD`) and unemployment (`ZUTN`) | `Data/Raw/Bond Yields/ameco0_csv/AMECO6.CSV`, `AMECO1.CSV` → `R/19_prepare_ameco_macro.R` → `Data/Prepared/ameco_macro_annual_1970_1988.csv` | covariate `real_gdp_growth`; untargeted `unemployment_rate` (since 2026-10-05; `SOURCES.md` §3.10). *Later on 2026-10-05: only `unemployment_rate` is used; the growth column stays in the file but is not read into the panels.* *Later still on 2026-10-05: `unemployment_rate` dropped as well (user decision); `19_` and its file are kept but no longer used by the pipeline.* *2026-10-06 (user decision): `19_` and the prepared file removed (recoverable from commit `fc4a322`); the raw AMECO files are untouched, and `AMECO13.CSV` (`ILN`) still feeds `18_`.* |
 | Real GDP (since 2026-10-05) | donors: `Data/Raw/OECD/OECD SNA93.csv` (`B1_GE`/`V`, `11_` `read_sna93_donors()`); West10: StaLa `BIP/` files (`10_` `build_stala_real_gdp()`, derived) → `12_` `read_real_gdp()` → panels | covariate `real_gdp_growth` (from 1971); series `real_gdp_index` (`mo_concat_gdp`) |
+| Arm-2 total GFCF (since 2026-10-08) | West10: StaLa real GFCF, the arm-1 treated series (`13_` `west10_real_gfcf()`); donors: STAN total GFCF, the levels of `new_assets_total` | column `total_gfcf` of the arm-2 volume-index panels (1976–1978 = 100): reported, not fitted, by the arm-2 MO runs (SOURCES.md, prepared panels) |
 | Bundesbank, Fachserie 18 | `Data/Raw/Bundesbank/`, `Data/Raw/Destatis/` | descriptive chapter only |
 
 ### Candidate long-term interest-rate predictor (annual input prepared; not yet used in SCM)
@@ -1312,7 +1560,7 @@ Planned structure; scripts marked *(done)* exist, the others are placeholders.
 ```
 SCM_Main/
 ├── README.md                 # this file
-├── run_headline.R            # full-treatment variants step by step: fit, ADH Tables 1-2, placebos, LOO (done)
+├── run_headline.R            # full-treatment variants step by step: fit, ADH Tables 1-2, placebos, LOO (done); MO variants via run_multiout_full() (2026-10-08)
 ├── run_robustness.R          # main fit of every variant -> robustness table; Japan rule (done); variants on the selected candidate, or `<arm>:<candidate>` for another (§2.1, since 2026-10-06)
 ├── R/
 │   ├── 00_setup.R            # paths, packages, seed, assert_*/write helpers (done)
@@ -1331,7 +1579,7 @@ SCM_Main/
 │   ├── 21_est_mult_outcomes.R # fit_multiout(...) -> augsynth::augsynth_multiout (since 2026-10-05; before: Tian et al.'s fn_W); mo_* variants; Sun et al. diagnostics (done)
 │   ├── 22_est_psc.R          # fit_psc(...)       -> authors' pensynth code
 │   ├── 23_est_sdid.R         # fit_sdid(...)      -> synthdid (appendix, optional)
-│   ├── 30_inference.R        # ADH permutation: Synth::synth_mspe_test() on the package placebos, checked against paths.csv (done); conformal (augsynth) planned
+│   ├── 30_inference.R        # ADH permutation: Synth::synth_mspe_test() on the package placebos, checked against paths.csv (done); MO runs from paths.csv (2026-10-08); conformal (augsynth) planned
 │   ├── 36_placebo_check.R    # own fit_synth() placebo loop against Synth::synth_placebos() (check)
 │   ├── 37_mscmt_check.R      # MSCMT::improveSynth() and exact inner W for the blocks main fit (check)
 │   ├── 38_donor_order_check.R # main fit and package placebo test under random donor orders (robustness)
@@ -1340,6 +1588,8 @@ SCM_Main/
 │   ├── 42_mo_holdout.R       # arm-2 multiple-outcome runs and headline fitted to 1983, held out 1984-1988 (done 2026-10-05)
 │   ├── 43_common_weights.R   # arm-2 branches with the total's weights, Born et al. 2019 (done 2026-10-06)
 │   ├── 44_spill_trade_holdout.R # spill_trade and headline fitted to 1983, held out 1984-1988 (done 2026-10-06)
+│   ├── 45_mo_diagnostics.R   # MO balance tables and Sun et al. low-rank diagnostics to Output/diagnostics/mo/ (done 2026-10-08)
+│   ├── 46_arm2_comparison_tables.R # appendix tables of the arm-2 estimator comparison (.csv/.tex) to Output/tables/arm2_estimator_comparison/ (done 2026-10-08)
 │   └── 40_outputs.R          # per-run tables and figures for the thesis
 ├── Data/
 │   ├── Raw/                  # as delivered, read-only
@@ -1418,7 +1668,7 @@ arm-2 total 3.199 vs 3.185, agriculture 3.773 vs 3.758, producing industry
    - `concat` drops, per series, every pre-period with a missing value in any unit, so staggered windows work (`mo_tian`).
    - `avg` silently averages over whichever series exist in a year, so `21_` requires identical years for `avg` and `avg_concat`.
 5. Post-1990 ADH values: the treated unit's values from 1990 on are affected by the treatment, and the ADH "West Germany" row mixes territories after 1990 (`pop` unified Germany from 1991; `gdp` West German, Berlin undocumented; `trade`, `infrate`, `industry`, `schooling` national series of undocumented territory). In MO runs they may enter the fit as post-period auxiliary values but must never be read as effects. The ADH file has post-1990 gaps: treated `trade` 1991–2002, treated `infrate` 2000–2002, treated `industry` 1990–2002; donor `trade` ends in 1998. `21_est_multiout.R` must handle these NAs explicitly. *(2026-09-30: `21_est_mult_outcomes.R` uses the auxiliary series only over the fit years, where they are complete, and stops on any missing value.)*
-6. Sun et al. §4.5 recommend a combined-weights sensitivity. Check whether `combine_method = "avg_concat"` implements it. *(2026-09-30: not implemented in `21_`; open, §10.)* *(2026-10-05: it does. It minimizes nu·q_avg² + (1−nu)·q_cat², and `nu` has no default; the call fails without it. It also passes `nu` on to the unused ridge step, which warns; `21_` silences that warning only. Implemented as `mo_combined`, §3.)*
+6. Sun et al. §4.5 recommend a combined-weights sensitivity. Check whether `combine_method = "avg_concat"` implements it. *(2026-09-30: not implemented in `21_`; open, §10.)* *(2026-10-05: it does. It minimizes nu·q_avg² + (1−nu)·q_cat², and `nu` has no default; the call fails without it. It also passes `nu` on to the unused ridge step, which warns; `21_` silences that warning only. Implemented as `mo_combined`, §3.)* *(2026-10-08: the paper mixes the unsquared imbalances, so `21_` now sets the package's nu where its optimum equals the paper's, `combined_weights()`, §3.)*
 7. Sun et al. §4.5 low-rank diagnostics: singular values of the stacked, standardized pre-treatment matrix; held-out fit per outcome.
 8. Conformal inference runs on the `augsynth` fit (outcome path, no V, no covariates). Its closest Synth counterpart is `outcome_only`; the headline also carries the covariates.
 9. `Synth::dataprep()` mislabels X0/Y0 unless control ids are ascending. `fit_synth()` sorts and asserts this.
@@ -1448,7 +1698,7 @@ arm-2 total 3.199 vs 3.185, agriculture 3.773 vs 3.758, producing industry
 - [ ] Thesis text: short paragraph on non-unique V and early optimizer stops, with `33_optimizer_check.R` as evidence (§2.5 footnote draft).
 - [x] Implement the arm-2 common-weights run (branches with the total's W, after Born et al. 2019; design fixed in §2.3). *Done 2026-10-06 (user decision: "a simplistic script"): `43_common_weights.R`, results §4.*
 - [x] Rerun `33_optimizer_check.R` to write its run record (2026-09-30, user request): all result CSVs byte-identical to the previous run.
-- [ ] Synchronize `renv`: packages used by project code but not recorded (`boot`, `commonmark`, `digest`, `jsonlite`). Proposed: `.renvignore` for `External/` and `tmp/`, then `renv::snapshot(packages = c("boot", "commonmark", "digest", "jsonlite"), update = TRUE)`. Not yet run (permission). *Done 2026-10-06 (user: "sync renv"): by then `renv::status()` no longer flagged those four packages. It flagged only `gtools` and `xtable`, which are recorded but used only by the third-party replication code in `External/` (ADH `rep_updated.r`, Tian et al.), a folder renv skips because it is gitignored. They are now declared in `R/_dependencies.R`; `renv::status()` reports a consistent state, and `renv.lock` is unchanged (nothing installed, removed or upgraded).*
+- [x] Synchronize `renv`: packages used by project code but not recorded (`boot`, `commonmark`, `digest`, `jsonlite`). Proposed: `.renvignore` for `External/` and `tmp/`, then `renv::snapshot(packages = c("boot", "commonmark", "digest", "jsonlite"), update = TRUE)`. Not yet run (permission). *Done 2026-10-06 (user: "sync renv"): by then `renv::status()` no longer flagged those four packages. It flagged only `gtools` and `xtable`, which are recorded but used only by the third-party replication code in `External/` (ADH `rep_updated.r`, Tian et al.), a folder renv skips because it is gitignored. They are now declared in `R/_dependencies.R`; `renv::status()` reports a consistent state, and `renv.lock` is unchanged (nothing installed, removed or upgraded).*
 - [ ] SDID only if time and space allow.
 - [ ] Inclusive SCM as outlook or later extension.
 - [ ] Thesis text: briefly explain the aggregation of chain-linked STAN donor volumes in the data section; draft wording in §6.
@@ -1459,7 +1709,7 @@ arm-2 total 3.199 vs 3.185, agriculture 3.773 vs 3.758, producing industry
 - [ ] Thesis text: Japan (crisis 1997–2001, zero weight) and Austria (zero weight or leave-one-out) sentences (§2.1); argument for the 1976–1978 base instead of whole-pre-period normalization (§2.5).
 - [ ] Conformal inference: later, possibly for both the headline and the multiple-outcome variants (user, 2026-09-30). *2026-10-06 (user decision): the reporting choice stays undecided; any future conformal inference must compute both the Synth 1.2-0 band and the CWZ procedure with `scinference`.* *Later on 2026-10-06 (user decision, "doing both should be the safe way to go for now"): both are computed and reported side by side for now.*
   - 2026-10-04: implemented for discussion: the Synth 1.2-0 band (`39_`, `blocks3` and `full_path`) and the CWZ procedure with `scinference` (`41_`, `full_path` only; §4). Open: which result the thesis reports; the `augsynth` cross-check; CWZ for the multiple-outcome variants.
-- [ ] Covariate set for the investment outcome (assessed 2026-10-05; reasoning, literature and pre-1989 balance diagnostics in `../thesis_writing_notes.md` A4, "Covariate choice for an investment outcome"). *Implemented 2026-10-05 (user decision; covariate set "investment", §2; selection rerun §2.0). Open: how to handle the V-search result (the new covariates get zero weight; the arm-1 refit lands on a worse local V than the nested ADH solution; §2.0); downstream reruns.* Original proposal: one pre-specified augmented `blocks3` with the real long-term interest rate (prepared yields minus `infrate`) and real GDP growth (AMECO `OVGD`), compared with the current `blocks3` on pre-1989 evidence only (V weights, holdout RMSPE, balance, in-time placebo), then a rerun of the estimator selection; unemployment and the World Uncertainty Index only as untargeted balance diagnostics; dropping existing covariates afterwards. New sources go into `SOURCES.md` once used.
+- [ ] Covariate set for the investment outcome (assessed 2026-10-05; reasoning, literature and pre-1989 balance diagnostics in `../thesis_writing_notes.md` A4, "Covariate choice for an investment outcome"). *Implemented 2026-10-05 (user decision; covariate set "investment", §2; selection rerun §2.0). Open: how to handle the V-search result (the new covariates get zero weight; the arm-1 refit lands on a worse local V than the nested ADH solution; §2.0); downstream reruns.* *2026-10-08 (user): zero covariate weights are acceptable and are reported in the balance table; the optimization questions stay open until the supervisor answers.* Original proposal: one pre-specified augmented `blocks3` with the real long-term interest rate (prepared yields minus `infrate`) and real GDP growth (AMECO `OVGD`), compared with the current `blocks3` on pre-1989 evidence only (V weights, holdout RMSPE, balance, in-time placebo), then a rerun of the estimator selection; unemployment and the World Uncertainty Index only as untargeted balance diagnostics; dropping existing covariates afterwards. New sources go into `SOURCES.md` once used.
 - [ ] Multiple outcomes (`21_est_mult_outcomes.R`, 2026-09-30): decide whether `mo_concat` (arm 2 in the main text) gets full treatment (placebos, leave-one-out, permutation test as in Tian et al. Online Appendix B.3.3; `fit_multiout()` already has the `fit_synth()` interface), whether to add Sun et al.'s combined-weights sensitivity, and whether `mo_avg` stays in arm 1, where it averages GFCF with inflation and trade openness.
   - *2026-10-05 (user decisions): done:*
     - `augsynth` estimator core;
@@ -1472,11 +1722,56 @@ arm-2 total 3.199 vs 3.185, agriculture 3.773 vs 3.758, producing industry
     - inference for the MO runs is deferred: first discuss how Sun et al. (conformal inference, their Online Appendix A) and Tian et al. (ADH permutation, Online Appendix B.3.3) conduct inference;
     - `mo_combined` stays in the main section;
     - no AMECO-GDP sensitivity check;
-    - arm-2 `mo_tian` on the 7-donor 1970 design: undecided.
+    - arm-2 `mo_tian` on the 7-donor 1970 design: undecided. *(Decided and implemented 2026-10-06 as `mo_tian_1970`, §2.1; stale entry corrected 2026-10-09 (user request).)*
   - *Open:*
     - full treatment / permutation inference for the arm-2 MO variants (the smallest attainable p-value is 1/9 with 8 donors, 1/8 with 7);
     - rerun `run_robustness.R`, which needs the pending reruns under the covariate set "investment" first: its `check_against_full_run()` stops on the stale ADH-set `blocks3` fit.csv. `Output/summary/` still holds the 2026-09-30 MO rows. *Done 2026-10-05 (rerun under the current data, §4); again 2026-10-06 with the robustness variants on the selected candidate.*
 - [x] `two_avg`, arm 2: stronger searches (optimx "All", genoud) as for arm 1, to be discussed with the supervisor first (user decision 2026-09-30); what it takes and the consequences until then: §2.5. *Closed 2026-10-06: `two_avg` removed (user decision; §2.0), so the question has lapsed.*
 - [x] `spill_trade` holdout: `34_holdout_check.R` covers `baseline` and `two_avg` only; the user's criterion for giving `spill_trade` more weight rests on holdout performance (project_context.md, entry of 2026-09-30), so its holdout (at the default and the attainable optimum) is needed after the thresholds are fixed. *Done 2026-10-06 (user request) with `44_spill_trade_holdout.R`, the selection's holdout on the selected candidate (§4): `spill_trade` predicts 1984–1988 about a third worse than the headline in both arms. The "attainable optimum" route is obsolete: arm 2 now uses direct weights, and arm 1 `blocks3` has no attainable optimum.*
 - [x] Open: operational thresholds for the user's `spill_trade` criterion (better holdout performance, or similar holdout performance with more confidence in the design; recorded 2026-09-30 before its results): what counts as similar held-out RMSPE, and which pre-treatment diagnostics count as more robust. Its post-1989 results (2026-09-30) must not enter the choice. *Decision 2026-10-06 (user):* `spill_trade` is not made the headline (its holdout is about a third worse) and stays a robustness check; the leave-one-out without Austria is to be highlighted instead (§2.1, Austria). *Clarification 2026-10-06:* this criterion is separate from the exclusion rule that defines `spill_trade` (donors with trade with West Germany ≥ 10% of their GDP, mean 1984–1988, `16_trade_exposure.R`). That rule is implemented and unchanged. With the holdout results (§4) neither condition holds unless "similar" were set at about 33% or more.
-- [ ] *Recorded 2026-10-06 (user decisions):* MO inference discussion: not yet. Penalized SC, SDID and other estimators: not yet. Figures and tables (`40_`): later. Thesis text: later (user). Arm-2 `mo_tian` on the 7-donor 1970 design: undecided (explained in the context file, 2026-10-06). Suggested order of the remaining work (assistant's suggestion, not a decision): `../thesis_writing_notes.md` A8.
+- [ ] *Recorded 2026-10-06 (user decisions):* MO inference discussion: not yet. Penalized SC, SDID and other estimators: not yet. Figures and tables (`40_`): later. Thesis text: later (user). Arm-2 `mo_tian` on the 7-donor 1970 design: undecided (explained in the context file, 2026-10-06). Suggested order of the remaining work (assistant's suggestion, not a decision): `../thesis_writing_notes.md` A8. *Status 2026-10-09 (stale entry corrected 2026-10-09 (user request)): arm-2 `mo_tian` on the 7-donor 1970 design was implemented on 2026-10-06 (`mo_tian_1970`); basic permutation inference for the arm-2 MO estimators was implemented on 2026-10-08 (§4). Thesis text, `40_` and further estimators remain open.*
+- [x] *Recorded 2026-10-08 (user decisions):* no nu frontier for the combined weights. The user names five estimators as enough: outcome-only standard SCM, standard SCM with outcome and covariate averages, and averaged, concatenated and combined multiple-outcome SCM. The combined weights follow Sun et al.'s printed heuristic (implemented, §3).
+- [ ] *Recorded later on 2026-10-08 (user answers on the open-items list):*
+  - **MO inference:** to be discussed next.
+  - **Role of the MO estimators in arm 2:** the user is inclined to give them a prominent role. Open: whether the robustness designs (1970 start without AUT, …) are also run for them, and whether further outcomes are added (real GDP, government bond yields).
+  - **Arm-2 `mo_tian`:** not in the main section; appendix or not at all (registry `section` set to "appendix"; done).
+  - **MO balance and diagnostics to files:** done (`45_mo_diagnostics.R`, §4).
+  - **Further estimators:** decided after the basic estimators (standard SCM and MO SCM) are finished.
+  - **Covariates with zero V weight:** acceptable; reported in the balance table. The optimization questions stay open until the supervisor answers.
+  - **Figures and tables (`40_`):** after the MO work.
+  - **Notes and archive:** notes A5 update and archiving of the scratch checks done (`Archive/scratch_evidence_2026-10-05_06/2026-10-08_multiple_outcomes/`).
+  - **Commit:** not yet.
+- [ ] *Recorded later on 2026-10-08 (user requests):*
+  - **Leave-one-out, including leaving out Austria in the 1976 design, and basic inference for the arm-2 MO estimators:** done (`mo_concat`, `mo_avg`, `mo_combined`; §4, "Full treatment of the arm-2 multiple-outcome estimators").
+  - **Weak shared structure across branches:** examined again and documented (§4; notes A5, "Multiple outcomes in arm 2").
+  - **Corrections of the assistant's chat statements of 2026-10-08:**
+    - "the papers don't say more is better": the bounds do fall in K for a fixed rank;
+    - "averaging GDP with investment makes no sense": withdrawn (Sun et al.'s Assumption 4; notes A5).
+  - **Open:**
+    - whether to add real GDP (and/or a long-term rate) as an auxiliary series in arm 2, by a rule fixed before looking at post-1989 results (candidate-set diagnostics in the archived `shared_structure.log`);
+    - whether to add Tian et al.'s one-sided test or their aggregate test across the branches;
+    - full checks for `mo_concat_1970`/`mo_avg_1970` and arm-1 `mo_concat_gdp` (not run).
+  - *Later on 2026-10-08:*
+    - **Adding-outcomes trade-off:** documented (§3; notes A5).
+    - **User:** "we should add GDP as an outcome", also as a test against ADH (2015), whose 2005 data vintage differs from the main vintage (user to check).
+    - **Open (needs a definition decision before implementation):**
+      - GDP only as a matched series before 1989 (data in the panels for 1970–1988), or also as a reported outcome after 1989. A reported outcome needs West10 real GDP for 1989–2002 (StaLa 1970–1990 files plus `TabellenteilR1B1_BS_2004.xlsx` sheet 3.1, 1995 prices, 1991–2004; 1990/91 seam as for investment) and donor SNA93 `B1_GE`/`V` after 1988 (completeness not yet checked). It also needs `13_` to stop blanking `real_gdp_index` after 1988.
+      - Total GDP (the current `real_gdp_index`) or GDP per capita (ADH's concept).
+      - Which arms.
+    - **Long-term rates (assessment, scratch `yields_factors.R`, not archived; *archived 2026-10-09 in `../Archive/Scratch_Scripts/` with its log*):**
+      - Pre-1989 common components: nominal rates −0.37 / −0.06 / −0.35 (agriculture, producing industry, services), −0.03 with real GDP; real rates −0.77 / +0.65 / +0.63, +0.89 with real GDP.
+      - Country-specific components with the branches: −0.05 to 0.19.
+      - The opposite-direction condition matters for averaging only and can be met by a sign flip. The binding question is shared country-specific loadings, which the data do not show.
+  - *Later on 2026-10-08 (user question, assessment only):* total GFCF as an arm-2 MO outcome.
+    - **As a fitted series: not recommended.** The donors' arm-2 total is already STAN total GFCF, and before 1989 West10's GFCF and Neue Anlagen total correlate 0.9965 (de-meaned). Weights move by ≤ 0.02, and the holdout of the total worsens (10.2 → 10.9).
+    - **As a reported outcome: recommended.** It gives the concept-matched total and puts the concept-drift check into the pipeline. Open, needs a decision. *Decided and implemented later on 2026-10-08 (user: "total GFCF along with total Neue Anlagen should both be displayed as reported but unfitted outcomes in a balancing table"): `total_gfcf`, §4.*
+    - Context file, 2026-10-08.
+  - *Later on 2026-10-08 (user decisions after the comparison):*
+    1. Full treatment for the GDP variants: done.
+    2. `spill_trade` on the MO estimators: done, documented as having very limited decisive power.
+    3. The index-scale question comes next.
+    4. *Principle:* having seen post-treatment estimates before a decision is acceptable; the decisive points are reasoning and pre-treatment evidence such as holdout errors.
+
+    Appendix tables: `46_arm2_comparison_tables.R` (§4).
+  - *Later on 2026-10-08 (user decisions on GDP):* matched only; new variants beside the branch-only ones; no inclusion rule for now; no trade; total real GDP as an index; no ADH test for now. Implemented: `mo_concat_plus_gdp`, `mo_avg_plus_gdp`, `mo_combined_plus_gdp` (§4). Open: full treatment for them; their role.
+  - **To re-check:** the arm-1 rationale that averaging trade with GFCF fails Sun et al.'s same-direction requirement (§2.2, `mo_concat_gdp` row). The common components of trade and GFCF correlate +0.55 (`mo_series_pairs.csv`), so the opposite-direction case of Assumption 4 does not obviously apply.

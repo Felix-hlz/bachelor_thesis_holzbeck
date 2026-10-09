@@ -41,6 +41,13 @@
 #     of the arm-1 multiple-outcome run `mo_concat_gdp` (2026-10-05);
 #   - unemployment_rate (AMECO, balance only): dropped later on 2026-10-05
 #     (user decision); no longer in the panels.
+# Arm 2, volume-index panels only (since 2026-10-08, user decision):
+#   - total_gfcf: total GFCF, each unit's normalization window = 100. West10:
+#     StaLa real GFCF, the arm-1 treated series; donors: their STAN total GFCF,
+#     the levels of `new_assets_total`. Complete from the panel's first outcome
+#     year to 2002. A reported, unfitted series of the multiple-outcome runs
+#     (01_ `multiout_reported_series`), never a predictor. Not in arm-1 or rate
+#     panels.
 #
 # ADH covariates are kept as published for all years, including the treated
 # unit's post-1990 values. CAUTION: for the treated
@@ -208,13 +215,21 @@ arm_levels <- function(arm, measure = "volume_index",
   out
 }
 
+#' West10 real GFCF (StaLa, million EUR at 1995 prices, 1970-2002), the arm-1
+#' treated series, for the arm-2 column `total_gfcf`
+west10_real_gfcf <- function() {
+  s <- build_stala_series("real")
+  s <- s[s$outcome == "gfcf_total", ]
+  data.frame(year = s$year, level_real = s$west10_million_eur_1995)
+}
+
 #' The prepared panel of one specification (not written)
 #'
-#' `levels` and `share` can be passed in so that several panels read the raw
-#' files only once.
+#' `levels`, `share` and the other inputs can be passed in so that several
+#' panels read the raw files only once.
 build_panel <- function(spec, levels = NULL,
                         share = gfcf_share_covariate(), rates = read_long_term_rates(),
-                        gdp = read_real_gdp()) {
+                        gdp = read_real_gdp(), gfcf_west10 = west10_real_gfcf()) {
   a <- arm_definition(spec$arm)
   scope <- panel_scope(spec)
   a[names(scope)] <- scope
@@ -294,6 +309,25 @@ build_panel <- function(spec, levels = NULL,
                     paste(label, "real_long_rate"))
   assert_no_missing(panel, "real_gdp_growth", 1971L:1988L, paste(label, "real_gdp_growth"))
 
+  # Arm-2 total GFCF (header; 2026-10-08): West10 StaLa GFCF, donors' STAN total.
+  has_total_gfcf <- spec$arm == "new_assets_branch" && spec$outcome_measure == "volume_index"
+  if (has_total_gfcf) {
+    data_years <- a$start_year:post_end_year
+    w <- gfcf_west10[gfcf_west10$year %in% data_years, ]
+    d <- levels[levels$outcome == "new_assets_total" & levels$unit != treated_unit, ]
+    tg <- rbind(data.frame(unit = treated_unit, year = w$year, level_real = w$level_real),
+                data.frame(unit = d$unit, year = d$year, level_real = d$level_real))
+    assert_unique_keys(tg, c("unit", "year"), paste(label, "total_gfcf"))
+    assert_panel_coverage(tg, units, data_years, paste(label, "total_gfcf"))
+    tg$index <- NA_real_
+    for (u in units) {
+      r <- tg$unit == u
+      tg$index[r] <- normalize_index(tg$level_real[r], tg$year[r], spec$normalization_years)
+    }
+    panel$total_gfcf <- tg$index[match(key, paste(tg$unit, tg$year))]
+    assert_no_missing(panel, "total_gfcf", data_years, paste(label, "total_gfcf"))
+  }
+
   # Structure: every outcome x unit x year once, outcomes complete over the
   # arm's data years. Validate these results:
   rownames(panel) <- NULL
@@ -321,6 +355,12 @@ build_panel <- function(spec, levels = NULL,
                        "real_gdp_index (volume-index panels): OECD SNA93 B1_GE/V for the",
                        "donors, StaLa West10 real GDP (derived) for the treated unit")
   )
+  if (has_total_gfcf) {
+    attr(panel, "panel_info")$total_gfcf <- paste(
+      "total GFCF, own normalization window = 100: West10 StaLa real GFCF (1995 prices),",
+      "donors STAN08BIS total GFCF (GFCK, industry 0199); reported, not fitted, by the",
+      "multiple-outcome runs (2026-10-08)")
+  }
   panel
 }
 
@@ -339,6 +379,17 @@ check_panel <- function(panel, spec) {
                panel$unit %in% c(spec$treated_unit, spec$donors), ]
     #Check the outcome is not missing
   assert_no_missing(x, spec$outcome_definition$variable, spec$plot_years, label)
+  # Reported multiple-outcome series that are panel columns (`total_gfcf`).
+  extra <- setdiff(spec$outcomes, unique(panel$outcome))
+  if (length(extra)) {
+    if (!all(extra %in% names(panel))) {
+      stop(label, ": no panel column for ", paste(setdiff(extra, names(panel)), collapse = ", "),
+           ".", call. = FALSE)
+    }
+    y <- panel[panel$outcome == panel$outcome[1L] &
+                 panel$unit %in% c(spec$treated_unit, spec$donors), ]
+    assert_no_missing(y, extra, spec$plot_years, label)
+  }
   # check all regular predictors are available for predictor years, and all special predictors
   # are available in their specific time windows
   for (s in spec$stages) {
@@ -390,6 +441,7 @@ build_panels <- function(specs = NULL) {
   share <- gfcf_share_covariate(levels[[arm1_rate]])
   rates <- read_long_term_rates()
   gdp <- read_real_gdp()
+  gfcf_west10 <- west10_real_gfcf()
 
   # One iteration per distinct panel id; several runs usually share a panel.
   rows <- lapply(unique(ids), function(id) {
@@ -402,7 +454,7 @@ build_panels <- function(specs = NULL) {
                                    scope$donor_pool)
     }
     # The panel depends only on its id, so any user can build it.
-    panel <- build_panel(first, levels[[key]], share, rates, gdp)
+    panel <- build_panel(first, levels[[key]], share, rates, gdp, gfcf_west10)
     # Check it against every run that will read it (outcomes, predictor
     # windows, donors), so nothing is written that some run cannot use.
     for (s in users) check_panel(panel, s)

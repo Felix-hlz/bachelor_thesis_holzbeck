@@ -26,6 +26,14 @@
 #     `inference$plot_filter_pre_mspe_multiple` (5) times West10's (ADH 2010,
 #     Figure 6). The filter is used for the plots only.
 #
+# Multiple-outcome runs (estimator "multiout"; since 2026-10-08, user request:
+# basic inference for the arm-2 runs) have no package placebo object.
+# run_headline.R refits their placebos with fit_multiout(), and the same
+# statistic and p-value are computed from paths.csv. Sun et al. (2025, §4.4):
+# the permutation "can be applied directly" with multiple outcomes. Tian et
+# al. (2026, Online Appendix B.3.3) use a one-sided variant; this script keeps
+# the two-sided statistic of the headline, so the runs are comparable.
+#
 # Applied by default to the estimator selected for each arm
 # (35_estimator_selection.R; `selected`; user decision 2026-10-01: inference
 # for the selected estimator only); other variants with `checks = "full"`
@@ -171,31 +179,41 @@ permutation_ratios <- function(paths, spec) {
 #'
 #' The p-value is Synth::synth_mspe_test()'s. The package's MSPE ratios must equal
 #' the squared RMSPE ratios recomputed from paths.csv, and its p-value the
-#' recomputed rank / N.
+#' recomputed rank / N. Multiple-outcome runs (since 2026-10-08) have no
+#' package placebo object: the same statistic and p-value (rank / N) are
+#' computed from paths.csv only.
 permutation_test <- function(ratios, spec) {
   out <- do.call(rbind, lapply(spec$outcomes, function(o) {
     r <- ratios[ratios$outcome == o, ]
     t <- r[r$is_treated, ]
     n <- nrow(r)
-    pkg <- Synth::synth_mspe_test(read_placebos(spec, o))
-    pkg_ratios <- c(stats::setNames(pkg$mspe_ratio_treated, spec$treated_unit),
-                    pkg$mspe_ratios_placebos)
-    own <- stats::setNames(r$post_pre_ratio^2, r$unit)[names(pkg_ratios)]
-    if (pkg$n_valid_placebos != n - 1L || anyNA(own) ||
-        max(abs(pkg_ratios - own) / pmax(1, abs(own))) > 1e-8 ||
-        abs(pkg$pvalue - t$ratio_rank / n) > 1e-12) {
-      stop(spec$output_dir, " [", o, "]: Synth::synth_mspe_test() differs from the ratios in ",
-           "paths.csv.", call. = FALSE)
+    if (identical(spec$estimator, "multiout")) {
+      p_value <- t$ratio_rank / n
+      statistic <- paste("post/pre MSPE ratio (ADH 2010), from paths.csv (multiple-outcome SCM,",
+                         "no package placebo object); RMSPE ratio reported")
+    } else {
+      pkg <- Synth::synth_mspe_test(read_placebos(spec, o))
+      pkg_ratios <- c(stats::setNames(pkg$mspe_ratio_treated, spec$treated_unit),
+                      pkg$mspe_ratios_placebos)
+      own <- stats::setNames(r$post_pre_ratio^2, r$unit)[names(pkg_ratios)]
+      if (pkg$n_valid_placebos != n - 1L || anyNA(own) ||
+          max(abs(pkg_ratios - own) / pmax(1, abs(own))) > 1e-8 ||
+          abs(pkg$pvalue - t$ratio_rank / n) > 1e-12) {
+        stop(spec$output_dir, " [", o, "]: Synth::synth_mspe_test() differs from the ratios in ",
+             "paths.csv.", call. = FALSE)
+      }
+      p_value <- pkg$pvalue
+      statistic <- "post/pre MSPE ratio (Synth::synth_mspe_test); RMSPE ratio reported"
     }
     data.frame(
       variant = spec$variant_id, outcome = o,
-      statistic = "post/pre MSPE ratio (Synth::synth_mspe_test); RMSPE ratio reported",
+      statistic = statistic,
       units = n,
       rmspe_pre = t$rmspe_pre, rmspe_post = t$rmspe_post, post_pre_ratio = t$post_pre_ratio,
       mean_post_gap = t$mean_post_gap, gap_unit = gap_unit(spec),
       mean_post_gap_pct_of_synthetic = t$mean_post_gap_pct_of_synthetic,
       ratio_rank = t$ratio_rank,
-      p_value = pkg$pvalue,
+      p_value = p_value,
       p_value_smallest_attainable = 1 / n,
       units_in_plot_filter = sum(r$in_plot_filter),
       post_years = format_year_set(spec$post_years)

@@ -1,0 +1,26 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Arm 2: estimators without the trade-exposed donors (AUT, BEL, NLD)}
+\label{tab:arm2-spill-trade}
+\begin{tabular}{lrrrrrrrr}
+\hline
+ & Donors & Pre-RMSPE total & Effect Total & Effect Agriculture & Effect Producing ind. & Effect Services & Holdout total & Holdout branches \\
+\hline
+\multicolumn{9}{l}{\textit{Separate fits}} \\
+\quad One fit per series & 5 & 4.67 & 1.0 & $-$7.8 & $-$16.2 & 8.9 & 15.65 & 19.32 \\
+\multicolumn{9}{l}{\textit{Multiple outcomes: branches}} \\
+\quad Concatenated & 5 & 5.63 & $-$6.3 & 0.5 & $-$14.0 & $-$5.5 & 15.32 & 13.61 \\
+\quad Averaged & 5 & 9.09 & $-$21.6 & $-$1.9 & $-$19.4 & $-$23.9 & 17.70 & 16.46 \\
+\quad Combined & 5 & 7.60 & $-$16.0 & 0.9 & $-$16.7 & $-$17.5 & 17.05 & 15.71 \\
+\multicolumn{9}{l}{\textit{Multiple outcomes: branches + real GDP}} \\
+\quad Concatenated & 5 & 5.67 & $-$8.5 & $-$1.3 & $-$15.5 & $-$8.0 & 15.98 & 14.39 \\
+\quad Averaged & 5 & 9.74 & $-$25.1 & $-$5.1 & $-$21.8 & $-$27.6 & 18.55 & 18.07 \\
+\quad Combined & 5 & 8.31 & $-$21.0 & $-$1.3 & $-$19.6 & $-$23.1 & 17.77 & 16.98 \\
+\hline
+\end{tabular}
+\par\smallskip
+\begin{minipage}{0.95\linewidth}\footnotesize
+\textit{Notes:} Arm 2: West10 new fixed assets (Neue Anlagen) by branch against the STAN gross fixed capital formation of 8 donors (AUS, AUT, BEL, ITA, NLD, NOR, ESP, USA); real indices, 1976--1978 = 100; pre-period 1976--1988, first treated year 1989. Separate fits: one Synth fit per series with direct weights in levels. Multiple outcomes: one set of de-meaned weights fitted on the three branches (Sun et al. 2025; augsynth); the total is reported with these weights, not fitted; + real GDP: total real GDP (index) added as a matched series, not reported. Donors whose merchandise trade with West Germany is at least 10\% of their GDP (mean 1984--1988) are excluded, leaving 5 donors. The check has limited decisive power: it removes the donors that carry most of the multiple-outcome weight and leaves a very small donor pool. Effects in \% of the synthetic control, 1989--2002; holdout as in Table \ref{tab:arm2-holdout}.
+\end{minipage}
+\end{table}

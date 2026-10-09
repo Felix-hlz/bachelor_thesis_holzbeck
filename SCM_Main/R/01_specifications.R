@@ -644,8 +644,13 @@ complete_specification <- function(spec) {
   }
   # Estimator-specific checks for penalized SC and SDID are added with their
   # estimators (22_, 23_; the registry entries are "todo").
-  if (!length(spec$outcomes) || !all(spec$outcomes %in% a$outcomes)) {
-    stop(spec$variant_id, ": outcomes must be a subset of the arm's outcomes.", call. = FALSE)
+  # Multiple-outcome runs may also report the arm's unfitted series
+  # (`multiout_reported_series`, 2026-10-08).
+  reported_extra <- if (identical(spec$estimator, "multiout")) multiout_reported_series[[spec$arm]]
+  if (!length(spec$outcomes) || !all(spec$outcomes %in% c(a$outcomes, reported_extra))) {
+    stop(spec$variant_id, ": outcomes must be a subset of the arm's outcomes",
+         if (length(reported_extra)) " and of its reported multiple-outcome series", ".",
+         call. = FALSE)
   }
   if (spec$estimator == "multiout") {
     # 21_est_mult_outcomes.R: at least two fitted series; auxiliary series are
@@ -1011,10 +1016,20 @@ tian_outcome_variables <- c(
   "tian_tax_revenue", "tian_gdp_pc"
 )
 
+# Series that the multiple-outcome runs of an arm report but never fit, beyond
+# the arm's outcomes (user decision 2026-10-08: "total GFCF along with total
+# Neue Anlagen should both be displayed as reported but unfitted outcomes").
+# Arm 2: `total_gfcf`, a column of the arm-2 volume-index panels (13_):
+# West10's StaLa real GFCF (the arm-1 treated series) against the donors'
+# STAN total GFCF, the donor series of `new_assets_total`. The concept-matched
+# counterpart of the Neue Anlagen total (README §2.0, concept drift).
+multiout_reported_series <- list(gfcf_total = character(), new_assets_branch = "total_gfcf")
+
 #' Multiple-outcome SCM delta (Tian, Lee and Panchenko 2026; Sun, Ben-Michael
 #' and Feller 2025; 21_est_mult_outcomes.R; README §3, §9)
 #'
-#' `outcomes` are the reported outcomes (every outcome of the arm); the weights
+#' `outcomes` are the reported outcomes (every outcome of the arm and, since
+#' 2026-10-08, the arm's `multiout_reported_series`); the weights
 #' are fitted on `fitted_outcomes` and `auxiliary_outcomes`, each in the fit
 #' years in which every unit has it. Fitted: GFCF (arm 1) or the three branches
 #' (arm 2; the total is their sum, reported with the branch weights, not
@@ -1040,7 +1055,7 @@ multiout_delta <- function(combine_method, tian = FALSE, start_year = NULL, dono
     }
     c(list(
       estimator = "multiout",
-      outcomes = a$outcomes,
+      outcomes = c(a$outcomes, multiout_reported_series[[a$arm]]),
       multiout = list(
         combine_method = combine_method,
         fitted_outcomes = fitted,
@@ -1091,6 +1106,20 @@ both_arms <- names(arms)
 #' follow the headline when the selection changes. Currently arm 1 `blocks3`,
 #' arm 2 `full_path`. Until 2026-10-06 always `full_path`.
 robustness_base <- function(arm) selected_variants()[[arm]]
+
+#' Registry entry of an arm-2 multiple-outcome variant without the
+#' trade-exposed donors (`spill_trade` rule, README §5; user request
+#' 2026-10-08): the base variant's delta plus `excluded_donors`
+mo_spill_variant <- function(base_delta, base_id) {
+  variant_entry(
+    "new_assets_branch", "appendix", "none",
+    paste0("as ", base_id, " without the trade-exposed donors (spill_trade rule: AUT, BEL, NLD ",
+           "excluded; 5 donors left)"),
+    delta = function(a) c(base_delta(a), list(excluded_donors = trade_exposed_donors(a$donor_pool))),
+    note = paste("limited decisive power: the rule removes the donors that carry most of the MO",
+                 "weight and leaves 5 donors (user 2026-10-08)")
+  )
+}
 
 #' Registry entry of a `blocks` candidate with `k` outcome blocks
 blocks_variant <- function(k, arms) {
@@ -1196,7 +1225,11 @@ variant_registry <- list(
     on_candidate = TRUE
   ),
   # 21_est_mult_outcomes.R: weights from augsynth::augsynth_multiout() (Sun et
-  # al.'s package; user decision 2026-10-05), plain SCM. Arm 2 fits the three
+  # al.'s package; user decision 2026-10-05), plain SCM. Since 2026-10-08
+  # (user request: leave-one-out and basic inference) the three arm-2
+  # estimators `mo_concat`, `mo_avg`, `mo_combined` get the full checks
+  # (run_headline.R `run_multiout_full()`, 30_inference.R); the arm-1 entries
+  # of `mo_concat`/`mo_avg` stay superseded and are not run. Arm 2 fits the three
   # branches; the total is reported with the branch weights, not fitted.
   # Arm 1 (GFCF + ADH gdp, infrate, trade) superseded on 2026-10-05 (user
   # decision): not requested; inflation shares little of GFCF's factor
@@ -1209,6 +1242,7 @@ variant_registry <- list(
           "eq. 2.6), de-meaned; arm 2 the three branches, STAN-8, 1976-1988"),
     delta = multiout_delta("concat"),
     status = c(gfcf_total = "superseded", new_assets_branch = "ready"),
+    checks = "full",
     note = "arm 2: the total is reported with the branch weights, not fitted"
   ),
   mo_avg = variant_entry(
@@ -1216,6 +1250,7 @@ variant_registry <- list(
     "multiple-outcome SCM, averaged weights (Sun et al. 2025), de-meaned; same series",
     delta = multiout_delta("avg"),
     status = c(gfcf_total = "superseded", new_assets_branch = "ready"),
+    checks = "full",
     note = "arm 2: the total is reported with the branch weights, not fitted"
   ),
   # Arm-1 multiple-outcome run with related outcomes that share GFCF's factor
@@ -1231,14 +1266,62 @@ variant_registry <- list(
     note = "replaces the superseded arm-1 mo_concat / mo_avg (GFCF + ADH gdp, infrate, trade)"
   ),
   # Sun et al.'s (2025, §4.5) combined-weights sensitivity for the main arm-2
-  # design (user decision 2026-10-05): nu by their heuristic (21_).
+  # design (user decision 2026-10-05): nu by their heuristic (21_; since
+  # 2026-10-08 as printed, sqrt(q_avg / q_cat), on their unsquared objective).
   mo_combined = variant_entry(
     "new_assets_branch", "main", "none",
-    paste("multiple-outcome SCM, combined weights (Sun et al. 2025, §4.5; augsynth",
-          "'avg_concat', nu = q_avg / q_cat at the concatenated weights), de-meaned; same series"),
+    paste("multiple-outcome SCM, combined weights (Sun et al. 2025, §4.5: argmin",
+          "nu q_avg + (1 - nu) q_cat, nu = sqrt(q_avg / q_cat) at the concatenated weights;",
+          "solved with augsynth 'avg_concat'), de-meaned; same series"),
     delta = multiout_delta("avg_concat"),
+    checks = "full",
     note = "sensitivity of mo_concat / mo_avg"
   ),
+  # Arm-2 multiple-outcome runs with total real GDP as an additional matched
+  # series (user decisions 2026-10-08): matched only, i.e. GDP enters the
+  # weights over the fit years and its post-1988 path is not reported; total
+  # real GDP as an index (`real_gdp_index`, 1976-1978 = 100 like the outcomes,
+  # so levels play no role; SNA93 B1_GE/V donors, StaLa West10); no trade; new
+  # variants beside the branch-only `mo_concat`/`mo_avg`/`mo_combined`; no
+  # inclusion rule fixed. Averaging is admissible under Sun et al.'s
+  # Assumption 4 (GDP and investment both procyclical); agriculture's common
+  # component runs against GDP's (README §4).
+  mo_concat_plus_gdp = variant_entry(
+    "new_assets_branch", "main", "none",
+    paste("as mo_concat plus total real GDP (index; SNA93 donors, StaLa West10) as a matched",
+          "series, concatenated, de-meaned, STAN-8, 1976-1988"),
+    delta = multiout_delta("concat", auxiliary = "real_gdp_index"),
+    checks = "full",
+    note = "GDP matched only, not reported; role open (no inclusion rule, user 2026-10-08)"
+  ),
+  mo_avg_plus_gdp = variant_entry(
+    "new_assets_branch", "main", "none",
+    "as mo_avg plus total real GDP (index) as a matched series, averaged, de-meaned",
+    delta = multiout_delta("avg", auxiliary = "real_gdp_index"),
+    checks = "full",
+    note = "GDP matched only, not reported; role open (no inclusion rule, user 2026-10-08)"
+  ),
+  mo_combined_plus_gdp = variant_entry(
+    "new_assets_branch", "main", "none",
+    paste("as mo_combined plus total real GDP (index) as a matched series, combined weights",
+          "(Sun et al.'s heuristic), de-meaned"),
+    delta = multiout_delta("avg_concat", auxiliary = "real_gdp_index"),
+    checks = "full",
+    note = "GDP matched only, not reported; role open (no inclusion rule, user 2026-10-08)"
+  ),
+  # The six arm-2 MO estimators without the trade-exposed donors (`spill_trade`
+  # rule, README §5; user request 2026-10-08). Limited decisive power: the rule
+  # removes AUT, BEL and NLD, which carry most of the MO weight, and leaves 5
+  # donors. Fit only.
+  mo_concat_spill = mo_spill_variant(multiout_delta("concat"), "mo_concat"),
+  mo_avg_spill = mo_spill_variant(multiout_delta("avg"), "mo_avg"),
+  mo_combined_spill = mo_spill_variant(multiout_delta("avg_concat"), "mo_combined"),
+  mo_concat_plus_gdp_spill = mo_spill_variant(
+    multiout_delta("concat", auxiliary = "real_gdp_index"), "mo_concat_plus_gdp"),
+  mo_avg_plus_gdp_spill = mo_spill_variant(
+    multiout_delta("avg", auxiliary = "real_gdp_index"), "mo_avg_plus_gdp"),
+  mo_combined_plus_gdp_spill = mo_spill_variant(
+    multiout_delta("avg_concat", auxiliary = "real_gdp_index"), "mo_combined_plus_gdp"),
   # Longer arm-2 pre-period without Austria (user decision 2026-10-05): STAN-7
   # from 1970, own panel (`panel_id()`). `mo_concat_noaut` separates the effect
   # of dropping AUT from that of the six added years.
@@ -1267,8 +1350,10 @@ variant_registry <- list(
   # Online Appendix B.3.2; user decision 2026-10-05: the longest possible
   # window): GFCF 1970-1988 / branches 1976-1988, Tian's outcomes 1985-1988
   # (their OECD extract starts in 1985).
+  # Arm 2 moved from the main section to the appendix on 2026-10-08 (user
+  # decision: "appendix or not at all"; whether it is reported is open).
   mo_tian = variant_entry(
-    both_arms, c(gfcf_total = "appendix", new_assets_branch = "main"), "none",
+    both_arms, "appendix", "none",
     paste("multiple-outcome SCM on Tian et al.'s (2026) nine outcomes plus GFCF (arm 1) or",
           "the three branches (arm 2), concatenated weights, levels; investment series over",
           "the whole pre-period, Tian's outcomes over 1985-1988"),

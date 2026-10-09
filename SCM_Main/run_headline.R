@@ -38,11 +38,25 @@
 # candidate of each arm (35_ with `rate`); where that differs from the index
 # headline the run is `rate_on_<candidate>` in Output/<arm>/rate_on_<candidate>/:
 #   Rscript SCM_Main/run_headline.R selected_rate
+#
+# Multiple-outcome variants (estimator "multiout", 21_est_mult_outcomes.R;
+# user request 2026-10-08: leave-one-out and basic inference for the arm-2
+# runs) get the same runs with fit_multiout() in place of Synth
+# (`run_multiout_full()`): main fit, in-time placebo, in-space placebos with
+# West10 among each placebo's donors, and leave-one-out. The weights are
+# refitted in every run on the same series and matching years. Sun et al.
+# (2025, §4.4) note that the ADH permutation "can be applied directly" with
+# multiple outcomes. There is no package placebo object, so no
+# placebos_<outcome>.rds; 30_inference.R computes the same test from
+# paths.csv. There is no V, so no v.csv. Name the arm, because `mo_concat`
+# and `mo_avg` are superseded in arm 1:
+#   Rscript SCM_Main/run_headline.R new_assets_branch:mo_concat new_assets_branch:mo_avg mo_combined
 
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 source(file.path(dirname(normalizePath(script)), "R", "00_setup.R"))
 for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
-            "12_data_covariates.R", "13_build_panel.R", "20_est_synth.R")) {
+            "12_data_covariates.R", "13_build_panel.R", "20_est_synth.R",
+            "21_est_mult_outcomes.R")) {
   source_module(f)
 }
 
@@ -98,11 +112,85 @@ placebo_path <- function(placebos, i, fit) {
              period = fit$path$period)
 }
 
+#' West10's post/pre RMSPE ratio rank among all units, from a path table
+#' with the runs "main" and "in_space" (ties against West10, as in
+#' Synth::synth_mspe_test() and 30_inference.R)
+ratio_rank <- function(paths, spec) {
+  ratio <- function(y) rmspe(y$gap[y$period == "post"]) / rmspe(y$gap[y$period == "pre"])
+  r <- c(ratio(paths[paths$run == "main", ]),
+         vapply(spec$donors, function(d) ratio(paths[paths$run == "in_space" & paths$treated_unit == d, ]),
+                numeric(1L)))
+  sprintf("%d of %d", sum(r >= r[1L]), length(r))
+}
+
+#' Full treatment of a multiple-outcome variant (header): steps 2-6 with
+#' fit_multiout()
+run_multiout_full <- function(spec) {
+  mo <- spec$multiout
+  cat(sprintf(paste0("\n== %s / %s | multiple-outcome SCM (%s, de-meaned %s) | treated %s | ",
+                     "%d donors: %s\n   fit %s | post %s | fitted series: %s | gaps in %s\n"),
+              spec$arm, spec$variant_id, mo$combine_method, mo$fixedeff, spec$treated_unit,
+              length(spec$donors), paste(spec$donors, collapse = " "),
+              format_year_set(spec$fit_years), format_year_set(spec$post_years),
+              paste(c(mo$fitted_outcomes, mo$auxiliary_outcomes), collapse = ", "), gap_unit(spec)))
+  panel <- load_panel(spec)
+  in_time <- in_time_specification(spec)
+  panel_in_time <- load_panel(in_time)
+  fit_rows <- weight_rows <- balance_rows <- path_rows <- list()
+  for (o in spec$outcomes) {
+    runs <- list()
+    add_run <- function(path, run, treated_unit, excluded) {
+      runs[[length(runs) + 1L]] <<- cbind(run = run, treated_unit = treated_unit,
+                                          excluded = excluded, path)
+    }
+    fit <- fit_multiout(panel, spec, outcome = o)
+    add_run(fit$path, "main", spec$treated_unit, "")
+    add_run(fit_multiout(panel_in_time, in_time, outcome = o)$path, "in_time", spec$treated_unit, "")
+    # In-space placebos: every donor treated in turn, West10 among its donors.
+    for (d in spec$donors) {
+      placebo <- fit_multiout(panel, spec, treated = d,
+                              donors = c(setdiff(spec$donors, d), spec$treated_unit), outcome = o)
+      add_run(placebo$path, "in_space", d, "")
+    }
+    # Leave-one-out: each donor with a positive weight dropped in turn.
+    for (d in fit$weights$unit[fit$weights$weight > spec$inference$loo_weight_tolerance]) {
+      add_run(fit_multiout(panel, without_donors(spec, d), outcome = o)$path, "leave_one_out",
+              spec$treated_unit, d)
+    }
+    paths <- stack(runs)
+    fit_rows[[o]] <- data.frame(
+      outcome = o, rmspe_pre = fit$rmspe_pre, rmspe_pre_attainable = NA_real_,
+      rmspe_post = fit$rmspe_post, post_pre_ratio = fit$extra$rmspe_ratio,
+      mean_post_gap = fit$extra$post_mean_gap, gap_unit = gap_unit(spec),
+      mean_post_gap_pct_of_synthetic = fit$extra$post_mean_relative_gap_percent,
+      west10_ratio_rank = ratio_rank(paths, spec)
+    )
+    weight_rows[[o]] <- cbind(outcome = o, fit$extra$weights)
+    balance_rows[[o]] <- cbind(outcome = o, fit$extra$balance)  # Tian et al. Table 2
+    path_rows[[o]] <- cbind(outcome = o, paths)
+    cat(sprintf("   %-18s pre-RMSPE %.3f | mean post gap %.2f (%.2f%%) | ratio rank %s%s\n",
+                o, fit$rmspe_pre, fit$extra$post_mean_gap, fit$extra$post_mean_relative_gap_percent,
+                fit_rows[[o]]$west10_ratio_rank, if (fit$extra$outcome_fitted) "" else " [not fitted]"))
+  }
+  dir <- file.path(scm_root, "Output", spec$output_dir)
+  assert_outputs_writable(file.path("Output", spec$output_dir))
+  write_csv_file(stack(fit_rows), file.path(dir, "fit.csv"))
+  write_csv_file(stack(weight_rows), file.path(dir, "weights.csv"))
+  write_csv_file(stack(balance_rows), file.path(dir, "balance.csv"))
+  write_csv_file(stack(path_rows), file.path(dir, "paths.csv"))
+  write_rds_file(spec, file.path(dir, "specification.rds"))
+  write_run_record(dir)
+}
+
 for (k in seq_len(nrow(targets))) {
   v <- targets$variant[k]
   arm <- targets$arm[k]
   # 1. Specification -----------------------------------------------------------
   spec <- variant_specification(arm, v, base = if (is.na(targets$base[k])) NULL else targets$base[k])
+  if (identical(spec$estimator, "multiout")) {
+    run_multiout_full(spec)
+    next
+  }
   main <- spec$stages$main
   annual <- vapply(main$special, function(x) identical(x[[1L]], spec$outcome_definition$variable) &&
                      length(x[[2L]]) == 1L, logical(1L))
