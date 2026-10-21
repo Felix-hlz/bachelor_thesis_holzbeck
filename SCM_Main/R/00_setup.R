@@ -381,12 +381,24 @@ assert_outputs_writable <- function(targets = c("Output", file.path("Data", "Pre
   invisible(TRUE)
 }
 
-#' MD5 checksums of the raw inputs (README §8)
+#' The prepared inputs in Data/Prepared (panels, prepared CSVs), named
+#' "prepared:<file>". Fingerprinted in every run record since 2026-10-21
+#' (static code review): the estimation reads these files, not the raw ones,
+#' so two runs on different prepared panels must not share a manifest.
+prepared_input_files <- function() {
+  dir <- file.path(scm_root, "Data", "Prepared")
+  rel <- list.files(dir, recursive = TRUE)
+  stats::setNames(file.path(dir, rel), paste0("prepared:", rel))
+}
+
+#' MD5 checksums of the raw inputs and the prepared files (README §8)
 #'
-#' Covers the core inputs and any optional input present on disk.
+#' Covers the core inputs, any optional input present on disk and, since
+#' 2026-10-21, every file in Data/Prepared.
 #' Records: which datasets were used, whether files were changed
 input_manifest <- function(files = c(input_files,
-                                      optional_input_files[file.exists(optional_input_files)])) {
+                                      optional_input_files[file.exists(optional_input_files)],
+                                      prepared_input_files())) {
   present <- file.exists(files)
   data.frame(
     input = names(files),

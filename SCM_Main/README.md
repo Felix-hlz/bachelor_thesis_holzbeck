@@ -1446,6 +1446,7 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
     - A genoud refit on the log index failed numerically (singular system in Synth's solver; archived `Archive/Scratch_Scripts/log_index_arm1.{R,log}`), so the difference cannot be split into scale and search.
     - The log fit's index-point pre-RMSPE (3.41) is below the index fit's (3.54).
   - **Scope:** headlines only. The MO estimators (de-meaned, where the concurrent session's scale concerns arose) can be checked with the same script, e.g. `Rscript SCM_Main/R/47_log_index_check.R new_assets_branch:mo_concat`; not run.
+    - *Correction 2026-10-21 (static code review; verified in the code):* they cannot. The script logs only the outcome column, while MO designs also report `total_gfcf` and, in the GDP variants, match `real_gdp_index` from other columns, which would stay in levels but be converted back as if logged. `47_` now stops for any design other than Synth. A log check of the MO estimators would need each series transformed deliberately; not implemented.
   - *Rerun 2026-10-13 (defaults changed with the main specification: both `full_path` headlines and the arm-1 complement `blocks3`, now with multiple starts):* `full_path` rows unchanged. `blocks3` index 3.52 / log 3.40 index points; −2.1% / −4.4%; weight shift 0.33. The log fit lands in the other local optimum (CHE .45, GRC .32, BEL .22) despite the restarts, so for `blocks3` scale and search remain entangled. Exit 0.
 
 **Rerun after the switch to `full_path` and the multiple starts (2026-10-12/13; user decision; §2.0, "Main specification `full_path` in both arms").** All runs from the repository root, logs in the session scratchpad; exit 0 unless stated.
@@ -1498,6 +1499,34 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
     - *Correction 2026-10-15/17 (diagnosed by a scratch reproduction, `debug_order1.R` / `check_aut_fix.R`):* the failure did not come from a restart. It came from the final fit's consistency check (Synth's loss for the best V must equal the search value), which raised an error for the AUT placebo of order 1. With the fallback of 2026-10-14 that placebo keeps Synth's own solution (3.60027). Order 2 succeeded on rerun. The 2026-10-12 tryCatch around the restarts is a precaution. No failed restart appears in any saved trace (`v_multistart.csv` with an `error` column: `rate_on_blocks1`, `rate_on_blocks2`, `rate_on_blocks3`, all 0).
   - The "Error in solve.default(AP, …): system is computationally singular" lines in the logs are messages that optimx prints from its own `try()`; they are not failures.
   - `47_` and `run_robustness.R` stopped once (correctly, before writing) because they ran before the new `blocks3` fit existed; rerun afterwards.
+
+**Fixes after the static code review (2026-10-21; user: "Implement the changes in your proposal").** An external static review of the active code (recorded in `../project_context.md`, 2026-10-21) was verified against the code. These fixes were made; none changes a reported result.
+- **`47_`:** stops for any design other than Synth. Multiple-outcome designs also carry series in other columns (`total_gfcf`, `real_gdp_index`) that the script would leave in levels but convert back as if logged. It no longer loads `21_`, and its weight helper is renamed `weight_list()`, so it no longer shadows `35_`'s `top_weights()`.
+- **`38_`:** collects every outcome and writes each summary table once. Until then a design with several outcomes kept only the last outcome's summary. The files now have one row per outcome and order.
+- **`01_` `run_targets()`:** the base of `<arm>:<variant>_on_<candidate>` is validated only by `variant_specification()`, against the candidates of the variant's outcome measure. The earlier check against the index candidates rejected `new_assets_branch:rate_on_blocks2`.
+- **`00_` `input_manifest()`:** also fingerprints the prepared files (§8).
+- **Not changed (decided):**
+  - the `38_` cache still ignores code and package versions (user decision 2026-10-07);
+  - the multiple-outcome weights are still refitted per reported outcome (identical results, only time);
+  - `01_` is not slimmed.
+- **Verification (all exit 0; evidence in `Archive/code_review_2026-10-21/`):**
+  - the four files parse;
+  - `new_assets_branch:rate_on_blocks2` is accepted, an invalid base is still rejected;
+  - the manifest lists the 11 prepared files;
+  - `47_` rejects `mo_concat`;
+  - `47_` with its defaults reproduces `log_index_check.{csv,tex}` byte for byte;
+  - `38_ gfcf_total:blocks3` reused all ten cached orders and wrote byte-identical summary tables;
+  - only `input_manifest.csv` (+11 rows) and `session_info.txt` changed in those two folders.
+- **Training-fit reliability (review finding 1; scratch check `nested_warmstart_check.R`):** the reliability step checks the refit, not the training fits that decide the ranking. Arm-1 `blocks2` trains worse than the nested `blocks1` (3.349 vs 2.512), a search failure.
+
+  | `blocks2` training fit computed as… | training RMSPE | validation RMSPE |
+  |---|---|---|
+  | in the selection (Synth + restarts) | 3.349 | 27.62 |
+  | warm start from `blocks1`'s V, zero on the extra block | 2.512 | 19.74 |
+  | warm start refined with optimx "All" and 2 × 8 restarts | 2.512 | 19.74 |
+  | Synth's genoud | 2.512 | 19.74 |
+
+  Correctly computed, `blocks2` equals `blocks1` (2.512 / 19.74 with restarts and with genoud). It stays far above the tie threshold (14.343 × 1.01 = 14.49), so the selection is unchanged and the pipeline was not changed. `blocks2`'s row in `selection_table.csv` stems from the failed search. The tie of `full_path` and `blocks3` cannot be affected: `blocks3`'s training fit equals the full-path optimum (1.848), which no candidate can beat in training.
 
 ---
 
@@ -1744,6 +1773,7 @@ Checks are inline `stopifnot`-style asserts, not separate audit reports:
   (`write_run_record()`): written next to the outputs of `run_headline.R`, `run_robustness.R`, `30_`, `33_` and `34_` (the last two archived)
   (`input_manifest.csv`, `session_info.txt`; inputs not present locally are
   listed with `present = FALSE`).
+  *Since 2026-10-21 (static code review):* the manifest also fingerprints every file in `Data/Prepared/` (rows `prepared:<file>`; 11 files, 252 KB). The estimation reads these prepared panels, not the raw files, so runs on different prepared panels no longer share a manifest. Manifests written before that date list the raw and external inputs only.
 
 **Milestone 1 (met 2026-09-27, historical):** under the predecessor's settings
 (whole-pre-period normalization, ADH cross-validation with the predecessor's

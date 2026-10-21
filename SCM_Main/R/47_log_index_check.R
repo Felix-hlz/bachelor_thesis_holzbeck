@@ -24,6 +24,11 @@
 # different local solutions (README §2.0, donor-order check), so its
 # difference mixes scale and search (since 2026-10-12 the best of several
 # starts, 20_ `multistart_synth()`).
+# Scope (since 2026-10-21, static code review): Synth designs only. Each
+# outcome is then a separate fit on the one outcome column that is
+# transformed. Multiple-outcome designs are rejected: they also match or
+# report series in other columns (`real_gdp_index`, `total_gfcf`) that would
+# stay in levels while their paths were converted back as if logged.
 # Run from the repository root (variant ids as in run_headline.R):
 #   Rscript SCM_Main/R/47_log_index_check.R
 
@@ -31,21 +36,23 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
   source(file.path(dirname(script), "00_setup.R"))
   for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R", "12_data_covariates.R",
-              "13_build_panel.R", "20_est_synth.R", "21_est_mult_outcomes.R")) {
+              "13_build_panel.R", "20_est_synth.R")) {
     source_module(f)
   }
 }
 
-fit_any <- function(panel, spec, o) {
-  if (spec$estimator == "multiout") fit_multiout(panel, spec, outcome = o) else fit_synth(panel, spec, outcome = o)
-}
-top_weights <- function(w) {
+#' Donor weights above 0.001 as "unit weight, ..." (largest first)
+weight_list <- function(w) {
   w <- w[w$weight > 0.001, ]
   paste(sprintf("%s %.2f", w$unit, w$weight)[order(-w$weight)], collapse = ", ")
 }
 
 #' Index and log-index fits of one specification, every outcome
 log_index_check <- function(spec) {
+  if (!identical(spec$estimator, "synth")) {
+    stop(spec$variant_id, ": the log-index check supports Synth designs only (estimator '",
+         spec$estimator, "').", call. = FALSE)
+  }
   panel <- load_panel(spec)
   v <- spec$outcome_definition$variable
   panel_log <- panel
@@ -53,8 +60,8 @@ log_index_check <- function(spec) {
   ref <- file.path(scm_root, "Output", spec$output_dir, "fit.csv")
   ref <- if (file.exists(ref)) utils::read.csv(ref)
   do.call(rbind, lapply(spec$outcomes, function(o) {
-    a <- fit_any(panel, spec, o)
-    b <- fit_any(panel_log, spec, o)
+    a <- fit_synth(panel, spec, outcome = o)
+    b <- fit_synth(panel_log, spec, outcome = o)
     r <- ref$rmspe_pre[ref$outcome == o]
     if (length(r) == 1L && abs(r - a$rmspe_pre) > 1e-6 * r) {
       stop(spec$variant_id, " [", o, "]: index refit differs from fit.csv.", call. = FALSE)
@@ -69,7 +76,7 @@ log_index_check <- function(spec) {
                gap_pct_index = a$extra$post_mean_relative_gap_percent,
                gap_pct_log = 100 * mean(tr[post] / sy[post] - 1),
                weight_shift = sum(abs(w$weight_index - w$weight_log)) / 2,
-               weights_index = top_weights(a$weights), weights_log = top_weights(b$weights))
+               weights_index = weight_list(a$weights), weights_log = weight_list(b$weights))
   }))
 }
 

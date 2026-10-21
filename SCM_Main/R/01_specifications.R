@@ -962,14 +962,15 @@ run_targets <- function(args, allow_base = FALSE) {
       parts <- strsplit(v, ":", fixed = TRUE)[[1L]]
       # "<arm>:<variant>_on_<candidate>" (since 2026-10-12): a variant on a
       # candidate other than the selected one, e.g. gfcf_total:rate_on_blocks3.
+      # The candidate is validated by variant_specification(), against the
+      # candidates of the variant's outcome measure (the rate also allows
+      # arm-2 `blocks2`); until 2026-10-21 it was checked here against the
+      # index candidates only, which rejected new_assets_branch:rate_on_blocks2.
       on <- if (length(parts) == 2L) regmatches(parts[2L], regexec("^(.+)_on_(.+)$", parts[2L]))[[1L]]
       base <- NA_character_
       if (length(on) == 3L && isTRUE(variant_registry[[on[2L]]]$on_candidate)) {
         parts[2L] <- on[2L]
         base <- on[3L]
-        if (!base %in% selection_candidates[[parts[1L]]]) {
-          stop("Unknown candidate in target ", v, call. = FALSE)
-        }
       }
       if (length(parts) != 2L || !parts[1L] %in% names(arms) ||
           is.null(variant_registry[[parts[2L]]]) || !parts[1L] %in% variant_registry[[parts[2L]]]$arms) {

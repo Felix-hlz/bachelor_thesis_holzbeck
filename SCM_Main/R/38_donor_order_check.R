@@ -44,12 +44,13 @@
 # data, covariates or settings.
 #
 # Outputs (Output/<arm>/<variant>/inference/):
-#   donor_order_check.csv     one row per order (0 = canonical): donor order,
-#                             West10's pre-RMSPE, post gap, ratio, rank, p
-#   donor_order_weights.csv   West10's donor weights per order
-#   donor_order_placebos.csv  pre-RMSPE and post/pre ratio of every placebo
-#                             per order
-#   donor_order/order_<k>.rds per-order results; run record files
+#   donor_order_check.csv     one row per outcome and order (0 = canonical):
+#                             donor order, West10's pre-RMSPE, post gap,
+#                             ratio, rank, p
+#   donor_order_weights.csv   West10's donor weights per outcome and order
+#   donor_order_placebos.csv  pre-RMSPE, post/pre ratio and mean post gap of
+#                             every placebo per outcome and order
+#   donor_order/order_<k>_<outcome>.rds per-order results; run record files
 #
 # Runtime: about 10 minutes per order for arm-1 `blocks3` with Synth's single
 # search, about 1.5 hours with the multiple starts. Run from the
@@ -191,12 +192,19 @@ canonical_result <- function(fit, spec) {
   r
 }
 
-#' Write the summary tables once every order exists
-write_donor_order_summary <- function(spec, outcome, results) {
+#' Write the summary tables once every order of every outcome exists
+#'
+#' `results`: one list per outcome (named by outcome) of the per-order
+#' results (named by order). All outcomes go into one file per table; until
+#' 2026-10-21 each outcome was written separately to the same file names, so
+#' a design with several outcomes kept only the last (static code review).
+write_donor_order_summary <- function(spec, results) {
   bind <- function(part) {
-    out <- do.call(rbind, lapply(names(results), function(k) {
-      cbind(variant = spec$variant_id, outcome = outcome, order = as.integer(k),
-            results[[k]][[part]])
+    out <- do.call(rbind, lapply(names(results), function(o) {
+      do.call(rbind, lapply(names(results[[o]]), function(k) {
+        cbind(variant = spec$variant_id, outcome = o, order = as.integer(k),
+              results[[o]][[k]][[part]])
+      }))
     }))
     rownames(out) <- NULL
     out
@@ -235,6 +243,7 @@ if (sys.nframe() == 0L) {
       next
     }
     panel <- load_panel(spec)
+    results <- list()
     for (o in spec$outcomes) {
       fit <- fit_synth(panel, spec, outcome = o)
       orders <- donor_orders(spec, fit$weights$unit)
@@ -258,12 +267,13 @@ if (sys.nframe() == 0L) {
                         res$main$ratio_rank, res$main$units, res$main$rmspe_pre))
       }
       if (length(opt)) next
-      results <- c(list(`0` = canonical_result(fit, spec)),
-                   stats::setNames(lapply(seq_len(donor_order_count), function(i) readRDS(file_of(i))),
-                                   seq_len(donor_order_count)))
-      main <- write_donor_order_summary(spec, o, results)
-      print(main[c("order", "rmspe_pre", "mean_post_gap_pct", "post_pre_ratio", "ratio_rank",
-                   "units", "p_value", "weight_shift_vs_canonical")], digits = 5, row.names = FALSE)
+      results[[o]] <- c(list(`0` = canonical_result(fit, spec)),
+                        stats::setNames(lapply(seq_len(donor_order_count), function(i) readRDS(file_of(i))),
+                                        seq_len(donor_order_count)))
     }
+    if (length(opt)) next
+    main <- write_donor_order_summary(spec, results)
+    print(main[c("outcome", "order", "rmspe_pre", "mean_post_gap_pct", "post_pre_ratio", "ratio_rank",
+                 "units", "p_value", "weight_shift_vs_canonical")], digits = 5, row.names = FALSE)
   }
 }
