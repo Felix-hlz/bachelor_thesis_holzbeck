@@ -1,5 +1,5 @@
 "arm","run","role","combine_method","donors","fit_years_training","main_outcome","rmspe_validation_main","rmspe_validation_branches_pooled","rmspe_refit_pre_main","weights_training_main","weights_refit_main","note","rank_main","rank_branches_pooled"
-"gfcf_total","blocks3","headline (single outcome)",,16,"1970-1983","gfcf_total",14.3422897914316,,3.54168646545887,"NLD 0.391, CHE 0.230, AUS 0.225, GRC 0.153","GRC 0.415, CHE 0.283, ITA 0.239, BEL 0.061, FRA 0.001","",2,
+"gfcf_total","full_path","headline (single outcome)",,16,"1970-1983","gfcf_total",14.34392466301,,3.33026661365667,"NLD 0.391, CHE 0.230, AUS 0.225, GRC 0.153","GRC 0.357, CHE 0.236, ITA 0.234, NLD 0.172","",2,
 "gfcf_total","mo_concat_gdp","multiple outcomes","concat",16,"1970-1983","gfcf_total",9.62500902266502,,3.27266495614248,"NLD 0.327, CHE 0.198, GRC 0.189, ITA 0.168, AUS 0.083, BEL 0.037","GRC 0.330, CHE 0.208, NLD 0.197, ITA 0.179, BEL 0.087","",1,
 "gfcf_total","mo_tian","multiple outcomes","concat",16,,"gfcf_total",,,,"","","not possible: Tian's outcomes start in 1985, after the cutoff",,
 "new_assets_branch","full_path","headline (single outcome)",,8,"1976-1983","new_assets_total",11.7750521631643,12.969917471077,3.18526483938219,"ITA 0.432, USA 0.325, BEL 0.210, NOR 0.033","ITA 0.571, BEL 0.279, NOR 0.121, AUT 0.029","",4,5

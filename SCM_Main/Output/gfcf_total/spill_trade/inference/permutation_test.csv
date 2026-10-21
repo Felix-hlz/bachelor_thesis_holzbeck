@@ -1,2 +1,2 @@
 "variant","outcome","statistic","units","rmspe_pre","rmspe_post","post_pre_ratio","mean_post_gap","gap_unit","mean_post_gap_pct_of_synthetic","ratio_rank","p_value","p_value_smallest_attainable","units_in_plot_filter","post_years"
-"spill_trade","gfcf_total","post/pre MSPE ratio (Synth::synth_mspe_test); RMSPE ratio reported",13,5.35311050961315,11.6446082266203,2.17529755937391,-1.84475067575892,"index points (1976-1978 = 100)",-0.57975710853926,11,0.846153846153846,0.0769230769230769,11,"1989-2002"
+"spill_trade","gfcf_total","post/pre MSPE ratio (Synth::synth_mspe_test); RMSPE ratio reported",13,5.32117458023721,12.9286454669206,2.42966008199345,-4.17593379190466,"index points (1976-1978 = 100)",-2.19811275278158,11,0.846153846153846,0.0769230769230769,11,"1989-2002"

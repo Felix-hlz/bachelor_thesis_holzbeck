@@ -10,7 +10,10 @@
 # two routes differ only in the column order of the donor pool (the package
 # puts West10 into the placebo donor's column), so their fits should agree up
 # to the optimizer's numerical tolerance. A check only; nothing here enters
-# the estimates or the test.
+# the estimates or the test. For one-stage V designs both routes use the
+# multiple-start V search since 2026-10-12 (20_ `multistart_placebos()` in
+# run_headline.R, `fit_synth()` here), so the check shows whether the column
+# order still matters after the restarts.
 #
 # Per outcome and placebo: pre-RMSPE and post/pre RMSPE ratio of both routes,
 # the largest absolute gap difference over the plot years, and West10's rank

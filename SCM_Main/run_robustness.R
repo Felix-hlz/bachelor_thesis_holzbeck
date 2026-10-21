@@ -18,11 +18,12 @@
 # Base candidate (user decision 2026-10-06; 01_ `robustness_base()`): the
 # robustness variants (`on_candidate` in the registry: `donors_stan76`,
 # `timing_1990`, `backdate`, `spill_trade`, `rate`, `no_shock`) are deltas of
-# the arm's selected candidate (Output/selection/selection.csv), currently
-# arm 1 `blocks3` and arm 2 `full_path`, and are compared with that
-# candidate's placebo range (Output/<arm>/<base>/inference/). They follow the
-# selection when 35_ selects another candidate. Any other candidate (e.g. the
-# tied `full_path` in arm 1) can be named as an argument "<arm>:<candidate>";
+# the arm's selected candidate (Output/selection/selection.csv), since
+# 2026-10-12 `full_path` in both arms (arm 1 `blocks3` until then), and are
+# compared with that candidate's placebo range (Output/<arm>/<base>/inference/).
+# They follow the selection when 35_ selects another candidate. Any other
+# candidate (e.g. the tied arm-1 complement `blocks3`) can be named as an
+# argument "<arm>:<candidate>";
 # the variants then get the id "<variant>_on_<candidate>", that candidate's
 # placebo range is used, and the outputs go to
 # Output/summary/robustness_<arm>-<candidate>[_<arm>-<candidate>]/ instead of
@@ -33,8 +34,10 @@
 # the estimator selection excluded because genoud fits it materially better
 # than optimx "All" (35_ reliability step; Output/selection/
 # selection_table.csv, `excluded_unreliable`; currently arm-2 `blocks1`) is
-# reported twice: the optimx "All" fit (row `<candidate>`) and the genoud fit
-# (row `<candidate>_genoud`), every outcome. Both must reproduce
+# reported twice: the fit with the project's V search (row `<candidate>`;
+# optimx "All", since 2026-10-12 with the multiple starts of 20_
+# `multistart_synth()`) and Synth's plain genoud fit (row
+# `<candidate>_genoud`), every outcome. Both must reproduce
 # Output/selection/search_check.csv; the script stops otherwise. If any
 # specification, data or tolerance changes, rerun 35_ first (it recomputes
 # the exclusion and search_check.csv), then this script; the genoud rows then
@@ -70,10 +73,11 @@
 # Needs the prepared panels, Output/selection/ (35_) and the base candidates'
 # inference output (run run_headline.R and 30_inference.R first). About
 # 15 minutes with arm-1 `blocks3` as base (optimx "All" V searches) plus about
-# 5 minutes per outcome for the genoud refits.
+# 5 minutes per outcome for the genoud refits; since 2026-10-12 every one-stage
+# V fit takes about 5 times longer (multiple starts).
 # Run from the repository root:
 #   Rscript SCM_Main/run_robustness.R
-#   Rscript SCM_Main/run_robustness.R gfcf_total:full_path
+#   Rscript SCM_Main/run_robustness.R gfcf_total:blocks3
 
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 source(file.path(dirname(normalizePath(script)), "R", "00_setup.R"))
@@ -108,12 +112,9 @@ fit_estimator <- function(panel, spec, outcome) {
          stop(spec$variant_id, ": no estimator '", spec$estimator, "'.", call. = FALSE))
 }
 
-#' How V was found
-v_search <- function(spec) {
-  if (spec$estimator != "synth") return("none (multiple-outcome SCM)")
-  if (spec$v_selection == "direct") return("none (direct weights)")
-  if (isTRUE(spec$optimizer$genoud)) "genoud" else paste0("optimx '", spec$optimizer$optimxmethod, "'")
-}
+#' How V was found (20_ `v_search_label()`; since 2026-10-12 with the
+#' multiple starts of the one-stage V search)
+v_search <- function(spec) v_search_label(spec)
 
 #' Stack a list of data frames that share their columns
 stack <- function(x) {
@@ -193,12 +194,14 @@ check_against_full_run <- function(row, spec) {
   invisible(TRUE)
 }
 
-#' optimx and genoud fits of an unreliable candidate reproduce 35_'s search_check.csv
-check_against_search_check <- function(spec, outcome, rmspe_optimx, rmspe_genoud) {
+#' The project's search and the genoud fit of an unreliable candidate
+#' reproduce 35_'s search_check.csv (column `rmspe_search`, named
+#' `rmspe_optimx_all` until 2026-10-12)
+check_against_search_check <- function(spec, outcome, rmspe_search, rmspe_genoud) {
   s <- utils::read.csv(file.path(scm_root, output_rel("selection", "search_check.csv")))
   s <- s[s$arm == spec$arm & s$candidate == spec$variant_id & s$outcome == outcome, ]
   ok <- nrow(s) == 1L && !is.na(s$rmspe_genoud) &&
-    abs(s$rmspe_optimx_all - rmspe_optimx) <= 1e-6 * rmspe_optimx &&
+    abs(s$rmspe_search - rmspe_search) <= 1e-6 * rmspe_search &&
     abs(s$rmspe_genoud - rmspe_genoud) <= 1e-6 * rmspe_genoud
   if (!ok) {
     stop(spec$arm, " / ", spec$variant_id, " [", outcome, "]: fits differ from search_check.csv; ",
@@ -236,8 +239,7 @@ for (arm in names(arms)) {
       }
       # Unreliably computed candidate: also the genoud fit.
       if (spec$variant_id %in% unreliable) {
-        g <- spec
-        g$optimizer <- c(spec$optimizer, list(genoud = TRUE))
+        g <- genoud_specification(spec)
         gen <- fit_synth(panel, g, outcome = o)
         check_against_search_check(spec, o, fit$rmspe_pre, gen$rmspe_pre)
         rec <- fit_record(gen, g, paste0(spec$variant_id, "_genoud"))

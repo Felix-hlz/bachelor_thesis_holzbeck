@@ -25,9 +25,12 @@
 #     validation year enters any unit's scale;
 #   - validation: 1984-1988, West10's own pre-treatment outcomes. Criterion:
 #     RMSPE over these five years. Candidates within `selection_tie_tolerance`
-#     (relative) of the smallest are tied; the tie goes to a candidate whose
-#     donor weights can respond to the covariates (not "direct"), then to the
-#     first listed (user decision 2026-10-02, README §2.0);
+#     (relative) of the smallest are tied; the tie goes to a candidate with
+#     direct weights (no V search, W unique), then to the first listed (user
+#     decision 2026-10-12, following the supervisor's advice: with a
+#     practically equal holdout fit, the full path is the main specification).
+#     From 2026-10-02 to 2026-10-12 the tie went to a candidate whose donor
+#     weights can respond to the covariates (not "direct"; README §2.0);
 #   - arm 2 selects on the total (`new_assets_total`); the selected estimator
 #     is applied to the three branches in run_headline.R;
 #   - refit: every candidate on the whole pre-period (1970-1988 / 1976-1988),
@@ -39,19 +42,25 @@
 #
 # Search check (user decision 2026-10-01): if a `blocks` candidate is
 # selected, its refit main fit of every outcome of the arm is repeated with
-# genoud (seed via `fit_synth()`) and compared with the optimx "All" fit; a
-# diagnostic only. Under direct weights no V is searched and no check is run.
+# genoud (seed via `fit_synth()`) and compared with the project's own V search
+# (optimx "All"; since 2026-10-12 with the multiple starts of 20_
+# `multistart_synth()`); a diagnostic only. The genoud benchmark is Synth's
+# plain genoud search, without the multiple starts (`genoud_specification()`).
+# Under direct weights no V is searched and no check is run. Since 2026-10-12
+# every tied candidate with a V search is checked, not only the pick: with
+# direct weights preferred in a tie, the pick rarely has a V search, and the
+# tied V-search candidates are reported next to the headline.
 # Reliability step (user decision 2026-10-05; a deliberate exception to the
-# tie-break for large numerical instability): if genoud fits the selected
-# candidate's refit of the selection outcome better than optimx "All" by more
-# than `fit_equivalence_tolerance` (relative 1%, the threshold of the MSCMT
-# rule in 37_; 1e-4 until later on 2026-10-05), Synth does not compute the
-# candidate reliably. It is
-# then excluded from the headline, reported as robustness, and the rule is
-# applied again to the remaining candidates. First case: arm-2 `blocks1`
-# (genoud 11.7% better on the total), so arm 2 keeps `full_path`. If the
-# genoud run of a V-search pick fails, the pick stands and the failure is
-# reported in `reliability_note` and as a warning (2026-10-07).
+# tie-break for large numerical instability): if genoud fits a tied
+# candidate's refit of the selection outcome better than the project's search
+# by more than `fit_equivalence_tolerance` (relative 1%, the threshold of the
+# MSCMT rule in 37_; 1e-4 until later on 2026-10-05), Synth does not compute
+# the candidate reliably. It is then excluded from the headline, reported as
+# robustness, and the rule is applied again to the remaining candidates.
+# First case: arm-2 `blocks1` (genoud 11.7% better on the total), so arm 2
+# keeps `full_path`. If the genoud run of a V-search candidate fails, it
+# stays eligible and the failure is reported in `reliability_note` and as a
+# warning (2026-10-07).
 #
 # Outputs (Output/selection/; with SCM_COVARIATES=adh under
 # Output/covariates_adh/selection/, 01_specifications.R `output_rel()`):
@@ -65,7 +74,8 @@
 #                           weighted donor mean) of every training and refit
 #   selection_weights.csv   donor weights of every training and refit
 #   selection_paths.csv     treated, synthetic and gap by year of every fit
-#   search_check.csv        the genoud check of the selected candidate
+#   search_check.csv        the genoud check of every tied candidate (NA rows
+#                           for direct weights)
 #   Figures/selection_gaps.{pdf,png}  training-fit gaps of all candidates
 #   input_manifest.csv, session_info.txt  run record (write_run_record())
 #
@@ -80,7 +90,8 @@
 # `run_headline.R selected_rate` and `30_inference.R selected_rate`.
 #
 # Runtime: about 10 minutes (each arm-1 `blocks` fit about 70 s), plus about
-# 5 minutes per outcome for the genoud check if a `blocks` candidate wins.
+# 5 minutes per outcome for the genoud check of a tied `blocks` candidate;
+# since 2026-10-12 each `blocks` fit takes about 5 minutes (multiple starts).
 # Run from the repository root (after 13_build_panel.R):
 #   Rscript SCM_Main/R/35_estimator_selection.R
 #   Rscript SCM_Main/R/35_estimator_selection.R rate
@@ -203,37 +214,43 @@ run_selection_arm <- function(arm, measure = "volume_index") {
   table$tied_with_best <- table$rmspe_validation <=
     min(table$rmspe_validation) * (1 + selection_tie_tolerance)
   table$validation_rank <- rank(table$rmspe_validation, ties.method = "first")
-  # Selection with the reliability step (header): pick, check the pick's V
-  # search, exclude it if genoud is materially better, pick again.
+  # Selection with the reliability step (header): pick among the tied
+  # candidates, check every tied candidate's V search, exclude those for which
+  # genoud is materially better, pick again if the pick was excluded.
   table$excluded_unreliable <- FALSE
   table$reliability_note <- ""
   checks <- list()
   repeat {
     pick <- pick_candidate(table, table$candidate[table$excluded_unreliable])
-    candidate <- table$candidate[pick$winner]
-    checks[[candidate]] <- search_check(arm, candidate, measure)
-    main <- checks[[candidate]][checks[[candidate]]$outcome == outcome, ]
-    # NA: direct weights (no V search, nothing to check) or a failed genoud
-    # run. Either way the pick stands; a failed run is reported.
-    if (is.na(main$genoud_better_pct)) {
-      if (table$v_selection[pick$winner] != "direct") {
-        table$reliability_note[pick$winner] <- paste("not verified:", main$note)
-        warning(arm, " / ", candidate, ": reliability not verified (", main$note, ")", call. = FALSE)
+    for (i in pick$tied) {
+      candidate <- table$candidate[i]
+      if (!is.null(checks[[candidate]])) next
+      checks[[candidate]] <- search_check(arm, candidate, measure)
+      main <- checks[[candidate]][checks[[candidate]]$outcome == outcome, ]
+      # NA: direct weights (no V search, nothing to check) or a failed genoud
+      # run. Either way the candidate stays eligible; a failed run is reported.
+      if (is.na(main$genoud_better_pct)) {
+        if (table$v_selection[i] != "direct") {
+          table$reliability_note[i] <- paste("not verified:", main$note)
+          warning(arm, " / ", candidate, ": reliability not verified (", main$note, ")", call. = FALSE)
+        }
+        next
       }
-      break
+      if (main$genoud_better_pct / 100 <= fit_equivalence_tolerance) next
+      table$excluded_unreliable[i] <- TRUE
+      table$reliability_note[i] <- sprintf(
+        "excluded from the headline: genoud refit of %s %.1f%% better than the project's V search (unreliable V search); robustness",
+        outcome, main$genoud_better_pct)
     }
-    if (main$genoud_better_pct / 100 <= fit_equivalence_tolerance) break
-    table$excluded_unreliable[pick$winner] <- TRUE
-    table$reliability_note[pick$winner] <- sprintf(
-      "excluded from the headline: genoud refit of %s %.1f%% better than optimx 'All' (unreliable V search); robustness",
-      outcome, main$genoud_better_pct)
+    if (!table$excluded_unreliable[pick$winner]) break
   }
   table$selected <- seq_len(nrow(table)) == pick$winner
   excluded <- table$candidate[table$excluded_unreliable]
   table$tie_break <- ifelse(table$selected, paste0(
     if (length(pick$tied) > 1L) {
       paste0("tie with ", paste(table$candidate[setdiff(pick$tied, pick$winner)], collapse = ", "),
-             " (relative tolerance ", selection_tie_tolerance, "); covariate-responsive candidate preferred")
+             " (relative tolerance ", selection_tie_tolerance,
+             "); candidate with direct weights (no V search) preferred")
     } else "",
     if (length(excluded)) paste0(if (length(pick$tied) > 1L) "; " else "",
                                  paste(excluded, collapse = ", "), " excluded (unreliable V search)")
@@ -244,40 +261,47 @@ run_selection_arm <- function(arm, measure = "volume_index") {
 
 #' The tie rule among the candidates not `excluded`: smallest validation
 #' RMSPE; candidates within `selection_tie_tolerance` (relative) of it are
-#' tied; among them a candidate whose W can respond to the covariates (not
-#' "direct") is preferred, then the first listed (user decisions 2026-10-02,
-#' 2026-10-05). Returns the winner's row and the tied rows.
+#' tied; among them a candidate with direct weights (no V search, W unique)
+#' is preferred, then the first listed (user decision 2026-10-12, following
+#' the supervisor's advice). From 2026-10-02 to 2026-10-12 a candidate whose
+#' W can respond to the covariates (not "direct") was preferred (user
+#' decisions 2026-10-02, 2026-10-05). Returns the winner's row and the tied
+#' rows.
 pick_candidate <- function(table, excluded) {
   ok <- !table$candidate %in% excluded
   best <- min(table$rmspe_validation[ok])
   tied <- which(ok & table$rmspe_validation <= best * (1 + selection_tie_tolerance))
-  preferred <- tied[table$v_selection[tied] != "direct"]
+  preferred <- tied[table$v_selection[tied] == "direct"]
   list(winner = if (length(preferred)) preferred[1L] else tied[1L], tied = tied)
 }
 
-#' genoud check of the selected candidate's refit (every outcome of the arm)
+#' genoud check of a candidate's refit (every outcome of the arm)
+#'
+#' `rmspe_search` is the project's V search (`v_search_label()`; until
+#' 2026-10-12 optimx "All" alone, column `rmspe_optimx_all`), `rmspe_genoud`
+#' Synth's plain genoud search (`genoud_specification()`).
 search_check <- function(arm, candidate, measure = "volume_index") {
   spec <- candidate_specification(arm, candidate, measure)
   if (spec$v_selection == "direct") {
     return(data.frame(arm = arm, candidate = candidate, outcome = spec$outcomes,
-                      rmspe_optimx_all = NA_real_, rmspe_genoud = NA_real_,
+                      search = v_search_label(spec), rmspe_search = NA_real_, rmspe_genoud = NA_real_,
                       genoud_better_pct = NA_real_, weight_shift = NA_real_,
                       note = "direct weights: no V search, no check needed"))
   }
   panel <- load_panel(spec)
-  g <- spec
-  g$optimizer <- c(spec$optimizer, list(genoud = TRUE))
+  g <- genoud_specification(spec)
   do.call(rbind, lapply(spec$outcomes, function(o) {
     kept <- fit_synth(panel, spec, outcome = o)
     gen <- tryCatch(fit_synth(panel, g, outcome = o), error = function(e) e)
     failed <- inherits(gen, "error")
-    message(arm, " / ", candidate, " / ", o, ": optimx All ", signif(kept$rmspe_pre, 6),
+    message(arm, " / ", candidate, " / ", o, ": ", v_search_label(spec), " ", signif(kept$rmspe_pre, 6),
             if (failed) " genoud failed" else paste0(", genoud ", signif(gen$rmspe_pre, 6)))
     data.frame(
       arm = arm, candidate = candidate, outcome = o,
-      rmspe_optimx_all = kept$rmspe_pre,
+      search = v_search_label(spec),
+      rmspe_search = kept$rmspe_pre,
       rmspe_genoud = if (failed) NA_real_ else gen$rmspe_pre,
-      # Positive: genoud fits better than the optimx "All" search (percent).
+      # Positive: genoud fits better than the project's search (percent).
       genoud_better_pct = if (failed) NA_real_ else 100 * (kept$rmspe_pre / gen$rmspe_pre - 1),
       weight_shift = if (failed) NA_real_ else sum(abs(kept$weights$weight - gen$weights$weight)) / 2,
       note = if (failed) paste("genoud error:", conditionMessage(gen)) else ""
@@ -349,9 +373,9 @@ if (sys.nframe() == 0L) {
   }, "")
   selection$selection_rule <- sprintf(
     paste("smallest RMSPE over %d-%d of the fit to %d (Kaul et al. 2022, sec. 6); ties within",
-          "relative %g broken in favour of a covariate-responsive candidate; a pick whose genoud",
-          "refit of the selection outcome beats optimx 'All' by more than relative %g is excluded",
-          "as unreliably computed"),
+          "relative %g broken in favour of a candidate with direct weights (no V search); a tied",
+          "candidate whose genoud refit of the selection outcome beats the project's V search by",
+          "more than relative %g is excluded as unreliably computed"),
     selection_cutoff, first_treated_year - 1L, selection_cutoff - 1L, selection_tie_tolerance,
     fit_equivalence_tolerance)
   checks <- bind("checks")

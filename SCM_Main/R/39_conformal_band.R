@@ -34,7 +34,9 @@
 #
 # Run from the repository root (a few minutes; refits the main and in-time
 # fits), with variant ids as arguments (default: the selected estimator of
-# each arm plus `full_path` in both arms):
+# each arm plus `full_path` in both arms, and since 2026-10-12, when
+# `full_path` became the arm-1 main specification, the arm-1 complement
+# `blocks3`):
 #   Rscript SCM_Main/R/39_conformal_band.R
 #   Rscript SCM_Main/R/39_conformal_band.R gfcf_total:blocks3
 ##########################################################################
@@ -140,7 +142,7 @@ draw_conformal_band <- function(band, summary, spec, outcome) {
 
 if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
-  targets <- run_targets(if (length(args)) args else c("selected", "full_path"))
+  targets <- run_targets(if (length(args)) args else c("selected", "full_path", "gfcf_total:blocks3"))
   rows <- list()
   for (k in seq_len(nrow(targets))) {
     v <- targets$variant[k]

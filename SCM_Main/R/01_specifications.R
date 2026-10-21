@@ -548,6 +548,16 @@ base_specification <- function(arm) {
     #     Synth's two starting values, a superset of the default Nelder-Mead
     #     and BFGS (the default alone stopped above it in 8 of 23 runs).
     optimizer = list(Margin.ipop = 0.005, Sigf.ipop = 7, Bound.ipop = 6, optimxmethod = "All"),
+    # Multiple starts of the one-stage V search (user decision 2026-10-12,
+    # following the supervisor's advice to try several starting values and
+    # keep the best solution by pre-period MSPE; 20_ `multistart_synth()`):
+    # after Synth's own search (its two starting values), `rounds` rounds of
+    # `starts` restarts of the same optimx search from log-normal
+    # perturbations of the best V so far (sds alternating over `log_sd`).
+    # Used by every fit with `v_selection = "one_stage"` (main fits,
+    # placebos, leave-one-out, robustness, the estimator selection); unused
+    # under direct weights.
+    v_multistart = list(starts = 8L, rounds = 2L, log_sd = c(0.5, 1)),
     inference = list(
       # ADH permutation: post/pre RMSPE ratio over all units.
       placebo_statistic = "post/pre RMSPE ratio, all units",
@@ -641,6 +651,14 @@ complete_specification <- function(spec) {
       any(c("data.prep.obj", "custom.v") %in% names(o))) {
     stop(spec$variant_id, ": `optimizer` must be a named list of Synth::synth() arguments ",
          "(without data.prep.obj and custom.v).", call. = FALSE)
+  }
+  m <- spec$v_multistart
+  if (!is.null(m) && (!is.list(m) || !setequal(names(m), c("starts", "rounds", "log_sd")) ||
+                      length(m$starts) != 1L || length(m$rounds) != 1L ||
+                      !is.numeric(c(m$starts, m$rounds)) || m$starts < 0 || m$rounds < 0 ||
+                      !length(m$log_sd) || any(!is.finite(m$log_sd) | m$log_sd <= 0))) {
+    stop(spec$variant_id, ": `v_multistart` must be list(starts, rounds, log_sd) with ",
+         "non-negative counts and positive sds.", call. = FALSE)
   }
   # Estimator-specific checks for penalized SC and SDID are added with their
   # estimators (22_, 23_; the registry entries are "todo").
@@ -931,18 +949,33 @@ selected_variants <- function(measure = "volume_index") {
 #' the variant `rate` on the rate selection's candidate of each arm
 #' (`selected_variants("nominal_rate")`), in column `base`; where that is the
 #' index's selected candidate, `base` stays NA and the run is plain `rate`.
-#' Only scripts that pass `base` on may accept it (`allow_base`).
+#' "<arm>:<variant>_on_<candidate>" (since 2026-10-12) builds a variant on a
+#' candidate (`on_candidate`) on that candidate, e.g.
+#' "gfcf_total:spill_trade_on_blocks3" (the id and output folder of
+#' `variant_specification(base = )`); `base` holds the candidate. Only scripts
+#' that pass `base` on may accept it (`allow_base`).
 run_targets <- function(args, allow_base = FALSE) {
   if (!length(args)) args <- "selected"
   out <- list()
   for (v in args) {
     if (grepl(":", v, fixed = TRUE)) {
       parts <- strsplit(v, ":", fixed = TRUE)[[1L]]
+      # "<arm>:<variant>_on_<candidate>" (since 2026-10-12): a variant on a
+      # candidate other than the selected one, e.g. gfcf_total:rate_on_blocks3.
+      on <- if (length(parts) == 2L) regmatches(parts[2L], regexec("^(.+)_on_(.+)$", parts[2L]))[[1L]]
+      base <- NA_character_
+      if (length(on) == 3L && isTRUE(variant_registry[[on[2L]]]$on_candidate)) {
+        parts[2L] <- on[2L]
+        base <- on[3L]
+        if (!base %in% selection_candidates[[parts[1L]]]) {
+          stop("Unknown candidate in target ", v, call. = FALSE)
+        }
+      }
       if (length(parts) != 2L || !parts[1L] %in% names(arms) ||
           is.null(variant_registry[[parts[2L]]]) || !parts[1L] %in% variant_registry[[parts[2L]]]$arms) {
         stop("Unknown arm:variant target: ", v, call. = FALSE)
       }
-      out[[length(out) + 1L]] <- data.frame(arm = parts[1L], variant = parts[2L], base = NA_character_)
+      out[[length(out) + 1L]] <- data.frame(arm = parts[1L], variant = parts[2L], base = base)
     } else if (identical(v, "selected")) {
       s <- selected_variants()
       out[[length(out) + 1L]] <- data.frame(arm = names(s), variant = unname(s), base = NA_character_)
@@ -960,8 +993,8 @@ run_targets <- function(args, allow_base = FALSE) {
   out <- unique(do.call(rbind, out))
   rownames(out) <- NULL
   if (!allow_base && any(!is.na(out$base))) {
-    stop("A target on a non-default base candidate (selected_rate) is accepted only by ",
-         "run_headline.R and R/30_inference.R.", call. = FALSE)
+    stop("A target on a non-default base candidate (selected_rate, <arm>:<variant>_on_<candidate>) ",
+         "is accepted only by run_headline.R and R/30_inference.R.", call. = FALSE)
   }
   out
 }

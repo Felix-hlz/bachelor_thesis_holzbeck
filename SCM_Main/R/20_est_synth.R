@@ -24,6 +24,11 @@
 #     the package's Synth::synth_placebos() with the same arguments:
 #     `specification$optimizer` (Synth's default ipop settings, optimx
 #     "All"), plus `custom.v` where V is not searched;
+#   - since 2026-10-12 (user decision, supervisor's advice) the one-stage V
+#     search runs from several starting values (`multistart_synth()`): Synth's
+#     own search plus perturbed restarts of the same optimx search, the best V
+#     by pre-period MSPE kept; its placebos run through
+#     `multistart_placebos()`, the package's placebo loop with that search;
 #   - V (README §2; estimator selection of 2026-10-01): the full path
 #     (`full_path`) uses `v_selection = "direct"`: no V search, W minimizes the
 #     pre-period outcome MSPE directly, the optimum the nested Synth problem
@@ -192,6 +197,219 @@ quietly <- function(expr, quiet = TRUE) {
 }
 
 # ---------------------------------------------------------------------------
+# Multiple starts of the V search (user decision 2026-10-12; README §2.0)
+# ---------------------------------------------------------------------------
+#
+# The supervisor's advice for the one-stage V designs: try several starting
+# values and keep the best solution found by the pre-period MSPE.
+# Synth::synth() searches V from two fixed starting values (equal weights and
+# a regression-based V) and has no argument for others. `multistart_synth()`
+# therefore runs Synth::synth() as before and then the same optimx search of
+# Synth's own outer objective (`fn.V`: the pre-period outcome MSPE of the W
+# that solves the inner problem for V, with the same ipop settings) from
+# further starting values. The V with the smallest MSPE is passed back to
+# Synth::synth() as `custom.v`, so W, the losses and every downstream object
+# are Synth's. The result is never worse than Synth's own search, which is
+# one of the starts.
+#
+# Starting values (`specification$v_multistart`, 01_): in each of `rounds`
+# rounds, `starts` log-normal perturbations of the best V so far, V * exp(e)
+# with e ~ N(0, log_sd^2) per predictor (the sds alternate), plus 1e-4 so
+# that a zero weight can become positive, normalized to sum to one. Chosen in
+# a scratch comparison (2026-10-12; README §2.0): random starts on the simplex
+# and starts emphasizing one predictor never beat Synth's own two starts in
+# arm-1 `blocks3`, perturbations of its solution did. The draws come from the
+# specification's seed (`with_seed()`), so every fit of a specification,
+# including each in-space placebo, gets the same perturbations of its own V.
+#
+# Synth::synth() exposes neither `fn.V` nor its donor swap for placebos, so
+# internal functions of the pinned Synth 1.2.0 (renv.lock, GitHub commit
+# b3e2eaa) are used; `synth_internal()` stops for another version.
+
+#' An internal function of the pinned Synth 1.2.0
+synth_internal <- function(name) {
+  if (utils::packageVersion("Synth") != "1.2.0") {
+    stop("The multiple-start V search uses internals of Synth 1.2.0 (renv.lock); found ",
+         utils::packageVersion("Synth"), ".", call. = FALSE)
+  }
+  utils::getFromNamespace(name, "Synth")
+}
+
+#' Synth's scaled predictor matrices (as inside Synth::synth())
+synth_scaled <- function(dataprep) {
+  big <- cbind(dataprep$X0, dataprep$X1)
+  divisor <- sqrt(apply(big, 1L, stats::var))
+  scaled <- t(t(big) %*% (1 / divisor * diag(rep(dim(big)[1L], 1L))))
+  list(X0 = scaled[, seq_len(ncol(dataprep$X0)), drop = FALSE], X1 = scaled[, ncol(scaled)],
+       Z0 = dataprep$Z0, Z1 = dataprep$Z1)
+}
+
+#' Synth's optimx search of V from one starting value (as inside
+#' Synth::synth()); returns the normalized V and its loss (pre-period MSPE)
+v_search_from <- function(start, scaled, synth_args) {
+  arg <- function(name) {
+    if (!is.null(synth_args[[name]])) synth_args[[name]] else formals(Synth::synth)[[name]]
+  }
+  method <- eval(arg("optimxmethod"))
+  res <- optimx::optimx(
+    par = start, fn = synth_internal("fn.V"), gr = NULL, hess = NULL, method = method,
+    itnmax = NULL, hessian = FALSE,
+    control = list(kkt = FALSE, starttests = FALSE, dowarn = FALSE,
+                   all.methods = sum(method %in% "All") == 1L),
+    X0.scaled = scaled$X0, X1.scaled = scaled$X1, Z0 = scaled$Z0, Z1 = scaled$Z1,
+    quadopt = eval(arg("quadopt")), margin.ipop = eval(arg("Margin.ipop")),
+    sigf.ipop = eval(arg("Sigf.ipop")), bound.ipop = eval(arg("Bound.ipop")),
+    cvxr_pars = list(), torch_pars = list()
+  )
+  best <- synth_internal("collect.optimx")(res, "min")
+  v <- abs(as.numeric(unlist(best$par)))
+  # `v_raw`: the searched point before normalization; as `custom.v` it gives
+  # Synth::synth() exactly the V that `fn.V` evaluated (abs(par) / sum(abs(par))).
+  list(v = v / sum(v), v_raw = v, loss = as.numeric(best$value))
+}
+
+#' Synth::synth() with multiple starts of the V search (header)
+#'
+#' `multistart`: list(starts, rounds, log_sd), or NULL / 0 starts for a plain
+#' Synth::synth() call. Runs inside the caller's `with_seed()`. Returns the
+#' synth() object of the best V, with `v_multistart`: one row per start
+#' (round 0 = Synth's own two starts) with its loss and pre-RMSPE, the best
+#' marked; a restart whose search failed has loss NA and its error message.
+multistart_synth <- function(dataprep, synth_args, multistart = NULL) {
+  so <- do.call(Synth::synth, c(list(data.prep.obj = dataprep), synth_args))
+  if (is.null(multistart) || !multistart$starts || !is.null(synth_args$custom.v) ||
+      isTRUE(synth_args$genoud)) {
+    return(so)
+  }
+  scaled <- synth_scaled(dataprep)
+  best <- list(v = as.numeric(so$solution.v), loss = as.numeric(so$loss.v))
+  trace <- data.frame(round = 0L, start = 0L, log_sd = NA_real_, loss_v = best$loss, error = "")
+  for (r in seq_len(multistart$rounds)) {
+    centre <- best$v
+    for (k in seq_len(multistart$starts)) {
+      sd <- multistart$log_sd[(k - 1L) %% length(multistart$log_sd) + 1L]
+      start <- centre * exp(stats::rnorm(length(centre), 0, sd)) + 1e-4
+      # A start may lead the inner solver (ipop) into a singular system; optimx
+      # catches such errors per method and prints them, but in case one
+      # escapes, the restart is recorded as failed and skipped (a precaution
+      # added 2026-10-12; no failed restart appears in the saved traces).
+      res <- tryCatch(v_search_from(start / sum(start), scaled, synth_args), error = function(e) e)
+      failed <- inherits(res, "error")
+      trace <- rbind(trace, data.frame(round = r, start = k, log_sd = sd,
+                                       loss_v = if (failed) NA_real_ else res$loss,
+                                       error = if (failed) conditionMessage(res) else ""))
+      if (!failed && res$loss < best$loss) best <- res
+    }
+  }
+  trace$rmspe_pre <- sqrt(trace$loss_v)
+  trace$best <- seq_len(nrow(trace)) == which.min(trace$loss_v)
+  if (best$loss < as.numeric(so$loss.v)) {
+    # Synth::synth() with the best V must reproduce its search value.
+    final_fit <- function(v) {
+      f <- tryCatch(do.call(Synth::synth, c(list(data.prep.obj = dataprep), synth_args, list(custom.v = v))),
+                    error = function(e) e)
+      if (!inherits(f, "error") && abs(as.numeric(f$loss.v) - best$loss) > 1e-10 * max(1, best$loss)) {
+        f <- simpleError(sprintf("Synth's loss %.10g differs from the search value %.10g",
+                                 as.numeric(f$loss.v), best$loss))
+      }
+      f
+    }
+    # The normalized V can differ from the evaluated one in the last digits,
+    # enough for ipop to fail or to return another W on a near-singular
+    # problem (seen 2026-10-14 in the AUT placebo of `38_` order 1); then the
+    # searched point itself is passed, and if that also fails, Synth's own
+    # solution is kept and the failure recorded. Runs that never reach these
+    # fallbacks are unchanged by them.
+    final <- final_fit(best$v)
+    if (inherits(final, "error") && !is.null(best$v_raw)) final <- final_fit(best$v_raw)
+    if (inherits(final, "error")) {
+      trace$error[trace$best] <- paste("final fit with this V failed, Synth's own solution kept:",
+                                       conditionMessage(final))
+      trace$best <- seq_len(nrow(trace)) == 1L
+    } else {
+      so <- final
+    }
+  }
+  so$v_multistart <- trace
+  so
+}
+
+#' In-space placebos with the multiple-start V search
+#'
+#' Synth::synth_placebos() with `multistart_synth()` in place of its
+#' Synth::synth() call: every donor is swapped into the treated slot by the
+#' package's own swap (West10 takes its column), refitted, and summarized by
+#' the package's MSPE summary, so the object is a `synth_placebos` object for
+#' Synth::synth_mspe_test(). Each placebo is fitted under `with_seed(seed)`,
+#' so all units get the same perturbations of their own V. A failed refit is
+#' recorded as in the package. Each placebo also carries its `v_multistart`
+#' table.
+multistart_placebos <- function(synth_res, dataprep, treatment_time, synth_args, multistart, seed) {
+  p <- synth_internal(".period_indices")(dataprep, treatment_time)
+  summary_of <- synth_internal(".mspe_summary")
+  swap <- synth_internal(".swap_donor_into_treated")
+  donor_ids <- colnames(dataprep$X0)
+  nn <- dataprep$names.and.numbers
+  donor_names <- as.character(nn[match(as.character(donor_ids), as.character(nn[, 2L])), 1L])
+  if (anyNA(donor_names) || any(!nzchar(donor_names))) {
+    stop("multistart_placebos(): donor names not found in the dataprep object.", call. = FALSE)
+  }
+  real_gap <- as.numeric(dataprep$Y1plot) - as.numeric(dataprep$Y0plot %*% synth_res$solution.w)
+  fits <- lapply(seq_along(donor_ids), function(i) {
+    swapped <- swap(dataprep, i)
+    err <- NA_character_
+    fit <- tryCatch(with_seed(seed = seed, quietly(multistart_synth(swapped, synth_args, multistart))),
+                    error = function(e) {
+                      err <<- conditionMessage(e)
+                      NULL
+                    })
+    if (is.null(fit)) {
+      return(list(gap = rep(NA_real_, length(p$time_plot)), pre_mspe = NA_real_,
+                  post_mspe = NA_real_, mspe_ratio = NA_real_, failed = TRUE,
+                  error_message = err, fit = NULL, v_multistart = NULL))
+    }
+    gap <- as.numeric(swapped$Y1plot) - as.numeric(swapped$Y0plot %*% fit$solution.w)
+    c(list(gap = gap), suppressWarnings(summary_of(gap, p$pre_idx, p$post_idx)),
+      list(failed = FALSE, error_message = NA_character_, fit = NULL,
+           v_multistart = fit$v_multistart))
+  })
+  names(fits) <- donor_names
+  out <- list(treated = c(list(gap = real_gap), summary_of(real_gap, p$pre_idx, p$post_idx)),
+              placebos = fits, time = p$time_plot, pre_idx = p$pre_idx, post_idx = p$post_idx,
+              treatment_time = p$treatment_time, donor_names = donor_names,
+              failed = vapply(fits, function(f) isTRUE(f$failed), logical(1L)))
+  class(out) <- "synth_placebos"
+  out
+}
+
+#' The specification's search with Synth's plain genoud instead (the
+#' benchmark of the reliability step, 35_, and of the genoud rows of
+#' run_robustness.R): genoud = TRUE, no multiple starts
+genoud_specification <- function(spec) {
+  spec$optimizer <- c(spec$optimizer, list(genoud = TRUE))
+  spec$v_multistart <- NULL
+  spec
+}
+
+#' The multiple-start settings a specification's main fit uses: those of
+#' `specification$v_multistart` for a one-stage V search, NULL otherwise
+v_multistart_of <- function(spec) {
+  if (identical(spec$v_selection, "one_stage")) spec$v_multistart
+}
+
+#' How a specification searches V, for tables
+v_search_label <- function(spec) {
+  if (spec$estimator != "synth") return("none (multiple-outcome SCM)")
+  if (spec$v_selection == "direct") return("none (direct weights)")
+  base <- if (isTRUE(spec$optimizer$genoud)) "genoud" else paste0("optimx '", spec$optimizer$optimxmethod, "'")
+  m <- spec$v_multistart
+  if (spec$v_selection != "one_stage" || isTRUE(spec$optimizer$genoud) || is.null(m) || !m$starts) {
+    return(base)
+  }
+  sprintf("%s, Synth's 2 starts + %d x %d perturbed restarts", base, m$rounds, m$starts)
+}
+
+# ---------------------------------------------------------------------------
 # Estimator
 # ---------------------------------------------------------------------------
 
@@ -295,11 +513,11 @@ fit_synth <- function(panel, specification,
     }
     ## Main model: one Synth::synth() call. One-stage V (ADH 2015, fn. 17;
     ## ADH 2010): Synth's V search minimizes the outcome MSPE over the whole
-    ## pre-period. Direct weights (Kaul et al. 2022): custom.v of
+    ## pre-period, since 2026-10-12 from several starting values
+    ## (`multistart_synth()`). Direct weights (Kaul et al. 2022): custom.v of
     ## direct_custom_v(). Cross-validation: the training V.
     synth_args <- synth_arguments(spec, dataprep.out, dependent, custom_v)
-    synth.out <- quietly(do.call(Synth::synth, c(list(data.prep.obj = dataprep.out), synth_args)),
-                         quiet)
+    synth.out <- quietly(multistart_synth(dataprep.out, synth_args, v_multistart_of(spec)), quiet)
     list(dataprep.train = dataprep.train, synth.train = synth.train,
          dataprep.out = dataprep.out, synth.out = synth.out, synth_args = synth_args)
   })
@@ -453,6 +671,13 @@ fit_synth <- function(panel, specification,
                    as.numeric(synth.out$loss.v))
       ),
       synth_args = fits$synth_args,
+      # Multiple-start V search (one-stage V since 2026-10-12): the
+      # settings, one row per start (round 0 = Synth's own two starts), and
+      # the pre-RMSPE Synth's own starts reached; NULL / NA otherwise.
+      v_multistart_settings = v_multistart_of(spec),
+      v_multistart = synth.out$v_multistart,
+      rmspe_pre_synth_starts = if (is.null(synth.out$v_multistart)) NA_real_ else
+        synth.out$v_multistart$rmspe_pre[synth.out$v_multistart$round == 0L],
       dataprep_training = fits$dataprep.train,
       synth_training = fits$synth.train,
       dataprep_main = dataprep.out,

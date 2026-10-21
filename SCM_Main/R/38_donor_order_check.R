@@ -15,6 +15,14 @@
 # headline stays the fit in the canonical order (ascending unit ids); there is
 # no rule that switches estimators or picks the best order.
 #
+# Since 2026-10-12 (user decision, supervisor's advice) every fit here uses the
+# multiple-start V search of the estimator (20_ `multistart_synth()`, placebos
+# by `multistart_placebos()`), so the check shows how much order sensitivity
+# remains after the restarts. The results with Synth's single search (until
+# 2026-10-12) are in Git (commit b71b22c) and copied to
+# SCM_Main/Archive/blocks3_single_start_2026-10-12/. `blocks3` is the arm-1
+# complement since 2026-10-12, not the headline.
+#
 # Donor order: Synth::dataprep() mislabels the columns unless the control ids
 # are ascending (README §9, pitfall 9), so the dataprep object is built in the
 # canonical order and its donor columns (X0, Z0, Y0plot) are then permuted
@@ -43,7 +51,8 @@
 #                             per order
 #   donor_order/order_<k>.rds per-order results; run record files
 #
-# Runtime: about 10 minutes per order for arm-1 `blocks3`. Run from the
+# Runtime: about 10 minutes per order for arm-1 `blocks3` with Synth's single
+# search, about 1.5 hours with the multiple starts. Run from the
 # repository root after run_headline.R and 30_inference.R, with the variant
 # ids as arguments (default: `selected`; designs without a V search are
 # skipped). `--orders=1,2` computes only those orders and does not write the
@@ -106,7 +115,8 @@ order_result <- function(fit, spec, order, run_placebos = TRUE) {
   if (anyNA(perm) || anyDuplicated(perm)) stop("donor order does not match the fit's donors.", call. = FALSE)
   dp <- permute_donors(dp0, perm)
   args <- synth_arguments(spec, dp, spec$outcome_definition$variable)
-  so <- with_seed(seed = spec$seed, quietly(do.call(Synth::synth, c(list(data.prep.obj = dp), args))))
+  multistart <- v_multistart_of(spec)
+  so <- with_seed(seed = spec$seed, quietly(multistart_synth(dp, args, multistart)))
   w <- stats::setNames(as.numeric(so$solution.w), unit_of[rownames(so$solution.w)])
   synthetic <- as.numeric(dp$Y0plot %*% so$solution.w)
   gap <- as.numeric(dp$Y1plot) - synthetic
@@ -114,7 +124,11 @@ order_result <- function(fit, spec, order, run_placebos = TRUE) {
   post <- fit$path$period == "post"
   main <- data.frame(
     donor_order = paste(order, collapse = " "),
-    rmspe_pre = rmspe(gap[pre]), rmspe_post = rmspe(gap[post]),
+    rmspe_pre = rmspe(gap[pre]),
+    # Pre-RMSPE of Synth's own two starts (NA without multiple starts).
+    rmspe_pre_synth_starts = if (is.null(so$v_multistart)) NA_real_ else
+      so$v_multistart$rmspe_pre[so$v_multistart$round == 0L],
+    rmspe_post = rmspe(gap[post]),
     post_pre_ratio = rmspe(gap[post]) / rmspe(gap[pre]),
     mean_post_gap = mean(gap[post]),
     mean_post_gap_pct = 100 * mean(gap[post] / synthetic[post]),
@@ -122,9 +136,13 @@ order_result <- function(fit, spec, order, run_placebos = TRUE) {
   )
   placebos <- NULL
   if (run_placebos) {
-    pl <- with_seed(seed = spec$seed, quietly(do.call(Synth::synth_placebos, c(
-      list(synth.res = so, dataprep.res = dp, treatment_time = spec$treatment_year), args
-    ))))
+    pl <- if (!is.null(multistart) && multistart$starts > 0) {
+      multistart_placebos(so, dp, spec$treatment_year, args, multistart, spec$seed)
+    } else {
+      with_seed(seed = spec$seed, quietly(do.call(Synth::synth_placebos, c(
+        list(synth.res = so, dataprep.res = dp, treatment_time = spec$treatment_year), args
+      ))))
+    }
     if (any(pl$failed)) {
       stop("placebo refit(s) failed for ", paste(pl$donor_names[pl$failed], collapse = ", "),
            call. = FALSE)
@@ -137,7 +155,8 @@ order_result <- function(fit, spec, order, run_placebos = TRUE) {
     placebos <- data.frame(
       unit = pl$donor_names,
       rmspe_pre = sqrt(vapply(pl$placebos, function(x) x$pre_mspe, numeric(1L))),
-      post_pre_ratio = sqrt(test$mspe_ratios_placebos)
+      post_pre_ratio = sqrt(test$mspe_ratios_placebos),
+      mean_post_gap = vapply(pl$placebos, function(x) mean(x$gap[pl$post_idx]), numeric(1L))
     )
   }
   list(main = main, weights = data.frame(unit = names(w), weight = unname(w)),
@@ -168,7 +187,7 @@ canonical_result <- function(fit, spec) {
   r$main$p_value <- test$p_value
   pl <- ratios[!ratios$is_treated, ]
   r$placebos <- data.frame(unit = pl$unit, rmspe_pre = pl$rmspe_pre,
-                           post_pre_ratio = pl$post_pre_ratio)
+                           post_pre_ratio = pl$post_pre_ratio, mean_post_gap = pl$mean_post_gap)
   r
 }
 
@@ -227,7 +246,8 @@ if (sys.nframe() == 0L) {
         # and seed. A saved order is reused only if they are unchanged.
         inputs <- list(order = orders[[i]], seed = spec$seed,
                        dataprep = dp[c("X0", "X1", "Z0", "Z1", "Y0plot", "Y1plot")],
-                       synth_args = synth_arguments(spec, dp, spec$outcome_definition$variable))
+                       synth_args = synth_arguments(spec, dp, spec$outcome_definition$variable),
+                       v_multistart = v_multistart_of(spec))
         if (file.exists(file_of(i)) && identical(readRDS(file_of(i))$inputs, inputs)) next
         t0 <- Sys.time()
         res <- order_result(fit, spec, orders[[i]])

@@ -1,0 +1,2 @@
+"outcome","rmspe_pre","rmspe_pre_attainable","rmspe_post","post_pre_ratio","mean_post_gap","gap_unit","mean_post_gap_pct_of_synthetic","v_search","rmspe_pre_synth_starts","west10_ratio_rank"
+"gfcf_total",5.32905246605876,,12.6252433806471,2.36913474976245,-3.21732434693416,"index points (1976-1978 = 100)",-1.50512908339482,"optimx 'All', Synth's 2 starts + 2 x 8 perturbed restarts",5.35311050961314,"11 of 13"

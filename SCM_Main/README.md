@@ -27,25 +27,25 @@ The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 | Seam diagnosis | `14_seam_diagnosis.R` | done. *2026-10-07: also the concept drift between new fixed assets and GFCF in index and rate terms (`seam_concept_drift.csv`; new columns in `seam_price_check.csv`) and the appendix figure `Figures/concept_drift_index_rate` (§2.0, rate reporting). Since later on 2026-10-07 the drift's share of the effect is reported with its sign* |
 | Donor exclusion rules | `15_shock_countries.R`, `16_trade_exposure.R` | done |
 | Investment covariates (data) | `18_prepare_bond_yields.R`, `19_prepare_ameco_macro.R` | done: long-term interest rates (2026-10-04) and AMECO real GDP growth / unemployment (2026-10-05) prepared; in the panels since 2026-10-05 as `real_long_rate`, `real_gdp_growth` (predictors of the covariate set "investment") and `unemployment_rate` (balance only); §2, §6. *Later on 2026-10-05: real GDP from OECD SNA93 (donors) and StaLa West10 (derived; `10_`, `12_`) instead of AMECO; new panel column `real_gdp_index`* *2026-10-06 (user decision): `19_prepare_ameco_macro.R` and `Data/Prepared/ameco_macro_annual_1970_1988.csv` removed (unused since 2026-10-05); `18_` does not depend on them (rerun, output byte-identical)* |
-| Classic SCM | `20_est_synth.R` | done: every design is one `Synth::synth()` call (2026-10-02): direct full-path weights via `custom.v`, the `blocks` candidates with an optimx `"All"` V search; superseded designs still buildable |
+| Classic SCM | `20_est_synth.R` | done: every design is one `Synth::synth()` call (2026-10-02): direct full-path weights via `custom.v`, the `blocks` candidates with an optimx `"All"` V search; superseded designs still buildable. *2026-10-12 (user decision, supervisor's advice): the one-stage V search runs from several starting values (`multistart_synth()`, placebos `multistart_placebos()`; §2.0)* |
 | Multiple outcomes | `21_est_mult_outcomes.R` | done: `mo_concat`, `mo_avg`, `mo_tian` (Tian et al.'s code, §3), fit only, in `run_robustness.R`; no placebos or inference yet. *2026-10-05 (user decisions):* weights now from `augsynth::augsynth_multiout()` (Sun et al.'s package, §3); new arm-2 variants `mo_combined`, `mo_concat_1970`, `mo_avg_1970`, `mo_concat_noaut`, `mo_tian`; arm-1 `mo_concat`/`mo_avg` superseded; `mo_tian` matches the investment series over the whole pre-period. Validated against Tian et al.'s solver; `run_robustness.R` not yet rerun (§10) |
 | Penalized SC, SDID | `22_`, `23_` | not started |
 | Inference: ADH permutation | `30_inference.R` | default: the selected estimator of each arm (`selected`, 2026-10-01); p-value from `Synth::synth_mspe_test()` on `Synth::synth_placebos()` (Synth 1.2-0, 2026-10-02; named `mspe_test()` / `generate_placebos()` before commit `b3e2eaa`, 2026-10-04), recomputed from `paths.csv` as a check; `two_avg` outputs stem from the superseded design (§4; removed 2026-10-06, §2.0); conformal: separate scripts `39_` (Synth 1.2-0 band) and `41_` (CWZ, `scinference`), 2026-10-04 |
-| Placebo engine check | `36_placebo_check.R` | own `fit_synth()` loop against the package's placebos (2026-10-02) |
-| Prediction band of Synth 1.2-0 (`synth_inference`, conformal option) | `39_conformal_band.R` | done 2026-10-04 (§4): 90% band for arm 1 `blocks3` and `full_path`, arm 2 `full_path`, with an in-time diagnostic; not the CWZ procedure (user decision to report it for discussion) |
+| Placebo engine check | `36_placebo_check.R` | own `fit_synth()` loop against the package's placebos (2026-10-02) *2026-10-14: rerun for `blocks3` with the multiple starts on both routes (§4)* |
+| Prediction band of Synth 1.2-0 (`synth_inference`, conformal option) | `39_conformal_band.R` | done 2026-10-04 (§4): 90% band for arm 1 `blocks3` and `full_path`, arm 2 `full_path`, with an in-time diagnostic; not the CWZ procedure (user decision to report it for discussion) *2026-10-13: rerun; `blocks3` now with the multiple starts, default targets include `gfcf_total:blocks3` (§4)* |
 | Holdout of the arm-2 multiple-outcome runs | `42_mo_holdout.R` | done 2026-10-05 (§4; user request): every arm-2 MO run and the headline fitted to 1983, RMSPE over 1984–1988 (the selection's holdout); `mo_tian` not possible |
 | Multiple-outcome balance and diagnostics | `45_mo_diagnostics.R` | done 2026-10-08 (§4; user request): balance tables and Sun et al.'s low-rank diagnostics of every MO run, written to `Output/diagnostics/mo/` (until then printed by `21_` only) |
 | Arm-2 branches with the total's weights (Born et al. 2019) | `43_common_weights.R` | done 2026-10-06 (user decision; design §2.3, results §4): not a registry variant, no inference |
 | Holdout of `spill_trade` against the headline | `44_spill_trade_holdout.R` | done 2026-10-06 (user request; §4): the selection's holdout (fit to 1983, RMSPE over 1984–1988) for the headline and `spill_trade` on the same candidate |
 | Conformal inference of Chernozhukov, Wüthrich and Zhu (2021) with `scinference` | `41_conformal_cwz.R` | done 2026-10-04 (§4; user decision): `full_path`, both arms, 90%; joint moving-block test, per-year intervals by test inversion, in-time diagnostic, comparison with the Synth 1.2-0 band of the same fits; package solver option `lsei_type = 2` (its default fails, §9 pitfall 13); not applicable to `blocks3`. Numbered 41 because `40_` is reserved for the thesis outputs |
-| Donor-order sensitivity (one-stage V designs) | `38_donor_order_check.R` | done 2026-10-02 for arm-1 `blocks3` (§4): main fit and package placebo test under 10 random donor orders (seed `spec$seed`); robustness report, headline unchanged (user decision). *2026-10-07: saved orders store their inputs and are recomputed when these changed (§4)* |
-| Optimality check of the main fit (MSCMT) | `37_mscmt_check.R` | done 2026-10-02 for arm-1 `blocks3` (§4); `MSCMT::improveSynth()` plus the exact inner W; main fit only (user decision) |
+| Donor-order sensitivity (one-stage V designs) | `38_donor_order_check.R` | done 2026-10-02 for arm-1 `blocks3` (§4): main fit and package placebo test under 10 random donor orders (seed `spec$seed`); robustness report, headline unchanged (user decision). *2026-10-07: saved orders store their inputs and are recomputed when these changed (§4)* *2026-10-17: all 10 orders rerun with the multiple starts; `blocks3` is the arm-1 complement since 2026-10-12 (§4)* |
+| Optimality check of the main fit (MSCMT) | `37_mscmt_check.R` | done 2026-10-02 for arm-1 `blocks3` (§4); `MSCMT::improveSynth()` plus the exact inner W; main fit only (user decision) *2026-10-12: rerun on the multiple-start `blocks3` fit; no better V (§4)* |
 | Falsification, spillovers | `run_headline.R`, `run_robustness.R` | covered there; `31_`/`32_` not created (user decision 2026-09-30, §4) |
 | Optimizer check (arm 1: headline and `two_avg`) | `Archive/33_optimizer_check.R` | done (§2.5) for the superseded design; **retired 2026-10-02** (user decision): obsolete since every fit uses optimx "All", and incompatible with the new `optimizer` (would pass `optimxmethod` twice); moved to `SCM_Main/Archive/`, outputs in `Output/diagnostics/optimizer/` kept |
 | Pre-treatment holdout | `34_holdout_check.R` | done (§2.5); superseded by the estimator selection (2026-10-01), not rerun. *Archived locally 2026-10-06 (user decision) with its outputs and the `33_` optimizer outputs: `Archive/holdout_optimizer_diagnostics_2026-10-06/` (gitignored)* |
-| Estimator selection (Kaul et al. 2022, §6) | `35_estimator_selection.R [rate]` | done 2026-10-01 (§2.0). *Rate mode 2026-10-06 (user decisions): the same selection for the rate outcome, outputs in `Output/selection/rate/` (§2.0, "Rate selection")* |
-| Full-treatment runs, step by step | `run_headline.R [variants]` | default `selected`: the selected estimator of each arm (§2.0); fits, ADH Tables 1–2, in-time/in-space placebos, leave-one-out. Rerun 2026-10-02 with plain `synth()` calls and package placebos for arm 1 `blocks3` (headline), `full_path` (both arms; arm-2 headline; id `baseline` until 2026-10-04, outputs regenerated under the new id and identical), `spill_trade`, `rate`. Outputs of `two_avg` stem from the superseded design (removed 2026-10-06, §2.0). *2026-10-06: `spill_trade` and `rate` built on the selected candidate (arm 1 `blocks3`, arm 2 `full_path`) and rerun (§2.0, §4)* |
-| Robustness table (fit-only variants and all main fits) | `run_robustness.R [<arm>:<candidate>]` | rerun 2026-10-02 with the plain `synth()` calls; variants still deltas of the full path and the placebo range still read from `full_path` (to be moved to the selected estimator, later step, 2026-10-01); Japan rule applied automatically. *2026-10-06 (user decisions): the robustness variants are deltas of the selected candidate (`robustness_base()`: arm 1 `blocks3`, arm 2 `full_path`) and compared with its placebo range; any other candidate via `<arm>:<candidate>` (own output folder); candidates excluded as unreliable (arm-2 `blocks1`) reported with their optimx and genoud fits; rerun (§4)* |
+| Estimator selection (Kaul et al. 2022, §6) | `35_estimator_selection.R [rate]` | done 2026-10-01 (§2.0). *Rate mode 2026-10-06 (user decisions): the same selection for the rate outcome, outputs in `Output/selection/rate/` (§2.0, "Rate selection")*. *2026-10-12 (user decision): ties go to direct weights, so arm 1 selects `full_path`; every tied V-search candidate gets the genoud check (§2.0)* |
+| Full-treatment runs, step by step | `run_headline.R [variants]` | default `selected`: the selected estimator of each arm (§2.0); fits, ADH Tables 1–2, in-time/in-space placebos, leave-one-out. Rerun 2026-10-02 with plain `synth()` calls and package placebos for arm 1 `blocks3` (headline), `full_path` (both arms; arm-2 headline; id `baseline` until 2026-10-04, outputs regenerated under the new id and identical), `spill_trade`, `rate`. Outputs of `two_avg` stem from the superseded design (removed 2026-10-06, §2.0). *2026-10-06: `spill_trade` and `rate` built on the selected candidate (arm 1 `blocks3`, arm 2 `full_path`) and rerun (§2.0, §4)* *2026-10-12 to 2026-10-14 (user decision): `selected` is `full_path` in both arms; `blocks3`, `spill_trade_on_blocks3`, `rate_on_blocks3`, `rate_on_blocks2` and `rate_on_blocks1` run with the multiple starts (§2.0, §4)* |
+| Robustness table (fit-only variants and all main fits) | `run_robustness.R [<arm>:<candidate>]` | rerun 2026-10-02 with the plain `synth()` calls; variants still deltas of the full path and the placebo range still read from `full_path` (to be moved to the selected estimator, later step, 2026-10-01); Japan rule applied automatically. *2026-10-06 (user decisions): the robustness variants are deltas of the selected candidate (`robustness_base()`: arm 1 `blocks3`, arm 2 `full_path`) and compared with its placebo range; any other candidate via `<arm>:<candidate>` (own output folder); candidates excluded as unreliable (arm-2 `blocks1`) reported with their optimx and genoud fits; rerun (§4)* *2026-10-13/14: default base `full_path` in both arms; variants on `blocks3` in `Output/summary/robustness_gfcf_total-blocks3_new_assets_branch-full_path/` (§4)* |
 | Outputs (figures, tables for the thesis) | `40_` | not started |
 
 Run order from the repository root: `15` → `16` → `18` → `13` (then `14`, `20`, `21`; `34` archived 2026-10-06) → `35_estimator_selection.R` → `run_headline.R` (selected estimator) and `run_headline.R spill_trade rate` → `30_inference.R` (the same targets) → since 2026-10-06 `35_estimator_selection.R rate` → `run_headline.R selected_rate` → `30_inference.R selected_rate` → `36_placebo_check.R` → `37_mscmt_check.R` → `38_donor_order_check.R` → `39_conformal_band.R` → `41_conformal_cwz.R` → `42_mo_holdout.R` (after `35_`; 2026-10-05) → `43_common_weights.R`, `44_spill_trade_holdout.R` (2026-10-06) → `run_robustness.R` (on the selected candidates since 2026-10-06, §2.0). *Until 2026-10-06 `19` ran after `18`; removed (user decision). After a change of specification, data or tolerance, rerun from `35_` on: `spill_trade`, `rate` and the robustness variants follow the selected candidate, and `run_robustness.R` stops if its fits no longer match `Output/selection/search_check.csv` or the base candidate's placebo files.*
@@ -69,7 +69,7 @@ archived with their outputs in `SCM_Main/Archive/SCM_Main_2026-09-29/`
 | Pre-period | 1970–1988 | 1976–1988 |
 | Treatment / post | first treated year 1989 / 1989–2002 | 1989 / 1989–2002 |
 | Outcome scaling | index, own 1976–1978 mean = 100 | index, own 1976–1978 mean = 100 |
-| Headline design | `blocks3`: three five-year outcome averages plus covariates (tie with the full path in the holdout, broken on economic grounds; full path kept as robustness; §2.0) | `full_path`: full outcome path, direct weights (holdout winner over one block plus covariates; §2.0) |
+| Headline design | `full_path`: full outcome path, direct weights (tie with `blocks3` in the holdout, broken in favour of the design without a V search; since 2026-10-12, §2.0). Complement, run fully: `blocks3` (three five-year outcome averages plus covariates, V by the best of several starts). *Until 2026-10-12: `blocks3` headline, `full_path` robustness* | `full_path`: full outcome path, direct weights (holdout winner over one block plus covariates; §2.0) |
 
 - **First treated year 1989** (supervisor's decision, 2026-09-29): the Wall fell
   in November 1989; the pre-period and every predictor window end in 1988.
@@ -105,6 +105,32 @@ are seen.
 
 **Naming (2026-10-04, user decision):** the full-path candidate's variant id `baseline` was renamed **`full_path`** (its form name), because "baseline" suggests the main model although it is the arm-1 robustness model and the arm-2 headline; `baseline_specification()` was renamed **`base_specification()`** (the base of all robustness deltas). Output folders moved from `Output/<arm>/baseline/` to `Output/<arm>/full_path/` (regenerated, results identical). Dated records below (first runs, checks, decisions before 2026-10-04) keep the old id `baseline`; in the section "Designs before 2026-10-01", `baseline` denotes the superseded headline design (full path with Synth's V search). In the thesis: "full outcome path SCM (direct weights)" and "block-average SCM (`blocks3`)"; "main specification" only for the reported model of each arm.
 
+#### Main specification `full_path` in both arms; `blocks3` with multiple starts as the arm-1 complement (user decision 2026-10-12)
+
+*Supersedes, for ties, the covariate-responsive tie-break of 2026-10-02/2026-10-05 ("Arm-1 headline: `blocks3`" below and the "Ties" bullet); those entries are kept as history.*
+
+- **Supervisor's advice (Prof. Born, e-mail received 2026-10-12; user-reported; `../thesis_writing_notes.md` A4):** with a practically equal holdout fit, take (b) `full_path` as the main specification and show (a) `blocks3` in addition. For (a), try several starting values and select the best solution found by the pre-period MSPE. Document the instability briefly in the main text, details in the appendix. Discuss the weak validation fit as a limitation of the causal interpretation.
+- **User decision (2026-10-12):** "The main specification needs to become b) … now (as long as there is still a break even between the specifications)". The entire analysis is run for (b), and (a) is run fully as well. (a)'s findings and problems go briefly into the main text, details into the appendix.
+- **Tie-break (`35_` `pick_candidate()`):** within the 1% tie tolerance, a candidate with direct weights (no V search, W unique) is preferred, then the first listed. The holdout still decides first: a V-search candidate more than 1% better than `full_path` would be selected. The reliability step now checks every tied candidate with a V search, not only the pick. Otherwise a direct pick would leave the tied V-search candidates unchecked. `search_check.csv`: column `rmspe_optimx_all` renamed `rmspe_search` (the project's search, see below), new column `search`.
+- **Multiple starts of the V search (`20_` `multistart_synth()`; `01_` `specification$v_multistart` = 8 starts × 2 rounds, log-sd 0.5 / 1):**
+  - **Procedure:** Synth::synth() runs as before (optimx "All" from Synth's two starting values, equal weights and a regression-based V). Then the same optimx "All" search of Synth's own outer objective (`fn.V`: pre-period outcome MSPE of the W that solves the inner problem for V, same ipop settings) is restarted from 8 log-normal perturbations of the best V so far, V · exp(e) + 1e-4, e ~ N(0, sd²) per predictor, sd alternating 0.5 and 1. This is done in 2 rounds; round 2 perturbs the best V of round 1. The V with the smallest pre-period MSPE is kept and passed back to Synth::synth() as `custom.v`, so W and every downstream object are Synth's. Synth's own search is one of the starts, so the result is never worse than before.
+  - **Same procedure for every fit:** every fit with a one-stage V search uses it: the selection candidates `blocks1`–`blocks3` (training and refit), `blocks3` and its variants, the rate selection's winners (`rate_on_blocks2`, arm-2 `rate_on_blocks1`), arm-2 `blocks1`, and every in-time placebo, leave-one-out run and in-space placebo. The in-space placebos run through `multistart_placebos()`, the package's `synth_placebos()` loop (its own donor swap and MSPE summary) with this search. Each fit draws its perturbations from the specification's seed, so every placebo unit gets the same perturbations of its own V. With 0 starts the loop reproduces `Synth::synth_placebos()` exactly (`identical()`, scratch smoke test 2026-10-12).
+  - **Why perturbations of Synth's solution (scratch comparison 2026-10-12, arm-1 `blocks3` main fit; evidence `Archive/multistart_design_2026-10-12/`):**
+    - Of 12 uniform random starts on the simplex, 12 sparse ones (Dirichlet 0.3) and 12 starts emphasizing one predictor (or the outcome blocks), none beat Synth's own two starts (pre-RMSPE 3.5417; best random 3.77, best emphasis 3.60).
+    - Of 16 perturbations of Synth's V (sd 0.5 or 1), 4 did (best 3.5265).
+    - On the 11 donor orders of `38_` (Synth's search alone: 3.5245–4.3264, mean post gap −1.71% to −5.58%), two rounds of 8 restarts brought 7 orders to 3.521–3.529 with nearly identical weights (GRC .40, CHE .29, ITA .25, BEL .06; gap −1.97% to −2.16%). 3 orders ended at a second local optimum (3.597; BEL .25, CHE .39, GRC .37; −4.70%) and 1 at 4.323 (−5.74%).
+    - Larger perturbations (sd 1 / 2) moved only 1 of these 4 to the main optimum. Within "All", Rvmmin found the best point in 3 of 4 restarts and nlminb in 1.
+    - So the restarts reduce the dependence on the starting point but do not remove it.
+  - **Synth internals:** `Synth::synth()` takes no starting values, so `fn.V`, `collect.optimx`, `.swap_donor_into_treated`, `.period_indices` and `.mspe_summary` of the pinned Synth 1.2.0 are called directly. `synth_internal()` stops for another version.
+  - **Failure handling (added during the runs; runs that never reach it are unaffected):**
+    - *2026-10-12:* a restart whose search raises an error is skipped and recorded (`error` column).
+    - *2026-10-14:* the final `Synth::synth(custom.v = …)` call with the best V must reproduce the search value (relative 1e-10). If it fails or does not, it is repeated with the searched point itself (`v_raw`, the exact V that `fn.V` evaluated, since the normalized V can differ in the last digits). If that also fails, Synth's own solution is kept and the failure is recorded. Until then a mismatch stopped the fit.
+      - Trigger: a near-singular inner problem in kernlab's `ipop`, where the last-digit difference changed W (AUT placebo, donor order 1 of `38_`; Synth's own search for it is unaffected, 3.60027 as on 2026-10-07).
+  - **Runtime:** about 5 minutes per arm-1 `blocks3` fit instead of about 1 (16 restarts of about 15 s each).
+  - **Outputs:** `run_headline.R` writes `v_multistart.csv` (one row per run and start, round 0 = Synth's own starts). `fit.csv` gains `v_search` and `rmspe_pre_synth_starts`. `38_` stores the pre-RMSPE of Synth's own starts and the placebos' mean post gaps.
+- **Runs of (a):** `run_headline.R gfcf_total:blocks3 gfcf_total:spill_trade_on_blocks3 gfcf_total:rate_on_blocks3` (new target syntax `<arm>:<variant>_on_<candidate>`, `01_` `run_targets()`), `30_inference.R` with the same targets, `36_`–`39_` and `47_` on `gfcf_total:blocks3`, and `run_robustness.R gfcf_total:blocks3` (variants on `blocks3`). The results of Synth's single search until 2026-10-12 are in Git (commit `b71b22c`) and copied to `Archive/blocks3_single_start_2026-10-12/`.
+- **Results:** see "Rerun after the switch to `full_path` and the multiple starts (2026-10-12)" in §4.
+
 The headline estimator of each arm is chosen by a pre-treatment holdout, the
 "second-order" SCM estimator of Kaul, Klößner, Pfeifer and Schieler (2022,
 §6): every candidate is fitted on the early pre-treatment years, predicts
@@ -133,6 +159,7 @@ so no V is carried from one fit to another.
   solver-precision tolerance; it stays in use, as `fit_equivalence_tolerance`,
   for the MSCMT optimality check (`37_`), whose 2026-10-02 rule is unchanged.*
   *Later on 2026-10-05 (user decision): `fit_equivalence_tolerance` is also 1%, for the MSCMT rule (`37_`) and the reliability step below: a better optimum is material only if it improves the pre-RMSPE by more than 1%. Effect: no selection changes (arm-2 `blocks1` is 11.7% off, so it stays excluded; arm-1 `blocks3` 0%). In the MSCMT check of `blocks3` the inner flag (exact W −0.018%) is now FALSE.*
+  *2026-10-12 (user decision, supervisor's advice): ties go to a candidate with direct weights (no V search), no longer to a covariate-responsive one; see "Main specification `full_path` in both arms" at the top of §2.0.*
   *Reliability step (later on 2026-10-05, user decisions): covariates win
   ties, but a deliberate exception applies for large numerical instability.*
   - **Rule:** if genoud fits the selected candidate's refit of the selection outcome better than optimx "All" by more than `fit_equivalence_tolerance` (relative 1e-4, the threshold of the 37_ rule; **1% since later on 2026-10-05**, user decision), Synth does not compute that candidate reliably. It is excluded from the headline and reported as a robustness check, and the rule is applied again to the remaining candidates (`35_` `pick_candidate()`; columns `excluded_unreliable`, `reliability_note`).
@@ -320,6 +347,7 @@ effect, holdout and permutation p-values.
   - **Runtime:** the rate selection's wall time (9.7 h) includes a suspended computer; the scratch dry run with identical results took 13.6 min. `run_headline.R selected_rate` took 41 min.
 - **Reporting (user decision 2026-10-07):**
   - **Arm 1:** the rate result reported is the own winner (`rate_on_blocks2`: −1.12 pp, −5.4%, p 0.353), with a brief mention of the rate on the index estimator (`rate` on `blocks3`: −0.74 pp, −3.6%, p 0.471).
+    - *Numbers superseded 2026-10-14 (multiple starts; §4, "Rerun after the switch to `full_path` and the multiple starts"):* own winner `rate_on_blocks2` −0.69 pp (−3.40%), rank 9 of 17, p 0.529; rate on the index estimator, now `full_path`, −0.74 pp (−3.59%), p 0.471. The reporting decision itself is unchanged.
   - **Arm 2:** not interpreted as a finding. The thesis shows why:
     1. **The Neue Anlagen–GFCF difference is worse for the rate than for the index** (scratch `na_gfcf_drift.R`; since 2026-10-07 reproducible in `14_seam_diagnosis.R`, `Output/diagnostics/seam/seam_concept_drift.csv`; West10, StaLa). The "shift after 1989" is the difference between the mean over 1989–2002 and the mean over 1976–1988, neither a per-year rate nor an endpoint change. Path of the rate difference: 0.31 pp (1983), 0.49 (1988), 0.56 (1989), 0.35 (1991), 0.71 (2002).
        - The index normalization removes the pre-1989 level difference. In the rate it is 0.32 pp of GDP (1.5% of the rate) and must be matched in levels, so it affects which donors get weight.
@@ -348,6 +376,7 @@ effect, holdout and permutation p-values.
   | Rate on the index estimator `rate` (pp of GDP) | 0.402 / 0.405 | +1.024 / +0.807 | +5.43 / +4.39 | +0.217 | 14 of 14 | 0.062 |
   | Rate own winner `rate_on_blocks1` (pp; genoud identical) | 0.669 / 0.677 | −0.623 / −0.815 | −2.90 / −3.86 | +0.192 | 12 of 14 | 0.071 |
 
+  - *Note 2026-10-14 (multiple starts, §2.0):* the arm-2 rate selection now picks `full_path` (tie with `blocks2`), so "rate own winner" means the row "rate on the index estimator" above. The `rate_on_blocks1` row stays valid for that run: its West10 fits are unchanged under the restarts (pre-RMSPE 0.669, −0.62 pp). `14_` (rerun, exit 0) now sets the own-winner drift share against `rate` (+1.02 pp, share +0.18).
 - **Decomposition (index; identity of the refit):** gap(Neue Anlagen) − gap(GFCF) = d − (synthetic(Neue Anlagen) − synthetic(GFCF)), where d is West10's Neue Anlagen index minus its GFCF index.
   - **Post means:** 1.275 − 0.168 = 1.107. **Pre means:** d = 0.324, synthetic difference = 0.363.
   - The earlier "shift of the mean" (0.95 = 1.275 − 0.324) assumed that the synthetic control absorbs the pre-1989 level difference after 1989 as well. In the refit it absorbs only 0.17 after 1989, so the estimate changes by 1.11, not 0.95.
@@ -377,6 +406,8 @@ effect, holdout and permutation p-values.
   - The refit is a scratch check, not a pipeline output. Moving it into a diagnostic script would need a decision.
 
 #### Arm-1 headline: `blocks3` (user decision 2026-10-02)
+
+*Superseded 2026-10-12 (user decision following the supervisor's advice; "Main specification `full_path` in both arms" at the top of §2.0): ties now go to the design without a V search, so `full_path` is the arm-1 main specification and `blocks3` the complement. The reasoning below is kept as history; its covariate argument remains the reason to report `blocks3` at all.*
 
 **The headline of arm 1 is `blocks3`**: the three most recent five-year
 GFCF-index averages before 1989 (1984–1988, 1979–1983, 1974–1978) plus the
@@ -1390,6 +1421,84 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
 - **Run** after `run_robustness.R`, `42_`, `44_`, `run_headline.R` and `30_` for the seven compared runs: `Rscript SCM_Main/R/46_arm2_comparison_tables.R` (exit 0, 2026-10-08).
 - The numbers equal those in the bullets above. Conclusions and wording: notes A5, "Arm-2 estimator comparison".
 
+**Index-scale check of the headlines (2026-10-09; user request: "a small check"; `R/47_log_index_check.R`).**
+- **Design:** the selected estimators (arm 1 `blocks3`, arm 2 `full_path`) and, as a scale-only reference, arm-1 `full_path` are refitted on a log index, L = 100 · ln(index / 100).
+  - Only the outcome column, and with it every outcome predictor, is transformed in memory. Panels, donors, years, covariates and Synth settings are unchanged.
+  - The weights do not depend on the constant or scale of the log.
+  - The index refit must reproduce each run's `fit.csv` (it does).
+  - Comparison in index points: log paths are converted back with 100 · exp(L / 100).
+- **Output:** `Output/diagnostics/log_index/log_index_check.{csv,tex}` (label `tab:log-index`). Run: exit 0, about 2 minutes.
+- **Results** (pre-RMSPE index / log, index points; mean gap 1989–2002 in % of synthetic, index / log; weight shift):
+
+  | Arm | Estimator | Outcome | Pre-RMSPE | Mean gap | Weight shift |
+  |---|---|---|---|---|---|
+  | 1 | `blocks3` | GFCF | 3.54 / 3.41 | −1.7 / −4.6 | 0.33 |
+  | 2 | `full_path` | total | 3.19 / 3.20 | −3.3 / −3.2 | 0.06 |
+  | 2 | `full_path` | agriculture | 3.76 / 3.58 | −17.6 / −17.9 | 0.07 |
+  | 2 | `full_path` | producing industry | 2.54 / 2.53 | −16.2 / −16.2 | 0.02 |
+  | 2 | `full_path` | services | 3.05 / 3.05 | +2.6 / +2.4 | 0.05 |
+  | 1 | `full_path` (reference) | GFCF | 3.33 / 3.14 | −4.2 / −4.4 | 0.07 |
+
+- **Reading (verified numbers; interpretation labelled):**
+  - **Scale effect:** where only the scale changes (direct weights, both arms), the log index moves the gaps by at most 0.3 points and the weights by at most 0.07. Pre-fit is equal or slightly better on logs.
+  - **Arm 1 `blocks3`:** −1.7% → −4.6%, weight shift 0.33 (GRC .42, CHE .28, ITA .24 → CHE .45, GRC .32, BEL .23).
+    - *Interpretation:* its V search can stop at different local solutions. The donor-order check (§4) found gaps of −0.8% to −5.4% across local solutions, and the log result lies inside that range.
+    - A genoud refit on the log index failed numerically (singular system in Synth's solver; archived `Archive/Scratch_Scripts/log_index_arm1.{R,log}`), so the difference cannot be split into scale and search.
+    - The log fit's index-point pre-RMSPE (3.41) is below the index fit's (3.54).
+  - **Scope:** headlines only. The MO estimators (de-meaned, where the concurrent session's scale concerns arose) can be checked with the same script, e.g. `Rscript SCM_Main/R/47_log_index_check.R new_assets_branch:mo_concat`; not run.
+  - *Rerun 2026-10-13 (defaults changed with the main specification: both `full_path` headlines and the arm-1 complement `blocks3`, now with multiple starts):* `full_path` rows unchanged. `blocks3` index 3.52 / log 3.40 index points; −2.1% / −4.4%; weight shift 0.33. The log fit lands in the other local optimum (CHE .45, GRC .32, BEL .22) despite the restarts, so for `blocks3` scale and search remain entangled. Exit 0.
+
+**Rerun after the switch to `full_path` and the multiple starts (2026-10-12/13; user decision; §2.0, "Main specification `full_path` in both arms").** All runs from the repository root, logs in the session scratchpad; exit 0 unless stated.
+- **Estimator selection (`35_`, index and `rate`):**
+  - **Index, arm 1:** `full_path` selected (tie with `blocks3`, 14.3439 vs 14.3429; direct weights preferred). `blocks3` refit with restarts 3.5230 (Synth's starts alone 3.5417), mean post gap −2.12%, weights GRC .402, CHE .283, ITA .252, BEL .063. genoud 3.5417 (the restarts are 0.53% better). `blocks1` refit 4.261 (was 4.377), `blocks2` 3.597 (unchanged).
+  - **Nested candidates:** `blocks2` nests `blocks1`, yet its training fit is still worse with restarts (3.349 vs 2.512; before 3.358 vs 2.512).
+  - **Index, arm 2:** `full_path` as before. `blocks1`'s training fit improves slightly (0.7950 vs 0.7967), its validation RMSPE rises to 12.022 (was 11.874; +2.1% over `full_path`), so it is no longer tied and is neither checked nor excluded. Its refit stays at 3.676, against genoud's 3.290 of 2026-10-07: the restarts do not reach genoud's optimum there. `run_robustness.R` therefore no longer reports a `blocks1_genoud` row (it does so only for excluded candidates).
+  - **Rate:** arm 1 `blocks2` still selected (1.933 vs 1.996), refit 0.890 (was 0.926; genoud 0.926), weights NLD .56, FRA .33, GRC .10. Full run (`run_headline.R selected_rate`, `30_`; 2026-10-14): mean post gap −0.69 pp (−3.40%), rank 9 of 17, p 0.529 (was −1.12 pp, −5.4%, rank 6, p 0.353). Restart gains: main fit 3.9%, placebos FRA 3.7%, BEL 3.2%, ITA 2.9%, NZL 1.8%, AUT 1.4%, AUS 1.1%, GRC 1.0%; no restart failed. Arm 2: `blocks1`'s training fit improves (0.616), its validation RMSPE worsens to 1.063 (was 0.312). `blocks2` reaches `full_path`'s training weights (tie 0.48718 vs 0.48722), so **`full_path` is the arm-2 rate winner**, the same estimator as the index (genoud for `blocks2` within 0.01%). `selected_rate` therefore runs plain `rate` in arm 2 (total +5.43%, rank 2 of 9, p 0.222; unchanged). `rate_on_blocks1` is no longer a pipeline target; it was rerun explicitly (`run_headline.R new_assets_branch:rate_on_blocks1`) so that its folder holds the current estimator.
+- **Main specification (`run_headline.R selected spill_trade rate`, `30_`):** both `full_path` fits, their placebos and paths are byte-identical to the previous runs; `fit.csv` only gains the columns `v_search` and `rmspe_pre_synth_starts`. Arm 1 3.330, −4.23%, rank 10 of 17 (p 0.588). Arm-1 `spill_trade` and `rate` are now built on `full_path`: 5.321, −2.20%, 11 of 13 (0.846); 0.844 pp, −3.59%, 8 of 17 (0.471). Arm 2 unchanged.
+- **Complement (a) `blocks3` with restarts (`run_headline.R gfcf_total:blocks3 …`, `30_`, `37_`, `39_`):**
+  - main fit 3.523, −3.80 index points (−2.12%), rank 12 of 17 (p 0.706; Synth's search alone 3.542, −1.71%, 12 of 17). Placebo gaps range −39.2 to +48.1 (`full_path` −39.5 to +45.5).
+  - Gains of the restarts over Synth's own starts (`v_multistart.csv`): placebo FRA 15.1%, USA 3.6%, NLD 2.0%, NZL 1.0%; leave-one-out without GRC 9.9%, BEL 5.7%, ITA 4.6%; West10 0.53%; every other fit < 0.5%. Placebo gaps that moved: USA +21.1 → +25.1, NLD +16.3 → +13.6, NZL −8.9 → −11.2, FRA −19.4 → −16.6 index points. West10's rank is unchanged.
+  - Leave-one-out (donors with weight > 0.001: BEL, CHE, GRC, ITA; FRA's weight is now 0.0001): mean post gap −2.6 (BEL), −1.8 (CHE), −18.5 (GRC), −7.3 (ITA) index points.
+  - MSCMT (`37_`): no better V (3.597, the second local optimum, −4.70%); exact inner W −0.014%; no flag.
+  - Synth 1.2-0 band: q 7.77, 6 of 14 post years outside (in-time 5 of 9).
+  - `spill_trade_on_blocks3`: 5.329 (Synth's starts 5.353), −1.51%, 11 of 13 (p 0.846). `rate_on_blocks3`: 0.843 pp, −3.59%, 8 of 17, the same as on `full_path`: in the main fit 15 of 16 restarts end within 1e-6 of Synth's own loss and one higher (scratch trace `debug_rate.R`, 2026-10-13), so the restarts change nothing.
+- **Donor-order check of `blocks3` with restarts (`38_`, 2026-10-13 to 2026-10-17; all 10 orders; summary files `donor_order_check.csv`, `donor_order_weights.csv`, `donor_order_placebos.csv` rewritten, exit 0):**
+  - Main optimum (pre-RMSPE 3.522–3.529, gap −1.92% to −2.25%): canonical and orders 1, 3, 4, 7, 9, 10.
+  - Second local optimum (3.597, −4.70%; the one MSCMT finds): orders 5, 6, 8.
+  - Poor optimum: order 2 (4.321, −5.77%).
+  - West10's rank is 11–12 of 17 in every order.
+  - Every order's fit improves over Synth's own search, but the gap range does not narrow (−1.9% to −5.8%; Synth alone −1.7% to −5.6%). Two optima 2% apart in fit imply −2.1% vs −4.7%.
+  - Placebos with more than 1% pre-RMSPE spread across orders: 3 (AUT 25%, NZL 7.9%, PRT 2.1%), against 7 with Synth's search alone. AUT's spread comes from order 1, whose AUT placebo keeps Synth's own solution (3.600) through the final-fit fallback, while the other orders reach 2.87.
+  - Runtime about 140 minutes per order (93 when fewer processes ran in parallel; order 1 297 minutes, including the fallback).
+- **Placebo engine check of `blocks3` (`36_`, 2026-10-14; both routes with restarts):**
+  - The package's donor swap and the project's own donor order agree within 0.1% pre-RMSPE for 15 of 17 units; with Synth's search alone, 13 of 17.
+  - Where they differ, the difference is larger than before: NZL 11.715 (package) vs 10.999 (own), −6.1%, gaps up to 42.3 index points apart; PRT −2.0%. With Synth's search alone the maximum was 0.39% and 5.3 points.
+  - West10's rank and p-value are identical under both routes (12 of 17, 0.706).
+  - So the restarts reduce the column-order dependence but do not remove it. Where it remains, it concerns poorly fitting placebos (NZL pre-RMSPE about 11), whose ratios do not decide the rank.
+- **Robustness tables:**
+  - **Default, on `full_path` in both arms** (`run_robustness.R`; `Output/summary/`, 120 rows): 109 rows unchanged. The 4 `blocks1_genoud` rows are gone, because arm-2 `blocks1` is no longer excluded (it is not tied).
+    - Arm-1 variants now on `full_path`: `donors_stan76` 3.632, −6.97%; `timing_1990` 3.296, −3.87%; `backdate` 1.902, −14.73%; `spill_trade` 5.321, −2.20%; `rate` 0.844 pp, −3.59%.
+    - Arm-1 candidates: `blocks1` 4.261, −7.05% (was 4.377, −6.34%); `blocks3` 3.523, −2.12%.
+    - Arm-2 `blocks1` with restarts: producing industry 3.164 (was 3.328), −21.55% (was −22.67%), still below the headline's placebo range. Total and services unchanged (3.676, 4.692).
+    - Arm-1 placebo range now `full_path`'s (−39.5 to +45.5); every arm-1 index row inside. Japan rule not triggered.
+  - **On `blocks3`** (`run_robustness.R gfcf_total:blocks3`; `Output/summary/robustness_gfcf_total-blocks3_new_assets_branch-full_path/`; 2026-10-14):
+    - `donors_stan76_on_blocks3` 3.632, −6.97% (Synth's search alone 3.708, −10.04%), now the same fit as on `full_path`;
+    - `timing_1990_on_blocks3` 4.445, −3.90% (unchanged; the restarts find nothing better, so the caveat of 2026-10-06 stays: clearly worse than on `full_path`, 3.296);
+    - `backdate_on_blocks3` 1.902, −14.73%; `spill_trade_on_blocks3` 5.329, −1.51%; `rate_on_blocks3` 0.844 pp, −3.59%;
+    - every index row lies inside `blocks3`'s placebo range (−39.2 to +48.1). Japan rule not triggered.
+- **Not rerun, because their inputs did not change (checked 2026-10-21):**
+  - `41_` (CWZ) fits only `full_path`, whose fits are byte-identical.
+  - `43_` uses arm 2's selected `full_path`, which is unchanged.
+  - `45_` covers only the multiple-outcome runs.
+  - Data preparation (`10_`–`18_`) is unaffected; no data, covariate, donor, period or tolerance changed.
+  - All 32 run logs of 2026-10-12 to 2026-10-17 end with exit 0. The failed or interrupted attempts were rerun.
+- **Run notes:**
+  - The `blocks3`, `spill_trade_on_blocks3` and the first `rate_on_blocks3` runs ran with the code before the restarts were wrapped in `tryCatch()` (2026-10-12; a failing restart is now skipped). They completed, so no restart failed, and their numbers equal the current code's; only their `v_multistart.csv` lacks the column `error`. `rate_on_blocks3` was rerun with the current code.
+  - Donor orders 1–2 of `38_` failed under the old code (an AUT placebo restart raised the error) and were rerun.
+    - *Correction 2026-10-15/17 (diagnosed by a scratch reproduction, `debug_order1.R` / `check_aut_fix.R`):* the failure did not come from a restart. It came from the final fit's consistency check (Synth's loss for the best V must equal the search value), which raised an error for the AUT placebo of order 1. With the fallback of 2026-10-14 that placebo keeps Synth's own solution (3.60027). Order 2 succeeded on rerun. The 2026-10-12 tryCatch around the restarts is a precaution. No failed restart appears in any saved trace (`v_multistart.csv` with an `error` column: `rate_on_blocks1`, `rate_on_blocks2`, `rate_on_blocks3`, all 0).
+  - The "Error in solve.default(AP, …): system is computationally singular" lines in the logs are messages that optimx prints from its own `try()`; they are not failures.
+  - `47_` and `run_robustness.R` stopped once (correctly, before writing) because they ran before the new `blocks3` fit existed; rerun afterwards.
+
 ---
 
 ## 5. Donor exclusion rules
@@ -1590,6 +1699,7 @@ SCM_Main/
 │   ├── 44_spill_trade_holdout.R # spill_trade and headline fitted to 1983, held out 1984-1988 (done 2026-10-06)
 │   ├── 45_mo_diagnostics.R   # MO balance tables and Sun et al. low-rank diagnostics to Output/diagnostics/mo/ (done 2026-10-08)
 │   ├── 46_arm2_comparison_tables.R # appendix tables of the arm-2 estimator comparison (.csv/.tex) to Output/tables/arm2_estimator_comparison/ (done 2026-10-08)
+│   ├── 47_log_index_check.R  # headlines refitted on a log index, compared with the index (.csv/.tex) to Output/diagnostics/log_index/ (done 2026-10-09)
 │   └── 40_outputs.R          # per-run tables and figures for the thesis
 ├── Data/
 │   ├── Raw/                  # as delivered, read-only
@@ -1689,6 +1799,9 @@ arm-2 total 3.199 vs 3.185, agriculture 3.773 vs 3.758, producing industry
 
 ## 10. Open decisions and to-dos
 
+- [ ] **Supervisor feedback of 2026-10-12 (Prof. Born; user-reported; details in `../thesis_writing_notes.md` A4, "Supervisor feedback on V instability and the main specification"):** with a practically equal holdout fit, `full_path` as the main specification and `blocks3` in addition; for `blocks3` several starting values, the best solution by pre-period MSPE; the instability briefly in the main text, details in an appendix; the weak validation fit as a limitation of the causal interpretation; focus on the economics. Adoption and implementation open (user): tie-break in `35_` (currently covariates win ties), reruns of the headline, inference, conformal and robustness steps for arm 1, and a multiple-start design applied equally to the `blocks3` main fit and its placebos.
+  - [x] *Done 2026-10-12/13 (user decision: "The main specification needs to become b) … specification a) should also be run fully"; the multiple-start design was left to the assistant):* tie-break to direct weights, multiple starts for every one-stage V search, both specifications run fully (§2.0, top; results §4, "Rerun after the switch to `full_path` and the multiple starts"). Still open (user): the wording of the main-text paragraph and the appendix (proposal in `../thesis_writing_notes.md` A4).
+
 - [ ] **Possible later estimator robustness checks (user, 2026-10-05):** consider ridge augmented SCM (Ben-Michael, Feller and Rothstein 2021) or generalized SCM (Xu 2017). This records an option, not a decision to implement or replace either headline. If taken up, compare pre-treatment fit, forward holdout prediction, and numerical/model stability against the current selected estimators on the same outcomes and donors (`Output/selection/selection_table.csv`, `search_check.csv`). Augmented SCM needs a fixed/direct-weight first stage to avoid the present nested `V` search; generalized SCM has no `V` but requires factor-model validation. The 1984–1988 holdout has been used in development, so any new comparison there is exploratory. See `../thesis_writing_notes.md`, A4, "Future estimator robustness checks". The user's separate 2026-10-05 preference excludes inclusive SCM from further consideration, superseding its older outlook entry below.
 
 - [x] **ADH Table 1 regression weights** (user decision 2026-09-30): dropped. ADH's Table 1 compares the synthetic weights with the implicit weights of a regression; those are undefined for the full-path headline (more regressors than donors: 19 + 6 vs 16 in arm 1, 13 + 6 vs 8 in arm 2). Table 1 reports the synthetic weights only; `fit_synth()` no longer computes regression weights.
@@ -1774,4 +1887,5 @@ arm-2 total 3.199 vs 3.185, agriculture 3.773 vs 3.758, producing industry
 
     Appendix tables: `46_arm2_comparison_tables.R` (§4).
   - *Later on 2026-10-08 (user decisions on GDP):* matched only; new variants beside the branch-only ones; no inclusion rule for now; no trade; total real GDP as an index; no ADH test for now. Implemented: `mo_concat_plus_gdp`, `mo_avg_plus_gdp`, `mo_combined_plus_gdp` (§4). Open: full treatment for them; their role.
+  - *2026-10-09:* index-scale check of the headlines done (`47_`, §4). Scale effect small for the direct-weight fits; arm-1 `blocks3` moves from −1.7% to −4.6%, consistent with its V-search fragility. Open (user): whether this settles the scale question, and whether to run the check for the MO estimators.
   - **To re-check:** the arm-1 rationale that averaging trade with GFCF fails Sun et al.'s same-direction requirement (§2.2, `mo_concat_gdp` row). The common components of trade and GFCF correlate +0.55 (`mo_series_pairs.csv`), so the opposite-direction case of Assumption 4 does not obviously apply.

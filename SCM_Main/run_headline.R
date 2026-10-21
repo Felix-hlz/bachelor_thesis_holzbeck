@@ -25,15 +25,29 @@
 # (30_inference.R, Synth::synth_mspe_test()) reads them and paths.csv. The in-time
 # placebo and leave-one-out have no package function and call fit_synth().
 # R/36_placebo_check.R refits the placebos with fit_synth() as a check.
+# One-stage V designs (the `blocks` candidates; since 2026-10-12, user
+# decision following the supervisor's advice): every fit searches V from
+# several starting values (20_ `multistart_synth()`), and the in-space
+# placebos run through 20_ `multistart_placebos()`, the package's placebo loop
+# with the same search, so every placebo unit is fitted like West10. Each
+# start's pre-period loss is saved in v_multistart.csv (one row per run and
+# start; round 0 = Synth's own two starts), and fit.csv reports the search
+# (`v_search`) and the pre-RMSPE of Synth's own starts
+# (`rmspe_pre_synth_starts`).
 # Variants with `checks = "fit_only"` are fitted by run_robustness.R.
 #
 # Needs only the prepared panels (no raw data) and, for `selected`,
 # Output/selection/selection.csv. A few seconds per variant under direct
-# weights; about 15 minutes for an arm-1 `blocks` design (optimx "All" V
-# search per run). Run from the repository root, with the variant ids as arguments
-# (default: `selected`):
+# weights; about 15 minutes for an arm-1 `blocks` design until 2026-10-12
+# (optimx "All" V search per run), about five times that with the multiple
+# starts (about 5 minutes per fit). Run from the repository root, with the
+# variant ids as arguments (default: `selected`):
 #   Rscript SCM_Main/run_headline.R
 #   Rscript SCM_Main/run_headline.R spill_trade rate
+# A variant on a candidate other than the selected one (since 2026-10-12; id
+# and folder `<variant>_on_<candidate>`), e.g. the arm-1 complement `blocks3`
+# with its spillover and rate variants:
+#   Rscript SCM_Main/run_headline.R gfcf_total:blocks3 gfcf_total:spill_trade_on_blocks3 gfcf_total:rate_on_blocks3
 # `selected_rate` (since 2026-10-06) runs `rate` on the rate selection's
 # candidate of each arm (35_ with `rate`); where that differs from the index
 # headline the run is `rate_on_<candidate>` in Output/<arm>/rate_on_<candidate>/:
@@ -86,11 +100,19 @@ run_placebos <- function(fit, spec) {
     stop(spec$variant_id, ": cross-validated V would be transferred from West10 to every ",
          "placebo; no package placebo route.", call. = FALSE)
   }
-  placebos <- with_seed(seed = spec$seed, quietly(do.call(Synth::synth_placebos, c(
-    list(synth.res = fit$extra$synth_main, dataprep.res = fit$extra$dataprep_main,
-         treatment_time = spec$treatment_year),
-    fit$extra$synth_args
-  ))))
+  multistart <- fit$extra$v_multistart_settings
+  placebos <- if (!is.null(multistart) && multistart$starts > 0) {
+    # Multiple-start V search (since 2026-10-12): the package's placebo loop
+    # with the same search for every placebo (20_ `multistart_placebos()`).
+    multistart_placebos(fit$extra$synth_main, fit$extra$dataprep_main, spec$treatment_year,
+                        fit$extra$synth_args, multistart, spec$seed)
+  } else {
+    with_seed(seed = spec$seed, quietly(do.call(Synth::synth_placebos, c(
+      list(synth.res = fit$extra$synth_main, dataprep.res = fit$extra$dataprep_main,
+           treatment_time = spec$treatment_year),
+      fit$extra$synth_args
+    ))))
+  }
   label <- paste0(spec$variant_id, " [", fit$outcome, "]")
   if (any(placebos$failed)) {
     stop(label, ": placebo refit(s) failed for ",
@@ -213,6 +235,7 @@ for (k in seq_len(nrow(targets))) {
   panel_in_time <- load_panel(in_time)
 
   fit_rows <- weight_rows <- balance_rows <- v_rows <- path_rows <- placebo_objects <- list()
+  ms_rows <- list()
   for (o in spec$outcomes) {
     # Record a run's path.
     add_run <- function(path, run, treated_unit, excluded) {
@@ -220,6 +243,12 @@ for (k in seq_len(nrow(targets))) {
                                           excluded = excluded, path)
     }
     runs <- list()
+    # Record a run's multiple-start V search (one-stage V since 2026-10-12).
+    add_starts <- function(trace, run, treated_unit, excluded) {
+      if (is.null(trace)) return(invisible())
+      ms_rows[[length(ms_rows) + 1L]] <<- cbind(outcome = o, run = run, treated_unit = treated_unit,
+                                                excluded = excluded, trace)
+    }
 
     # 3. Synth ---------------------------------------------------------------------
     fit <- fit_synth(panel, spec, outcome = o)
@@ -230,27 +259,34 @@ for (k in seq_len(nrow(targets))) {
       rmspe_pre_attainable = fit$extra$outcome_path_optimum_rmspe,
       rmspe_post = fit$rmspe_post, post_pre_ratio = fit$extra$rmspe_ratio,
       mean_post_gap = fit$extra$post_mean_gap, gap_unit = gap_unit(spec),
-      mean_post_gap_pct_of_synthetic = fit$extra$post_mean_relative_gap_percent
+      mean_post_gap_pct_of_synthetic = fit$extra$post_mean_relative_gap_percent,
+      v_search = v_search_label(spec),
+      rmspe_pre_synth_starts = fit$extra$rmspe_pre_synth_starts
     )
     weight_rows[[o]] <- cbind(outcome = o, fit$extra$weights)   # ADH Table 1
     balance_rows[[o]] <- cbind(outcome = o, fit$extra$balance)  # ADH Table 2
     v_rows[[o]] <- cbind(outcome = o, fit$extra$v)
     add_run(fit$path, "main", spec$treated_unit, "")
+    add_starts(fit$extra$v_multistart, "main", spec$treated_unit, "")
 
     # 5. Placebos and leave-one-out ---------------------------------------------------
     # In-time placebo: treatment moved to 1980 (arm 1) / 1983 (arm 2).
-    add_run(fit_synth(panel_in_time, in_time, outcome = o)$path, "in_time", spec$treated_unit, "")
-    # In-space placebos (Synth::synth_placebos()): every donor treated in
-    # turn, West10 among its donors.
+    in_time_fit <- fit_synth(panel_in_time, in_time, outcome = o)
+    add_run(in_time_fit$path, "in_time", spec$treated_unit, "")
+    add_starts(in_time_fit$extra$v_multistart, "in_time", spec$treated_unit, "")
+    # In-space placebos (Synth::synth_placebos(), or its multiple-start
+    # version): every donor treated in turn, West10 among its donors.
     placebos <- run_placebos(fit, spec)
     for (i in seq_along(placebos$donor_names)) {
       add_run(placebo_path(placebos, i, fit), "in_space", placebos$donor_names[i], "")
+      add_starts(placebos$placebos[[i]]$v_multistart, "in_space", placebos$donor_names[i], "")
     }
     placebo_objects[[o]] <- placebos
     # Leave-one-out: each donor with a positive weight dropped in turn.
     for (d in fit$weights$unit[fit$weights$weight > spec$inference$loo_weight_tolerance]) {
-      add_run(fit_synth(panel, without_donors(spec, d), outcome = o)$path, "leave_one_out",
-              spec$treated_unit, d)
+      loo <- fit_synth(panel, without_donors(spec, d), outcome = o)
+      add_run(loo$path, "leave_one_out", spec$treated_unit, d)
+      add_starts(loo$extra$v_multistart, "leave_one_out", spec$treated_unit, d)
     }
     path_rows[[o]] <- cbind(outcome = o, stack(runs))
     # West10's rank: units whose MSPE ratio is at least West10's (ties against
@@ -273,6 +309,7 @@ for (k in seq_len(nrow(targets))) {
   write_csv_file(stack(balance_rows), file.path(dir, "balance.csv"))
   write_csv_file(stack(v_rows), file.path(dir, "v.csv"))
   write_csv_file(stack(path_rows), file.path(dir, "paths.csv"))
+  if (length(ms_rows)) write_csv_file(stack(ms_rows), file.path(dir, "v_multistart.csv"))
   for (o in names(placebo_objects)) {
     write_rds_file(placebo_objects[[o]], file.path(dir, paste0("placebos_", o, ".rds")))
   }

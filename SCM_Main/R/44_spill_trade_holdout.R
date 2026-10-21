@@ -14,8 +14,8 @@
 # every window ends in 1983, and predicts West10's own outcomes over
 # 1984-1988 (`training_specification()` of 35_, `holdout_run()` of 42_). Runs
 # per arm: the headline (the selected candidate) and `spill_trade` on the
-# same candidate (01_ `robustness_base()`): arm 1 `blocks3`, arm 2
-# `full_path`. The headline's selection outcome must reproduce
+# same candidate (01_ `robustness_base()`): arm 1 `blocks3` until 2026-10-12,
+# since then `full_path` in both arms. The headline's selection outcome must reproduce
 # Output/selection/selection_table.csv.
 #
 # The validation years were already used for the estimator selection and in
