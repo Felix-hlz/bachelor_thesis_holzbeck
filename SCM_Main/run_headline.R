@@ -175,7 +175,7 @@ run_multiout_full <- function(spec) {
       add_run(placebo$path, "in_space", d, "")
     }
     # Leave-one-out: each donor with a positive weight dropped in turn.
-    for (d in fit$weights$unit[fit$weights$weight > spec$inference$loo_weight_tolerance]) {
+    for (d in fit$weights$unit[fit$weights$weight > spec$inference$relevant_weight]) {
       add_run(fit_multiout(panel, without_donors(spec, d), outcome = o)$path, "leave_one_out",
               spec$treated_unit, d)
     }
@@ -283,7 +283,7 @@ for (k in seq_len(nrow(targets))) {
     }
     placebo_objects[[o]] <- placebos
     # Leave-one-out: each donor with a positive weight dropped in turn.
-    for (d in fit$weights$unit[fit$weights$weight > spec$inference$loo_weight_tolerance]) {
+    for (d in fit$weights$unit[fit$weights$weight > spec$inference$relevant_weight]) {
       loo <- fit_synth(panel, without_donors(spec, d), outcome = o)
       add_run(loo$path, "leave_one_out", spec$treated_unit, d)
       add_starts(loo$extra$v_multistart, "leave_one_out", spec$treated_unit, d)

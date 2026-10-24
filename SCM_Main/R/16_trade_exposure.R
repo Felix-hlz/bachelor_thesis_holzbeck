@@ -22,8 +22,10 @@
 # window, since the joint reporting would then no longer hold.
 #
 # Caveats: merchandise goods only (no services). The shares were computed once
-# before the threshold was fixed; DNK lies
-# just below it (mean about 9.9 percent) and is flagged `borderline`.
+# before the threshold was fixed; DNK lies just below it (mean about 9.9
+# percent), which the full ranking in the output shows. (A `borderline` flag
+# for donors within 1 point of the threshold was removed on 2026-10-21, user
+# decision: reporting only, and the ranking carries the same information.)
 #
 # Run from the repository root or from SCM_Main:
 #   Rscript SCM_Main/R/16_trade_exposure.R
@@ -85,10 +87,7 @@ country_gdp <- function(x, country, years) {
 #' @param years Pre-treatment window of the share (1984-1988).
 #' @param share_threshold Threshold in percent of donor GDP; donors with a mean
 #'   share at or above it are trade-exposed.
-#' @param borderline_band Donors within this many percentage points of the
-#'   threshold are flagged `borderline` (reporting only).
-build_trade_exposure <- function(years = 1984:1988, share_threshold = 10,
-                                 borderline_band = 1) {
+build_trade_exposure <- function(years = 1984:1988, share_threshold = 10) {
   root <- locate_scm_main()
   source_file <- file.path(root, "Data", "Raw", "CEPII", "TRADHIST_v4.dta")
   if (!file.exists(source_file)) stop("Missing raw input: ", source_file, call. = FALSE)
@@ -163,7 +162,6 @@ build_trade_exposure <- function(years = 1984:1988, share_threshold = 10,
   }))
   exposure$threshold_percent <- share_threshold
   exposure$trade_exposed <- exposure$mean_trade_share_percent >= share_threshold
-  exposure$borderline <- abs(exposure$mean_trade_share_percent - share_threshold) < borderline_band
   exposure$adh16_donor <- exposure$donor %in% adh16_donors
   exposure$stan8_donor <- exposure$donor %in% stan8_donors
   exposure$window <- paste0(min(years), "-", max(years))
@@ -184,9 +182,8 @@ build_trade_exposure <- function(years = 1984:1988, share_threshold = 10,
   message(sprintf("Trade with WDEU / GDP, mean %d-%d (%%): %s", min(years), max(years),
                   paste(sprintf("%s %.2f", exposure$donor, exposure$mean_trade_share_percent),
                         collapse = ", ")))
-  message(sprintf("Trade-exposed (>= %g%%): %s; borderline: %s", share_threshold,
-                  paste(trade_exposed_donors, collapse = ", "),
-                  paste(exposure$donor[exposure$borderline], collapse = ", ")))
+  message(sprintf("Trade-exposed (>= %g%%): %s", share_threshold,
+                  paste(trade_exposed_donors, collapse = ", ")))
 
   invisible(list(trade_exposed_donors = trade_exposed_donors, exposure = exposure,
                  yearly = yearly))

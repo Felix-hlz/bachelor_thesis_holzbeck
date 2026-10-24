@@ -20,7 +20,8 @@
 #   4 inference      West10's rank among 9 units and the permutation p-value
 #                    (run_headline.R, 30_inference.R)
 #   5 leave_one_out  mean gap of the main fit and its range over the
-#                    leave-one-out runs (donors with weight > 0.001)
+#                    leave-one-out runs (donors with weight > 0.01; 0.001
+#                    until 2026-10-21)
 #   6 spill_trade    the same estimators without the trade-exposed donors
 #                    (AUT, BEL, NLD; 5 donors left): pre-fit, effects,
 #                    holdout. Limited decisive power: the rule removes the
@@ -276,7 +277,7 @@ tex_tables <- function(tb) {
   out$leave_one_out <- tex_table(main, loo, column_labels[outcomes],
     "Arm 2: leave-one-out (mean gap 1989--2002, \\% of the synthetic control: main fit [range])",
     "tab:arm2-leave-one-out",
-    paste(common_note, "Range over the fits that drop one donor with weight above 0.001 in turn.",
+    paste(common_note, "Range over the fits that drop one donor with weight above 0.01 in turn.",
           "The CSV file names the donors and gives the fit without Austria."))
   sp <- tb$spill_trade
   sp_cells <- cbind(as.character(sp$donors), fmt(sp$pre_fit_total, 2),

@@ -45,7 +45,7 @@
 #
 # Japan rule (README §2.1): if a reported arm-1 fit gives the shock-country
 # donors (`shock_donors()`, currently JPN) a weight above
-# `inference$loo_weight_tolerance` (0.001), that fit is repeated without them
+# `inference$relevant_weight` (1% since 2026-10-21; 0.001 until then), that fit is repeated without them
 # and reported as an extra row (`<variant>_without_shock`); this is the
 # conditional `no_shock` variant applied to that fit. Otherwise the thesis
 # states that JPN receives no weight.
@@ -148,7 +148,7 @@ unreliable_candidates <- function(arm) {
 
 #' Table row, weights and path of one main fit
 fit_record <- function(fit, spec, label) {
-  tol <- spec$inference$loo_weight_tolerance
+  tol <- 0.001  # weights listed in the table (display only; relevance is `relevant_weight`)
   shock <- intersect(shock_donors(spec$donor_pool), spec$donors)
   w <- fit$weights
   top <- w[w$weight > tol, ]
@@ -231,7 +231,7 @@ for (arm in names(arms)) {
       if (identical(spec$checks, "full")) check_against_full_run(rec$row, spec)
       records[[length(records) + 1L]] <- rec
       # Japan rule: repeat the fit without shock-country donors that carry weight.
-      if (rec$row$shock_donor_weight > spec$inference$loo_weight_tolerance) {
+      if (rec$row$shock_donor_weight > spec$inference$relevant_weight) {
         s <- without_donors(spec, intersect(shock_donors(spec$donor_pool), spec$donors))
         rec <- fit_record(fit_estimator(panel, s, o), s,
                           paste0(spec$variant_id, "_without_shock"))
@@ -279,7 +279,7 @@ table$within_headline_placebo_range <- ifelse(
   index_scale, table$mean_gap_1989_2002 >= table$headline_placebo_gap_min &
     table$mean_gap_1989_2002 <= table$headline_placebo_gap_max, NA)
 table$japan_rule_triggered <- table$shock_donor_weight >
-  base_specification("gfcf_total")$inference$loo_weight_tolerance
+  base_specification("gfcf_total")$inference$relevant_weight
 rownames(table) <- NULL
 assert_unique_keys(table, c("arm", "variant", "outcome"), "robustness table")
 
@@ -309,6 +309,7 @@ if (any(table$japan_rule_triggered)) {
           paste(table$variant[table$japan_rule_triggered], table$outcome[table$japan_rule_triggered],
                 collapse = ", "), " (rows *_without_shock added).")
 } else {
-  message("Japan rule not triggered: no reported fit gives a shock-country donor a weight above 0.001.")
+  message("Japan rule not triggered: no reported fit gives a shock-country donor a weight above ",
+          base_specification("gfcf_total")$inference$relevant_weight, ".")
 }
 message("Written to ", rel)

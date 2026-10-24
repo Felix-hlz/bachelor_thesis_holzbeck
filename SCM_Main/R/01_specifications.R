@@ -563,8 +563,12 @@ base_specification <- function(arm) {
       placebo_statistic = "post/pre RMSPE ratio, all units",
       # Pre-period MSPE filter (ADH 2010), used only for the spaghetti plots.
       plot_filter_pre_mspe_multiple = 5,
-      # Leave-one-out drops each donor with a weight above this value.
-      loo_weight_tolerance = 1e-3,
+      # A donor counts as relevant if its weight exceeds this value: it then
+      # gets a leave-one-out run, and a shock-country donor above it triggers
+      # the Japan rule (run_robustness.R). 1% since 2026-10-21 (user decision);
+      # until then 0.001, named `loo_weight_tolerance`. Tables still print
+      # weights from 0.001.
+      relevant_weight = 0.01,
       conformal = TRUE,
       # Level of the Synth 1.2-0 prediction band (39_conformal_band.R; user
       # decision 2026-10-04): 90%. With 13 pre-period years (arm 2) a 95%
@@ -1209,7 +1213,7 @@ variant_registry <- list(
     "shock-country donors excluded (README §5)",
     delta = function(a) list(excluded_donors = shock_donors(a$donor_pool)),
     # Japan rule (README §2.1): run only for a reported arm-1 West10 fit that
-    # gives JPN a weight above `inference$loo_weight_tolerance`; otherwise the
+    # gives JPN a weight above `inference$relevant_weight`; otherwise the
     # thesis states JPN's zero weight.
     status = "conditional",
     note = "arm 1: JPN; arm 2: no STAN-8 donor qualifies, so the variant equals its base candidate",
