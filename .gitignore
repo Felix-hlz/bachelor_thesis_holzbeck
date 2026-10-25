@@ -61,3 +61,11 @@ SCM_Main/Data/External/
 SCM_Main/Data/Raw/
 
 # SCM_Main/Data/Prepared and SCM_Main/Output are small and tracked on purpose.
+
+# ============================================================
+# Thesis (LaTeX)
+# ============================================================
+# Build output: the intermediates are ignored; the compiled thesis,
+# build/main.pdf, stays tracked so the newest version is always committed.
+/Thesis/build/*
+!/Thesis/build/main.pdf
