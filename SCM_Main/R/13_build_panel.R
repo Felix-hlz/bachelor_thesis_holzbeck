@@ -20,7 +20,11 @@
 # see 20_est_synth.R), the investment covariate `gfcf_share` and, by outcome
 # measure (README §2.2):
 #   - volume_index: level_real (source units) and investment_index (real
-#     volume index, own normalization window = 100);
+#     volume index, own normalization window = 100; since 2026-10-24 on the
+#     log scale of 01_ `index_scale`: 100 * ln(index / 100), log points, panel
+#     id "..._logindex_..."; `scale_index()`). real_gdp_index and total_gfcf
+#     below are on the same scale. The column names are kept under both scales;
+#     the panel attribute `panel_info$index_scale` records the scale;
 #   - nominal_rate: investment_nominal and gdp_nominal (source units) and
 #     investment_rate = 100 * investment_nominal / gdp_nominal (percent of
 #     nominal total GDP; branches also over total GDP), not indexed.
@@ -36,13 +40,15 @@
 #     (12_ `read_real_gdp()`: donors OECD SNA93 B1_GE / V, West10 StaLa,
 #     derived; until 2026-10-05 AMECO OVGD, 1970-1988);
 #   - real_gdp_index: real GDP, each unit's mean over the panel's
-#     normalization window = 100, as the volume-index outcome; complete
+#     normalization window = 100, on the same index scale as the volume-index
+#     outcome (log since 2026-10-24); complete
 #     1970-1988 in volume-index panels, NA in rate panels; an auxiliary series
 #     of the arm-1 multiple-outcome run `mo_concat_gdp` (2026-10-05);
 #   - unemployment_rate (AMECO, balance only): dropped later on 2026-10-05
 #     (user decision); no longer in the panels.
 # Arm 2, volume-index panels only (since 2026-10-08, user decision):
-#   - total_gfcf: total GFCF, each unit's normalization window = 100. West10:
+#   - total_gfcf: total GFCF, each unit's normalization window = 100, on the
+#     outcome's index scale (log since 2026-10-24). West10:
 #     StaLa real GFCF, the arm-1 treated series; donors: their STAN total GFCF,
 #     the levels of `new_assets_total`. Complete from the panel's first outcome
 #     year to 2002. A reported, unfitted series of the multiple-outcome runs
@@ -223,6 +229,13 @@ west10_real_gfcf <- function() {
   data.frame(year = s$year, level_real = s$west10_million_eur_1995)
 }
 
+#' A volume index on the project's index scale (01_ `index_scale`): the index
+#' itself ("level") or 100 * ln(index / 100) ("log", since 2026-10-24;
+#' 00_ `log_index()`, which stops on a non-positive value)
+scale_index <- function(index) {
+  if (index_scale == "log") log_index(index) else index
+}
+
 #' The prepared panel of one specification (not written)
 #'
 #' `levels`, `share` and the other inputs can be passed in so that several
@@ -261,9 +274,9 @@ build_panel <- function(spec, levels = NULL,
     for (o in a$outcomes) {
       for (u in units) {
         rows <- panel$outcome == o & panel$unit == u & !is.na(panel$level_real)
-        panel[[variable]][rows] <- normalize_index(
+        panel[[variable]][rows] <- scale_index(normalize_index(
           panel$level_real[rows], panel$year[rows], spec$normalization_years
-        )
+        ))
       }
     }
   } else {
@@ -295,7 +308,8 @@ build_panel <- function(spec, levels = NULL,
     gdp$real_gdp_index <- NA_real_
     for (u in unique(gdp$unit)) {
       r <- gdp$unit == u
-      gdp$real_gdp_index[r] <- normalize_index(gdp$real_gdp[r], gdp$year[r], spec$normalization_years)
+      gdp$real_gdp_index[r] <- scale_index(normalize_index(gdp$real_gdp[r], gdp$year[r],
+                                                           spec$normalization_years))
     }
     panel$real_gdp_index <- gdp$real_gdp_index[m]
     assert_no_missing(panel, "real_gdp_index", 1970L:1988L, paste(label, "real_gdp_index"))
@@ -322,7 +336,8 @@ build_panel <- function(spec, levels = NULL,
     tg$index <- NA_real_
     for (u in units) {
       r <- tg$unit == u
-      tg$index[r] <- normalize_index(tg$level_real[r], tg$year[r], spec$normalization_years)
+      tg$index[r] <- scale_index(normalize_index(tg$level_real[r], tg$year[r],
+                                                 spec$normalization_years))
     }
     panel$total_gfcf <- tg$index[match(key, paste(tg$unit, tg$year))]
     assert_no_missing(panel, "total_gfcf", data_years, paste(label, "total_gfcf"))
@@ -342,6 +357,10 @@ build_panel <- function(spec, levels = NULL,
     arm = spec$arm,
     outcome_definition = spec$outcome_definition,
     normalization_years = spec$normalization_years,
+    # Scale of investment_index, real_gdp_index and total_gfcf (since
+    # 2026-10-24): "log" = 100 * ln(index / 100), "level" = the index; NA in
+    # rate panels.
+    index_scale = if (spec$outcome_measure == "volume_index") index_scale else NA_character_,
     outcome_years = a$start_year:post_end_year,
     covariates = paste("ADH (2015) replication data as published; treated-unit values",
                        "from", first_treated_year, "on are unreliable (territory,",
@@ -357,7 +376,8 @@ build_panel <- function(spec, levels = NULL,
   )
   if (has_total_gfcf) {
     attr(panel, "panel_info")$total_gfcf <- paste(
-      "total GFCF, own normalization window = 100: West10 StaLa real GFCF (1995 prices),",
+      "total GFCF, own normalization window = 100 (on the panel's index_scale):",
+      "West10 StaLa real GFCF (1995 prices),",
       "donors STAN08BIS total GFCF (GFCK, industry 0199); reported, not fitted, by the",
       "multiple-outcome runs (2026-10-08)")
   }
@@ -375,6 +395,16 @@ check_panel <- function(panel, spec) {
          spec$panel_id, ".", call. = FALSE)
   }
   label <- paste(spec$variant_id, "on", spec$panel_id)
+  # The panel's index scale must be the specification's (panels written before
+  # 2026-10-24 carry no `index_scale` and are on the level scale).
+  if (spec$outcome_measure == "volume_index") {
+    panel_scale <- attr(panel, "panel_info")$index_scale
+    if (is.null(panel_scale)) panel_scale <- "level"
+    if (!identical(panel_scale, spec$outcome_definition$scale)) {
+      stop(label, ": panel is on the ", panel_scale, " scale, the specification on the ",
+           spec$outcome_definition$scale, " scale.", call. = FALSE)
+    }
+  }
   x <- panel[panel$outcome %in% spec$outcomes &
                panel$unit %in% c(spec$treated_unit, spec$donors), ]
     #Check the outcome is not missing

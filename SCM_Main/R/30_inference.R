@@ -161,7 +161,8 @@ permutation_ratios <- function(paths, spec) {
       post <- y$period == "post"
       data.frame(unit = u, rmspe_pre = rmspe(y$gap[pre]), rmspe_post = rmspe(y$gap[post]),
                  mean_post_gap = mean(y$gap[post]),
-                 mean_post_gap_pct_of_synthetic = 100 * mean(y$gap[post] / y$synthetic[post]))
+                 mean_post_gap_pct_of_synthetic = mean(relative_gap_percent(
+                   y$gap[post], y$synthetic[post], spec$outcome_definition$scale)))
     }))
     r$post_pre_ratio <- r$rmspe_post / r$rmspe_pre
     r$ratio_rank <- rank(-r$post_pre_ratio, ties.method = "max")

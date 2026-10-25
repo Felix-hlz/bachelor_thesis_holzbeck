@@ -72,14 +72,18 @@
 #                         show whether the steps between them break at the seam.
 #                         Since 2026-10-06 also nominal GDP and the
 #                         new-assets-minus-GFCF difference in both outcome
-#                         scales (index points; pp of GDP);
+#                         scales (index points; pp of GDP), since 2026-10-24
+#                         also in log points (the log-index scale);
 #   seam_concept_drift.csv  concept drift between new assets (arm-2 treated
 #                         series) and GFCF (what the donors report), West10
 #                         (`seam_concept_drift()`, user request 2026-10-06): per
 #                         scale, the means over 1976-1988 and 1989-2002, the
 #                         shift of the mean after 1989, and its signed share of
 #                         the arm-2 total effect where the run's fit.csv exists
-#                         (negative: the drift pulls the estimate toward zero);
+#                         (negative: the drift pulls the estimate toward zero).
+#                         Since 2026-10-24 rows for index points and log
+#                         points; the index headline's effect is set against
+#                         the row of the active index scale (01_ `index_scale`);
 #   Figures/concept_drift_index_rate.{pdf,png}  GFCF and new fixed assets,
 #                         West10 1970-2002, side by side as real indices
 #                         (1976-1978 = 100) and as rates (% of nominal GDP);
@@ -488,6 +492,10 @@ seam_price_check <- function() {
   out$gdp_nominal_million_eur <- gdp_n[[2L]]
   out$new_assets_minus_gfcf_index_points <- index_of(out$new_assets_real_million_eur_1995) -
     index_of(out$gfcf_real_million_eur_1995)
+  # The same on the log-index scale of the panels since 2026-10-24 (log
+  # points, 100 * ln(index / 100); 00_ `log_index()`).
+  out$new_assets_minus_gfcf_log_points <- log_index(index_of(out$new_assets_real_million_eur_1995)) -
+    log_index(index_of(out$gfcf_real_million_eur_1995))
   out$new_assets_minus_gfcf_rate_pp <- 100 * (out$new_assets_nominal_million_eur -
                                                 out$gfcf_nominal_million_eur) / out$gdp_nominal_million_eur
   # Interval t-1/t is stored on year t; 1991 is the seam, the other intervals
@@ -532,7 +540,8 @@ seam_concept_drift <- function(price) {
     data.frame(
       scale = scale, unit = unit,
       mean_1976_1988 = mean(d[pre]), mean_1989_2002 = mean(d[post]), shift_of_mean = shift,
-      shift_pct_of_post_level = 100 * shift / mean(level_col[post]),
+      # NA for log points, whose shift is already about a percentage.
+      shift_pct_of_post_level = if (is.null(level_col)) NA_real_ else 100 * shift / mean(level_col[post]),
       value_1983 = d[price$year == 1983L], value_1988 = d[price$year == 1988L],
       value_1989 = d[price$year == 1989L], value_2002 = d[price$year == 2002L],
       effect_run = if (is.na(run)) NA_character_ else paste0("new_assets_branch/", run, " (", role, ")"),
@@ -544,15 +553,22 @@ seam_concept_drift <- function(price) {
   na_index <- 100 * price$new_assets_real_million_eur_1995 /
     mean(price$new_assets_real_million_eur_1995[price$year %in% 1976:1978])
   na_rate <- 100 * price$new_assets_nominal_million_eur / price$gdp_nominal_million_eur
+  # The index headline's gap is set against the drift on its own scale only
+  # (01_ `index_scale`; log points since 2026-10-24, index points until then).
+  index_run <- function(scale) if (identical(index_scale, scale)) runs$index else NA_character_
   out <- rbind(
     row("index", "index points (1976-1978 = 100)", "new_assets_minus_gfcf_index_points", na_index,
-        runs$index, "index headline"),
+        index_run("level"), "index headline"),
+    row("log_index", "log points (100 x ln(index / 100), index 1976-1978 = 100)",
+        "new_assets_minus_gfcf_log_points", NULL, index_run("log"), "index headline"),
     row("rate", "pp of nominal GDP", "new_assets_minus_gfcf_rate_pp", na_rate,
         runs$rate_own, "rate, own winner"),
     row("rate", "pp of nominal GDP", "new_assets_minus_gfcf_rate_pp", na_rate,
         if (is.na(runs$index)) NA_character_ else "rate", "rate, index estimator")
   )
-  if (anyNA(out$effect_mean_post_gap)) {
+  # Rows without an effect run (the index row on the inactive scale) are NA
+  # by design.
+  if (anyNA(out$effect_mean_post_gap[!is.na(out$effect_run)])) {
     message("Concept drift: some effect runs have no fit.csv yet; their shares are NA.")
   }
   out

@@ -1,6 +1,6 @@
 "arm","candidate","outcome","search","rmspe_search","rmspe_genoud","genoud_better_pct","weight_shift","note"
 "gfcf_total","full_path","gfcf_total","none (direct weights)",,,,,"direct weights: no V search, no check needed"
-"gfcf_total","blocks3","gfcf_total","optimx 'All', Synth's 2 starts + 2 x 8 perturbed restarts",3.52302579680926,3.54168646545887,-0.526886522327641,0.0156189143478631,""
+"gfcf_total","blocks3","gfcf_total","optimx 'All', Synth's 2 starts + 2 x 8 perturbed restarts",3.31073667506343,,,,"genoud error: System ist für den Rechner singulär: reziproke Konditionszahl = 1.38955e-16"
 "new_assets_branch","full_path","new_assets_total","none (direct weights)",,,,,"direct weights: no V search, no check needed"
 "new_assets_branch","full_path","agriculture","none (direct weights)",,,,,"direct weights: no V search, no check needed"
 "new_assets_branch","full_path","producing_industry","none (direct weights)",,,,,"direct weights: no V search, no check needed"

@@ -451,6 +451,21 @@ normalize_index <- function(value, year, window) {
   100 * value / denominator
 }
 
+#' Log index (since 2026-10-24, user decision): 100 * ln(index / 100), in log
+#' points relative to the unit's base mean
+#'
+#' The index keeps its arithmetic base mean of 100 (`normalize_index()`), as
+#' in Born et al. (2019), whose SCM code divides real GDP by its 1995 mean and
+#' then takes logs. NA stays NA; a non-positive or infinite index stops.
+log_index <- function(index) {
+  ok <- is.na(index) | (is.finite(index) & index > 0)
+  if (!all(ok)) stop("Log index: non-positive or infinite index values.", call. = FALSE)
+  100 * log(index / 100)
+}
+
+#' Back-transformation of a log index to the index (base mean = 100)
+index_from_log <- function(log_index) 100 * exp(log_index / 100)
+
 format_year_set <- function(years) {
   years <- sort(unique(as.integer(years)))
   if (length(years) > 1L && identical(years, seq.int(min(years), max(years)))) {

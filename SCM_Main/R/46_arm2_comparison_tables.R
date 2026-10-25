@@ -12,7 +12,9 @@
 #
 # Tables (Output/tables/arm2_estimator_comparison/, one .csv and one .tex
 # each; with SCM_COVARIATES=adh under Output/covariates_adh/):
-#   1 pre_fit        pre-treatment RMSPE 1976-1988, index points
+#   1 pre_fit        pre-treatment RMSPE 1976-1988, in the index unit (01_
+#                    `index_unit()`: log points since 2026-10-24, index
+#                    points until then)
 #   2 effects        mean gap 1989-2002 in % of the synthetic control; total
 #                    GFCF reported, not fitted (multiple-outcome runs only)
 #   3 holdout        validation RMSPE 1984-1988 of the fits to 1983 (42_),
@@ -131,7 +133,8 @@ val_pooled <- function(run) {
 #' Mean gap in % of the synthetic control over the post-period
 pct_gap <- function(path) {
   post <- path$period == "post"
-  100 * mean(path$gap[post] / path$synthetic[post])
+  mean(relative_gap_percent(path$gap[post], path$synthetic[post],
+                            outcome_definition(arm, "volume_index")$scale))
 }
 
 # ---------------------------------------------------------------------------
@@ -242,7 +245,7 @@ tex_tables <- function(tb) {
   }
   out <- list()
   out$pre_fit <- tex_table(main, num_cells(tb$pre_fit, outcomes, 2), column_labels[outcomes],
-    "Arm 2: pre-treatment fit of the estimators (RMSPE, index points, 1976--1988)",
+    paste0("Arm 2: pre-treatment fit of the estimators (RMSPE, ", index_unit(), ", 1976--1988)"),
     "tab:arm2-pre-fit",
     paste(common_note, "Multiple-outcome RMSPE refers to the de-meaned fit."))
   out$effects <- tex_table(main, num_cells(tb$effects, c(outcomes, "total_gfcf"), 1),
@@ -253,7 +256,7 @@ tex_tables <- function(tb) {
           "multiple-outcome weights (not available for the separate fits)."))
   out$holdout <- tex_table(main, num_cells(tb$holdout, c(outcomes, "branches_pooled"), 2),
     column_labels[c(outcomes, "branches_pooled")],
-    "Arm 2: holdout performance (validation RMSPE 1984--1988, index points)",
+    paste0("Arm 2: holdout performance (validation RMSPE 1984--1988, ", index_unit(), ")"),
     "tab:arm2-holdout",
     paste(common_note, "Each estimator is fitted to 1976--1983 and predicts 1984--1988. The same",
           "window served the estimator selection, so the comparison is indicative, not a test."))

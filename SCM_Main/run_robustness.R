@@ -272,11 +272,13 @@ for (a in names(arms)) {
   }
 }
 # The headline's placebo range only for variants on the headline's scale.
-index_scale <- startsWith(table$gap_unit, "index points")
-table[!index_scale, c("headline_mean_gap_1989_2002", "headline_placebo_gap_min",
+# (Rows in the volume index's unit: "log points ..." since 2026-10-24, "index
+# points ..." until then; 01_ `index_unit()`.)
+on_index_scale <- startsWith(table$gap_unit, index_unit())
+table[!on_index_scale, c("headline_mean_gap_1989_2002", "headline_placebo_gap_min",
                       "headline_placebo_gap_max")] <- NA
 table$within_headline_placebo_range <- ifelse(
-  index_scale, table$mean_gap_1989_2002 >= table$headline_placebo_gap_min &
+  on_index_scale, table$mean_gap_1989_2002 >= table$headline_placebo_gap_min &
     table$mean_gap_1989_2002 <= table$headline_placebo_gap_max, NA)
 table$japan_rule_triggered <- table$shock_donor_weight >
   base_specification("gfcf_total")$inference$relevant_weight

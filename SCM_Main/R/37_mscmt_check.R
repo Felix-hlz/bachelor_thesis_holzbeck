@@ -130,7 +130,8 @@ mscmt_check <- function(spec, panel, outcome) {
     gap <- as.numeric(dp$Y1plot) - synthetic
     c(rmspe_pre = rmspe(gap[pre]), rmspe_post = rmspe(gap[post]),
       mean_post_gap = mean(gap[post]),
-      mean_post_gap_pct = 100 * mean(gap[post] / synthetic[post]))
+      mean_post_gap_pct = mean(relative_gap_percent(gap[post], synthetic[post],
+                                                    spec$outcome_definition$scale)))
   }
   s <- summary_of(w_synth)
   e <- summary_of(w_exact)

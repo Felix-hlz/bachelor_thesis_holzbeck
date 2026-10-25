@@ -97,7 +97,8 @@ holdout_run <- function(spec, role) {
       rmspe_training = tr$rmspe_pre,
       rmspe_validation = rmspe(tr$path$gap[held]),
       mean_gap_validation = mean(tr$path$gap[held]),
-      mean_gap_validation_pct = 100 * mean(tr$path$gap[held] / tr$path$synthetic[held]),
+      mean_gap_validation_pct = mean(relative_gap_percent(
+        tr$path$gap[held], tr$path$synthetic[held], spec$outcome_definition$scale)),
       rmspe_refit_pre = rf$rmspe_pre,
       weight_change = sum(abs(tr$weights$weight - rf$weights$weight[match(tr$weights$unit, rf$weights$unit)])),
       nu_training = if (is.null(tr$extra$nu)) NA_real_ else tr$extra$nu,

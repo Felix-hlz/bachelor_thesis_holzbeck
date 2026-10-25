@@ -1,8 +1,8 @@
 "group","run","label","new_assets_total","agriculture","producing_industry","services"
-"Separate fits (headline)","full_path","One fit per series",3.18526483938219,3.75827076007445,2.54164931031342,3.05251504485386
-"Multiple outcomes: branches","mo_concat","Concatenated",3.7820321545131,4.84687808624181,4.47618715397688,4.99546308943762
-"Multiple outcomes: branches","mo_avg","Averaged",6.41737058849702,6.41759059363156,6.27298591935545,10.9779350580828
-"Multiple outcomes: branches","mo_combined","Combined",4.06900363043932,4.5878957501081,5.2296298158646,6.6417822417302
-"Multiple outcomes: branches + real GDP","mo_concat_plus_gdp","Concatenated",3.96923615359818,4.64632930506526,4.53958400753315,5.27239894183581
-"Multiple outcomes: branches + real GDP","mo_avg_plus_gdp","Averaged",3.98695841664396,4.73955579720646,6.16021477705471,6.79896053285775
-"Multiple outcomes: branches + real GDP","mo_combined_plus_gdp","Combined",3.7169902341858,4.82999566465578,5.38848907464228,5.70837670094499
+"Separate fits (headline)","full_path","One fit per series",2.90813344890544,4.03304369668155,2.36810217059912,2.8091538365243
+"Multiple outcomes: branches","mo_concat","Concatenated",3.29757023427353,5.61957051397397,3.51134248542159,4.02904216737586
+"Multiple outcomes: branches","mo_avg","Averaged",5.92140873554317,10.4853424291232,4.5158377060847,8.90266013433598
+"Multiple outcomes: branches","mo_combined","Combined",3.79104574073018,5.97819693883083,4.16542850902028,5.55605727566589
+"Multiple outcomes: branches + real GDP","mo_concat_plus_gdp","Concatenated",3.5049720159546,5.25473486091736,3.64697099459256,4.32236772790539
+"Multiple outcomes: branches + real GDP","mo_avg_plus_gdp","Averaged",4.51876928571322,7.86408346969047,5.46877288980454,7.40715691060365
+"Multiple outcomes: branches + real GDP","mo_combined_plus_gdp","Combined",3.57324728356679,5.15250722284002,4.68089995105282,5.16842800036154

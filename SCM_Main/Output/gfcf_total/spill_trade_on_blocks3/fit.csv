@@ -1,2 +1,2 @@
 "outcome","rmspe_pre","rmspe_pre_attainable","rmspe_post","post_pre_ratio","mean_post_gap","gap_unit","mean_post_gap_pct_of_synthetic","v_search","rmspe_pre_synth_starts","west10_ratio_rank"
-"gfcf_total",5.32905246605876,,12.6252433806471,2.36913474976245,-3.21732434693416,"index points (1976-1978 = 100)",-1.50512908339482,"optimx 'All', Synth's 2 starts + 2 x 8 perturbed restarts",5.35311050961314,"11 of 13"
+"gfcf_total",5.54835844470605,,8.18417270271615,1.47506199973887,-0.95601660919067,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-0.630648541083326,"optimx 'All', Synth's 2 starts + 2 x 8 perturbed restarts",5.56479854292299,"11 of 13"

@@ -29,7 +29,8 @@
 #     plus the covariates, V by Synth's one-stage search on the whole
 #     pre-period outcome fit (ADH 2010; ADH 2015 fn. 17), searched with
 #     optimx "All" (`optimizer`). Arm 2 has `blocks1` only: its second training block would be
-#     1976-1978, the normalization base (constant 100);
+#     1976-1978, the normalization base (constant 100; under the log scale
+#     since 2026-10-24 about 0, see `outcome_block_windows()`);
 #   - superseded on 2026-10-01: `adh_cv` (ADH 2015 cross-validation; Klößner
 #     et al. 2018), kept buildable for the archive, and `two_avg` (two outcome
 #     averages, Synth's default search), removed on 2026-10-06 (user decision:
@@ -142,10 +143,51 @@ arm_definition <- function(arm) {
 
 outcome_measures <- c("volume_index", "nominal_rate")
 
+# Scale of the volume index (user decision 2026-10-24; README §1):
+#   - "log" (since 2026-10-24): L = 100 * ln(I / 100), where I is the index
+#     with each unit's mean over `normalization_years` = 100 (00_ `log_index()`),
+#     as in Born et al. (2019), who normalize real GDP to its own 1995 mean and
+#     take logs in their SCM code (`SCM_Main.m`, l. 29). Gaps are in log
+#     points; the gap in % of the synthetic control is 100 * (exp(gap / 100) - 1)
+#     (`relative_gap_percent()`). Back-transformed, the synthetic control is a
+#     weighted geometric mean of the donors' indices;
+#   - "level" (until 2026-10-24): the index I itself; gaps in index points.
+# To switch back to the index in levels, set "level" and rerun from
+# 13_build_panel.R (the level panels are kept in Data/Prepared; code and
+# outputs of the last level run: Archive/level_index_2026-10-24/).
+# The panel columns keep their names under both scales (`investment_index`,
+# `real_gdp_index`, `total_gfcf`); the scale is recorded in the panel id
+# ("logindex" / "index"), the panel metadata, `outcome_definition()$scale`
+# and every unit label (`gap_unit()`). The nominal rate is never logged.
+index_scales <- c("log", "level")
+index_scale <- "log"
+if (!index_scale %in% index_scales) {
+  stop("index_scale must be one of ", paste(index_scales, collapse = ", "), ".", call. = FALSE)
+}
+
+#' Short unit of the volume index's gaps: "log points" or "index points"
+index_unit <- function(scale = index_scale) {
+  if (scale == "log") "log points" else "index points"
+}
+
+#' Gap in percent of the synthetic control, year by year
+#'
+#' `scale` is `spec$outcome_definition$scale`. Level outcomes (the index in
+#' levels, the nominal rate): 100 * gap / synthetic. Log index: the treated
+#' and synthetic indices relate as exp(gap / 100), so 100 * (exp(gap / 100) - 1);
+#' this is the same quantity, computed after back-transforming both paths.
+relative_gap_percent <- function(gap, synthetic, scale) {
+  if (length(scale) != 1L || !scale %in% index_scales) {
+    stop("relative_gap_percent(): unknown scale '", paste(scale, collapse = ","), "'.", call. = FALSE)
+  }
+  if (scale == "log") 100 * (exp(gap / 100) - 1) else 100 * gap / synthetic
+}
+
 #' Concept, sources, price basis and scaling of an arm's outcome
 #'
 #' Metadata only; the loaders (10_/11_) implement it. `volume_index` is the
 #' base specification's measure; `nominal_rate` is the appendix variant `rate`.
+#' `scale`: `index_scale` for the volume index, "level" for the rate.
 outcome_definition <- function(arm, measure) {
   a <- arm_definition(arm)
   measure <- match.arg(measure, outcome_measures)
@@ -153,8 +195,15 @@ outcome_definition <- function(arm, measure) {
     common <- list(
       variable = "investment_index",
       price_basis = "real",
-      scaling = paste("index, each unit's own mean over normalization_years = 100",
-                      "(base specification 1976-1978; normalize_index)")
+      scale = index_scale,
+      scaling = if (index_scale == "log") {
+        paste("log index, 100 * ln(index / 100), index = each unit's own mean over",
+              "normalization_years = 100 (base specification 1976-1978;",
+              "normalize_index, log_index)")
+      } else {
+        paste("index, each unit's own mean over normalization_years = 100",
+              "(base specification 1976-1978; normalize_index)")
+      }
     )
     specific <- if (a$arm == "gfcf_total") {
       list(concept = "gross fixed capital formation (Bruttoanlageinvestitionen)",
@@ -171,6 +220,7 @@ outcome_definition <- function(arm, measure) {
     common <- list(
       variable = "investment_rate",
       price_basis = "nominal",
+      scale = "level",
       scaling = "percent of nominal GDP, not indexed"
     )
     specific <- if (a$arm == "gfcf_total") {
@@ -188,7 +238,10 @@ outcome_definition <- function(arm, measure) {
 
 #' Unit of a specification's gaps, for tables and axis labels
 gap_unit <- function(spec) {
-  if (spec$outcome_measure == "volume_index") {
+  if (spec$outcome_measure == "volume_index" && spec$outcome_definition$scale == "log") {
+    sprintf("log points (100 x ln(index / 100), index %s = 100)",
+            format_year_set(spec$normalization_years))
+  } else if (spec$outcome_measure == "volume_index") {
     sprintf("index points (%s = 100)", format_year_set(spec$normalization_years))
   } else {
     "percentage points of nominal GDP"
@@ -341,7 +394,11 @@ outcome_block_length <- 5L
 #' truncates in the same way (arm 1, fit to 1979: 1975-1979, 1970-1974).
 #' A block that equals the normalization base (`normalization_years`) is
 #' dropped (since 2026-10-06): it is 100 for every unit, so it cannot affect W,
-#' and Synth cannot scale a constant predictor. This happens only on a 1976
+#' and Synth cannot scale a constant predictor. Under the log scale (since
+#' 2026-10-24) the block's mean is 100 x mean(ln(I / 100)), which is about 0
+#' (at most 0, by Jensen's inequality) and differs across units only by the
+#' curvature of the log within the base years; the rule is kept: such a block
+#' carries no pre-treatment information about the paths. This happens only on a 1976
 #' start with k = 3 (1976-1978; `donors_stan76` on `blocks3`) and changes no
 #' design that ran before.
 outcome_block_windows <- function(fit_years, k, block_length = outcome_block_length,
@@ -827,7 +884,8 @@ normalization_years <- function(spec, fit_years) {
 #' it is compatible)
 #'
 #' An outcome predictor averaged exactly over the base is 100 for every unit
-#' and so constant; this covers a one-year base with the full path and a block
+#' and so constant (under the log scale about 0 and nearly constant; treated
+#' the same way); this covers a one-year base with the full path and a block
 #' that equals the base. Under cross-validated V the base must also end before
 #' the validation window (the main stage's predictor window); otherwise the
 #' training predictors carry validation-window information, and it must not
@@ -842,7 +900,8 @@ normalization_base_problem <- function(spec, stages, base) {
     for (x in s$special) {
       if (identical(x[[1L]], outcome) && setequal(x[[2L]], base)) {
         return(paste0("the outcome predictor over ", format_year_set(base),
-                      " equals the normalization base and is constant (100)."))
+                      " equals the normalization base and is constant (100; about 0 ",
+                      "under the log scale)."))
       }
     }
   }
@@ -859,18 +918,25 @@ normalization_base_problem <- function(spec, stages, base) {
   NULL
 }
 
-#' Id of the prepared panel: arm, outcome measure and normalization window
+#' Id of the prepared panel: arm, outcome measure (with the index scale) and
+#' normalization window
 #'
-#' An index panel exists once per normalization window, e.g.
-#' "gfcf_total_index_1976-1978" for the arm-1 base specification. A
-#' specification that starts before its arm's first data year has its own
-#' panel (its donor pool from its start year; 13_ `panel_scope()`), marked
-#' "_from<year>", e.g. "new_assets_branch_index_1976-1978_from1970".
+#' An index panel exists once per scale and normalization window, e.g.
+#' "gfcf_total_logindex_1976-1978" for the arm-1 base specification under the
+#' log scale ("gfcf_total_index_1976-1978" under the level scale, the only
+#' scale until 2026-10-24). A specification that starts before its arm's
+#' first data year has its own panel (its donor pool from its start year; 13_
+#' `panel_scope()`), marked "_from<year>", e.g.
+#' "new_assets_branch_logindex_1976-1978_from1970".
 panel_id <- function(arm, outcome_measure, normalization_years,
                      start_year = arm_definition(arm)$start_year) {
   paste(c(
     arm,
-    if (outcome_measure == "volume_index") c("index", format_year_set(normalization_years)) else "rate",
+    if (outcome_measure == "volume_index") {
+      c(if (index_scale == "log") "logindex" else "index", format_year_set(normalization_years))
+    } else {
+      "rate"
+    },
     if (start_year < arm_definition(arm)$start_year) paste0("from", start_year)
   ), collapse = "_")
 }
@@ -1186,7 +1252,8 @@ variant_registry <- list(
   ),
   blocks1 = blocks_variant(1L, both_arms),
   # Arm 1 for the index; arm 2's second training block (1976-1978) equals the
-  # normalization base and is constant (100). In arm 2 status "rate_only"
+  # normalization base and is constant (100; about 0 under the log scale
+  # since 2026-10-24). In arm 2 status "rate_only"
   # (since 2026-10-06): built only as a base of `rate` for the rate selection
   # (`selection_candidates_rate`), never by `arm_specifications()`.
   blocks2 = modifyList(blocks_variant(2L, both_arms), list(

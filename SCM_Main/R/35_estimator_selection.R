@@ -187,7 +187,8 @@ run_selection_arm <- function(arm, measure = "volume_index") {
       rmspe_training = tr$rmspe_pre,
       rmspe_validation = rmspe(tr$path$gap[held]),
       mean_gap_validation = mean(tr$path$gap[held]),
-      mean_gap_validation_pct = 100 * mean(tr$path$gap[held] / tr$path$synthetic[held]),
+      mean_gap_validation_pct = mean(relative_gap_percent(
+        tr$path$gap[held], tr$path$synthetic[held], full$outcome_definition$scale)),
       rmspe_refit_pre = rf$rmspe_pre,
       rmspe_refit_post = rf$rmspe_post,
       mean_post_gap_refit = rf$extra$post_mean_gap,

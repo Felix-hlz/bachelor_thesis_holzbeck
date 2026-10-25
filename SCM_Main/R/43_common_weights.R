@@ -11,26 +11,39 @@
 #      the mean pre-treatment gap is zero (W does not match the branches; a
 #      constant level difference would otherwise appear as a lasting gap;
 #      trend differences are not removed);
-#   4. aggregation: components-based total = sum_b s_b x shifted branch
-#      synthetic, with West10's 1976-1978 branch shares at 1995 prices. For
-#      West10 the total index equals the share-weighted branch indices
-#      (StaLa 1995 prices are additive; checked below), so the total gap splits
-#      exactly into the contributions s_b x gap_b. The components-based total
-#      is shown next to the headline's direct synthetic total. The fixed shares
-#      weight indices with the same 1976-1978 base, so s_b x I_b,t =
-#      100 L_b,t / mean(L_total, 1976-1978): this is adding up levels, and each
-#      branch's effective weight in year t is its year-t share (structural
-#      change is captured; README §2.3, step 4). Born et al. instead apply
-#      fixed shares to log series, which do not adapt to structural change;
+#   4. aggregation, as in Born et al. (`SCM_Unmatched_Components.m`, l. 170-172;
+#      paper fn. 18; since 2026-10-24): components-based total = sum_b s_b x
+#      the UNSHIFTED branch synthetic, with fixed shares s_b (here West10's
+#      1976-1978 branch shares at 1995 prices; Born et al.: average GDP
+#      shares), then shifted as a whole by its mean 1976-1988 gap against
+#      West10's total. It is shown next to the headline's direct synthetic
+#      total. Contributions to the total gap: s_b x mean post gap of the
+#      shifted branch b.
+#      - Log scale (01_ `index_scale`, since 2026-10-24): the shares weight
+#        log series, as in Born et al. This is a first-order (log-linear)
+#        approximation of the adding-up of levels, exact only for small
+#        deviations from the base and constant shares. The contributions then
+#        do not add up exactly to the components-based gap; the difference
+#        (`aggregation_residual`) is West10's total minus its share-weighted
+#        log branches, de-meaned over 1976-1988 and averaged over 1989-2002
+#        (the synthetic side cancels).
+#      - Level scale (until 2026-10-24): West10's total index equals its
+#        share-weighted branch indices (StaLa 1995 prices are additive), so
+#        the procedure equals summing the shifted branch synthetics and the
+#        total gap splits exactly into the contributions (residual 0). The
+#        fixed shares then weight indices with the same 1976-1978 base, so
+#        s_b x I_b,t = 100 L_b,t / mean(L_total, 1976-1978): adding up levels,
+#        with each branch's effective weight in year t its year-t share;
 #   5. no inference; a band of +-1 SD of each series' pre-treatment gap, as in
 #      Born et al.
 #
 # Outputs (Output/new_assets_branch/common_weights/):
 #   common_weights_paths.csv    year, series, treated, synthetic (unshifted
 #                               and shifted), gaps, band
-#   common_weights_summary.csv  one row per series: share, shift, pre-RMSPE,
-#                               band, mean post gap 1989-2002, contribution to
-#                               the total gap, years outside the band
+#   common_weights_summary.csv  one row per series: gap unit, share, shift,
+#                               pre-RMSPE, band, mean post gap 1989-2002,
+#                               contribution to the total gap, aggregation
+#                               residual (components row), years outside the band
 #   common_weights_weights.csv  the weights used
 #   Figures/common_weights.{png,pdf}
 #   input_manifest.csv, session_info.txt   run record
@@ -92,10 +105,14 @@ run_common_weights <- function(arm = "new_assets_branch") {
     stop("West10's branch levels do not add up to the total.", call. = FALSE)
   }
   shares <- shares / sum(shares)
+  scale <- spec$outcome_definition$scale
+  to_index <- function(x) if (scale == "log") index_from_log(x) else x
   treated_total <- series_of(total, spec$treated_unit)
-  composed <- Reduce(`+`, Map(function(b, s) s * series_of(b, spec$treated_unit),
+  # Data check on the index itself (exact under both scales): West10's total
+  # index is its share-weighted branch index.
+  composed <- Reduce(`+`, Map(function(b, s) s * to_index(series_of(b, spec$treated_unit)),
                               common_weights_branches, shares))
-  if (max(abs(composed - treated_total)) > 1e-9) {
+  if (max(abs(composed - to_index(treated_total))) > 1e-9) {
     stop("West10's total index is not the share-weighted branch index.", call. = FALSE)
   }
 
@@ -110,11 +127,15 @@ run_common_weights <- function(arm = "new_assets_branch") {
                gap_shifted = treated - synthetic - shift, shift = shift)
   })
   names(rows) <- common_weights_branches
-  comp_synthetic <- Reduce(`+`, Map(function(r, s) s * r$synthetic_shifted, rows, shares))
+  # Born et al.: fixed-share sum of the unshifted component synthetics, then
+  # one shift that matches West10's total over the pre-period (header, step 4).
+  comp_synthetic <- Reduce(`+`, Map(function(r, s) s * r$synthetic, rows, shares))
+  comp_shift <- mean((treated_total - comp_synthetic)[in_pre])
   rows$components_total <- data.frame(
     series = "components_total", year = years, treated = treated_total,
-    synthetic = comp_synthetic, synthetic_shifted = comp_synthetic,
-    gap = treated_total - comp_synthetic, gap_shifted = treated_total - comp_synthetic, shift = 0)
+    synthetic = comp_synthetic, synthetic_shifted = comp_synthetic + comp_shift,
+    gap = treated_total - comp_synthetic, gap_shifted = treated_total - comp_synthetic - comp_shift,
+    shift = comp_shift)
   rows$direct_total <- data.frame(
     series = "direct_total (headline)", year = years, treated = treated_total,
     synthetic = direct, synthetic_shifted = direct, gap = treated_total - direct,
@@ -131,20 +152,34 @@ run_common_weights <- function(arm = "new_assets_branch") {
     share <- if (b %in% common_weights_branches) shares[[b]] else NA_real_
     sd_pre <- stats::sd(r$gap_shifted[in_pre])
     data.frame(
-      series = b, share_1976_1978 = share, shift = r$shift[1L],
+      series = b, gap_unit = gap_unit(spec), share_1976_1978 = share, shift = r$shift[1L],
       rmspe_pre_unshifted = rmspe(r$gap[in_pre]), rmspe_pre = rmspe(r$gap_shifted[in_pre]),
       band_sd = sd_pre,
       mean_post_gap = mean(r$gap_shifted[in_post]),
-      mean_post_gap_pct_of_synthetic = 100 * mean(r$gap_shifted[in_post] / r$synthetic_shifted[in_post]),
+      mean_post_gap_pct_of_synthetic = mean(relative_gap_percent(
+        r$gap_shifted[in_post], r$synthetic_shifted[in_post], scale)),
       contribution_to_total_gap = if (is.na(share)) NA_real_ else share * mean(r$gap_shifted[in_post]),
+      aggregation_residual = NA_real_,
       post_years_outside_band = sum(abs(r$gap_shifted[in_post]) > sd_pre)
     )
   }))
   rownames(summary) <- NULL
-  # The contributions add up to the components-based total's mean post gap.
-  contrib <- sum(summary$contribution_to_total_gap, na.rm = TRUE)
-  if (abs(contrib - summary$mean_post_gap[summary$series == "components_total"]) > 1e-9) {
+  # The contributions add up to the components-based total's mean post gap
+  # exactly on the level scale and approximately on the log scale (header,
+  # step 4); the difference is reported on the components row.
+  comp_row <- summary$series == "components_total"
+  residual <- summary$mean_post_gap[comp_row] - sum(summary$contribution_to_total_gap, na.rm = TRUE)
+  summary$aggregation_residual[comp_row] <- residual
+  if (scale == "level" && abs(residual) > 1e-9) {
     stop("Branch contributions do not add up to the components-based total gap.", call. = FALSE)
+  }
+  # Check of the residual's source: West10's total minus its share-weighted
+  # branches on the analysis scale, de-meaned over the pre-period, averaged
+  # over the post-period (0 on the level scale).
+  d <- treated_total - Reduce(`+`, Map(function(b, s) s * series_of(b, spec$treated_unit),
+                                       common_weights_branches, shares))
+  if (abs(residual - (mean(d[in_post]) - mean(d[in_pre]))) > 1e-9) {
+    stop("The aggregation residual is not West10's de-meaned aggregation error.", call. = FALSE)
   }
   list(paths = paths, summary = summary, weights = w, spec = spec)
 }
@@ -165,7 +200,12 @@ draw_common_weights <- function(paths, spec) {
     hi <- x$synthetic_shifted + x$band_sd
     graphics::plot(NA, xlim = range(x$year),
                    ylim = range(c(lo, hi, x$treated, comp$synthetic_shifted)),
-                   xlab = "", ylab = "index (1976-1978 = 100)", main = title)
+                   xlab = "", main = title,
+                   ylab = if (spec$outcome_definition$scale == "log") {
+                     "log points, 100 x ln(index / 100), 1976-1978 = 100"
+                   } else {
+                     "index (1976-1978 = 100)"
+                   })
     graphics::polygon(c(x$year, rev(x$year)), c(hi, rev(lo)), col = "grey85", border = NA)
     graphics::abline(v = spec$treatment_year - 0.5, lty = 3)
     graphics::lines(x$year, x$treated, lwd = 1.8)

@@ -132,7 +132,8 @@ order_result <- function(fit, spec, order, run_placebos = TRUE) {
     rmspe_post = rmspe(gap[post]),
     post_pre_ratio = rmspe(gap[post]) / rmspe(gap[pre]),
     mean_post_gap = mean(gap[post]),
-    mean_post_gap_pct = 100 * mean(gap[post] / synthetic[post]),
+    mean_post_gap_pct = mean(relative_gap_percent(gap[post], synthetic[post],
+                                                  spec$outcome_definition$scale)),
     weight_shift_vs_canonical = sum(abs(w[fit$weights$unit] - fit$weights$weight)) / 2
   )
   placebos <- NULL

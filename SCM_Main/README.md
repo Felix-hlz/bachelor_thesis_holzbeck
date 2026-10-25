@@ -68,7 +68,7 @@ archived with their outputs in `SCM_Main/Archive/SCM_Main_2026-09-29/`
 | Donor pool | ADH-16: AUS, AUT, BEL, DNK, FRA, GRC, ITA, JPN, NLD, NZL, NOR, PRT, ESP, CHE, GBR, USA | the 8 ADH donors complete from 1976: AUS, AUT, BEL, ITA, NLD, NOR, ESP, USA |
 | Pre-period | 1970–1988 | 1976–1988 |
 | Treatment / post | first treated year 1989 / 1989–2002 | 1989 / 1989–2002 |
-| Outcome scaling | index, own 1976–1978 mean = 100 | index, own 1976–1978 mean = 100 |
+| Outcome scaling | **log index** 100 × ln(I / 100), I = index with own 1976–1978 mean = 100 (since 2026-10-24; until then the index I in levels) | the same |
 | Headline design | `full_path`: full outcome path, direct weights (tie with `blocks3` in the holdout, broken in favour of the design without a V search; since 2026-10-12, §2.0). Complement, run fully: `blocks3` (three five-year outcome averages plus covariates, V by the best of several starts). *Until 2026-10-12: `blocks3` headline, `full_path` robustness* | `full_path`: full outcome path, direct weights (holdout winner over one block plus covariates; §2.0) |
 
 - **First treated year 1989** (supervisor's decision, 2026-09-29): the Wall fell
@@ -80,6 +80,28 @@ archived with their outputs in `SCM_Main/Archive/SCM_Main_2026-09-29/`
 - **Gaps are in index points** (each unit's 1976–1978 mean = 100), not in euros
   or in percent of GDP. Relative gaps are gap / synthetic in percent. Every
   table and figure states which one it shows.
+  *Superseded 2026-10-24 (user decision; switch to the log index, see "Log
+  index" below):* gaps of the volume index are in **log points** of
+  L = 100 × ln(I / 100); relative gaps are 100 × (exp(gap / 100) − 1), the same
+  quantity as gap / synthetic computed on the back-transformed indices. The
+  nominal rate stays in percentage points of GDP. Every table and figure
+  states its unit (`gap_unit()`).
+- **Log index (since 2026-10-24; user decision, following Born et al. 2019):**
+  every volume-index outcome (and `real_gdp_index`, `total_gfcf`) enters as
+  L = 100 × ln(I / 100), where I is the unchanged index with each unit's
+  arithmetic 1976–1978 mean = 100. Born et al. divide real GDP by its 1995
+  mean and take logs in their SCM code (`SCM_Main.m`, l. 29). Consequences:
+  the fit is judged in proportional (log-point) deviations; back-transformed,
+  the synthetic control is a weighted geometric mean of the donors' indices;
+  the implied model is multiplicative in the investment volumes. One setting,
+  `index_scale` in `01_specifications.R`, selects the scale; `"level"` restores
+  the index in levels after a rerun from `13_build_panel.R` (the level panels
+  stay in `Data/Prepared/`; code and outputs of the last level run:
+  `Archive/level_index_2026-10-24/`, with instructions). Column names are
+  kept; the scale is in the panel id (`*_logindex_*`) and its metadata. The
+  index-scale check `47_log_index_check.R` was moved to that archive folder
+  (user request). Reasons and literature: project_context.md, 2026-10-21 and
+  2026-10-24.
 - **Arm 2 concept caveat:** the treated outcome is new fixed assets, while the
   donors report GFCF. Results are described as West10 new-assets outcomes
   relative to counterfactuals built from donor sectoral GFCF. The StaLa
@@ -842,6 +864,19 @@ the four `norm_preperiod` panels were deleted with the user's confirmation):
      They aggregate the unshifted synthetics and shift the total by its mean
      pre-period gap. With additive levels this equals shifting each branch
      first, as here;
+     *Update 2026-10-24 (user decision: "do it in the same way as Born did";
+     their code and paper §3.1, fn. 17–18 re-checked):* with the switch to the
+     log index, `43_` follows Born et al. exactly: fixed shares (still
+     West10's 1976–1978 shares) applied to the log branch synthetics, the
+     unshifted synthetics summed and the sum shifted as a whole by its mean
+     1976–1988 gap against West10's total. This is a log-linear approximation;
+     the branch contributions s_b × gap_b no longer add up exactly to the
+     components-based gap, and the summary reports the difference
+     (`aggregation_residual`: West10's total log index minus its
+     share-weighted log branches, de-meaned over 1976–1988, averaged over
+     1989–2002). On the level scale the code gives the earlier results
+     (verified 2026-10-24). The argument above for fixed shares on indices
+     applies to the level scale only;
   5. no inference; the ±1 SD band of the pre-treatment gap, as in Born et al.
   Not in the registry yet. *Implemented 2026-10-06 (user decision: "a
   simplistic script") as `R/43_common_weights.R`, still outside the registry;
@@ -1163,6 +1198,7 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
     - Born-style (fixed shares on logs, shift after aggregation): −4.63%;
     - direct headline total: −3.32%.
     - The current aggregation is kept (why: §2.3, step 4). The result does not hinge on the aggregation.
+    - *Superseded 2026-10-24 (user decision):* with the switch to the log index, the Born-style aggregation (fixed shares on logs, shift after aggregation) is used (§2.3, step 4, update of 2026-10-24); results under "Switch to the log index (2026-10-24)" below.
   - **Findings and decisions on the common-weights robustness (2026-10-06):**
     - **Role (user decision 2026-10-06, "I'll keep it as it is"):** the arm-2 analyses stay as they are. Standard SCM per outcome (total GFCF, total Neue Anlagen, each branch, every fit with its own weights) is the headline. The branches with the weights of total Neue Anlagen (`full_path`) are the Born-style robustness check. GFCF weights for all series were considered and not adopted.
     - **Why not GFCF weights (scratch `weight_sources.R`, `Archive/scratch_evidence_2026-10-05_06/`):**
@@ -1423,6 +1459,7 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
 - The numbers equal those in the bullets above. Conclusions and wording: notes A5, "Arm-2 estimator comparison".
 
 **Index-scale check of the headlines (2026-10-09; user request: "a small check"; `R/47_log_index_check.R`).**
+*2026-10-24: the log index is now the main scale (user decision), and this check was retired: the script was moved to `Archive/level_index_2026-10-24/R/` (it works on the level-index code only); its outputs stay in `Output/diagnostics/log_index/` as the record of the level-versus-log comparison of 2026-10-09.*
 - **Design:** the selected estimators (arm 1 `blocks3`, arm 2 `full_path`) and, as a scale-only reference, arm-1 `full_path` are refitted on a log index, L = 100 · ln(index / 100).
   - Only the outcome column, and with it every outcome predictor, is transformed in memory. Panels, donors, years, covariates and Synth settings are unchanged.
   - The weights do not depend on the constant or scale of the log.
@@ -1528,6 +1565,24 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
   | Synth's genoud | 2.512 | 19.74 |
 
   Correctly computed, `blocks2` equals `blocks1` (2.512 / 19.74 with restarts and with genoud). It stays far above the tie threshold (14.343 × 1.01 = 14.49), so the selection is unchanged and the pipeline was not changed. `blocks2`'s row in `selection_table.csv` stems from the failed search. The tie of `full_path` and `blocks3` cannot be affected: `blocks3`'s training fit equals the full-path optimum (1.848), which no candidate can beat in training.
+
+
+**Switch to the log index (2026-10-24/25; user decision; design §1 "Log index", §2.3 step 4).**
+- **Implementation:** `01_` `index_scale = "log"` (one setting; `"level"` restores the index in levels), `00_` `log_index()` / `index_from_log()`, `13_` `scale_index()` on `investment_index`, `real_gdp_index` and `total_gfcf`, new panels `*_logindex_1976-1978*.rds` (SOURCES.md), `relative_gap_percent()` at every relative-gap site (`20_`, `21_`, `30_`, `35_`, `37_`, `38_`, `42_`, `43_`, `46_`), unit labels via `gap_unit()` / `index_unit()` (also `run_robustness.R`'s placebo-range rows and the `46_` captions), concept drift on both index scales (`14_`), Born-style aggregation in `43_`. `47_log_index_check.R` moved to `Archive/level_index_2026-10-24/` with a snapshot of the level code, outputs and panels.
+- **Verification before the reruns:** with `index_scale = "level"` the changed code reproduces the stored `full_path` fits and relative gaps of both arms exactly and the common-weights results to 1e-13 (scratch, session scratchpad). The log panels equal 100 × ln(level panel / 100) exactly; keys, units, years and all other columns are identical; the rate panels' data are unchanged.
+- **Runs (all exit 0; 2026-10-24 to 2026-10-25, with pauses while the computer slept):** `13_`; `35_` (and with `SCM_COVARIATES=adh`); `run_headline.R selected spill_trade`, `gfcf_total:blocks3`, `gfcf_total:spill_trade_on_blocks3`, the six arm-2 multiple-outcome runs; `30_` for all of them; `36_` (selected, `gfcf_total:blocks3`); `37_`, `39_`, `41_`, `42_`, `43_`, `44_`, `45_`, `14_`; `run_robustness.R` (default and `gfcf_total:blocks3`); `46_`; `38_` for `gfcf_total:blocks3` (10 orders in 5 parallel processes). Not rerun because their inputs are unchanged: the rate runs (`rate`, `rate_on_*`, `selected_rate`, the rate selection; their panels' data are identical and the index selection, which `rate` builds on, is unchanged).
+- **Selection unchanged:** arm 1 `full_path` (tie with `blocks3`, validation 11.595 log points for both; genoud failed numerically for `blocks3`, as on 2026-10-09, so the reliability step could not exclude it); arm 2 `full_path` (runner-up `blocks1`). The ADH covariate set selects the same. **Holdout fit 1984–1988 on a common scale** (log fits back-transformed to index points): arm 1 14.34 → 13.53 (−5.7%), arm 2 total 11.78 → 11.18 (−5.1%); every candidate predicts the held-out years better than on the level scale (blocks1 −2.1%, blocks2 −30% because its level fit sat at a poor local optimum).
+- **Headlines (mean gap 1989–2002, % of synthetic; level → log; permutation rank / p):**
+  - Arm 1 `full_path`: −4.23 → −4.39%; rank 10 → 7 of 17, p 0.588 → 0.412. Weights GRC .31, CHE .29, ITA .21, NLD .19 (level GRC .36, CHE .24, ITA .23, NLD .17). Pre-RMSPE 3.03 log points (3.14 index points after back-transformation; level 3.33).
+  - Arm 1 `blocks3` (complement): −2.12 → −4.40%; rank 12 → 10 (p 0.706 → 0.588). Weights CHE .45, GRC .32, BEL .22, NOR .01, near the second local optimum of the level scale (2026-10-17). MSCMT: no better V (3.3120 vs 3.3107), no flag. Placebo engine check: package rank 10 (p 0.588), own route rank 11 (p 0.647); on the level scale both routes gave 12. Synth 1.2-0 band: q 6.47, 8 of 14 post years outside (level 6 of 14). `blocks1`/`blocks2` refits now reach about the same fit (3.31; −4.40% / −4.37%), so the arm-1 designs agree at about −4.4%.
+  - Arm 2 `full_path`: total −3.32 → −3.18% (rank 8 → 6 of 9); agriculture −17.59 → −17.86% (rank 1, p 0.111); producing industry −16.23 → −16.23% (rank 1, p 0.111); services +2.63 → +2.39% (rank 8 → 6).
+  - `spill_trade`: arm 1 −2.20 → −3.65%; arm 2 total +0.99 → −0.24%. `spill_trade_on_blocks3`: −1.51 → −0.63% (rank 11 of 13 both).
+  - Multiple-outcome estimators (arm 2): totals less negative (`mo_concat` −12.27 → −10.68%, `mo_avg` −20.06 → −15.30%, `mo_combined` −14.78 → −12.31%; with GDP −12.73 to −17.09%), services less negative (e.g. `mo_concat` −11.95 → −8.33%); producing industry unchanged at −17 to −23% (rank 1 in every run). The 2026-10-08 reading (robust producing-industry decline; estimator-dependent total and services sign) still holds, with a smaller disagreement.
+- **Robustness table (120 rows):** Japan rule not triggered. Rows outside the headline's placebo range: 13 of 98 (level 21 of 98); 10 flags changed, 9 of them from outside to inside (mostly multiple-outcome services rows), one from inside to outside (`mo_combined_plus_gdp` producing industry). Headline placebo ranges (log points): arm 1 −33.0 to 25.6.
+- **Conformal inference:** Synth 1.2-0 band (90%): arm 1 `full_path` 9 of 14 post years outside (unchanged), arm-2 total 5 of 14 (level 6). CWZ joint moving-block p: arm 1 0.152 → 0.242; arm-2 total 0.074 → 0.037 (the smallest attainable value, 1/27); median per-year interval width arm 1 36.6 → 24.3, arm-2 total 71.7 → 49.0 (log points vs index points). No interval reaches the grid limits.
+- **Common weights (Born et al. exactly; `43_`):** components-based total −3.77% (level, additive aggregation: −5.19%; the 2026-10-06 Born-style scratch on the level index: −4.63%); direct headline total −3.18%. Contributions to the components gap (log points): producing industry −6.75, services +2.11, agriculture −0.25; sum −4.89 against the components gap −4.01, i.e. `aggregation_residual` +0.88 log points (about a fifth of the gap: the log-linear aggregation of West10's own branches drifts away from its total as the branch shares change).
+- **Concept drift (`14_`):** shift of the mean new-assets-minus-GFCF difference after 1989: +0.65 log points; share of the arm-2 total effect −0.19 (level −0.19).
+- **Donor-order check of `blocks3` (`38_`; 10 orders in 5 parallel processes, about 150 min per order; summary rewritten 2026-10-25, exit 0):** pre-RMSPE 3.3107–3.3120 in every order, mean post gap −4.39% to −4.62%, weight shift against the canonical order at most 0.008, West10's rank 10–11 of 17 (p 0.588–0.647). On the level scale the orders spread over 3.52–4.32 and −1.9% to −5.8% (two local optima, 2026-10-17): on the log scale the order dependence of the V search has practically disappeared.
 
 ---
 
@@ -1729,7 +1784,7 @@ SCM_Main/
 │   ├── 44_spill_trade_holdout.R # spill_trade and headline fitted to 1983, held out 1984-1988 (done 2026-10-06)
 │   ├── 45_mo_diagnostics.R   # MO balance tables and Sun et al. low-rank diagnostics to Output/diagnostics/mo/ (done 2026-10-08)
 │   ├── 46_arm2_comparison_tables.R # appendix tables of the arm-2 estimator comparison (.csv/.tex) to Output/tables/arm2_estimator_comparison/ (done 2026-10-08)
-│   ├── 47_log_index_check.R  # headlines refitted on a log index, compared with the index (.csv/.tex) to Output/diagnostics/log_index/ (done 2026-10-09)
+│   ├── (47_log_index_check.R) # headlines refitted on a log index, compared with the index (done 2026-10-09); moved to Archive/level_index_2026-10-24/R/ on 2026-10-24 (user request; level-index code only), outputs kept in Output/diagnostics/log_index/
 │   └── 40_outputs.R          # per-run tables and figures for the thesis
 ├── Data/
 │   ├── Raw/                  # as delivered, read-only

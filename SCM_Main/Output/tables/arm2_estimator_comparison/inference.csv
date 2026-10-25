@@ -1,29 +1,29 @@
 "group","run","label","outcome","units","rank","p_value"
-"Separate fits (headline)","full_path","One fit per series","new_assets_total",9,8,0.888888888888889
+"Separate fits (headline)","full_path","One fit per series","new_assets_total",9,6,0.666666666666667
 "Separate fits (headline)","full_path","One fit per series","agriculture",9,1,0.111111111111111
 "Separate fits (headline)","full_path","One fit per series","producing_industry",9,1,0.111111111111111
-"Separate fits (headline)","full_path","One fit per series","services",9,8,0.888888888888889
-"Multiple outcomes: branches","mo_concat","Concatenated","new_assets_total",9,2,0.222222222222222
+"Separate fits (headline)","full_path","One fit per series","services",9,6,0.666666666666667
+"Multiple outcomes: branches","mo_concat","Concatenated","new_assets_total",9,3,0.333333333333333
 "Multiple outcomes: branches","mo_concat","Concatenated","agriculture",9,4,0.444444444444444
 "Multiple outcomes: branches","mo_concat","Concatenated","producing_industry",9,1,0.111111111111111
 "Multiple outcomes: branches","mo_concat","Concatenated","services",9,6,0.666666666666667
 "Multiple outcomes: branches","mo_avg","Averaged","new_assets_total",9,4,0.444444444444444
 "Multiple outcomes: branches","mo_avg","Averaged","agriculture",9,4,0.444444444444444
 "Multiple outcomes: branches","mo_avg","Averaged","producing_industry",9,1,0.111111111111111
-"Multiple outcomes: branches","mo_avg","Averaged","services",9,6,0.666666666666667
-"Multiple outcomes: branches","mo_combined","Combined","new_assets_total",9,2,0.222222222222222
+"Multiple outcomes: branches","mo_avg","Averaged","services",9,7,0.777777777777778
+"Multiple outcomes: branches","mo_combined","Combined","new_assets_total",9,3,0.333333333333333
 "Multiple outcomes: branches","mo_combined","Combined","agriculture",9,4,0.444444444444444
 "Multiple outcomes: branches","mo_combined","Combined","producing_industry",9,1,0.111111111111111
 "Multiple outcomes: branches","mo_combined","Combined","services",9,6,0.666666666666667
 "Multiple outcomes: branches + real GDP","mo_concat_plus_gdp","Concatenated","new_assets_total",9,2,0.222222222222222
 "Multiple outcomes: branches + real GDP","mo_concat_plus_gdp","Concatenated","agriculture",9,4,0.444444444444444
 "Multiple outcomes: branches + real GDP","mo_concat_plus_gdp","Concatenated","producing_industry",9,1,0.111111111111111
-"Multiple outcomes: branches + real GDP","mo_concat_plus_gdp","Concatenated","services",9,5,0.555555555555556
-"Multiple outcomes: branches + real GDP","mo_avg_plus_gdp","Averaged","new_assets_total",9,2,0.222222222222222
+"Multiple outcomes: branches + real GDP","mo_concat_plus_gdp","Concatenated","services",9,6,0.666666666666667
+"Multiple outcomes: branches + real GDP","mo_avg_plus_gdp","Averaged","new_assets_total",9,3,0.333333333333333
 "Multiple outcomes: branches + real GDP","mo_avg_plus_gdp","Averaged","agriculture",9,5,0.555555555555556
-"Multiple outcomes: branches + real GDP","mo_avg_plus_gdp","Averaged","producing_industry",9,2,0.222222222222222
+"Multiple outcomes: branches + real GDP","mo_avg_plus_gdp","Averaged","producing_industry",9,1,0.111111111111111
 "Multiple outcomes: branches + real GDP","mo_avg_plus_gdp","Averaged","services",9,6,0.666666666666667
 "Multiple outcomes: branches + real GDP","mo_combined_plus_gdp","Combined","new_assets_total",9,2,0.222222222222222
-"Multiple outcomes: branches + real GDP","mo_combined_plus_gdp","Combined","agriculture",9,5,0.555555555555556
-"Multiple outcomes: branches + real GDP","mo_combined_plus_gdp","Combined","producing_industry",9,2,0.222222222222222
-"Multiple outcomes: branches + real GDP","mo_combined_plus_gdp","Combined","services",9,5,0.555555555555556
+"Multiple outcomes: branches + real GDP","mo_combined_plus_gdp","Combined","agriculture",9,4,0.444444444444444
+"Multiple outcomes: branches + real GDP","mo_combined_plus_gdp","Combined","producing_industry",9,1,0.111111111111111
+"Multiple outcomes: branches + real GDP","mo_combined_plus_gdp","Combined","services",9,6,0.666666666666667

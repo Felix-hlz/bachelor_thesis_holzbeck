@@ -661,7 +661,10 @@ fit_synth <- function(panel, specification,
       outcome_path_optimum = path_optimum,
       rmspe_ratio = rmspe_post / rmspe_pre,
       post_mean_gap = mean(path$gap[post]),
-      post_mean_relative_gap_percent = 100 * mean(path$gap[post] / path$synthetic[post]),
+      # Mean over the post years of the gap in % of the synthetic control
+      # (01_ `relative_gap_percent()`: on the log scale 100 * (exp(gap / 100) - 1)).
+      post_mean_relative_gap_percent = mean(relative_gap_percent(
+        path$gap[post], path$synthetic[post], spec$outcome_definition$scale)),
       anticipation_gap = path$gap[path$period == "anticipation"],
       loss = data.frame(
         stage = c("training", "main"),
