@@ -1,0 +1,122 @@
+% ==========================================================
+% DOCUMENT CLASS
+% ==========================================================
+
+\documentclass[11pt, a4paper, oneside]{article}
+
+
+% ==========================================================
+% THESIS INFORMATION
+% These must come BEFORE thesis_preamble.tex because the
+% preamble uses these variables.
+% ==========================================================
+
+\newcommand{\studentfullname}{Felix Holzbeck}
+\newcommand{\studentemail}{}
+\newcommand{\studentID}{50200818}
+
+\newcommand{\manuscripttitle}{
+The Effect of German Reunification on Investment in West Germany: A Synthetic Control Analysis
+}
+
+% ISO format: yyyy-mm-dd
+\newcommand{\manuscriptdate}{2026-10-25}
+
+% EN = English, DE = German
+\newcommand{\manuscriptlanguage}{EN}
+
+% Bachelor's thesis in VWL
+\newcommand{\manuscripttype}{BSc-VWL}
+
+% Supervisor
+\newcommand{\advisorname}{Prof.~Dr. Benjamin Born}
+\newcommand{\advisorgender}{m}
+
+% ==========================================================
+% TEMPLATE
+% ==========================================================
+
+\input{thesis_preamble}
+
+
+% ==========================================================
+% BIBLIOGRAPHY
+% ==========================================================
+
+\addbibresource{references.bib}
+
+
+% ==========================================================
+% DOCUMENT
+% ==========================================================
+
+\begin{document}
+
+
+% ----------------------------------------------------------
+% FRONT MATTER
+% ----------------------------------------------------------
+
+\pagenumbering{roman}
+
+\title{\manuscripttitle}
+\author{\studentfullname}
+\date{\printdate{\manuscriptdate}}
+
+\maketitle
+
+\clearpage
+
+\tableofcontents
+
+\clearpage
+
+
+% ----------------------------------------------------------
+% MAIN TEXT
+% ----------------------------------------------------------
+
+\pagenumbering{arabic}
+\selectlanguage{english}
+
+\section{Introduction}
+\label{sec:introduction}
+
+German reunification in 1990 constituted one of the largest political events in recent history and probably the most widely known economic integration of one country into another. Therefore, the effect of reunification on economic outcomes is a natural point of interest. Quite a lot of literature has been devoted to investigating the effect of reunification on aggregate production and labor market outcomes (LITERATURE). Sligthly surprisingly, however, not much effort has been spent on investigating the causal effect of reunification on investment outcomes. This thesis seeks to contribute to fill this gap by estimating the effect of German reunification on investment in Western Germany. A key groundwork for this is Abadie et al 2015, who investigate the causal effect of reunification on West German GDP by using synthetic control methods. This thesis builds on their methodology and expands it by making use of some more recent estimators and inference and additional robustness checks.
+
+
+\section{Historical Background}
+\label{sec:background}
+Contemporary accounts identify opposing effects of reunification on investment in western Germany. Initially, eastern households’ demand for western goods, supported by substantial public transfers, expanded the market for western firms. The OECD associated this demand with further investment in an economy already operating near capacity. However, the investment expansion had begun before reunification, supported by strong exports and expectations surrounding the European Single Market \parencite[40-41, 127-128]{oecd_oecd_1991}. This initial investment boom was reflected in an investment-to-GNP ratio of 22.25\% in 1991, the highest since 1973 \parencite[18]{oecd_oecd_1992}. Immigration from eastern Germany and eastern Europe also intensified housing shortages. Western private residential investment increased by 7.7 \% in real terms in 1990 \parencite[40]{oecd_oecd_1991}. Western machinery and equipment investment grew by 13.1 \% in 1990 and 9.1 \% in 1991, before declining by 2.7 \% in 1992, according to the constant-price table 3 reported at the time \parencite[24]{oecd_oecd_1993}. As the initial boom faded, weaker growth in eastern demand coincided with poor conditions in foreign markets. The OECD linked the resulting investment slowdown to falling capacity utilisation, higher costs and declining profitability \parencite[13, 18-19]{oecd_oecd_1993}. This happened despite net transfers were estimated to have increased in nominal terms between 1991 and 1993 \parencite[60]{oecd_oecd_1994}. The OECD also identified tax increases, fiscal consolidation and tight monetary conditions as factors restraining western demand. Deutschemark appreciation further weakened export competitiveness. However, short-term interest rates had been rising since 1988, while long-term government bond yields declined after their 1990 peak. The changed monetary environment can therefore not be simply be entirely attributed to reunification \parencite[13, 21-22]{oecd_oecd_1993}. Meanwhile, eastern investment opportunities raised concerns about the geographical allocation of capital. In 1991, the OECD anticipated some diversion of public and private investment towards the East, while still forecasting an increase in investment relative to western GNP \parencite[121]{oecd_oecd_1991}. Eastern investment nevertheless faced deficient infrastructure, unresolved property rights and administrative obstacles. The OECD argued that wages rising ahead of productivity weakened profitability and that investment subsidies, combined with high wages, risked encouraging excessively capital-intensive production in a region with high unemployment rates \parencite[17,18, 72-73]{oecd_oecd_1992}. Fiscal pressures also affected western public investment. Discussing developments in 1995, the OECD reported that increased expenditure and reduced net transfer income prompted western Länder and local authorities to cut investment \parencite*[27]{oecd_oecd_1996}. Although the OECD considered whether over-investment during the boom contributed to subsequent weakness, it explicitly cautioned against overstating reunification’s role \parencite*[13-14]{oecd_oecd_1996}.\\ These contemporaneus accounts therefore identify plausible mechanisms and document the transition from expansion to adjustment, but do not quantify reunification’s net causal effect on western investment. Importantly, forces such as the increased market size and high wages relative to productivity in the east might have had a positive impact on investment in Western Germany, whereas factors such as high interest rates and tax hikes most likely had a negative impact on investment, resulting in a mix of countervailing pressures on investment in Western Germany. Establishing such an effect requires a credible estimate of how investment would have developed without reunification, taking account of the investment cycle and different degrees of exposure to external shocks.
+
+\section{Data}
+\label{sec:data}
+Estimating the effect of German reunification on West German economic outcomes comes with some difficulties because reunification led to changed vintages and geographical coverage. Importantly, series on Germany as an aggregate were continued as series for unified Germany, making a dataset with state-level data from the beginning of the studied period important. The exact definition of Berlin as "full Berlin" or the former "West Berlin" poses another challenge. Thus, one needs to construct a dataset that covers the West German territory without Berlin in a consistent revision that spans as many pre-period years as possible and at least around 10 post-treatment years to be able to measure effects that only emerged after some time. While even more post-treatment periods would certainly be interesting, the assumption that donors were not affected by their own idiosyncratic shocks in the post-treatment period is unlikely to hold for very long post-treatment periods. \\
+For my analysis, I use state-level investment data on gross fixed capital formation (Bruttoanlageinvestitionen) and new capital formation (Neue Anlagen) that I requested from the official data source (Arbeitskreis volkswirtschaftliche Gesamtrechnung der Länder). The data is in an old, unreleased vintage. I chose this data because it is the only series that does not have a vintage change at the time of reunification. However, this comes at the cost of limited comparability to more recent revisions. A description of the exact revision I use can be found in the appendix.
+
+\section{Empirical Strategy}
+\label{sec:empirical_strategy}
+
+
+\section{Results}
+\label{sec:results}
+
+
+\section{Robustness}
+\label{sec:robustness}
+
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+
+% ----------------------------------------------------------
+
+\clearpage
+
+\begin{refcontext}[sorting=nyt]
+    \printbibliography[heading=bibintoc]
+\end{refcontext}
+
+
+\end{document}
