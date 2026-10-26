@@ -229,11 +229,19 @@ tex_table <- function(rows, cells, header, caption, label, notes) {
     paste("\\textit{Notes:}", notes), "\\end{minipage}", "\\end{table}")
 }
 
+# The outcome's scale follows `index_scale` (01_; log index since 2026-10-24).
+# "Not de-meaned" replaced "in levels" on 2026-10-25: with the log index,
+# "levels" read as the level index.
+scale_note <- if (index_scale == "log") {
+  "real volume indices (1976--1978 = 100) in logs, $100 \\ln(\\mathrm{index}/100)$, gaps in log points;"
+} else {
+  "real volume indices, 1976--1978 = 100, gaps in index points;"
+}
 common_note <- paste(
   "Arm 2: West10 new fixed assets (Neue Anlagen) by branch against the STAN gross fixed capital",
-  "formation of 8 donors (AUS, AUT, BEL, ITA, NLD, NOR, ESP, USA); real indices, 1976--1978 = 100;",
+  "formation of 8 donors (AUS, AUT, BEL, ITA, NLD, NOR, ESP, USA);", scale_note,
   "pre-period 1976--1988, first treated year 1989. Separate fits: one Synth fit per series with",
-  "direct weights in levels. Multiple outcomes: one set of de-meaned weights fitted on the three",
+  "direct weights, not de-meaned. Multiple outcomes: one set of de-meaned weights fitted on the three",
   "branches (Sun et al. 2025; augsynth); the total is reported with these weights, not fitted;",
   "+ real GDP: total real GDP (index) added as a matched series, not reported.")
 

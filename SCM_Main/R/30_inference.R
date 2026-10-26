@@ -251,41 +251,118 @@ run_permutation_inference <- function(spec) {
 # Figures
 # ---------------------------------------------------------------------------
 
+# Readable figure labels (2026-10-25, user request: the earlier titles used
+# code ids and the long gap unit, so the axis label and the header were cut
+# off). Line 1 names the arm and the series, line 2 the estimator and design.
+
+#' Line 1 of a figure title: arm and series
+figure_series <- function(spec, outcome) {
+  arm_no <- arms[[spec$arm]]$number
+  rate <- identical(spec$outcome_measure, "nominal_rate")
+  branch <- c(agriculture = "agriculture", producing_industry = "producing industry",
+              services = "services")
+  series <- if (outcome == "gfcf_total") {
+    if (rate) "investment rate (nominal GFCF / nominal GDP)" else "real gross fixed capital formation (GFCF)"
+  } else if (outcome == "new_assets_total") {
+    if (rate) "total new fixed assets / nominal GDP" else "total real new fixed assets"
+  } else if (outcome %in% names(branch)) {
+    if (rate) paste0("new fixed assets / nominal GDP, ", branch[[outcome]])
+    else paste0("real new fixed assets, ", branch[[outcome]])
+  } else if (outcome == "total_gfcf") {
+    "total real GFCF (reported with the branch weights, not fitted)"
+  } else {
+    outcome
+  }
+  sprintf("Arm %d: %s", arm_no, series)
+}
+
+#' Line 2 of a figure title: estimator, design and pre-period
+figure_design <- function(spec) {
+  estimator <- if (identical(spec$estimator, "multiout")) {
+    weights <- c(concat = "concatenated", avg = "averaged", avg_concat = "combined")
+    paste0("Multiple-outcome SCM, ", weights[[spec$multiout$combine_method]], " weights",
+           if ("real_gdp_index" %in% spec$multiout$auxiliary_outcomes) " + real GDP" else "")
+  } else if (identical(spec$outcome_predictor, "blocks")) {
+    sprintf("Block-average SCM (%d outcome blocks + covariates)", spec$outcome_blocks)
+  } else if (length(spec$outcomes) > 1L) {
+    "Full outcome path SCM, one fit per series"
+  } else {
+    "Full outcome path SCM"
+  }
+  design <- if (identical(spec$variant, "spill_trade")) "trade-exposed donors excluded" else NULL
+  paste(c(estimator, design,
+          sprintf("%d donors, pre-period %s", length(spec$donors), format_year_set(spec$fit_years))),
+        collapse = "; ")
+}
+
+#' Short axis label of the gaps (the full unit is in gap_unit() and the tables)
+gap_axis_label <- function(spec) {
+  if (identical(spec$outcome_measure, "volume_index")) {
+    sprintf("Gap (%s)", index_unit(spec$outcome_definition$scale))
+  } else {
+    "Gap (percentage points of GDP)"
+  }
+}
+
+#' Split a "; "-separated title line into lines that fit `width` inches (an
+#' open device is needed for strwidth())
+wrap_title <- function(text, cex, width) {
+  parts <- strsplit(text, "; ", fixed = TRUE)[[1]]
+  lines <- character()
+  current <- parts[1]
+  for (p in parts[-1]) {
+    candidate <- paste(current, p, sep = "; ")
+    if (graphics::strwidth(candidate, units = "inches", cex = cex) > width) {
+      lines <- c(lines, paste0(current, ";"))
+      current <- p
+    } else {
+      current <- candidate
+    }
+  }
+  c(lines, current)
+}
+
 #' ADH (2015) Figure 5: post/pre RMSPE ratio of every unit; West10 in black
-draw_ratio_dotchart <- function(ratios, test, outcome, title) {
+draw_ratio_dotchart <- function(ratios, test, outcome, titles) {
   r <- ratios[ratios$outcome == outcome, ]
   r <- r[order(r$post_pre_ratio), ]
   t <- test[test$outcome == outcome, ]
-  old <- graphics::par(oma = c(0, 0, 2, 0))
+  # The design line is wrapped at "; " where it is wider than the figure.
+  design <- wrap_title(titles[2], cex = 0.75, width = 0.92 * graphics::par("din")[1])
+  n <- length(design)
+  old <- graphics::par(oma = c(0, 0, 2.2 + n, 0))
   on.exit(graphics::par(old))
   graphics::dotchart(r$post_pre_ratio, labels = unit_label(r$unit), pch = 19,
                      color = ifelse(r$is_treated, "black", "grey50"),
                      xlim = c(0, max(r$post_pre_ratio) * 1.05),
-                     xlab = "Post-period RMSPE / pre-period RMSPE",
+                     xlab = "Ratio of post- to pre-treatment RMSPE",
                      main = sprintf("West10 rank %d of %d, p = %.3f", t$ratio_rank, t$units,
                                     t$p_value),
                      cex.main = 0.85)
-  graphics::mtext(title, outer = TRUE, cex = 0.8)
+  graphics::mtext(titles[1], outer = TRUE, line = 0.8 + n, cex = 0.85, font = 2)
+  for (i in seq_len(n)) {
+    graphics::mtext(design[i], outer = TRUE, line = 0.6 + (n - i), cex = 0.75)
+  }
 }
 
 #' ADH (2010) Figures 4 and 6: gaps of West10 (black) and the placebos (grey),
 #' all units and without those whose pre-period MSPE exceeds `multiple` times
 #' West10's
-draw_placebo_gaps <- function(paths, ratios, outcome, spec, title) {
+draw_placebo_gaps <- function(paths, ratios, outcome, spec, titles) {
   multiple <- spec$inference$plot_filter_pre_mspe_multiple
-  old <- graphics::par(mfrow = c(1L, 2L), mar = c(4, 4, 3, 1), oma = c(2, 0, 2, 0))
+  old <- graphics::par(mfrow = c(1L, 2L), mar = c(4, 4.5, 2.5, 1), oma = c(2, 0, 3.5, 0))
   on.exit(graphics::par(old))
   x <- paths[paths$outcome == outcome, ]
   r <- ratios[ratios$outcome == outcome, ]
   panels <- list(all = r$unit,
                  filtered = r$unit[r$in_plot_filter])
-  headings <- c(all = "all units",
-                filtered = sprintf("pre-period MSPE at most %g x West10's (%d of %d units)",
+  headings <- c(all = sprintf("All units (%d)", nrow(r)),
+                filtered = sprintf("Pre-period MSPE at most %g times West10's (%d of %d units)",
                                    multiple, sum(r$in_plot_filter), nrow(r)))
   for (p in names(panels)) {
     y <- x[x$treated_unit %in% panels[[p]], ]
     graphics::plot(NA, xlim = range(y$year), ylim = range(y$gap), xlab = "",
-                   ylab = paste("gap,", gap_unit(spec)), main = headings[[p]], cex.main = 0.85)
+                   ylab = gap_axis_label(spec), main = headings[[p]], cex.main = 0.85)
     graphics::abline(h = 0, col = "grey70")
     graphics::abline(v = spec$treatment_year - 0.5, lty = 3)
     units <- c(setdiff(panels[[p]], spec$treated_unit), spec$treated_unit)  # West10 on top
@@ -298,9 +375,10 @@ draw_placebo_gaps <- function(paths, ratios, outcome, spec, title) {
   }
   graphics::par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
   graphics::plot(0, 0, type = "n", bty = "n", xaxt = "n", yaxt = "n")
-  graphics::legend("bottom", c("West10", "placebo (donor treated)"), col = c("black", "grey60"),
-                   lwd = c(2, 1), horiz = TRUE, bty = "n", cex = 0.85)
-  graphics::mtext(title, side = 3, line = -1.5, cex = 0.8)
+  graphics::legend("bottom", c("West10", "Placebos (each donor treated in turn)"),
+                   col = c("black", "grey60"), lwd = c(2, 1), horiz = TRUE, bty = "n", cex = 0.85)
+  graphics::mtext(titles[1], side = 3, line = -1.3, cex = 0.9, font = 2)
+  graphics::mtext(titles[2], side = 3, line = -2.5, cex = 0.8)
 }
 
 #' Write one figure as PNG and PDF
@@ -341,14 +419,13 @@ if (sys.nframe() == 0L) {
     write_csv_file(res$ratios, file.path(dir, "permutation_ratios.csv"))
     write_csv_file(res$test, file.path(dir, "permutation_test.csv"))
     for (o in spec$outcomes) {
-      title <- sprintf("Arm %d: %s | %s | %s, first treated year %d", arms[[arm]]$number,
-                       spec$outcome_definition$concept, o, spec$variant_id, spec$treatment_year)
-      write_figure(function() draw_ratio_dotchart(res$ratios, res$test, o, title),
+      titles <- c(figure_series(spec, o), figure_design(spec))
+      write_figure(function() draw_ratio_dotchart(res$ratios, res$test, o, titles),
                    file.path(dir, "Figures", paste0("permutation_ratios_", o)),
-                   width = 5, height = 5.5)
-      write_figure(function() draw_placebo_gaps(res$paths, res$ratios, o, spec, title),
+                   width = 6, height = 5.5)
+      write_figure(function() draw_placebo_gaps(res$paths, res$ratios, o, spec, titles),
                    file.path(dir, "Figures", paste0("placebo_gaps_", o)),
-                   width = 11, height = 5)
+                   width = 11, height = 5.2)
     }
     write_run_record(dir)
     tests[[spec$output_dir]] <- cbind(arm = arm, res$test)

@@ -1429,17 +1429,21 @@ variant_registry <- list(
     multiout_delta("avg_concat", auxiliary = "real_gdp_index"), "mo_combined_plus_gdp"),
   # Longer arm-2 pre-period without Austria (user decision 2026-10-05): STAN-7
   # from 1970, own panel (`panel_id()`). `mo_concat_noaut` separates the effect
-  # of dropping AUT from that of the six added years.
+  # of dropping AUT from that of the six added years. Full checks (placebos,
+  # leave-one-out, permutation test; 8 units, smallest p 1/8) since 2026-10-25
+  # (user request: they are main-section variants); fit only until then.
   mo_concat_1970 = variant_entry(
     "new_assets_branch", "main", "none",
     "as mo_concat, STAN-7 (AUT dropped: no STAN data 1970-1975), 1970-1988",
     delta = multiout_delta("concat", start_year = 1970L, donor_pool = donor_pool_stan7),
+    checks = "full",
     note = "arm 2: the total is reported with the branch weights, not fitted"
   ),
   mo_avg_1970 = variant_entry(
     "new_assets_branch", "main", "none",
     "as mo_avg, STAN-7 (AUT dropped: no STAN data 1970-1975), 1970-1988",
     delta = multiout_delta("avg", start_year = 1970L, donor_pool = donor_pool_stan7),
+    checks = "full",
     note = "arm 2: the total is reported with the branch weights, not fitted"
   ),
   mo_concat_noaut = variant_entry(
