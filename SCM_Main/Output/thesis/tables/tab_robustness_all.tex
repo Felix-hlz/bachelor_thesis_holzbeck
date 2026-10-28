@@ -1,0 +1,135 @@
+\begin{longtabs}[caption = {Robustness table: all registered fits}, label = {tab:robustness-all},
+  remark{Note} = {Mean gap 1989\textendash 2002 in log points (investment-rate rows: percentage points of nominal GDP). Checks: full = placebos, permutation test, in-time placebo and leave-one-out; fit = one fit. Within placebo range: the mean gap lies inside the range of the headline's placebo mean gaps for the same series (index scale only). MO: multiple-outcome SCM; AUT: Austria; trade-exposed: donors whose merchandise trade with West Germany is at least 10\% of their GDP (mean 1984\textendash 1988).}]{
+  colspec = {X[l] l l *{3}{r}},
+  hline{14} = {\lightrulewidth},
+  rowhead = 1,
+  cells = {font = \small},
+  hline{1,Z} = {\heavyrulewidth},
+  hline{2} = {\lightrulewidth},
+  column{1} = {leftsep = 0pt}, column{Z} = {rightsep = 0pt},
+  width = \textwidth,
+}
+ & {\\Series} & {\\Checks} & {Pre-\\RMSPE} & {Mean\\gap} & {In placebo\\range} \\
+\SetCell[c=6]{l} \textit{Arm 1: GFCF, 16 OECD donors} & & & & & \\
+\quad Full outcome path (headline) & GFCF & full & 3.03 & $-$4.88 & yes \\
+\quad 1 outcome block + covariates & GFCF & full & 3.31 & $-$4.76 & yes \\
+\quad 2 outcome blocks + covariates & GFCF & full & 3.31 & $-$4.74 & yes \\
+\quad 3 outcome blocks + covariates & GFCF & full & 3.31 & $-$4.76 & yes \\
+\quad STAN-8 donors from 1976 & GFCF & fit & 3.34 & $-$7.19 & yes \\
+\quad First treated year 1990 & GFCF & fit & 2.98 & $-$4.52 & yes \\
+\quad Backdated to 1984 & GFCF & fit & 1.80 & $-$18.24 & yes \\
+\quad Trade-exposed donors excluded & GFCF & full & 5.42 & $-$4.10 & yes \\
+\quad Investment rate (pp of GDP) & GFCF & full & 0.84 & $-$0.74 & -- \\
+\quad MO: GFCF + real GDP + trade & GFCF & fit & 3.04 & $-$6.34 & yes \\
+\quad Tian et al. outcomes, concatenated & GFCF & fit & 7.22 & $-$19.50 & yes \\
+\SetCell[c=6]{l} \textit{Arm 2: new fixed assets by branch, 8 STAN donors} & & & & & \\
+\quad Full outcome path (headline) & Total & full & 2.91 & $-$3.40 & yes \\
+\quad  & Agriculture & full & 4.03 & $-$20.81 & yes \\
+\quad  & Producing ind. & full & 2.37 & $-$18.91 & yes \\
+\quad  & Services & full & 2.81 & 2.24 & yes \\
+\quad 1 outcome block + covariates & Total & full & 3.00 & $-$7.49 & yes \\
+\quad  & Agriculture & full & 4.06 & $-$21.08 & yes \\
+\quad  & Producing ind. & full & 2.81 & $-$25.13 & no \\
+\quad  & Services & full & 2.86 & 0.93 & yes \\
+\quad First treated year 1990 & Total & fit & 2.92 & $-$1.42 & yes \\
+\quad  & Agriculture & fit & 3.93 & $-$21.02 & yes \\
+\quad  & Producing ind. & fit & 2.28 & $-$18.84 & yes \\
+\quad  & Services & fit & 2.76 & 2.97 & yes \\
+\quad Backdated to 1984 & Total & fit & 0.78 & $-$16.03 & yes \\
+\quad  & Agriculture & fit & 2.86 & $-$24.30 & yes \\
+\quad  & Producing ind. & fit & 1.71 & $-$33.23 & no \\
+\quad  & Services & fit & 0.77 & $-$15.14 & yes \\
+\quad Trade-exposed donors excluded & Total & full & 4.31 & $-$0.63 & yes \\
+\quad  & Agriculture & full & 6.90 & $-$10.69 & yes \\
+\quad  & Producing ind. & full & 2.37 & $-$18.91 & yes \\
+\quad  & Services & full & 5.02 & 7.39 & yes \\
+\quad Investment rate (pp of GDP) & Total & full & 0.40 & 1.02 & -- \\
+\quad  & Agriculture & full & 0.08 & 0.00 & -- \\
+\quad  & Producing ind. & full & 0.14 & $-$0.70 & -- \\
+\quad  & Services & full & 0.50 & 0.68 & -- \\
+\quad MO, concatenated & Total & full & 3.30 & $-$11.66 & yes \\
+\quad  & Agriculture & full & 5.62 & $-$7.11 & yes \\
+\quad  & Producing ind. & full & 3.51 & $-$25.58 & no \\
+\quad  & Services & full & 4.03 & $-$9.02 & yes \\
+\quad  & Total GFCF & full & 3.55 & $-$12.32 & -- \\
+\quad MO, averaged & Total & full & 5.92 & $-$17.61 & yes \\
+\quad  & Agriculture & full & 10.49 & $-$7.42 & yes \\
+\quad  & Producing ind. & full & 4.52 & $-$20.19 & yes \\
+\quad  & Services & full & 8.90 & $-$18.54 & yes \\
+\quad  & Total GFCF & full & 6.28 & $-$18.26 & -- \\
+\quad MO, combined & Total & full & 3.79 & $-$13.68 & yes \\
+\quad  & Agriculture & full & 5.98 & $-$8.10 & yes \\
+\quad  & Producing ind. & full & 4.17 & $-$20.52 & yes \\
+\quad  & Services & full & 5.56 & $-$13.31 & yes \\
+\quad  & Total GFCF & full & 4.12 & $-$14.33 & -- \\
+\quad MO + real GDP, concatenated & Total & full & 3.50 & $-$13.96 & yes \\
+\quad  & Agriculture & full & 5.25 & $-$9.87 & yes \\
+\quad  & Producing ind. & full & 3.65 & $-$26.52 & no \\
+\quad  & Services & full & 4.32 & $-$11.70 & yes \\
+\quad  & Total GFCF & full & 3.72 & $-$14.61 & -- \\
+\quad MO + real GDP, averaged & Total & full & 4.52 & $-$19.39 & yes \\
+\quad  & Agriculture & full & 7.86 & $-$11.34 & yes \\
+\quad  & Producing ind. & full & 5.47 & $-$19.55 & yes \\
+\quad  & Services & full & 7.41 & $-$21.21 & yes \\
+\quad  & Total GFCF & full & 4.86 & $-$20.04 & -- \\
+\quad MO + real GDP, combined & Total & full & 3.57 & $-$16.44 & yes \\
+\quad  & Agriculture & full & 5.15 & $-$10.45 & yes \\
+\quad  & Producing ind. & full & 4.68 & $-$21.83 & no \\
+\quad  & Services & full & 5.17 & $-$16.64 & yes \\
+\quad  & Total GFCF & full & 3.82 & $-$17.09 & -- \\
+\quad MO, concatenated, trade-exposed excluded & Total & fit & 4.80 & $-$4.21 & yes \\
+\quad  & Agriculture & fit & 8.00 & $-$2.32 & yes \\
+\quad  & Producing ind. & fit & 3.24 & $-$17.24 & yes \\
+\quad  & Services & fit & 6.06 & $-$1.74 & yes \\
+\quad  & Total GFCF & fit & 5.16 & $-$4.86 & -- \\
+\quad MO, averaged, trade-exposed excluded & Total & fit & 6.91 & $-$17.81 & yes \\
+\quad  & Agriculture & fit & 12.85 & $-$4.98 & yes \\
+\quad  & Producing ind. & fit & 4.29 & $-$22.13 & no \\
+\quad  & Services & fit & 9.89 & $-$18.14 & yes \\
+\quad  & Total GFCF & fit & 7.27 & $-$18.47 & -- \\
+\quad MO, combined, trade-exposed excluded & Total & fit & 6.14 & $-$12.92 & yes \\
+\quad  & Agriculture & fit & 9.97 & $-$3.28 & yes \\
+\quad  & Producing ind. & fit & 3.83 & $-$20.03 & yes \\
+\quad  & Services & fit & 8.42 & $-$12.38 & yes \\
+\quad  & Total GFCF & fit & 6.50 & $-$13.58 & -- \\
+\quad MO + real GDP, concatenated, trade-exposed excl. & Total & fit & 4.81 & $-$6.40 & yes \\
+\quad  & Agriculture & fit & 8.11 & $-$4.03 & yes \\
+\quad  & Producing ind. & fit & 2.94 & $-$18.94 & yes \\
+\quad  & Services & fit & 6.26 & $-$4.07 & yes \\
+\quad  & Total GFCF & fit & 5.17 & $-$7.05 & -- \\
+\quad MO + real GDP, averaged, trade-exposed excl. & Total & fit & 7.78 & $-$25.06 & yes \\
+\quad  & Agriculture & fit & 16.75 & $-$6.11 & yes \\
+\quad  & Producing ind. & fit & 4.74 & $-$25.38 & no \\
+\quad  & Services & fit & 11.54 & $-$26.77 & yes \\
+\quad  & Total GFCF & fit & 8.13 & $-$25.71 & -- \\
+\quad MO + real GDP, combined, trade-exposed excl. & Total & fit & 6.69 & $-$19.46 & yes \\
+\quad  & Agriculture & fit & 12.11 & $-$4.76 & yes \\
+\quad  & Producing ind. & fit & 3.84 & $-$23.37 & no \\
+\quad  & Services & fit & 9.60 & $-$20.04 & yes \\
+\quad  & Total GFCF & fit & 7.05 & $-$20.11 & -- \\
+\quad MO, concatenated, 1970–1988, no AUT & Total & full & 5.67 & $-$20.27 & yes \\
+\quad  & Agriculture & full & 7.85 & $-$25.41 & yes \\
+\quad  & Producing ind. & full & 9.20 & $-$29.80 & no \\
+\quad  & Services & full & 5.41 & $-$17.86 & yes \\
+\quad  & Total GFCF & full & 5.94 & $-$21.01 & -- \\
+\quad MO, averaged, 1970–1988, no AUT & Total & full & 6.81 & $-$25.23 & yes \\
+\quad  & Agriculture & full & 9.09 & $-$25.57 & yes \\
+\quad  & Producing ind. & full & 10.06 & $-$28.63 & no \\
+\quad  & Services & full & 7.10 & $-$24.78 & yes \\
+\quad  & Total GFCF & full & 7.11 & $-$25.98 & -- \\
+\quad MO, concatenated, no AUT & Total & fit & 3.58 & $-$10.20 & yes \\
+\quad  & Agriculture & fit & 6.76 & $-$5.41 & yes \\
+\quad  & Producing ind. & fit & 3.78 & $-$30.37 & no \\
+\quad  & Services & fit & 4.06 & $-$5.34 & yes \\
+\quad  & Total GFCF & fit & 3.90 & $-$10.85 & -- \\
+\quad Tian et al. outcomes, concatenated & Total & fit & 6.79 & $-$22.91 & yes \\
+\quad  & Agriculture & fit & 7.70 & $-$24.68 & yes \\
+\quad  & Producing ind. & fit & 8.13 & $-$24.85 & no \\
+\quad  & Services & fit & 7.63 & $-$23.31 & yes \\
+\quad  & Total GFCF & fit & 7.15 & $-$23.87 & -- \\
+\quad Tian et al. outcomes, 1970–1988 & Total & fit & 6.56 & $-$23.10 & yes \\
+\quad  & Agriculture & fit & 9.32 & $-$26.18 & yes \\
+\quad  & Producing ind. & fit & 10.14 & $-$26.05 & no \\
+\quad  & Services & fit & 6.65 & $-$23.03 & yes \\
+\quad  & Total GFCF & fit & 6.82 & $-$24.05 & -- \\
+\end{longtabs}

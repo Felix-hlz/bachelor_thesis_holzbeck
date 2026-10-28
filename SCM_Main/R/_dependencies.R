@@ -26,6 +26,7 @@ if (FALSE) {
   library(haven)
   library(MSCMT)
   library(scinference)
+  library(ggplot2)
 
   # Third-party replication code in External/ (gitignored, so the scan skips
   # it): ADH's rep_updated.r and Tian et al.'s Germany.R, used to check the

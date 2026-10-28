@@ -171,7 +171,10 @@ required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kern
 # scinference (Wüthrich; GitHub kwuthrich/scinference, commit 567c688, pinned
 # in renv.lock) runs the conformal inference of Chernozhukov, Wüthrich and Zhu
 # (2021) for the full-path design in 41_conformal_cwz.R.
-optional_packages <- c("synthdid", "LowRankQP", "quadprog", "haven", "MSCMT", "scinference")
+# ggplot2 draws the thesis figures in 40_outputs.R (user request 2026-10-26:
+# ggplot2 only; already in renv.lock as a dependency of augsynth).
+optional_packages <- c("synthdid", "LowRankQP", "quadprog", "haven", "MSCMT", "scinference",
+                       "ggplot2")
 # Both lists are also declared in _dependencies.R so that renv detects them.
 
 check_packages <- function(packages = required_packages) {

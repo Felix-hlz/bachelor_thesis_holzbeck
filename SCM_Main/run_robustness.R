@@ -78,6 +78,16 @@
 # Run from the repository root:
 #   Rscript SCM_Main/run_robustness.R
 #   Rscript SCM_Main/run_robustness.R gfcf_total:blocks3
+#
+# Targeted refresh (2026-10-28, after the change of the backdate date): with
+# `only=<variant>[,<variant>...]` (registry names, e.g. only=backdate) only
+# those variants are refitted. Their rows, including any `_without_shock` and
+# `_genoud` rows, replace the old ones in the existing outputs of the same
+# folder; every other row is kept as read. The existing outputs must exist.
+# Use it only when nothing else changed since the last full run (data,
+# selection, tolerances, base candidates); otherwise run the whole table.
+#   Rscript SCM_Main/run_robustness.R only=backdate
+#   Rscript SCM_Main/run_robustness.R gfcf_total:blocks3 only=backdate
 
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 source(file.path(dirname(normalizePath(script)), "R", "00_setup.R"))
@@ -210,7 +220,14 @@ check_against_search_check <- function(spec, outcome, rmspe_search, rmspe_genoud
   invisible(TRUE)
 }
 
-bases <- robustness_bases(commandArgs(trailingOnly = TRUE))
+args <- commandArgs(trailingOnly = TRUE)
+only_args <- grep("^only=", args, value = TRUE)
+only <- unique(unlist(strsplit(sub("^only=", "", only_args), ",", fixed = TRUE)))
+if (length(only) && !all(only %in% names(variant_registry))) {
+  stop("only=: unknown variant(s) ", paste(setdiff(only, names(variant_registry)), collapse = ", "),
+       ".", call. = FALSE)
+}
+bases <- robustness_bases(setdiff(args, only_args))
 selected <- selected_variants()[names(arms)]
 override <- bases != selected
 message("Robustness variants built on: ",
@@ -224,6 +241,7 @@ for (arm in names(arms)) {
   headline_placebo_range(arm, bases[[arm]])  # stops early if the base's inference output is missing
   unreliable <- unreliable_candidates(arm)
   for (spec in specs) {
+    if (length(only) && !spec$variant %in% only) next
     panel <- load_panel(spec)
     for (o in spec$outcomes) {
       fit <- fit_estimator(panel, spec, o)
@@ -256,21 +274,13 @@ for (arm in names(arms)) {
   }
 }
 
+if (!length(records)) stop("No variant fitted (only=", paste(only, collapse = ","), ").", call. = FALSE)
 table <- stack(lapply(records, `[[`, "row"))
 table$row_order <- seq_len(nrow(table))
 ranges <- stack(lapply(names(arms), function(a) cbind(arm = a, headline_placebo_range(a, bases[[a]]))))
 table <- merge(table, ranges, by = c("arm", "outcome"), all.x = TRUE, sort = FALSE)
 table <- table[order(table$row_order), ]
 table$row_order <- NULL
-# The placebo file's treated row must be the base candidate's fit of this run.
-for (a in names(arms)) {
-  r <- table[table$arm == a & table$variant == bases[[a]], ]
-  if (!nrow(r) || any(abs(r$mean_gap_1989_2002 - r$headline_mean_gap_1989_2002) >
-                      1e-9 * pmax(1, abs(r$mean_gap_1989_2002)))) {
-    stop(a, ": the placebo range of ", bases[[a]], " does not belong to its fit in this run; ",
-         "rerun run_headline.R and R/30_inference.R for it.", call. = FALSE)
-  }
-}
 # The headline's placebo range only for variants on the headline's scale.
 # (Rows in the volume index's unit: "log points ..." since 2026-10-24, "index
 # points ..." until then; 01_ `index_unit()`.)
@@ -283,12 +293,9 @@ table$within_headline_placebo_range <- ifelse(
 table$japan_rule_triggered <- table$shock_donor_weight >
   base_specification("gfcf_total")$inference$relevant_weight
 rownames(table) <- NULL
-assert_unique_keys(table, c("arm", "variant", "outcome"), "robustness table")
 
 weights <- stack(lapply(records, `[[`, "weights"))
 paths <- stack(lapply(records, `[[`, "path"))
-assert_unique_keys(weights, c("arm", "variant", "outcome", "unit"), "robustness weights")
-assert_unique_keys(paths, c("arm", "variant", "outcome", "year"), "robustness paths")
 
 rel <- if (any(override)) {
   output_rel("summary", paste0("robustness_", paste(names(bases), bases, sep = "-", collapse = "_")))
@@ -297,6 +304,57 @@ rel <- if (any(override)) {
 }
 dir <- file.path(scm_root, rel)
 assert_outputs_writable(rel)
+
+#' Targeted refresh: the refitted variants' rows (with their `_without_shock`
+#' and `_genoud` rows) replace the old rows of the same arm, at the position
+#' of the first old row; every other row is kept as read
+replace_rows <- function(old, new, label) {
+  if (!setequal(names(old), names(new))) {
+    stop(label, ": columns of the existing file differ from this run's.", call. = FALSE)
+  }
+  ids <- unique(new$variant)
+  drop_ids <- c(ids, paste0(ids, "_without_shock"), paste0(ids, "_genoud"))
+  out <- old
+  for (a in unique(new$arm)) {
+    drop <- out$arm == a & out$variant %in% drop_ids
+    if (!any(drop)) stop(label, ": no rows of ", paste(ids, collapse = ", "), " in ", a, ".", call. = FALSE)
+    before <- sum(!drop[seq_len(min(which(drop)) - 1L)])
+    keep <- out[!drop, , drop = FALSE]
+    add <- new[new$arm == a, names(keep), drop = FALSE]
+    out <- rbind(keep[seq_len(before), , drop = FALSE], add,
+                 keep[setdiff(seq_len(nrow(keep)), seq_len(before)), , drop = FALSE])
+  }
+  rownames(out) <- NULL
+  out
+}
+if (length(only)) {
+  read_old <- function(f) {
+    path <- file.path(dir, f)
+    if (!file.exists(path)) stop("only=: ", path, " does not exist; run the whole table first.", call. = FALSE)
+    x <- utils::read.csv(path)
+    # `base` is NA for rows that are not robustness variants; read.csv returns
+    # "" for it, which would be written back as a quoted empty string.
+    if ("base" %in% names(x)) x$base[!is.na(x$base) & x$base == ""] <- NA_character_
+    x
+  }
+  table <- replace_rows(read_old("robustness_table.csv"), table, "robustness_table.csv")
+  weights <- replace_rows(read_old("robustness_weights.csv"), weights, "robustness_weights.csv")
+  paths <- replace_rows(read_old("robustness_paths.csv"), paths, "robustness_paths.csv")
+  message("Targeted refresh of ", paste(only, collapse = ", "), "; all other rows kept from ", rel, ".")
+}
+# The placebo file's treated row must be the base candidate's fit (of this run,
+# or of the kept rows in a targeted refresh).
+for (a in names(arms)) {
+  r <- table[table$arm == a & table$variant == bases[[a]], ]
+  if (!nrow(r) || any(abs(r$mean_gap_1989_2002 - r$headline_mean_gap_1989_2002) >
+                      1e-9 * pmax(1, abs(r$mean_gap_1989_2002)))) {
+    stop(a, ": the placebo range of ", bases[[a]], " does not belong to its fit in this run; ",
+         "rerun run_headline.R and R/30_inference.R for it.", call. = FALSE)
+  }
+}
+assert_unique_keys(table, c("arm", "variant", "outcome"), "robustness table")
+assert_unique_keys(weights, c("arm", "variant", "outcome", "unit"), "robustness weights")
+assert_unique_keys(paths, c("arm", "variant", "outcome", "year"), "robustness paths")
 write_csv_file(table, file.path(dir, "robustness_table.csv"))
 write_csv_file(weights, file.path(dir, "robustness_weights.csv"))
 write_csv_file(paths, file.path(dir, "robustness_paths.csv"))

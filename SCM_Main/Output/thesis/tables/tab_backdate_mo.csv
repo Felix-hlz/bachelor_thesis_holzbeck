@@ -1,0 +1,33 @@
+"arm","design","outcome","group","label","rmspe_pre_backdate","rmspe_pre_full","mean_gap_placebo","mean_gap_post_backdate","mean_gap_post_full","rmse_vs_full_post"
+"new_assets_branch","mo_concat","new_assets_total","Branches, concatenated","Total",1.46832995845566,3.29757023427353,-8.19385543962354,-16.1574105529234,-11.663501252977,5.13169010034969
+"new_assets_branch","mo_concat","agriculture","Branches, concatenated","Agriculture",4.43453492543189,5.61957051397397,-13.2591841170373,-23.8312279912742,-7.11368626219445,17.40610386136
+"new_assets_branch","mo_concat","producing_industry","Branches, concatenated","Producing industry",2.14756812448654,3.51134248542159,-8.01911931216145,-31.8620443316444,-25.5783863687811,7.29957659135912
+"new_assets_branch","mo_concat","services","Branches, concatenated","Services",1.590077751254,4.02904216737586,-9.61379483150965,-12.8677479447487,-9.01941150778963,4.8901967462724
+"new_assets_branch","mo_avg","new_assets_total","Branches, averaged","Total",1.56483925880321,5.92140873554317,-12.0268251559669,-21.972260646344,-17.6088752539872,4.84187065809276
+"new_assets_branch","mo_avg","agriculture","Branches, averaged","Agriculture",4.61111077420635,10.4853424291232,-12.2781141398043,-32.7366708536222,-7.42217470041607,25.9020642947922
+"new_assets_branch","mo_avg","producing_industry","Branches, averaged","Producing industry",3.05889762494176,4.5158377060847,-11.8653433861042,-28.8536034561014,-20.1941335167634,9.77101414406095
+"new_assets_branch","mo_avg","services","Branches, averaged","Services",2.00275533241456,8.90266013433598,-13.5607321727329,-21.3983214971947,-18.5366232102182,3.92612997914055
+"new_assets_branch","mo_combined","new_assets_total","Branches, combined","Total",1.45589242125706,3.79104574073018,-11.7539951829864,-21.1177970962231,-13.6750057896537,8.17229033392854
+"new_assets_branch","mo_combined","agriculture","Branches, combined","Agriculture",4.55152683503267,5.97819693883083,-11.5558875633522,-31.4738635591341,-8.09902059678122,24.4263018052995
+"new_assets_branch","mo_combined","producing_industry","Branches, combined","Producing industry",2.95760840128515,4.16542850902028,-10.8647932540678,-28.257504776243,-20.5167444592683,9.29928725804263
+"new_assets_branch","mo_combined","services","Branches, combined","Services",1.88793356305773,5.55605727566589,-13.4620318757636,-20.3601301289815,-13.30590830783,8.05193509209291
+"new_assets_branch","mo_concat_plus_gdp","new_assets_total","Branches + real GDP, concatenated","Total",1.49621358339163,3.5049720159546,-8.91211814449582,-17.409246265987,-13.9569824701849,4.69883880618488
+"new_assets_branch","mo_concat_plus_gdp","agriculture","Branches + real GDP, concatenated","Agriculture",4.29375254787534,5.25473486091736,-12.5837457899077,-25.5276390633519,-9.87499069413379,16.8749872205285
+"new_assets_branch","mo_concat_plus_gdp","producing_industry","Branches + real GDP, concatenated","Producing industry",2.26894377701179,3.64697099459256,-8.90363333989316,-31.2349182061598,-26.5215734142726,6.79434122890635
+"new_assets_branch","mo_concat_plus_gdp","services","Branches + real GDP, concatenated","Services",1.68350468499604,4.32236772790539,-10.2775502886261,-14.6398850173144,-11.6973800674624,4.61816244834731
+"new_assets_branch","mo_avg_plus_gdp","new_assets_total","Branches + real GDP, averaged","Total",1.21988707012148,4.51876928571322,-11.7288168878918,-20.7131228039839,-19.3897636168653,3.57701663014653
+"new_assets_branch","mo_avg_plus_gdp","agriculture","Branches + real GDP, averaged","Agriculture",5.19861463712981,7.86408346969047,-6.44198760001619,-27.1989001835981,-11.3409075665421,17.0861050118861
+"new_assets_branch","mo_avg_plus_gdp","producing_industry","Branches + real GDP, averaged","Producing industry",3.04537650224423,5.46877288980454,-8.90520875031853,-27.1315026277399,-19.5507583609877,9.0114218977552
+"new_assets_branch","mo_avg_plus_gdp","services","Branches + real GDP, averaged","Services",1.69897044151551,7.40715691060365,-13.9908735334881,-19.955842148911,-21.2065891414548,4.49487133396135
+"new_assets_branch","mo_combined_plus_gdp","new_assets_total","Branches + real GDP, combined","Total",1.33530670937326,3.57324728356679,-11.5400088271922,-20.6808585477679,-16.4351401109514,6.5488402698036
+"new_assets_branch","mo_combined_plus_gdp","agriculture","Branches + real GDP, combined","Agriculture",4.80924916287108,5.15250722284002,-8.61229166591946,-28.8324821700504,-10.4453186125021,20.6010625552517
+"new_assets_branch","mo_combined_plus_gdp","producing_industry","Branches + real GDP, combined","Producing industry",2.96371667747648,4.68089995105282,-9.72788568782088,-27.7154819760567,-21.8311737613145,9.30661664438984
+"new_assets_branch","mo_combined_plus_gdp","services","Branches + real GDP, combined","Services",1.75435581891273,5.16842800036154,-13.4815879486025,-19.7902281091976,-16.6440693241404,6.35608487152548
+"new_assets_branch","mo_concat_1970","new_assets_total","1970–1988, no AUT, concatenated","Total",3.00741108386743,5.66548142763516,-11.9276916234389,-22.0791743506082,-20.2713956493423,2.19473877012829
+"new_assets_branch","mo_concat_1970","agriculture","1970–1988, no AUT, concatenated","Agriculture",6.49336142848784,7.84614667714187,-16.7148520731667,-36.2302638912179,-25.4068119238572,11.0712220428602
+"new_assets_branch","mo_concat_1970","producing_industry","1970–1988, no AUT, concatenated","Producing industry",5.88448893534814,9.20478066053585,-16.3457751558096,-32.305324593613,-29.7985910806697,3.38017364243451
+"new_assets_branch","mo_concat_1970","services","1970–1988, no AUT, concatenated","Services",3.24806293557819,5.41255343981036,-11.7693034207209,-20.2863459942679,-17.864200983507,2.67162803874096
+"new_assets_branch","mo_avg_1970","new_assets_total","1970–1988, no AUT, averaged","Total",2.81895223860404,6.81341605696954,-13.7848214248551,-26.222263058295,-25.2343699002008,2.4422610084671
+"new_assets_branch","mo_avg_1970","agriculture","1970–1988, no AUT, averaged","Agriculture",7.74248914921281,9.08939312676665,-14.8156114039814,-37.221581668902,-25.5660075057559,11.9789629842945
+"new_assets_branch","mo_avg_1970","producing_industry","1970–1988, no AUT, averaged","Producing industry",4.96544113832402,10.0602438058618,-18.6614880194572,-33.7909190679352,-28.6343327584394,6.01185232581743
+"new_assets_branch","mo_avg_1970","services","1970–1988, no AUT, averaged","Services",3.4044576683333,7.098136306643,-14.0821067851436,-26.037864027924,-24.7751605997595,2.3927184575788

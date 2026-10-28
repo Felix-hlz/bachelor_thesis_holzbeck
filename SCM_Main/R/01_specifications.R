@@ -94,11 +94,18 @@ post_end_year <- 2002L
 # First panel year of the covariates (ADH schooling is observed from 1960).
 panel_start_year <- 1965L
 
-# Treatment date of the `backdate` variant (Abadie 2021), by start year, chosen
-# to leave six / three pseudo-post years before 1989: 1983 for a 1970 start
-# (arm 1), 1986 for a 1976 start (arm 2 and the arm-1 robustness
-# `donors_stan76`).
-backdate_years <- c("1970" = 1983L, "1976" = 1986L)
+# Treatment date of the `backdate` variant (Abadie 2021), by start year.
+# Until 2026-10-28: chosen to leave six / three pseudo-post years before 1989,
+# 1983 for a 1970 start (arm 1), 1986 for a 1976 start (arm 2 and the arm-1
+# robustness `donors_stan76`). Earlier on 2026-10-28 (user decision): 1985
+# for both starts, 15 fit years (1970-1984) as in ADH's (2015) in-time
+# placebo. Later on 2026-10-28 (user decision): 1984 for both starts, the
+# first validation year of the estimator selection's holdout (35_
+# `selection_cutoff`), so the backdating and the holdout are one exercise:
+# fit 1970-1983 (14 years) or 1976-1983 (8). The backdated fits are also the
+# thesis's combined in-time-placebo/backdating figure (48_backdate.R,
+# 40_outputs.R).
+backdate_years <- c("1970" = 1984L, "1976" = 1984L)
 
 backdate_year <- function(start_year) {
   year <- backdate_years[as.character(start_year)]
