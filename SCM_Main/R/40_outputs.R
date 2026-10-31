@@ -14,9 +14,12 @@
 #                          into one figure, user request 2026-10-27; until
 #                          then fig_trends_* held the donor mean)
 #      fig_gap_*           gap West10 - synthetic (Fig. 3)
-#      fig_placebo_gaps_*  in-space placebo gaps, all units and units with a
-#                          pre-period MSPE of at most 5 times West10's
-#                          (ADH 2010 Figs. 4 and 6)
+#      fig_placebo_gaps_*  in-space placebo gaps of all units (ADH 2010
+#                          Figs. 4 and 6), in log points and divided by each
+#                          unit's pre-period RMSPE (user decision 2026-10-31,
+#                          after Born et al. 2019; until then the right panel
+#                          held the units with a pre-period MSPE of at most
+#                          5 times West10's)
 #      fig_ratios_*        post/pre RMSPE ratios (ADH 2015 Fig. 5; 2010 Fig. 8)
 #      fig_backdate_*      in-time placebo (ADH 2015 Fig. 4) combined with the
 #                          backdating of Abadie (2021) and a holdout of the full
@@ -134,8 +137,6 @@ line_main <- 0.55
 line_thin <- 0.3
 
 en <- "–"             # en dash
-times <- "×"
-leq <- "≤"
 
 index_axis <- paste0("Log points relative to 1976", en, "1978")
 gap_axis <- "Gap (log points)"
@@ -541,35 +542,52 @@ fig_gap <- function(h) {
     ggplot2::labs(y = gap_axis) + series_facets(spec$outcomes) + theme_thesis()
 }
 
+#' In-space placebo gaps (ADH 2010 Figs. 4 and 6), all units in both panels.
+#' Left: the gaps in log points. Right (user decision 2026-10-31, replacing
+#' ADH's panel of the units whose pre-period MSPE is at most 5 times West10's):
+#' every gap divided by its unit's own pre-period RMSPE, without centring.
+#' Born et al. (2019, Fig. 3) divide by the pre-period standard deviation and
+#' centre the gaps on the last pre-treatment year; the RMSPE without centring
+#' makes the root mean square of each scaled line over the post-period equal
+#' the unit's post/pre RMSPE ratio, the permutation test's statistic (checked
+#' here against the saved ratios). Panel titles carry the units, as the two
+#' columns have their own y scales.
 fig_placebo_gaps <- function(h) {
   spec <- h$spec
-  multiple <- spec$inference$plot_filter_pre_mspe_multiple
+  multi <- length(spec$outcomes) > 1L
   x <- h$paths[h$paths$run %in% c("main", "in_space"), ]
-  panels <- c(all = "All units",
-              filtered = sprintf("Pre-period MSPE %s %g %s West10's", leq, multiple, times))
-  d <- do.call(rbind, lapply(names(panels), function(p) {
-    keep <- if (p == "all") rep(TRUE, nrow(x)) else {
-      ok <- h$ratios[h$ratios$in_plot_filter, c("outcome", "unit")]
-      paste(x$outcome, x$treated_unit) %in% paste(ok$outcome, ok$unit)
-    }
-    cbind(x[keep, ], panel = panels[[p]])
+  units <- c(treated_unit, spec$donors)
+  scaled <- do.call(rbind, lapply(spec$outcomes, function(o) {
+    do.call(rbind, lapply(units, function(u) {
+      z <- x[x$outcome == o & x$treated_unit == u, ]
+      z <- z[order(z$year), ]
+      r <- h$ratios[h$ratios$outcome == o & h$ratios$unit == u, ]
+      pre <- z$period == "pre"
+      s <- rmspe(z$gap[pre])
+      check(identical(as.integer(z$year), as.integer(spec$plot_years)) &&
+              identical(as.integer(z$year[pre]), as.integer(spec$fit_years)) && nrow(r) == 1L &&
+              s > 0 && close_to(s, r$rmspe_pre) &&
+              close_to(rmspe(z$gap[z$period == "post"]) / s, r$post_pre_ratio),
+            spec$output_dir, " [", o, " ", u, "]: the RMSPE-scaled placebo gap does not reproduce ",
+            "the saved pre-period RMSPE and post/pre ratio.")
+      z$gap <- z$gap / s
+      z
+    }))
   }))
-  d$panel <- factor(d$panel, levels = panels)
-  d$series <- series_factor(d$outcome, spec$outcomes)
+  cols <- c(raw = "gap (log points)", scaled = "gap / pre-period RMSPE")
+  panel_title <- function(o, col) {
+    if (multi) paste0(series_label[o], ": ", col) else paste0(toupper(substring(col, 1, 1)), substring(col, 2))
+  }
+  d <- rbind(cbind(x, col = cols[["raw"]]), cbind(scaled, col = cols[["scaled"]]))
+  d$facet <- panel_title(d$outcome, d$col)
+  d$facet <- factor(d$facet, levels = unique(c(t(outer(spec$outcomes, unname(cols), panel_title)))))
   d$line <- ifelse(d$treated_unit == treated_unit, "West10", "Placebos (donors)")
-  d$grp <- paste(d$treated_unit, d$panel)
+  d$grp <- paste(d$outcome, d$treated_unit, d$col)
   counts <- do.call(rbind, lapply(spec$outcomes, function(o) {
-    r <- h$ratios[h$ratios$outcome == o, ]
-    data.frame(series = series_factor(o, spec$outcomes), panel = factor(panels, levels = panels),
-               label = c(sprintf("%d units", nrow(r)),
-                         sprintf("%d of %d units", sum(r$in_plot_filter), nrow(r))))
+    data.frame(facet = factor(panel_title(o, cols[["raw"]]), levels = levels(d$facet)),
+               label = sprintf("%d units", sum(h$ratios$outcome == o)))
   }))
   styles <- list("West10" = style(ink), "Placebos (donors)" = style(grey_light, "solid", line_thin))
-  facet <- if (length(spec$outcomes) > 1L) {
-    ggplot2::facet_grid(series ~ panel, scales = "free_y")
-  } else {
-    ggplot2::facet_wrap(~panel, ncol = 2)
-  }
   ggplot2::ggplot(d, ggplot2::aes(year, gap, group = grp, colour = line, linetype = line,
                                   linewidth = line)) +
     zero_line() + treatment_line(spec$treatment_year) +
@@ -579,7 +597,8 @@ fig_placebo_gaps <- function(h) {
                        inherit.aes = FALSE, hjust = -0.08, vjust = 1.3, size = (base_size - 1) / 2.845,
                        family = font_family, colour = grey_dark) +
     series_scales(styles) + year_scale(spec$plot_years) +
-    ggplot2::labs(y = gap_axis) + facet + theme_thesis()
+    ggplot2::facet_wrap(~facet, ncol = 2, scales = "free_y") +
+    ggplot2::labs(y = NULL) + theme_thesis()
 }
 
 fig_ratios <- function(h) {
@@ -1792,6 +1811,14 @@ note_b3_data <- paste0(
   "requested complement to the headline. Log index, $100\\ln(\\text{index}/100)$, index ",
   "1976\\textendash 1978 = 100.")
 note_b3 <- paste(note_b3_data, line_note)
+#' Note on the scaled panel of the placebo figures (user decision 2026-10-31)
+placebo_scaled_note <- function(where) {
+  paste0(where, ": each gap divided by its unit's own pre-treatment RMSPE, without centring, in place ",
+         "of ADH's exclusion of units with a poor pre-treatment fit (Born et al. 2019, Fig. 3, divide by ",
+         "the pre-treatment standard deviation and centre the gaps). Over 1989\\textendash 2002 the root ",
+         "mean square of each scaled line equals the unit's post/pre RMSPE ratio used in the permutation ",
+         "test. All units are shown in both panels.")
+}
 
 #' The main stage's covariate window of a headline, as LaTeX ("1981--1988")
 window_tex <- function(h) {
@@ -1851,8 +1878,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd) {
     mk("fig_placebo_gaps_a1", "figure", "ADH 2010 Figs. 4 and 6", "main",
        "Placebo gaps: each donor treated in turn",
        paste(note_a1, "Grey: every donor in turn treated as if reunified, with West10 among its donors.",
-             "Right panel: units whose pre-period MSPE is at most five times West10's. The filter is used",
-             "for the figure only; the permutation test uses all units.")),
+             placebo_scaled_note("Right panel"))),
     mk("fig_ratios_a1", "figure", "ADH 2015 Fig. 5; ADH 2010 Fig. 8", "main",
        "Ratio of post- to pre-treatment RMSPE: West10 and the donors",
        sprintf(paste("%s Post-period 1989\\textendash 2002. The p-value is West10's rank divided by the",
@@ -1875,7 +1901,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd) {
     mk("fig_placebo_gaps_a2", "figure", "ADH 2010 Figs. 4 and 6", "main",
        "Placebo gaps by branch: each donor treated in turn",
        paste(note_a2, "Grey: every donor in turn treated as if reunified, with West10 among its donors.",
-             "Right column: units whose pre-period MSPE is at most five times West10's (figure only).")),
+             placebo_scaled_note("Right column"))),
     mk("fig_ratios_a2", "figure", "ADH 2015 Fig. 5", "appendix",
        "Ratio of post- to pre-treatment RMSPE by branch",
        paste(note_a2_data, "Post-period 1989\\textendash 2002. With 9 units the smallest attainable",
@@ -2025,8 +2051,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd) {
     mk("fig_placebo_gaps_a2_mo", "figure", "ADH 2010 Figs. 4 and 6 (multiple outcomes)", "appendix",
        "Multiple-outcome SCM (concatenated): placebo gaps by branch",
        paste(note_mo, "Grey: every donor in turn treated as if reunified and refitted with the same",
-             "estimator, West10 among its donors. Right column: units whose pre-period MSPE is at most",
-             "five times West10's (figure only).")),
+             "estimator, West10 among its donors.", placebo_scaled_note("Right column"))),
     mk("fig_ratios_a2_mo", "figure", "ADH 2015 Fig. 5 (multiple outcomes)", "appendix",
        "Multiple-outcome SCM (concatenated): ratio of post- to pre-treatment RMSPE",
        paste(note_mo_data, "Post-period 1989\\textendash 2002. With 9 units the smallest attainable",
@@ -2106,8 +2131,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd) {
     mk("fig_placebo_gaps_a1_blocks3", "figure", "ADH 2010 Figs. 4 and 6 (3-block design)", "appendix",
        "3-block design: placebo gaps",
        paste(note_b3, "Grey: every donor in turn treated as if reunified and refitted with the same",
-             "design (multiple starts), West10 among its donors. Right panel: units whose pre-period MSPE",
-             "is at most five times West10's (figure only).")),
+             "design (multiple starts), West10 among its donors.", placebo_scaled_note("Right panel"))),
     mk("fig_ratios_a1_blocks3", "figure", "ADH 2015 Fig. 5 (3-block design)", "appendix",
        "3-block design: ratio of post- to pre-treatment RMSPE",
        paste(note_b3_data, "Post-period 1989\\textendash 2002. Package placebo engine (Synth 1.2-0);",
