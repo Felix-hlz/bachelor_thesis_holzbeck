@@ -1,0 +1,171 @@
+% !TEX root = ../main.tex
+% ------------------------------------------------------------
+% Figure: German reunification timeline, 1989--1995
+% Needs \usepackage{tikz} and \usetikzlibrary{calc} in the
+% preamble (the template already loads both). Loads no TikZ
+% libraries itself, so it can be placed anywhere, incl. the appendix.
+% Include in main.tex with:  \input{figures/timeline}
+% ------------------------------------------------------------
+
+\newlength{\timelineunit}
+\newlength{\timelineboxwidth}
+
+% Begin a year column.
+\newcommand{\TimelineYear}[2]{%
+  \node[
+    font=\small\bfseries,
+    anchor=south
+  ] at (#1,0.25) {#2};
+
+  \fill[black!70] (#1,0) circle (1.5pt);
+
+  \draw[black!55,line width=0.4pt]
+    (#1,0) -- (#1,-0.60);
+
+  \coordinate (next) at (#1,-0.60);
+}
+
+% Arguments: optional style, date, description.
+\newcommand{\TimelineEvent}[3][]{%
+  \node[event,#1] (last) at (next)
+    {\textbf{#2}\\[3pt]#3};
+
+  \coordinate (next)
+    at ($(last.south)+(0,-0.22)$);
+}
+
+\begin{figure}[htbp]
+\centering
+
+\setlength{\timelineunit}{0.144\linewidth}
+\setlength{\timelineboxwidth}{0.120\linewidth}
+
+\begin{tikzpicture}[
+  x=\timelineunit,
+  y=1cm,
+  event/.style={
+    draw=black!65,
+    fill=black!4,
+    line width=0.4pt,
+    rounded corners=1.5pt,
+    anchor=north,
+    text width=\timelineboxwidth,
+    inner xsep=2.5pt,
+    inner ysep=5pt,
+    align=flush center,
+    font=\fontsize{8}{9.5}\selectfont,
+    % No automatic hyphenation; long compounds are broken by hand
+    execute at begin node={\hyphenpenalty=10000\exhyphenpenalty=10000}
+  }
+]
+
+\draw[
+  black!70,
+  line width=0.6pt,
+  -stealth
+] (-0.46,0) -- (6.46,0);
+
+% -------------------- 1989 --------------------
+\TimelineYear{0}{1989}
+
+\TimelineEvent{9 Nov.}{
+  Berlin Wall opens
+}
+
+% -------------------- 1990 --------------------
+\TimelineYear{1}{1990}
+
+\TimelineEvent{1 Mar.}{
+  Treuhand-\\anstalt founded
+}
+
+\TimelineEvent{16 May}{
+  German Unity Fund agreed
+}
+
+\TimelineEvent{1 Jul.}{
+  Monetary, economic and social union
+}
+
+\TimelineEvent[
+  text width=0.132\linewidth,
+  inner xsep=1pt
+]{3 Oct.}{
+  \textbf{German\\reunification}
+}
+
+% -------------------- 1991 --------------------
+\TimelineYear{2}{1991}
+
+\TimelineEvent{8 Mar.}{
+  \emph{Aufschwung Ost} recovery
+  programme adopted
+}
+
+\TimelineEvent{24 Jun.}{
+  Investment incentives:
+  \emph{InvZulG 1991},
+  \emph{F\"order-\\gebietsgesetz}
+}
+
+\TimelineEvent{1 Jul.}{
+  Solidarity surcharge introduced
+}
+
+% -------------------- 1992 --------------------
+\TimelineYear{3}{1992}
+
+\TimelineEvent{Jul.}{
+  Bundesbank tightening:\\
+  discount rate reaches 8.75\%
+}
+
+% -------------------- 1993 --------------------
+\TimelineYear{4}{1993}
+
+\TimelineEvent{Mar.}{
+  Solidarity Pact~I agreed
+}
+
+% -------------------- 1994 --------------------
+\TimelineYear{5}{1994}
+
+\TimelineEvent{Dec.}{
+  Treuhand's main\\privatisation\\phase ends
+}
+
+% -------------------- 1995 --------------------
+\TimelineYear{6}{1995}
+
+\TimelineEvent{1 Jan.}{
+  Solidarity Pact~I begins;
+  new L\"ander enter fiscal equalisation
+}
+
+\TimelineEvent{1 Jan.}{
+  Solidarity surcharge reintroduced
+}
+
+\end{tikzpicture}
+
+\caption{German reunification: the initial adjustment
+phase, 1989--1995.}
+\label{fig:reunification-timeline}
+
+\begin{figurenotes}[Notes]
+The 1991 investment-law dates refer to enactment, not the
+first eligible investments. The investment allowance
+continued an existing scheme; its extension was announced
+as part of \emph{Aufschwung Ost}. InvZulG denotes
+\emph{Investitionszulagengesetz}. \emph{Aufschwung Ost}
+is short for \emph{Gemeinschaftswerk Aufschwung Ost}.
+The temporary solidarity surcharge ended on 30 June 1992.
+\end{figurenotes}
+
+\begin{figurenotes}[Sources]
+Author's illustration based on Burda and Hunt (2001,
+pp.~4--13); OECD \emph{Economic Surveys: Germany}
+(1991--1996); \emph{Bulletin der Bundesregierung}
+No.~25 (12 March 1991).
+\end{figurenotes}
+\end{figure}
