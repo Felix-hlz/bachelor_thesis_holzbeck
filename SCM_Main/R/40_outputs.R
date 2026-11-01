@@ -38,7 +38,10 @@
 #    summaries and the full robustness table, the simple conformal table
 #    (user decision 2026-10-26: appendix only, main setups only), the
 #    numerical checks of `blocks3`, the arm-1 rate, the concept drift, the
-#    1990/91 seam and the common weights (Born et al. 2019).
+#    1990/91 seam and the common weights (Born et al. 2019). The spillover
+#    check (user request 2026-11-01): `fig_spill_a1`, `fig_spill_a2`, the
+#    path figure of `spill_trade` (trade-exposed donors excluded) with the
+#    headline's synthetic control as a grey reference.
 # 3. Multiple-outcome estimators of arm 2 (user request 2026-10-26):
 #      fig_arm2_estimators_gaps      gaps of the headline and the three
 #                                    branch-only designs, by series
@@ -76,6 +79,7 @@
 # Inputs (all written by earlier scripts; the script stops if one is missing
 # or inconsistent): Output/<arm>/full_path/ (paths.csv, weights.csv,
 # balance.csv, fit.csv, inference/), Output/gfcf_total/blocks3/,
+# Output/<arm>/spill_trade/,
 # the rate runs, Output/selection/, Output/summary/robustness_table.csv,
 # Output/diagnostics/{holdout_mo,holdout_spill_trade,seam}/,
 # Output/new_assets_branch/common_weights/,
@@ -1823,6 +1827,35 @@ placebo_scaled_note <- function(where) {
          "test. All units are shown in both panels.")
 }
 
+#' Note of a spillover figure (`fig_spill_*`): the dropped donors are read
+#' from the saved runs and checked against the specification's exclusions
+spill_note <- function(sp, h, design) {
+  dropped <- setdiff(h$spec$donors, sp$spec$donors)
+  check(identical(sp$spec$base, h$variant) && all(sp$spec$donors %in% h$spec$donors) &&
+          setequal(dropped, sp$spec$excluded_donors),
+        sp$spec$output_dir, ": not the headline's design minus the trade-exposed donors.")
+  names_and <- function(x) {
+    x <- country_ref(x[order(unit_name(x))])
+    if (length(x) == 1L) x else paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
+  }
+  # One value per series, the headline's in brackets ("total 4.31 (2.91), ...").
+  by_series <- function(col) {
+    get <- function(r, o) one(r$fit[[col]][r$fit$outcome == o], paste(r$spec$output_dir, o, col))
+    paste(vapply(sp$spec$outcomes, function(o) {
+      sprintf("%s%s (%s)", if (length(sp$spec$outcomes) > 1L) paste0(tolower(series_label[[o]]), " ") else "",
+              num(get(sp, o), 2), num(get(h, o), 2))
+    }, ""), collapse = ", ")
+  }
+  paste0(design, " fitted on ", gsub("-", "\\\\textendash ", format_year_set(sp$spec$fit_years)),
+         " without the donors whose merchandise trade with West Germany (exports plus imports) is at ",
+         "least 10\\% of their GDP, mean 1984\\textendash 1988 (CEPII TRADHIST): ", names_and(dropped),
+         "; ", length(sp$spec$donors), " of ", length(h$spec$donors), " donors remain. Thin grey ",
+         "dashed: the headline's synthetic control with all donors, for reference. In log points, ",
+         "headline in brackets: pre-treatment RMSPE ", by_series("rmspe_pre"), "; mean gap ",
+         "1989\\textendash 2002 ", by_series("mean_post_gap"), ". Log index, ",
+         "$100\\ln(\\text{index}/100)$, index 1976\\textendash 1978 = 100. ", line_note)
+}
+
 #' The main stage's covariate window of a headline, as LaTeX ("1981--1988")
 window_tex <- function(h) {
   sub("-", "\\\\textendash ", format_year_set(h$spec$stages$main$predictor_years))
@@ -1856,7 +1889,7 @@ backdate_note <- function(bd, h, design) {
          "index 1976\\textendash 1978 = 100.")
 }
 
-catalogue_entries <- function(h1, h2, rate1, mo, b3, bd) {
+catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
   t1 <- h1$test
   # The schooling points stated in the balance notes.
   for (h in list(h1, h2)) {
@@ -2032,6 +2065,13 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd) {
               "its mean 1976\\textendash 1988 gap (Born et al. 2019); total: branch synthetics aggregated ",
               "with fixed 1976\\textendash 1978 shares. Band: $\\pm$ 1 standard deviation of the ",
               "pre-period gap. No inference.")),
+    # The spillover check (user request 2026-11-01).
+    mk("fig_spill_a1", "figure", "extension (spillovers; ADH 2015 Fig. 2 form)", "appendix",
+       "Trade-exposed donors excluded: real gross fixed capital formation, West10 and synthetic West10",
+       spill_note(sp$a1, h1, "Arm 1, full outcome path SCM")),
+    mk("fig_spill_a2", "figure", "extension (spillovers; ADH 2015 Fig. 2 form)", "appendix",
+       "Trade-exposed donors excluded: new fixed assets by branch, West10 and synthetic West10",
+       spill_note(sp$a2, h2, "Arm 2, one full outcome path SCM per series")),
     # Multiple-outcome estimators (user request 2026-10-26).
     mk("fig_arm2_estimators_gaps", "figure", "extension (Sun et al. 2025; Tian et al. 2026)", "main",
        "Arm 2: gaps under separate and multiple-outcome weights",
@@ -2288,6 +2328,15 @@ if (sys.nframe() == 0L) {
   save_figure(fig_seam_overlay(), "fig_seam_overlay", 11)
   save_figure(fig_seam_shifts(), "fig_seam_shifts", 5)
   save_figure(fig_common_weights(h2), "fig_common_weights", 11.5)
+  # The spillover check (user request 2026-11-01): `spill_trade` against its
+  # headline, loaded with the same checks.
+  sp <- list(a1 = load_run("gfcf_total", "spill_trade"),
+             a2 = load_run("new_assets_branch", "spill_trade"))
+  for (sfx in names(sp)) {
+    h <- plot_view(sp[[sfx]])
+    save_figure(fig_path(h, reference = plot_view(list(a1 = h1, a2 = h2)[[sfx]])),
+                paste0("fig_spill_", sfx), panel_height(h$spec$outcomes))
+  }
 
   # Multiple-outcome comparison, weights and low-rank diagnostic.
   save_figure(fig_estimator_gaps(c(list(full_path = h2), mo[mo_groups[[1]]])),
@@ -2320,7 +2369,7 @@ if (sys.nframe() == 0L) {
                group = mo_design_label(v), label = unname(series_label[h2$spec$outcomes]))
   })))
 
-  cat_entries <- catalogue_entries(h1, h2, rate1, mo, b3, bd)
+  cat_entries <- catalogue_entries(h1, h2, rate1, mo, b3, bd, sp)
   check(all(file.exists(file.path(thesis_dir, cat_entries$file))), "catalogue: missing files: ",
         paste(cat_entries$file[!file.exists(file.path(thesis_dir, cat_entries$file))], collapse = ", "))
   write_csv_file(cat_entries, file.path(thesis_dir, "catalogue.csv"))
