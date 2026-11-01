@@ -386,9 +386,11 @@ build_panel <- function(spec, levels = NULL,
 
 #' Stop unless the panel covers every window a specification uses
 #'
-#' Checks the outcome over the plot years, every Synth predictor over its
-#' window and the multiple-outcome auxiliary series over the fit years, for the
-#' specification's treated unit, donors and outcomes.
+#' Checks every outcome x unit x year once over the years the specification
+#' uses (since 2026-11-01), the outcome over the plot years, every Synth
+#' predictor over its window and the multiple-outcome auxiliary series over
+#' the fit years (the last check existed only in this description until
+#' 2026-11-01), for the specification's treated unit, donors and outcomes.
 check_panel <- function(panel, spec) {
   if (!identical(attr(panel, "panel_id"), spec$panel_id)) {
     stop(spec$variant_id, ": panel is ", attr(panel, "panel_id"), ", expected ",
@@ -405,8 +407,21 @@ check_panel <- function(panel, spec) {
            spec$outcome_definition$scale, " scale.", call. = FALSE)
     }
   }
-  x <- panel[panel$outcome %in% spec$outcomes &
-               panel$unit %in% c(spec$treated_unit, spec$donors), ]
+  units <- c(spec$treated_unit, spec$donors)
+  # Grid (since 2026-11-01, external code review): build_panel() asserts it
+  # before writing; checked again on load because assert_no_missing() does not
+  # see an absent unit-year, and 21_ `series_match_years()` would silently drop
+  # such a year from a multiple-outcome fit.
+  used_years <- sort(unique(c(spec$plot_years, unlist(lapply(spec$stages, function(s) {
+    c(if (length(s$regular)) s$predictor_years,
+      unlist(lapply(c(s$special, s$untargeted), `[[`, 2L)))
+  })))))
+  grid <- panel[panel$unit %in% units & panel$year %in% used_years, ]
+  assert_unique_keys(grid, c("outcome", "unit", "year"), label)
+  for (o in unique(panel$outcome)) {
+    assert_panel_coverage(grid[grid$outcome == o, ], units, used_years, paste(label, o))
+  }
+  x <- panel[panel$outcome %in% spec$outcomes & panel$unit %in% units, ]
     #Check the outcome is not missing
   assert_no_missing(x, spec$outcome_definition$variable, spec$plot_years, label)
   # Reported multiple-outcome series that are panel columns (`total_gfcf`).
@@ -416,9 +431,19 @@ check_panel <- function(panel, spec) {
       stop(label, ": no panel column for ", paste(setdiff(extra, names(panel)), collapse = ", "),
            ".", call. = FALSE)
     }
-    y <- panel[panel$outcome == panel$outcome[1L] &
-                 panel$unit %in% c(spec$treated_unit, spec$donors), ]
+    y <- panel[panel$outcome == panel$outcome[1L] & panel$unit %in% units, ]
     assert_no_missing(y, extra, spec$plot_years, label)
+  }
+  # Multiple-outcome auxiliary series that are panel columns (ADH columns,
+  # `real_gdp_index`), over the fit years, from the rows 21_ `series_matrix()`
+  # reads them from. Tian et al.'s outcomes come from their own file, checked
+  # in load_tian_outcomes(), and are matched on the years they cover.
+  if (identical(spec$estimator, "multiout")) {
+    aux <- setdiff(spec$multiout$auxiliary_outcomes, tian_outcome_variables)
+    if (length(aux)) {
+      y <- panel[panel$outcome == panel$outcome[1L] & panel$unit %in% units, ]
+      assert_no_missing(y, aux, spec$fit_years, label)
+    }
   }
   # check all regular predictors are available for predictor years, and all special predictors
   # are available in their specific time windows

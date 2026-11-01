@@ -89,9 +89,13 @@ read_output <- function(...) {
   if (!file.exists(file)) stop("Missing ", file, "; run the script that writes it first.", call. = FALSE)
   utils::read.csv(file)
 }
+#' A file of a saved run, after the saved-specification check (01_
+#' `check_saved_specification()`, since 2026-11-01)
 run_file <- function(run, ...) {
-  file <- file.path(scm_root, "Output", variant_specification(arm, run)$output_dir, ...)
+  spec <- variant_specification(arm, run)
+  file <- file.path(scm_root, "Output", spec$output_dir, ...)
   if (!file.exists(file)) stop("Missing ", file, "; run run_headline.R / 30_ for ", run, ".", call. = FALSE)
+  check_saved_specification(spec)
   utils::read.csv(file)
 }
 one <- function(x, what) {

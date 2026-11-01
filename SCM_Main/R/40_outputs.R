@@ -81,7 +81,9 @@
 # Output/new_assets_branch/common_weights/,
 # Output/new_assets_branch/<multiple-outcome runs>/.
 #
-# Checks: weights sum to one and reproduce the synthetic path from the donors'
+# Checks: every run folder's saved specification matches the current one
+# (01_ `check_saved_specification()`, in `read_run()`, since 2026-11-01);
+# weights sum to one and reproduce the synthetic path from the donors'
 # own series; gaps equal treated - synthetic; the permutation ratios, ranks
 # and p-values are recomputed (30_ functions) and must equal the saved ones;
 # leave-one-out runs drop exactly the donors with weight above 1%; mean gaps
@@ -217,6 +219,7 @@ read_run <- function(spec, ..., required = character()) {
     stop("Missing ", file, "; run run_headline.R / 30_inference.R for ", spec$variant_id, ".",
          call. = FALSE)
   }
+  check_saved_specification(spec)
   x <- utils::read.csv(file)
   require_columns(x, required, file)
   x

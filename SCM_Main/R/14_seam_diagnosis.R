@@ -525,6 +525,17 @@ seam_concept_drift <- function(price) {
   effect <- function(run) {
     f <- file.path(scm_root, "Output", "new_assets_branch", run, "fit.csv")
     if (!file.exists(f)) return(NA_real_)
+    # A run saved under another specification (e.g. another index scale)
+    # counts as missing (01_ `check_saved_specification()`, since 2026-11-01).
+    current <- tryCatch({
+      t <- run_targets(paste0("new_assets_branch:", run), allow_base = TRUE)
+      check_saved_specification(variant_specification(
+        t$arm, t$variant, base = if (is.na(t$base)) NULL else t$base))
+    }, error = function(e) {
+      message("Concept drift: ", conditionMessage(e), " Its share is NA.")
+      FALSE
+    })
+    if (!isTRUE(current)) return(NA_real_)
     x <- utils::read.csv(f)
     x$mean_post_gap[x$outcome == "new_assets_total"]
   }

@@ -1309,7 +1309,10 @@ variant_registry <- list(
   ),
   backdate = variant_entry(
     both_arms, "main", "candidate",
-    "treatment date moved back (Abadie 2021): 1983 with start 1970, 1986 with start 1976",
+    # Built from `backdate_years`, so it cannot go stale again (it said
+    # 1983/1986 until 2026-11-01, after the date had moved to 1985, then 1984).
+    paste("treatment date moved back (Abadie 2021):",
+          paste(backdate_years, "with start", names(backdate_years), collapse = ", ")),
     delta = function(a) list(treatment_year = backdate_year(a$start_year)),
     on_candidate = TRUE
   ),
@@ -1692,4 +1695,51 @@ in_time_specification <- function(spec) {
 without_donors <- function(spec, donors) {
   spec$excluded_donors <- union(spec$excluded_donors, donors)
   complete_specification(spec)
+}
+
+# ---------------------------------------------------------------------------
+# Saved runs
+# ---------------------------------------------------------------------------
+
+# Fields that fix what a run's saved numbers mean: estimator, sample, windows
+# and panel. The panel id carries the outcome measure, the index scale, the
+# normalization window and the start year (`panel_id()`).
+saved_specification_fields <- c(
+  "variant_id", "arm", "estimator", "v_selection", "multiout", "outcome_measure", "panel_id",
+  "treated_unit", "donors", "fit_years", "post_years", "plot_years", "treatment_year",
+  "normalization_years"
+)
+
+#' Stop unless a run's saved outputs belong to `spec`
+#'
+#' The readers of saved runs (30_, 40_, 46_, 14_) rebuild the specification
+#' from the current settings. Since 2026-11-01 (external code review) they
+#' compare it with the snapshot that run_headline.R saves next to the outputs
+#' (`specification.rds`), so that results are not read under other settings,
+#' e.g. log-index gaps under `index_scale = "level"`. The fields
+#' `saved_specification_fields` and the index scale must be identical; the
+#' outcomes of `spec` must be among the saved ones (40_ `plot_view()` narrows
+#' them for the figures). Snapshots written before 2026-10-24 carry no
+#' `outcome_definition$scale` and are on the level scale; the nominal rate
+#' always is (the five rate snapshots of 2026-10-13 to 2026-10-24).
+check_saved_specification <- function(spec) {
+  dir <- file.path("Output", spec$output_dir)
+  file <- file.path(scm_root, dir, "specification.rds")
+  if (!file.exists(file)) {
+    stop(dir, ": no specification.rds; rerun run_headline.R for ", spec$variant_id, ".",
+         call. = FALSE)
+  }
+  saved <- readRDS(file)
+  scale_of <- function(s) if (is.null(s$outcome_definition$scale)) "level" else s$outcome_definition$scale
+  same <- vapply(saved_specification_fields, function(k) identical(saved[[k]], spec[[k]]),
+                 logical(1L))
+  differ <- c(saved_specification_fields[!same],
+              if (!identical(scale_of(saved), scale_of(spec))) "outcome_definition$scale",
+              if (!all(spec$outcomes %in% saved$outcomes)) "outcomes")
+  if (length(differ)) {
+    stop(dir, ": the saved outputs belong to another specification (differs in ",
+         paste(differ, collapse = ", "), "). Rerun run_headline.R and 30_inference.R for ",
+         spec$variant_id, " before reading them.", call. = FALSE)
+  }
+  invisible(TRUE)
 }

@@ -80,13 +80,15 @@ unit_label <- function(unit) ifelse(unit == treated_unit, "West10", unit)
 #' Reads Output/<arm>/<variant>/paths.csv and checks, per outcome: the
 #' treated unit once as "main" and every donor once as "in_space", each over
 #' the plot years; the period labels of the specification; no missing gaps in
-#' the pre- and post-period.
+#' the pre- and post-period. First, the run's saved specification must match
+#' `spec` (01_ `check_saved_specification()`, since 2026-11-01).
 read_run_paths <- function(spec) {
   file <- file.path(scm_root, "Output", spec$output_dir, "paths.csv")
   if (!file.exists(file)) {
     stop(spec$variant_id, ": ", file, " not found; run its placebo loop first ",
          "(run_headline.R for the headline).", call. = FALSE)
   }
+  check_saved_specification(spec)
   x <- utils::read.csv(file)
   label <- paste0(spec$output_dir, "/paths.csv")
   require_columns(x, c("outcome", "run", "treated_unit", "excluded", "year", "treated",
@@ -125,12 +127,14 @@ read_run_paths <- function(spec) {
   x
 }
 
-#' The package's placebo object of one outcome (Synth::synth_placebos())
+#' The package's placebo object of one outcome (Synth::synth_placebos()),
+#' after the saved-specification check (also read directly by 36_)
 read_placebos <- function(spec, outcome) {
   file <- file.path(scm_root, "Output", spec$output_dir, paste0("placebos_", outcome, ".rds"))
   if (!file.exists(file)) {
     stop(spec$variant_id, ": ", file, " not found; rerun run_headline.R.", call. = FALSE)
   }
+  check_saved_specification(spec)
   p <- readRDS(file)
   if (!inherits(p, "synth_placebos") || any(p$failed) ||
       !setequal(p$donor_names, spec$donors)) {
