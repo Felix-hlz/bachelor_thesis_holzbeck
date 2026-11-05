@@ -36,6 +36,11 @@
 #        with each branch's effective weight in year t its year-t share;
 #   5. no inference; a band of +-1 SD of each series' pre-treatment gap, as in
 #      Born et al.
+# Revision-2005 run (SCM_TREATED_VINTAGE=rev2005, since 2026-11-04): the
+# chain-linked branches do not add up, so the shares are West10's 1976-1978
+# branch shares at current prices, the level-scale identities above do not
+# hold, and the summary reports the largest gap between West10's total index
+# and its share-weighted branch indices (`composition_gap_max`).
 #
 # Outputs (Output/new_assets_branch/common_weights/):
 #   common_weights_paths.csv    year, series, treated, synthetic (unshifted
@@ -92,28 +97,51 @@ run_common_weights <- function(arm = "new_assets_branch") {
     stop("The saved weights do not reproduce the headline's synthetic total.", call. = FALSE)
   }
 
-  # West10's 1976-1978 branch shares at 1995 prices; the branches add up to
-  # the total, and the share-weighted branch indices give the total index.
-  level <- function(o) {
-    x <- panel[panel$outcome == o & panel$unit == spec$treated_unit, ]
-    x$level_real[match(years, x$year)]
-  }
   base <- years %in% spec$normalization_years
-  shares <- vapply(common_weights_branches, function(b) mean(level(b)[base]), numeric(1L))
-  if (max(abs(Reduce(`+`, lapply(common_weights_branches, level)) - level(total)), na.rm = TRUE) >
-      1e-6 * max(level(total), na.rm = TRUE)) {
-    stop("West10's branch levels do not add up to the total.", call. = FALSE)
-  }
-  shares <- shares / sum(shares)
   scale <- spec$outcome_definition$scale
   to_index <- function(x) if (scale == "log") index_from_log(x) else x
   treated_total <- series_of(total, spec$treated_unit)
-  # Data check on the index itself (exact under both scales): West10's total
-  # index is its share-weighted branch index.
-  composed <- Reduce(`+`, Map(function(b, s) s * to_index(series_of(b, spec$treated_unit)),
-                              common_weights_branches, shares))
-  if (max(abs(composed - to_index(treated_total))) > 1e-9) {
-    stop("West10's total index is not the share-weighted branch index.", call. = FALSE)
+  composition_gap <- NA_real_
+  if (treated_vintage == "rev2005") {
+    # Revision-2005 run (since 2026-11-04): chain-linked volumes do not add up,
+    # so the shares are West10's 1976-1978 branch shares at current prices
+    # (10_ `build_treated_series("nominal")`), the base period's own prices.
+    # The two additivity checks of the default run do not hold by
+    # construction; the gap between West10's total index and its share-weighted
+    # branch indices is reported instead (`composition_gap_max`).
+    nominal <- build_treated_series("nominal")
+    nominal_level <- function(o) {
+      x <- nominal[nominal$outcome == o, ]
+      x$value[match(years, x$year)]
+    }
+    shares <- vapply(common_weights_branches, function(b) mean(nominal_level(b)[base]), numeric(1L))
+    if (abs(sum(shares) - mean(nominal_level(total)[base])) > 1e-6 * sum(shares)) {
+      stop("West10's nominal branches do not add up to the total.", call. = FALSE)
+    }
+    shares <- shares / sum(shares)
+    composed <- Reduce(`+`, Map(function(b, s) s * to_index(series_of(b, spec$treated_unit)),
+                                common_weights_branches, shares))
+    composition_gap <- max(abs(composed - to_index(treated_total)))
+  } else {
+    # West10's 1976-1978 branch shares at 1995 prices; the branches add up to
+    # the total, and the share-weighted branch indices give the total index.
+    level <- function(o) {
+      x <- panel[panel$outcome == o & panel$unit == spec$treated_unit, ]
+      x$level_real[match(years, x$year)]
+    }
+    shares <- vapply(common_weights_branches, function(b) mean(level(b)[base]), numeric(1L))
+    if (max(abs(Reduce(`+`, lapply(common_weights_branches, level)) - level(total)), na.rm = TRUE) >
+        1e-6 * max(level(total), na.rm = TRUE)) {
+      stop("West10's branch levels do not add up to the total.", call. = FALSE)
+    }
+    shares <- shares / sum(shares)
+    # Data check on the index itself (exact under both scales): West10's total
+    # index is its share-weighted branch index.
+    composed <- Reduce(`+`, Map(function(b, s) s * to_index(series_of(b, spec$treated_unit)),
+                                common_weights_branches, shares))
+    if (max(abs(composed - to_index(treated_total))) > 1e-9) {
+      stop("West10's total index is not the share-weighted branch index.", call. = FALSE)
+    }
   }
 
   in_pre <- years %in% pre
@@ -164,6 +192,12 @@ run_common_weights <- function(arm = "new_assets_branch") {
     )
   }))
   rownames(summary) <- NULL
+  if (treated_vintage == "rev2005") {
+    # Revision-2005 run only (the default table keeps its columns): the largest
+    # gap between West10's total index and its share-weighted branch indices.
+    summary$composition_gap_max <- NA_real_
+    summary$composition_gap_max[summary$series == "components_total"] <- composition_gap
+  }
   # The contributions add up to the components-based total's mean post gap
   # exactly on the level scale and approximately on the log scale (header,
   # step 4); the difference is reported on the components row.

@@ -1,0 +1,26 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Arm 2: estimators without the trade-exposed donors (AUT, BEL, NLD)}
+\label{tab:arm2-spill-trade}
+\begin{tabular}{lrrrrrrrr}
+\hline
+ & Donors & Pre-RMSPE total & Effect Total & Effect Agriculture & Effect Producing ind. & Effect Services & Holdout total & Holdout branches \\
+\hline
+\multicolumn{9}{l}{\textit{Separate fits}} \\
+\quad One fit per series & 5 & 3.53 & 0.3 & $-$8.3 & $-$17.2 & 7.4 & 10.96 & 13.78 \\
+\multicolumn{9}{l}{\textit{Multiple outcomes: branches}} \\
+\quad Concatenated & 5 & 3.91 & $-$0.9 & $-$4.4 & $-$15.8 & 2.4 & 11.09 & 10.96 \\
+\quad Averaged & 5 & 5.26 & $-$10.7 & $-$8.3 & $-$18.7 & $-$9.5 & 11.70 & 14.03 \\
+\quad Combined & 5 & 4.61 & $-$6.4 & $-$6.3 & $-$17.2 & $-$4.3 & 11.78 & 13.85 \\
+\multicolumn{9}{l}{\textit{Multiple outcomes: branches + real GDP}} \\
+\quad Concatenated & 5 & 3.86 & $-$2.9 & $-$6.1 & $-$17.1 & 0.3 & 11.31 & 11.41 \\
+\quad Averaged & 5 & 5.98 & $-$16.6 & $-$8.5 & $-$20.9 & $-$16.6 & 11.82 & 15.20 \\
+\quad Combined & 5 & 4.96 & $-$11.6 & $-$7.0 & $-$19.4 & $-$10.6 & 11.46 & 14.30 \\
+\hline
+\end{tabular}
+\par\smallskip
+\begin{minipage}{0.95\linewidth}\footnotesize
+\textit{Notes:} Arm 2: West10 new fixed assets (Neue Anlagen, VGRdL Revision 2005, chain-linked) by branch against the STAN gross fixed capital formation of 8 donors (AUS, AUT, BEL, ITA, NLD, NOR, ESP, USA); real volume indices (1976--1978 = 100) in logs, $100 \ln(\mathrm{index}/100)$, gaps in log points; pre-period 1976--1988, first treated year 1989. Separate fits: one Synth fit per series with direct weights, not de-meaned. Multiple outcomes: one set of de-meaned weights fitted on the three branches (Sun et al. 2025; augsynth); the total is reported with these weights, not fitted; + real GDP: total real GDP (index) added as a matched series, not reported. Donors whose merchandise trade with West Germany is at least 10\% of their GDP (mean 1984--1988) are excluded, leaving 5 donors. The check has limited decisive power: it removes the donors that carry most of the multiple-outcome weight and leaves a very small donor pool. Effects in \% of the synthetic control, 1989--2006; holdout as in Table \ref{tab:arm2-holdout}.
+\end{minipage}
+\end{table}

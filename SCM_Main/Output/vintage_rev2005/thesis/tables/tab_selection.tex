@@ -1,0 +1,14 @@
+\begin{booktabs}{
+  colspec = {l l *{3}{X[r]} c},
+  hline{7} = {\lightrulewidth},
+}
+ & {\\Weights} & {Training\\RMSPE} & {Validation\\RMSPE} & {Mean validation\\gap} & {\\Selected} \\
+\SetCell[c=6]{l} \textit{Arm 1 (GFCF)} & & & & & \\
+\quad Full outcome path (headline) & direct & 1.77 & 10.12 & $-$9.61 & yes \\
+\quad 1 outcome block + covariates & V search & 2.56 & 14.90 & $-$14.60 &  \\
+\quad 2 outcome blocks + covariates & V search & 2.56 & 14.90 & $-$14.60 &  \\
+\quad 3 outcome blocks + covariates & V search & 1.77 & 10.12 & $-$9.61 & tie \\
+\SetCell[c=6]{l} \textit{Arm 2 (total new fixed assets)} & & & & & \\
+\quad Full outcome path (headline) & direct & 0.79 & 8.71 & $-$8.58 & yes \\
+\quad 1 outcome block + covariates & V search & 0.79 & 8.71 & $-$8.58 & tie \\
+\end{booktabs}

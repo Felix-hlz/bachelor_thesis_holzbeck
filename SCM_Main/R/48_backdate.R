@@ -139,9 +139,9 @@ backdate_design <- function(arm, design) {
     ))
     weights[[o]] <- cbind(key, w)
     paths[[o]] <- cbind(key, p)
-    message(sprintf("%s / %s / %s: fit %s, pre-RMSPE %.2f, gap placebo window %.2f, 1989-2002 %.2f (full %.2f)",
+    message(sprintf("%s / %s / %s: fit %s, pre-RMSPE %.2f, gap placebo window %.2f, %s %.2f (full %.2f)",
                     arm, design, o, format_year_set(b$fit_years), f$rmspe_pre, mean(p$gap[pl]),
-                    mean(p$gap[po]), mean(p$gap_full[po])))
+                    post_period_label(), mean(p$gap[po]), mean(p$gap_full[po])))
   }
   list(fits = do.call(rbind, fits), weights = do.call(rbind, weights), paths = do.call(rbind, paths))
 }
@@ -166,7 +166,7 @@ check_against_robustness <- function(res) {
         xw <- res$weights[res$weights$arm == arm & res$weights$design == design & res$weights$outcome == o, ]
         ok <- nrow(r) == 1L && nrow(x) == 1L && r$first_treated_year == x$treatment_year &&
           abs(r$rmspe_pre - x$rmspe_pre) <= 1e-9 * max(1, x$rmspe_pre) &&
-          abs(r$mean_gap_1989_2002 - x$mean_gap_post) <= 1e-9 * max(1, abs(x$mean_gap_post)) &&
+          abs(r[[mean_gap_column()]] - x$mean_gap_post) <= 1e-9 * max(1, abs(x$mean_gap_post)) &&
           max(abs(ww$weight[match(xw$unit, ww$unit)] - xw$weight_backdate)) <= 1e-9
         if (!isTRUE(ok)) {
           stop(arm, " / ", design, " [", o, "]: backdated fit differs from ", id, " in ",

@@ -61,7 +61,10 @@
 # (when the `no_shock` variant is built), Data/Prepared/trade_exposure_wdeu.csv
 # (when `spill_trade` is built) and Output/selection/selection.csv (when a
 # robustness variant is built on the selected candidate, the default; since
-# 2026-10-06). Source R/00_setup.R first.
+# 2026-10-06). Under SCM_TREATED_VINTAGE=rev2005 (since 2026-11-04) the
+# shock-country list comes from Data/Prepared/vintage_rev2005/ and
+# selection.csv from Output/vintage_rev2005/selection/ (`prepared_root()`,
+# `output_root()`). Source R/00_setup.R first.
 
 if (!exists("scm_root") || !exists("analysis_seed")) {
   stop("Source R/00_setup.R before R/01_specifications.R.", call. = FALSE)
@@ -90,7 +93,38 @@ reunification_year <- 1990L
 # the year the Wall fell (in November). The pre-period therefore ends in 1988;
 # `timing_1990` keeps the ADH date.
 first_treated_year <- 1989L
-post_end_year <- 2002L
+
+# Treated vintage (user request 2026-11-04: an additional, complete run on
+# VGRdL Revision 2005 next to the StaLa delivery, which stays the default and
+# is never overwritten; README §1, "Treated vintage"):
+#   - "stala" (default): StaLa BW delivery, ESVG 1995 before Revision 2005,
+#     fixed 1995 prices, 1970-2002 (10_ `build_stala_series()`);
+#   - "rev2005": VGRdL Revision 2005, chain-linked volumes (r3b1, calculation
+#     status August 2006, 1970-1991; r1b3/r1b1, August 2010, 1991-2008;
+#     10_ `build_rev2005_series()`). Every West10 series switches (investment
+#     real and nominal, GDP nominal and real); the donors, ADH covariates,
+#     interest rates and trade shares are the same as in the default run.
+# Set by the environment variable SCM_TREATED_VINTAGE ("stala" if unset), e.g.
+# in PowerShell
+#   $env:SCM_TREATED_VINTAGE = "rev2005"; Rscript SCM_Main/R/13_build_panel.R
+# A "rev2005" run reads and writes only its own prepared files
+# (Data/Prepared/vintage_rev2005/, `prepared_root()`) and outputs
+# (Output/vintage_rev2005/, `output_root()`).
+treated_vintages <- c("stala", "rev2005")
+treated_vintage <- Sys.getenv("SCM_TREATED_VINTAGE", unset = "stala")
+if (!treated_vintage %in% treated_vintages) {
+  stop("SCM_TREATED_VINTAGE must be one of ", paste(treated_vintages, collapse = ", "), ".",
+       call. = FALSE)
+}
+# Last post-treatment year of every specification: 2002 with StaLa, whose
+# series end there. Revision 2005 runs to 2008, but the analysis ends in 2006
+# (assessed 2026-11-04): Australia's STAN series end in 2006 and Italy's
+# industry volumes (1041) in 2007, so arm 2 keeps its eight donors only
+# through 2006; and with 2007-2008 in the post-period the shock-country rule
+# (README §5; 15_) flags 12 of the 16 ADH donors (crises of 2007-2008), against
+# Japan alone through 2006. One end year for both arms keeps every table and
+# label of a run on one post-period.
+post_end_year <- if (treated_vintage == "rev2005") 2006L else 2002L
 # First panel year of the covariates (ADH schooling is observed from 1960).
 panel_start_year <- 1965L
 
@@ -214,11 +248,22 @@ outcome_definition <- function(arm, measure) {
     )
     specific <- if (a$arm == "gfcf_total") {
       list(concept = "gross fixed capital formation (Bruttoanlageinvestitionen)",
-           treated_source = "StaLa BW delivery, ESVG 1995 before Revision 2005, 1995 prices",
+           treated_source = if (treated_vintage == "rev2005") {
+             paste("VGRdL Revision 2005, chain-linked: r1b3 table 5 from 1991; before 1991",
+                   "new fixed assets (r3b1 16.1) x StaLa's GFCF / new-assets ratio (10_",
+                   "build_rev2005_series())")
+           } else {
+             "StaLa BW delivery, ESVG 1995 before Revision 2005, 1995 prices"
+           },
            donor_source = "OECD SNA93 Table 1, P51, measure V (constant prices, national base year)")
     } else {
       list(concept = "treated: new fixed assets (Neue Anlagen); donors: GFCF by branch",
-           treated_source = "StaLa BW delivery, Neue Anlagen by branch, 1995 prices",
+           treated_source = if (treated_vintage == "rev2005") {
+             paste("VGRdL Revision 2005, Neue Anlagen by branch, chain-linked (r3b1 16.k",
+                   "1970-1991, r1b3 6.k from 1992)")
+           } else {
+             "StaLa BW delivery, Neue Anlagen by branch, 1995 prices"
+           },
            donor_source = paste("OECD STAN08BIS GFCK (volume, reference year 2000):",
                                 "total 0199, agriculture 0105, producing industry 1041 + 4500,",
                                 "services 5099"))
@@ -232,11 +277,21 @@ outcome_definition <- function(arm, measure) {
     )
     specific <- if (a$arm == "gfcf_total") {
       list(concept = "nominal GFCF / nominal GDP",
-           treated_source = "StaLa BW nominal GFCF over same-vintage StaLa nominal GDP",
+           treated_source = if (treated_vintage == "rev2005") {
+             paste("VGRdL Revision 2005 nominal GFCF (r1b3 table 1 from 1991; before 1991",
+                   "new fixed assets x StaLa's ratio) over Revision-2005 nominal GDP")
+           } else {
+             "StaLa BW nominal GFCF over same-vintage StaLa nominal GDP"
+           },
            donor_source = "OECD SNA93 Table 1, P51 / C over B1_GE / C")
     } else {
       list(concept = "nominal new fixed assets by branch / nominal total GDP",
-           treated_source = "StaLa BW nominal new fixed assets by branch over same-vintage StaLa nominal total GDP",
+           treated_source = if (treated_vintage == "rev2005") {
+             paste("VGRdL Revision 2005 nominal new fixed assets by branch over Revision-2005",
+                   "nominal total GDP")
+           } else {
+             "StaLa BW nominal new fixed assets by branch over same-vintage StaLa nominal total GDP"
+           },
            donor_source = "OECD STAN08BIS nominal GFCF by branch over OECD SNA93 B1_GE / C")
     }
   }
@@ -377,11 +432,36 @@ stage_covariates <- function(set, years) {
   )
 }
 
-#' Output folder of the covariate base set, relative to Output/ (none for the
-#' default set "investment")
+#' Output folder of the run, relative to Output/: none for the default
+#' (StaLa, covariate set "investment"); "vintage_rev2005" for the
+#' Revision-2005 run; "covariates_<set>" for another covariate set (below the
+#' vintage folder when both are set)
 output_root <- function() {
-  if (covariate_base_set == "investment") character() else paste0("covariates_", covariate_base_set)
+  c(if (treated_vintage != "stala") paste0("vintage_", treated_vintage),
+    if (covariate_base_set != "investment") paste0("covariates_", covariate_base_set))
 }
+
+#' Folder of the vintage's own prepared files, relative to Data/Prepared/ (none
+#' for the default): the panels and the shock-country list. The other prepared
+#' inputs (trade shares, interest rates, Tian et al.'s outcomes) do not depend
+#' on the treated series and are shared.
+prepared_root <- function() {
+  if (treated_vintage == "stala") character() else paste0("vintage_", treated_vintage)
+}
+
+#' Path of a vintage-specific prepared file (read side; 00_ `prepared_path()`
+#' creates folders for writing)
+prepared_file <- function(...) {
+  do.call(file.path, as.list(c(scm_root, "Data", "Prepared", prepared_root(), ...)))
+}
+
+#' Post-period label of the run, e.g. "1989-2002" (StaLa) or "1989-2006"
+#' (Revision 2005), with `sep` between the years
+post_period_label <- function(sep = "-") paste0(first_treated_year, sep, post_end_year)
+
+#' Name of the robustness-table column with every fit's mean gap over the
+#' run's post-period: "mean_gap_1989_2002" in the default run
+mean_gap_column <- function() paste0("mean_gap_", post_period_label("_"))
 
 #' Relative path of an output folder that belongs to no single specification
 #' (Output/selection, Output/summary), under the covariate set's root
@@ -944,7 +1024,9 @@ panel_id <- function(arm, outcome_measure, normalization_years,
     } else {
       "rate"
     },
-    if (start_year < arm_definition(arm)$start_year) paste0("from", start_year)
+    if (start_year < arm_definition(arm)$start_year) paste0("from", start_year),
+    # The treated vintage (since 2026-11-04): none for StaLa, "rev2005" otherwise.
+    if (treated_vintage != "stala") treated_vintage
   ), collapse = "_")
 }
 
@@ -1083,9 +1165,20 @@ run_targets <- function(args, allow_base = FALSE) {
 #' reaching the post-treatment period 1989-2002 with output loss above 10%). The resolved codes enter the
 #' specification, so a changed list changes the specification hash.
 shock_donors <- function(pool) {
-  path <- file.path(scm_root, "Data", "Prepared", "shock_countries.csv")
+  # The vintage's own list (since 2026-11-04): the rule depends on the
+  # post-period, which ends in 2006 in the Revision-2005 run.
+  path <- prepared_file("shock_countries.csv")
   if (!file.exists(path)) {
-    stop("Missing ", path, ". Run R/15_shock_countries.R first.", call. = FALSE)
+    stop("Missing ", path, ". Run R/15_shock_countries.R first",
+         if (treated_vintage != "stala") paste0(" with SCM_TREATED_VINTAGE=", treated_vintage), ".",
+         call. = FALSE)
+  }
+  if (treated_vintage != "stala") {
+    window <- utils::read.csv(prepared_file("shock_window.csv"))
+    if (!identical(as.integer(window$post_end), post_end_year)) {
+      stop(path, " was built for a post-period ending in ", window$post_end, ", not ",
+           post_end_year, ". Rerun R/15_shock_countries.R.", call. = FALSE)
+    }
   }
   shock <- utils::read.csv(path)
   require_columns(shock, c("iso3_adh16", "adh16_donor"), "shock_countries.csv")

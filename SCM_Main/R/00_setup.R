@@ -391,6 +391,13 @@ assert_outputs_writable <- function(targets = c("Output", file.path("Data", "Pre
 prepared_input_files <- function() {
   dir <- file.path(scm_root, "Data", "Prepared")
   rel <- list.files(dir, recursive = TRUE)
+  # Since 2026-11-04: the prepared files of another treated vintage
+  # (Data/Prepared/vintage_<v>/, 01_ `prepared_root()`) are not inputs of this
+  # run, so the default run's manifest lists exactly the files it did before.
+  own <- if (exists("prepared_root", mode = "function")) prepared_root() else character()
+  other <- grepl("^vintage_[^/]+/", rel)
+  if (length(own)) other <- other & !startsWith(rel, paste0(own, "/"))
+  rel <- rel[!other]
   stats::setNames(file.path(dir, rel), paste0("prepared:", rel))
 }
 

@@ -241,8 +241,16 @@ scale_note <- if (index_scale == "log") {
 } else {
   "real volume indices, 1976--1978 = 100, gaps in index points;"
 }
+# Post-period of the run (01_ `post_end_year`): 1989--2002 by default,
+# 1989--2006 in the Revision-2005 run (since 2026-11-04).
+post_tex <- post_period_label("--")
 common_note <- paste(
-  "Arm 2: West10 new fixed assets (Neue Anlagen) by branch against the STAN gross fixed capital",
+  if (treated_vintage == "rev2005") {
+    paste("Arm 2: West10 new fixed assets (Neue Anlagen, VGRdL Revision 2005, chain-linked) by",
+          "branch against the STAN gross fixed capital")
+  } else {
+    "Arm 2: West10 new fixed assets (Neue Anlagen) by branch against the STAN gross fixed capital"
+  },
   "formation of 8 donors (AUS, AUT, BEL, ITA, NLD, NOR, ESP, USA);", scale_note,
   "pre-period 1976--1988, first treated year 1989. Separate fits: one Synth fit per series with",
   "direct weights, not de-meaned. Multiple outcomes: one set of de-meaned weights fitted on the three",
@@ -262,7 +270,7 @@ tex_tables <- function(tb) {
     paste(common_note, "Multiple-outcome RMSPE refers to the de-meaned fit."))
   out$effects <- tex_table(main, num_cells(tb$effects, c(outcomes, "total_gfcf"), 1),
     column_labels[c(outcomes, "total_gfcf")],
-    "Arm 2: estimated effects (mean gap 1989--2002, \\% of the synthetic control)",
+    paste0("Arm 2: estimated effects (mean gap ", post_tex, ", \\% of the synthetic control)"),
     "tab:arm2-effects",
     paste(common_note, "Total GFCF: West10's GFCF against the same donor totals, reported with the",
           "multiple-outcome weights (not available for the separate fits)."))
@@ -290,7 +298,8 @@ tex_tables <- function(tb) {
     }, character(1L))
   }))
   out$leave_one_out <- tex_table(main, loo, column_labels[outcomes],
-    "Arm 2: leave-one-out (mean gap 1989--2002, \\% of the synthetic control: main fit [range])",
+    paste0("Arm 2: leave-one-out (mean gap ", post_tex,
+           ", \\% of the synthetic control: main fit [range])"),
     "tab:arm2-leave-one-out",
     paste(common_note, "Range over the fits that drop one donor with weight above 0.01 in turn.",
           "The CSV file names the donors and gives the fit without Austria."))
@@ -306,7 +315,8 @@ tex_tables <- function(tb) {
     paste(common_note, "Donors whose merchandise trade with West Germany is at least 10\\% of their",
           "GDP (mean 1984--1988) are excluded, leaving 5 donors. The check has limited decisive",
           "power: it removes the donors that carry most of the multiple-outcome weight and leaves a",
-          "very small donor pool. Effects in \\% of the synthetic control, 1989--2002; holdout as in",
+          paste0("very small donor pool. Effects in \\% of the synthetic control, ", post_tex,
+                 "; holdout as in"),
           "Table \\ref{tab:arm2-holdout}."))
   out
 }

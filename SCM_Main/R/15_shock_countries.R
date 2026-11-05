@@ -116,8 +116,12 @@ read_imf_crises <- function(path) {
 #'   start year that qualifies.
 #' @param loss_threshold Output-loss threshold in percent; crises strictly
 #'   above it qualify.
+#' @param subdir Folder below Data/Prepared for the output (since 2026-11-04:
+#'   the treated vintage's folder, e.g. "vintage_rev2005"; none by default).
+#'   With a folder, `shock_window.csv` records the window, which 01_
+#'   `shock_donors()` checks against the run's post-period.
 build_shock_countries <- function(min_end = 1988L, post_end = 2002L,
-                                  loss_threshold = 10) {
+                                  loss_threshold = 10, subdir = character()) {
   root <- locate_scm_main()
   source_file <- file.path(root, "Data", "Raw", "IMF",
                            "SYSTEMIC_BANKING_CRISES_DATABASE_2026.xlsx")
@@ -157,12 +161,16 @@ build_shock_countries <- function(min_end = 1988L, post_end = 2002L,
   shock_table$adh16_donor <- !is.na(shock_table$iso3_adh16)
   shock_table$stan8_donor <- shock_table$iso3_adh16 %in% stan8_donors
 
-  prepared <- file.path(root, "Data", "Prepared")
+  prepared <- do.call(file.path, as.list(c(root, "Data", "Prepared", subdir)))
   dir.create(prepared, recursive = TRUE, showWarnings = FALSE)
   utils::write.csv(in_window, file.path(prepared, "imf_crises_in_window.csv"),
                    row.names = FALSE, na = "")
   utils::write.csv(shock_table, file.path(prepared, "shock_countries.csv"),
                    row.names = FALSE, na = "")
+  if (length(subdir)) {
+    utils::write.csv(data.frame(min_end = min_end, post_end = post_end, loss_threshold = loss_threshold),
+                     file.path(prepared, "shock_window.csv"), row.names = FALSE)
+  }
 
   message(sprintf(
     "Crises ending %d or later and starting by %d: %d (output loss missing: %d); above %g%%: %d crises in %d countries.",
@@ -177,6 +185,16 @@ build_shock_countries <- function(min_end = 1988L, post_end = 2002L,
 }
 
 if (sys.nframe() == 0L) {
-  result <- build_shock_countries()
+  # Treated vintage (since 2026-11-04; 01_ `treated_vintage`): the default run
+  # keeps its list in Data/Prepared/; another vintage applies the rule over its
+  # own post-period and writes to its own folder, both taken from 01_.
+  if (identical(Sys.getenv("SCM_TREATED_VINTAGE", unset = "stala"), "stala")) {
+    result <- build_shock_countries()
+  } else {
+    source(file.path(locate_scm_main(), "R", "00_setup.R"))
+    source(file.path(scm_root, "R", "01_specifications.R"))
+    result <- build_shock_countries(min_end = first_treated_year - 1L, post_end = post_end_year,
+                                    subdir = prepared_root())
+  }
   shock_countries <- result$shock_countries
 }

@@ -104,11 +104,23 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
     source_module(f)
   }
 }
-if (!exists("build_stala_series") || !exists("read_sna93_donors") ||
+if (!exists("build_treated_series") || !exists("read_sna93_donors") ||
     !exists("read_adh_covariates")) {
   stop("Source R/00_setup.R, 01_specifications.R, 10_, 11_ and 12_ before R/13_build_panel.R.",
        call. = FALSE)
 }
+
+# Treated vintage (01_ `treated_vintage`, since 2026-11-04). Under "rev2005"
+# every West10 series of the panels comes from VGRdL Revision 2005 (10_
+# `build_treated_series()`, `build_treated_real_gdp()`), the panels run to
+# `post_end_year` (2006) and are written to Data/Prepared/vintage_rev2005/
+# with ids ending in "_rev2005" (01_ `panel_id()`, `prepared_root()`). The
+# default ("stala") panels are built exactly as before.
+# Last year of ADH covariates in the panels: 2002, the default panels' last
+# year. The ADH file ends in 2003, so the Revision-2005 panels (to 2006) carry
+# no ADH values after 2002; covariates are used before 1989 only.
+adh_covariate_end_year <- 2002L
+treated_label <- if (treated_vintage == "rev2005") "VGRdL Revision 2005" else "StaLa"
 
 # ADH predictor columns carried in the panel. invest60/70/80 are carried as
 # published but no longer used by the Synth stages (01_specifications.R).
@@ -160,21 +172,22 @@ arm_levels <- function(arm, measure = "volume_index",
   units <- c(treated_unit, a$donor_pool)
   nominal <- measure == "nominal_rate"
 
-  stala <- build_stala_series(if (nominal) "nominal" else "real")
-  keep <- stala$outcome %in% a$outcomes & stala$year %in% years
+  # West10 of the active vintage (10_ `build_treated_series()`; StaLa by
+  # default, with the units recorded since 2026-09-26).
+  s <- build_treated_series(if (nominal) "nominal" else "real")
+  keep <- s$outcome %in% a$outcomes & s$year %in% years
   if (nominal) {
-    gdp <- stala[stala$outcome == "gdp_total", ]
-    treated <- data.frame(outcome = stala$outcome[keep], unit = treated_unit,
-                          year = stala$year[keep],
-                          investment_nominal = stala$west10_million_eur_current[keep],
-                          gdp_nominal = gdp$west10_million_eur_current[
-                            match(stala$year[keep], gdp$year)],
-                          level_unit = "million EUR, current prices")
+    gdp <- s[s$outcome == "gdp_total", ]
+    treated <- data.frame(outcome = s$outcome[keep], unit = treated_unit,
+                          year = s$year[keep],
+                          investment_nominal = s$value[keep],
+                          gdp_nominal = gdp$value[match(s$year[keep], gdp$year)],
+                          level_unit = s$level_unit[keep])
   } else {
-    treated <- data.frame(outcome = stala$outcome[keep], unit = treated_unit,
-                          year = stala$year[keep],
-                          level_real = stala$west10_million_eur_1995[keep],
-                          level_unit = "million EUR, 1995 prices")
+    treated <- data.frame(outcome = s$outcome[keep], unit = treated_unit,
+                          year = s$year[keep],
+                          level_real = s$value[keep],
+                          level_unit = s$level_unit[keep])
   }
 
   if (!nominal && a$arm == "gfcf_total") {
@@ -221,12 +234,13 @@ arm_levels <- function(arm, measure = "volume_index",
   out
 }
 
-#' West10 real GFCF (StaLa, million EUR at 1995 prices, 1970-2002), the arm-1
-#' treated series, for the arm-2 column `total_gfcf`
+#' West10 real GFCF, the arm-1 treated series, for the arm-2 column
+#' `total_gfcf`: StaLa (million EUR at 1995 prices, 1970-2002) by default,
+#' Revision 2005 (chain-linked index, 1970-2008) under rev2005
 west10_real_gfcf <- function() {
-  s <- build_stala_series("real")
+  s <- build_treated_series("real")
   s <- s[s$outcome == "gfcf_total", ]
-  data.frame(year = s$year, level_real = s$west10_million_eur_1995)
+  data.frame(year = s$year, level_real = s$value)
 }
 
 #' A volume index on the project's index scale (01_ `index_scale`): the index
@@ -285,9 +299,12 @@ build_panel <- function(spec, levels = NULL,
 
   # ADH covariates as published. The treated unit's values from 1990 on are
   # unreliable (territory, treatment; see header) and should not be used.
-  cov <- read_adh_covariates(units = units, years = years)
+  # Since 2026-11-04 only up to `adh_covariate_end_year` (the default panels'
+  # last year, so they are unchanged); later Revision-2005 panel years stay NA.
+  cov_years <- years[years <= adh_covariate_end_year]
+  cov <- read_adh_covariates(units = units, years = cov_years)
   m <- match(paste(panel$unit, panel$year), paste(cov$unit, cov$year))
-  if (anyNA(m)) stop(label, ": unit-years without ADH covariates.", call. = FALSE)
+  if (anyNA(m[panel$year %in% cov_years])) stop(label, ": unit-years without ADH covariates.", call. = FALSE)
   panel[c(adh_predictors, adh_panel_extras)] <- cov[m, c(adh_predictors, adh_panel_extras)]
 
   # Investment covariate: complete from 1970 for every unit of the arm.
@@ -365,19 +382,30 @@ build_panel <- function(spec, levels = NULL,
     covariates = paste("ADH (2015) replication data as published; treated-unit values",
                        "from", first_treated_year, "on are unreliable (territory,",
                        "treatment) and must not be used (README §9, pitfalls 5, 12).",
-                       "gfcf_share: 100 * nominal GFCF / nominal GDP, West10 from StaLa,",
+                       paste0("gfcf_share: 100 * nominal GFCF / nominal GDP, West10 from ",
+                              treated_label, ","),
                        "donors from OECD SNA93 P51/C over B1_GE/C.",
                        "long_term_rate (OECD EO 119 IRL / AMECO ILN), real_long_rate =",
                        "long_term_rate - infrate: 1970-1988 only (Greece from 1973;",
                        "West Germany and Greece rates from AMECO ILN). real_gdp_growth",
                        "(from 1971) and",
                        "real_gdp_index (volume-index panels): OECD SNA93 B1_GE/V for the",
-                       "donors, StaLa West10 real GDP (derived) for the treated unit")
+                       if (treated_vintage == "rev2005") {
+                         paste("donors, VGRdL Revision 2005 West10 real GDP (chain-linked) for the",
+                               "treated unit; ADH values only to", adh_covariate_end_year)
+                       } else {
+                         "donors, StaLa West10 real GDP (derived) for the treated unit"
+                       })
   )
+  if (treated_vintage != "stala") attr(panel, "panel_info")$treated_vintage <- treated_vintage
   if (has_total_gfcf) {
     attr(panel, "panel_info")$total_gfcf <- paste(
       "total GFCF, own normalization window = 100 (on the panel's index_scale):",
-      "West10 StaLa real GFCF (1995 prices),",
+      if (treated_vintage == "rev2005") {
+        "West10 VGRdL Revision 2005 real GFCF (chain-linked; 10_ build_rev2005_series()),"
+      } else {
+        "West10 StaLa real GFCF (1995 prices),"
+      },
       "donors STAN08BIS total GFCF (GFCK, industry 0199); reported, not fitted, by the",
       "multiple-outcome runs (2026-10-08)")
   }
@@ -515,7 +543,8 @@ build_panels <- function(specs = NULL) {
     for (s in users) check_panel(panel, s)
     # Write only after all checks have passed; write_rds_file() refuses paths
     # outside Data/Prepared and Output.
-    path <- prepared_path(paste0(id, ".rds"))
+    # The vintage's own folder (01_ `prepared_root()`; none by default).
+    path <- do.call(prepared_path, as.list(c(prepared_root(), paste0(id, ".rds"))))
     write_rds_file(panel, path)
     # One summary row: which runs use this panel.
     data.frame(panel_id = id, rows = nrow(panel),
@@ -532,9 +561,11 @@ build_panels <- function(specs = NULL) {
 
 #' Read the prepared panel of a specification and check it against the spec
 load_panel <- function(spec) {
-  path <- file.path(scm_root, "Data", "Prepared", paste0(spec$panel_id, ".rds"))
+  path <- prepared_file(paste0(spec$panel_id, ".rds"))
   if (!file.exists(path)) {
-    stop("Missing prepared panel ", path, ". Run build_panels() first.", call. = FALSE)
+    stop("Missing prepared panel ", path, ". Run build_panels() first",
+         if (treated_vintage != "stala") paste0(" with SCM_TREATED_VINTAGE=", treated_vintage), ".",
+         call. = FALSE)
   }
   panel <- readRDS(path)
   check_panel(panel, spec)
@@ -584,5 +615,7 @@ load_tian_outcomes <- function() {
 
 if (sys.nframe() == 0L) {
   build_panels()
-  build_tian_outcomes()
+  # Tian et al.'s outcomes do not depend on the treated vintage; the shared
+  # file is written by the default run only (since 2026-11-04).
+  if (treated_vintage == "stala") build_tian_outcomes()
 }

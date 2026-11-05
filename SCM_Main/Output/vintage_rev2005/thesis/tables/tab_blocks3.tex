@@ -1,0 +1,12 @@
+\begin{booktabs}{
+  colspec = {X[1,l] X[1.25,l]},
+}
+Check & Result \\
+Estimator selection (training / validation RMSPE) & 1.773 / 10.118 (full path: 1.773 / 10.118); tie within 1\% \\
+genoud check of the V search & failed (singular system); not verified \\
+Main fit: pre-RMSPE, mean gap 1989–2006 & 2.825; $-$1.06 log points \\
+Multiple starts: best vs Synth's own start & pre-RMSPE 2.8250 vs 2.8334 \\
+MSCMT check of V (Becker and Kl\"o\ss ner 2018) & pre-RMSPE 2.8424 vs 2.8250; better V found: no \\
+Donor order (10 random orders) & pre-RMSPE 2.8250 to 2.8253; gap $-$1.11 to $-$1.04; rank 9 to 10 of 17 \\
+Permutation test: package vs own placebo loop & rank 10 vs 9 of 17 (p = 0.588 vs 0.529); placebo pre-RMSPE up to 9.3\% apart \\
+\end{booktabs}

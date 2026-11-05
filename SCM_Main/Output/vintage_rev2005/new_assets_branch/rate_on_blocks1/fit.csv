@@ -1,0 +1,5 @@
+"outcome","rmspe_pre","rmspe_pre_attainable","rmspe_post","post_pre_ratio","mean_post_gap","gap_unit","mean_post_gap_pct_of_synthetic","v_search","rmspe_pre_synth_starts","west10_ratio_rank"
+"new_assets_total",0.575020679289929,,1.57355395152547,2.73651715181546,-0.7227137076925,"percentage points of nominal GDP",-3.51351057340027,"optimx 'All', Synth's 2 starts + 2 x 8 perturbed restarts",0.575037920052782,"5 of 9"
+"agriculture",0.0991038318676869,,0.0314509859773712,0.317353884150123,-0.00894647509800366,"percentage points of nominal GDP",-1.66051471090969,"optimx 'All', Synth's 2 starts + 2 x 8 perturbed restarts",0.0991038688112201,"9 of 9"
+"producing_industry",0.258556890665702,,0.527359178917705,2.03962531247928,-0.0679119355992881,"percentage points of nominal GDP",-1.71536059820981,"optimx 'All', Synth's 2 starts + 2 x 8 perturbed restarts",0.259184138715545,"4 of 9"
+"services",0.433023823826605,,0.989192743244228,2.28438411194745,0.63903296441157,"percentage points of nominal GDP",4.4460528412009,"optimx 'All', Synth's 2 starts + 2 x 8 perturbed restarts",0.433216356942395,"4 of 9"

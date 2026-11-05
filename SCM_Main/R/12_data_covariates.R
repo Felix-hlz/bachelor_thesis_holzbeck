@@ -368,7 +368,9 @@ tian_matching_variables <- function(years = tian_years[tian_years < first_treate
 #    and vintage of the arm-1 donor outcome P51 / V (11_ `read_sna93_donors()`);
 #    West10 from StaLa, derived (10_ `build_stala_real_gdp()`), the vintage and
 #    territory of the treated outcome. SNA93 starts in 1970, so growth starts
-#    in 1971.
+#    in 1971. Under SCM_TREATED_VINTAGE=rev2005 (since 2026-11-04) West10 comes
+#    from VGRdL Revision 2005 (10_ `build_rev2005_real_gdp()`), again the
+#    vintage of the treated outcome.
 
 long_term_rates_file <- "long_term_interest_rates_annual_1970_1988.csv"
 
@@ -407,10 +409,14 @@ real_gdp_years <- 1970:1988
 #' donors: national currency, millions, constant prices of the national base
 #' year, constant within each donor) and `real_gdp_growth`, percent, from 1971.
 read_real_gdp <- function() {
-  w <- build_stala_real_gdp()
+  # West10 of the active vintage (10_ `build_treated_real_gdp()`, since
+  # 2026-11-04): StaLa (derived, million EUR at 1995 prices) by default,
+  # Revision 2005 (chain-linked index, 1991 = 100) under rev2005. Growth and
+  # the normalized index do not depend on the unit.
+  w <- build_treated_real_gdp()
   w <- w[w$year %in% real_gdp_years, ]
   d <- read_sna93_donors("B1_GE", "V", donors = donor_pool_adh16, years = real_gdp_years)
-  x <- rbind(data.frame(unit = treated_unit, year = w$year, real_gdp = w$west10_million_eur_1995),
+  x <- rbind(data.frame(unit = treated_unit, year = w$year, real_gdp = w$value),
              data.frame(unit = d$unit, year = d$year, real_gdp = d$value))
   x <- x[order(x$unit, x$year), ]
   rownames(x) <- NULL

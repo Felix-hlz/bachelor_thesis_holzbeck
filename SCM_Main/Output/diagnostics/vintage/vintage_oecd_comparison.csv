@@ -1,0 +1,35 @@
+"comparison","outcome","series","reference","period","years","mean_growth_difference_pp","mean_abs_growth_difference_pp","cumulative_log_points"
+"sna93_deu_p51","gfcf_total","StaLa former territory, GFCF (fixed 1995 prices)","OECD SNA93 DEU P51/V (status E)","1971-1990",20,-0.362880005307744,0.367309998553971,-7.25760010615488
+"sna93_deu_p51","gfcf_total","Revision 2005 former territory, new fixed assets (chain-linked)","OECD SNA93 DEU P51/V (status E)","1971-1990",20,0.031197096086566,0.172083854544209,0.623941921731319
+"sna93_deu_p51","gfcf_total","StaLa Germany, GFCF (fixed 1995 prices)","OECD SNA93 DEU P51/V","1992-2002",11,-0.385936123960029,0.399192273797168,-4.24529736356032
+"sna93_deu_p51","gfcf_total","Revision 2005 Germany, new fixed assets (chain-linked)","OECD SNA93 DEU P51/V","1992-2002",11,0.161422325805262,0.177472527447612,1.77564558385788
+"sna93_deu_p51","gfcf_total","StaLa Germany, GFCF (fixed 1995 prices)","OECD SNA93 DEU P51/V","1992-2000",9,-0.323350979141167,0.339552940053226,-2.9101588122705
+"sna93_deu_p51","gfcf_total","Revision 2005 Germany, new fixed assets (chain-linked)","OECD SNA93 DEU P51/V","1992-2000",9,0.107535968467243,0.127152881585671,0.967823716205185
+"stan_deu_gfck","new_assets_total","StaLa Germany, new fixed assets (fixed 1995 prices)","OECD STAN08BIS DEU GFCK","1992-2002",11,-0.375208039262244,0.417365003366399,-4.12728843188468
+"stan_deu_gfck","new_assets_total","Revision 2005 Germany, new fixed assets (chain-linked)","OECD STAN08BIS DEU GFCK","1992-2002",11,0.00000000000000807434927000114,0.000000000000137263937590019,0.0000000000000888178419700125
+"stan_deu_gfck","agriculture","StaLa Germany, new fixed assets (fixed 1995 prices)","OECD STAN08BIS DEU GFCK","1992-2002",11,0.620920223819061,1.46778588918327,6.83012246200967
+"stan_deu_gfck","agriculture","Revision 2005 Germany, new fixed assets (chain-linked)","OECD STAN08BIS DEU GFCK","1992-2002",11,-0.0000000000000161486985400023,0.0000000000000807434927000114,-0.000000000000177635683940025
+"stan_deu_gfck","producing_industry","StaLa Germany, new fixed assets (fixed 1995 prices)","OECD STAN08BIS DEU GFCK","1992-2002",11,-0.326625776247382,0.889173298909427,-3.5928835387212
+"stan_deu_gfck","producing_industry","Revision 2005 Germany, new fixed assets (chain-linked)","OECD STAN08BIS DEU GFCK","1992-2002",11,-0.00275957089247537,0.00358311297125753,-0.0303552798172291
+"stan_deu_gfck","services","StaLa Germany, new fixed assets (fixed 1995 prices)","OECD STAN08BIS DEU GFCK","1992-2002",11,-0.401362338070431,0.499343212391811,-4.41498571877474
+"stan_deu_gfck","services","Revision 2005 Germany, new fixed assets (chain-linked)","OECD STAN08BIS DEU GFCK","1992-2002",11,0.0000000000000161486985400023,0.0000000000000645947941600091,0.000000000000177635683940025
+"west10_rev2005_vs_stala","new_assets_total","Revision 2005 West10","StaLa West10","1971-1988",18,0.318904678549601,0.350648227353502,5.74028421389281
+"west10_rev2005_vs_stala","new_assets_total","Revision 2005 West10","StaLa West10","1991",1,-0.217472090520499,0.217472090520499,-0.217472090520499
+"west10_rev2005_vs_stala","new_assets_total","Revision 2005 West10","StaLa West10","1992-2002",11,0.626383074823805,0.679642563963213,6.89021382306185
+"west10_rev2005_vs_stala","new_assets_total","Revision 2005 West10","StaLa West10","1992-2000",9,0.359424159595248,0.424519090765635,3.23481743635723
+"west10_rev2005_vs_stala","agriculture","Revision 2005 West10","StaLa West10","1971-1988",18,0.186904325256368,1.95373551989112,3.36427785461462
+"west10_rev2005_vs_stala","agriculture","Revision 2005 West10","StaLa West10","1991",1,6.79042850945892,6.79042850945892,6.79042850945892
+"west10_rev2005_vs_stala","agriculture","Revision 2005 West10","StaLa West10","1992-2002",11,-0.75334009609558,1.56056398165929,-8.28674105705138
+"west10_rev2005_vs_stala","agriculture","Revision 2005 West10","StaLa West10","1992-2000",9,-0.791526810534718,1.77813378177926,-7.12374129481246
+"west10_rev2005_vs_stala","producing_industry","Revision 2005 West10","StaLa West10","1971-1988",18,0.532543371074043,0.566390258841457,9.58578067933278
+"west10_rev2005_vs_stala","producing_industry","Revision 2005 West10","StaLa West10","1991",1,1.67914949284489,1.67914949284489,1.67914949284489
+"west10_rev2005_vs_stala","producing_industry","Revision 2005 West10","StaLa West10","1992-2002",11,0.178633792829406,0.951073255696023,1.96497172112347
+"west10_rev2005_vs_stala","producing_industry","Revision 2005 West10","StaLa West10","1992-2000",9,-0.220892887930447,0.723199788906529,-1.98803599137403
+"west10_rev2005_vs_stala","services","Revision 2005 West10","StaLa West10","1971-1988",18,0.276945399496295,0.342547207938068,4.98501719093332
+"west10_rev2005_vs_stala","services","Revision 2005 West10","StaLa West10","1991",1,-1.05038288054109,1.05038288054109,-1.05038288054109
+"west10_rev2005_vs_stala","services","Revision 2005 West10","StaLa West10","1992-2002",11,0.781270804202789,0.781753683111542,8.59397884623068
+"west10_rev2005_vs_stala","services","Revision 2005 West10","StaLa West10","1992-2000",9,0.549867058563554,0.550457243896475,4.94880352707199
+"west10_rev2005_vs_stala","gfcf_total","Revision 2005 West10","StaLa West10","1971-1988",18,0.318904678549596,0.350648227353507,5.74028421389272
+"west10_rev2005_vs_stala","gfcf_total","Revision 2005 West10","StaLa West10","1991",1,-0.21747209052041,0.21747209052041,-0.21747209052041
+"west10_rev2005_vs_stala","gfcf_total","Revision 2005 West10","StaLa West10","1992-2002",11,0.626383074823813,0.679642563963286,6.89021382306194
+"west10_rev2005_vs_stala","gfcf_total","Revision 2005 West10","StaLa West10","1992-2000",9,0.359424159595238,0.424519090765705,3.23481743635714

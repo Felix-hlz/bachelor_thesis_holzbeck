@@ -130,6 +130,29 @@ if (!exists("permutation_ratios")) source_module("30_inference.R")
 thesis_rel <- output_rel("thesis")
 thesis_dir <- file.path(scm_root, thesis_rel)
 
+# Post-period and treated vintage of the run (01_; since 2026-11-04). The
+# captions, notes and table texts below are written for the default run's
+# post-period 1989-2002; `period_text()` puts the run's last year into them
+# when it differs (the Revision-2005 run: 2006) and returns every text
+# unchanged in the default run. `gap_col` is the robustness table's column of
+# each fit's mean gap over the run's post-period (01_ `mean_gap_column()`).
+period_text <- function(x) {
+  if (post_end_year == 2002L) return(x)
+  x <- gsub("1989\\textendash 2002", paste0("1989\\textendash ", post_end_year), x, fixed = TRUE)
+  x <- gsub("1989–2002", paste0("1989–", post_end_year), x, fixed = TRUE)
+  gsub("through 2002", paste("through", post_end_year), x, fixed = TRUE)
+}
+gap_col <- mean_gap_column()
+# The source named in the arm notes: the StaLa delivery (default) or VGRdL
+# Revision 2005. The StaLa-only items (seam figures, concept drift; 14_) are
+# left out of the Revision-2005 run.
+treated_note_source <- if (treated_vintage == "rev2005") {
+  "VGRdL Revision 2005, chain-linked"
+} else {
+  "StaLa delivery, 1995 prices"
+}
+stala_items <- treated_vintage == "stala"
+
 figure_width_cm <- 14.5
 font_family <- "serif"
 base_size <- 9
@@ -255,10 +278,12 @@ load_run <- function(arm, variant, conformal = FALSE) {
   spec <- variant_specification(arm, variant)
   paths <- read_run(spec, "paths.csv", required = path_cols)
   paths$excluded[is.na(paths$excluded)] <- ""
+  # The weights as saved (since 2026-11-05): check_run() reproduces the paths
+  # with them; tables and figures use the cleaned weights.
+  saved <- read_run(spec, "weights.csv", required = c("outcome", "unit", "weight"))
   h <- list(
     arm = arm, variant = variant, spec = spec, paths = paths,
-    weights = clean_weights(read_run(spec, "weights.csv", required = c("outcome", "unit", "weight")),
-                            spec$output_dir),
+    weights = clean_weights(saved, spec$output_dir), weights_saved = saved,
     # The multiple-outcome runs save their balance in another layout (45_);
     # only the headlines' balance enters the tables.
     balance = read_run(spec, "balance.csv",
@@ -322,7 +347,11 @@ check_run <- function(h) {
     check(setequal(w$unit, spec$donors) && !anyDuplicated(w$unit), lab, " [", o, "]: weight units.")
     check(abs(sum(w$weight) - 1) < 1e-6, lab, " [", o, "]: weights do not sum to one.")
     y0 <- donor_matrix(x, spec)
-    wo <- w$weight[match(colnames(y0), w$unit)]
+    # The path is reproduced with the weights as saved (since 2026-11-05):
+    # setting a solver weight of -1e-8 to zero moves a log-index path by about
+    # 1e-6 (Revision-2005 run, mo_avg), the check's tolerance.
+    ws <- h$weights_saved[h$weights_saved$outcome == o, ]
+    wo <- ws$weight[match(colnames(y0), ws$unit)]
     if (multiout && isTRUE(spec$multiout$fixedeff)) {
       # De-meaned weights (Sun et al. 2025; augsynth fixedeff): the synthetic
       # path is Y0 w shifted by the pre-period mean gap of Y0 w.
@@ -1126,6 +1155,9 @@ write_table <- function(id, tex, csv) {
   f <- file.path(dir, paste0(id, ".tex"))
   assert_writable_target(f)
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+  # The run's post-period in the table texts (a no-op in the default run).
+  tex <- period_text(tex)
+  names(csv) <- period_text(names(csv))
   writeLines(enc2utf8(tex), f, useBytes = TRUE)
   write_csv_file(csv, file.path(dir, paste0(id, ".csv")))
   invisible(f)
@@ -1478,7 +1510,7 @@ arm2_results <- function(robust) {
     do.call(rbind, lapply(series, function(o) {
       t <- test[test$outcome == o, ]
       rb <- robust[robust$arm == "new_assets_branch" & robust$variant == r & robust$outcome == o, ]
-      check(close_to(one(rb$mean_gap_1989_2002, paste(r, o)), one(t$mean_post_gap, paste(r, o))),
+      check(close_to(one(rb[[gap_col]], paste(r, o)), one(t$mean_post_gap, paste(r, o))),
             r, " [", o, "]: permutation_test.csv and robustness_table.csv disagree.")
       data.frame(run = r, outcome = o, mean_gap = t$mean_post_gap, rank = t$ratio_rank,
                  units = t$units, p_value = t$p_value, rmspe_pre = rb$rmspe_pre)
@@ -1576,7 +1608,7 @@ tab_arm2_spill <- function(robust) {
   rb <- robust[robust$arm == "new_assets_branch", ]
   value <- t(sapply(runs, function(r) {
     c(donors = one(unique(rb$donors[rb$variant == r]), paste(r, "donors")),
-      vapply(arm2_series[1:4], function(o) one(rb$mean_gap_1989_2002[rb$variant == r & rb$outcome == o],
+      vapply(arm2_series[1:4], function(o) one(rb[[gap_col]][rb$variant == r & rb$outcome == o],
                                                paste(r, o)), 0),
       holdout_total = one(unique(hold$rmspe_validation[hold$arm == "new_assets_branch" &
                                                          hold$run == r &
@@ -1621,7 +1653,7 @@ tab_robustness_a1 <- function(robust, h1, rate1) {
             sprintf("Investment rate (pp of GDP), %s", sub(" \\+ covariates$", "",
                                                            label_of(rate1$base)))),
     rmspe_pre = c(vapply(variants, get, 0, col = "rmspe_pre"), NA, rate1$fit$rmspe_pre),
-    gap = c(vapply(variants, get, 0, col = "mean_gap_1989_2002"), NA, rate1$fit$mean_post_gap),
+    gap = c(vapply(variants, get, 0, col = gap_col), NA, rate1$fit$mean_post_gap),
     within = c(vapply(variants, function(v) get(v, "within_headline_placebo_range"), NA), NA, NA),
     p_value = c(vapply(variants, p_of, 0), NA, rate1$test$p_value)
   )
@@ -1645,7 +1677,7 @@ tab_robustness_a2 <- function(robust, h2) {
   outcomes <- h2$spec$outcomes
   cells <- t(sapply(variants, function(v) vapply(outcomes, function(o) {
     x <- rb[rb$variant == v & rb$outcome == o, ]
-    s <- num(one(x$mean_gap_1989_2002, paste(v, o)), 1)
+    s <- num(one(x[[gap_col]], paste(v, o)), 1)
     if (isFALSE(x$within_headline_placebo_range)) paste0(s, "$^{*}$") else s
   }, "")))
   loo <- vapply(outcomes, function(o) {
@@ -1656,7 +1688,7 @@ tab_robustness_a2 <- function(robust, h2) {
   stub <- c(label_of(variants[1:4]), "Leave-one-out (range)", "Multiple outcomes, concatenated")
   tex <- tblr_body(c("\nTotal", "\nAgriculture", "Producing\nindustry", "\nServices"),
                    stub, cells, "l *{4}{X[r]}")
-  csv <- rb[rb$variant %in% variants, c("variant", "outcome", "rmspe_pre", "mean_gap_1989_2002",
+  csv <- rb[rb$variant %in% variants, c("variant", "outcome", "rmspe_pre", gap_col,
                                         "within_headline_placebo_range")]
   write_table("tab_robustness_a2", tex, csv)
 }
@@ -1669,7 +1701,7 @@ tab_robustness_all <- function(robust) {
   rate <- rb$variant == "rate"
   cells <- cbind(tex_escape(series_short[rb$outcome]),
                  ifelse(rb$checks == "full", "full", "fit"),
-                 num(rb$rmspe_pre, 2), num(rb$mean_gap_1989_2002, 2),
+                 num(rb$rmspe_pre, 2), num(rb[[gap_col]], 2),
                  ifelse(is.na(rb$within_headline_placebo_range), "--",
                         ifelse(rb$within_headline_placebo_range, "yes", "no")))
   stub <- label_of(rb$variant)
@@ -1694,7 +1726,7 @@ tab_robustness_all <- function(robust) {
                                    "  width = \\textwidth,"))
   # A variant label stub must not be indented twice on continuation rows.
   write_table("tab_robustness_all", tex,
-              rb[c("arm", "variant", "outcome", "checks", "rmspe_pre", "mean_gap_1989_2002",
+              rb[c("arm", "variant", "outcome", "checks", "rmspe_pre", gap_col,
                    "within_headline_placebo_range")])
 }
 
@@ -1793,11 +1825,11 @@ tab_blocks3 <- function() {
 # ---------------------------------------------------------------------------
 
 note_a1_data <- paste0(
-  "Arm 1: West10 real gross fixed capital formation (StaLa delivery, 1995 prices) against 16 OECD ",
+  "Arm 1: West10 real gross fixed capital formation (", treated_note_source, ") against 16 OECD ",
   "donors (OECD SNA93). Log index, $100\\ln(\\text{index}/100)$, index 1976\\textendash 1978 = 100. ",
   "Full outcome path SCM fitted on 1970\\textendash 1988.")
 note_a2_data <- paste0(
-  "Arm 2: West10 real new fixed assets (Neue Anlagen, StaLa delivery, 1995 prices) by branch against ",
+  "Arm 2: West10 real new fixed assets (Neue Anlagen, ", treated_note_source, ") by branch against ",
   "the STAN gross fixed capital formation of 8 donors (AUS, AUT, BEL, ITA, NLD, NOR, ESP, USA). Log ",
   "index, $100\\ln(\\text{index}/100)$, index 1976\\textendash 1978 = 100. One full outcome path SCM per ",
   "series, fitted on 1976\\textendash 1988.")
@@ -2044,17 +2076,18 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
                      "(%s). Mean gap 1989\\textendash 2002: %s percentage points (rank %d of %d, p = %s)."),
                tolower(label_of(rate1$base)), num(rate1$fit$mean_post_gap, 2), rate1$test$ratio_rank,
                rate1$test$units, num(rate1$test$p_value, 3))),
-    mk("fig_concept_drift", "figure", "extension (data)", "appendix",
+    # StaLa-only items (since 2026-11-04 not in the Revision-2005 run).
+    if (stala_items) mk("fig_concept_drift", "figure", "extension (data)", "appendix",
        "West10 gross fixed capital formation and new fixed assets",
        paste0("The arm-1 treated series (GFCF, what the donors report) and the arm-2 treated series ",
               "(new fixed assets), StaLa delivery, 1976\\textendash 2002. New fixed assets minus GFCF ",
               "equals the net sales of used fixed assets.")),
-    mk("fig_seam_overlay", "figure", "extension (data)", "appendix",
+    if (stala_items) mk("fig_seam_overlay", "figure", "extension (data)", "appendix",
        "The 1990/91 seam: StaLa delivery and VGRdL Revision 2005",
        paste0("West10 new fixed assets, current prices, each series indexed to its own ",
               "1970\\textendash 1989 mean. Shaded: 1990/91, where the StaLa series switch from the ",
               "backcast to the 2004 calculation.")),
-    mk("fig_seam_shifts", "figure", "extension (data)", "appendix",
+    if (stala_items) mk("fig_seam_shifts", "figure", "extension (data)", "appendix",
        "Level shift at the 1990/91 seam against ordinary years",
        paste0("Dot: level shift 1990/91 of the StaLa series against VGRdL Revision 2005; ticks: the ",
               "ordinary intervals 1970/71\\textendash 1989/90 and 1991/92\\textendash 2001/02; bar: their ",
@@ -2202,6 +2235,11 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
 
 #' Preview document with every item, using the thesis preamble
 write_catalogue_tex <- function(cat) {
+  # The preamble's path relative to the catalogue's folder and that folder's
+  # name in the text follow `thesis_rel` (since 2026-11-04, for
+  # Output/vintage_rev2005/thesis/; the default run's text is unchanged).
+  to_repo <- paste(rep("..", length(strsplit(thesis_rel, "/", fixed = TRUE)[[1]]) + 1L), collapse = "/")
+  shown <- gsub("_", "\\_", thesis_rel, fixed = TRUE)
   head <- c(
     "% Preview of the thesis figures and tables (written by SCM_Main/R/40_outputs.R).",
     "% Compile from this folder: latexmk -pdf catalogue.tex",
@@ -2211,10 +2249,10 @@ write_catalogue_tex <- function(cat) {
     "\\newcommand{\\manuscriptdate}{2026-10-26}", "\\newcommand{\\manuscriptlanguage}{EN}",
     "\\newcommand{\\manuscripttype}{BSc-VWL}", "\\newcommand{\\advisorname}{}",
     "\\newcommand{\\advisorgender}{m}",
-    sprintf("\\input{%s}", "../../../Thesis/thesis_preamble"),
+    sprintf("\\input{%s}", paste0(to_repo, "/Thesis/thesis_preamble")),
     "\\begin{document}", "\\pagenumbering{arabic}", "\\selectlanguage{english}",
     "\\section*{Thesis outputs: preview}",
-    paste0("Every figure and table of \\texttt{SCM\\_Main/Output/thesis/}, with the suggested caption ",
+    paste0("Every figure and table of \\texttt{SCM\\_Main/", shown, "/}, with the suggested caption ",
            "and note. Proposed place (main text or appendix) in brackets; to be decided while writing.")
   )
   body <- character()
@@ -2255,13 +2293,13 @@ if (sys.nframe() == 0L) {
   rate2 <- load_rate("new_assets_branch")
   robust <- read_out("summary", "robustness_table.csv",
                      required = c("arm", "variant", "outcome", "checks", "rmspe_pre",
-                                  "mean_gap_1989_2002", "within_headline_placebo_range", "donors",
+                                  gap_col, "within_headline_placebo_range", "donors",
                                   "first_treated_year"))
   # The headlines' mean gaps in the robustness table equal their runs.
   for (h in list(h1, h2)) {
     for (o in h$spec$outcomes) {
-      x <- robust$mean_gap_1989_2002[robust$arm == h$arm & robust$variant == "full_path" &
-                                       robust$outcome == o]
+      x <- robust[[gap_col]][robust$arm == h$arm & robust$variant == "full_path" &
+                               robust$outcome == o]
       check(close_to(one(x, paste(h$arm, o)), h$fit$mean_post_gap[h$fit$outcome == o]),
             h$arm, " [", o, "]: robustness_table.csv differs from fit.csv.")
     }
@@ -2324,9 +2362,12 @@ if (sys.nframe() == 0L) {
   tab_conformal(h1, h2)
   tab_blocks3()
   save_figure(fig_rate(rate1), "fig_rate_a1", 6.5)
-  save_figure(fig_concept_drift(h1, h2, rate1, rate2), "fig_concept_drift", 6.5)
-  save_figure(fig_seam_overlay(), "fig_seam_overlay", 11)
-  save_figure(fig_seam_shifts(), "fig_seam_shifts", 5)
+  # StaLa-only items (14_ outputs), not drawn in the Revision-2005 run.
+  if (stala_items) {
+    save_figure(fig_concept_drift(h1, h2, rate1, rate2), "fig_concept_drift", 6.5)
+    save_figure(fig_seam_overlay(), "fig_seam_overlay", 11)
+    save_figure(fig_seam_shifts(), "fig_seam_shifts", 5)
+  }
   save_figure(fig_common_weights(h2), "fig_common_weights", 11.5)
   # The spillover check (user request 2026-11-01): `spill_trade` against its
   # headline, loaded with the same checks.
@@ -2370,6 +2411,9 @@ if (sys.nframe() == 0L) {
   })))
 
   cat_entries <- catalogue_entries(h1, h2, rate1, mo, b3, bd, sp)
+  # The run's post-period in captions and notes (a no-op in the default run).
+  cat_entries$caption <- period_text(cat_entries$caption)
+  cat_entries$note <- period_text(cat_entries$note)
   check(all(file.exists(file.path(thesis_dir, cat_entries$file))), "catalogue: missing files: ",
         paste(cat_entries$file[!file.exists(file.path(thesis_dir, cat_entries$file))], collapse = ", "))
   write_csv_file(cat_entries, file.path(thesis_dir, "catalogue.csv"))

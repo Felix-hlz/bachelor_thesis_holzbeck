@@ -1,0 +1,26 @@
+\begin{table}[htbp]
+\centering
+\small
+\caption{Arm 2: leave-one-out (mean gap 1989--2006, \% of the synthetic control: main fit [range])}
+\label{tab:arm2-leave-one-out}
+\begin{tabular}{lrrrr}
+\hline
+ & Total & Agriculture & Producing ind. & Services \\
+\hline
+\multicolumn{5}{l}{\textit{Separate fits (headline)}} \\
+\quad One fit per series & $-$2.1 [$-$12.2, $-$1.3] & $-$17.3 [$-$19.9, $-$10.5] & $-$18.2 [$-$27.6, $-$18.9] & 4.5 [$-$7.9, $-$0.7] \\
+\multicolumn{5}{l}{\textit{Multiple outcomes: branches}} \\
+\quad Concatenated & $-$8.0 [$-$10.4, $-$6.7] & $-$8.1 [$-$14.0, $-$6.9] & $-$23.3 [$-$25.5, $-$14.5] & $-$4.3 [$-$9.6, $-$1.3] \\
+\quad Averaged & $-$10.9 [$-$15.3, $-$8.6] & $-$9.9 [$-$15.7, $-$7.6] & $-$18.3 [$-$21.0, $-$15.0] & $-$9.8 [$-$15.4, $-$6.7] \\
+\quad Combined & $-$9.3 [$-$12.0, $-$7.2] & $-$8.6 [$-$13.5, $-$6.7] & $-$19.5 [$-$20.7, $-$15.2] & $-$7.5 [$-$11.6, $-$4.4] \\
+\multicolumn{5}{l}{\textit{Multiple outcomes: branches + real GDP}} \\
+\quad Concatenated & $-$9.8 [$-$11.8, $-$8.7] & $-$11.3 [$-$16.6, $-$9.1] & $-$23.3 [$-$27.0, $-$14.7] & $-$6.7 [$-$10.5, $-$3.4] \\
+\quad Averaged & $-$12.6 [$-$16.4, $-$10.8] & $-$11.3 [$-$13.1, $-$8.0] & $-$17.8 [$-$20.6, $-$14.2] & $-$12.4 [$-$16.4, $-$11.6] \\
+\quad Combined & $-$10.8 [$-$12.9, $-$11.0] & $-$10.4 [$-$16.0, $-$6.7] & $-$19.3 [$-$22.7, $-$14.2] & $-$9.6 [$-$12.4, $-$8.7] \\
+\hline
+\end{tabular}
+\par\smallskip
+\begin{minipage}{0.95\linewidth}\footnotesize
+\textit{Notes:} Arm 2: West10 new fixed assets (Neue Anlagen, VGRdL Revision 2005, chain-linked) by branch against the STAN gross fixed capital formation of 8 donors (AUS, AUT, BEL, ITA, NLD, NOR, ESP, USA); real volume indices (1976--1978 = 100) in logs, $100 \ln(\mathrm{index}/100)$, gaps in log points; pre-period 1976--1988, first treated year 1989. Separate fits: one Synth fit per series with direct weights, not de-meaned. Multiple outcomes: one set of de-meaned weights fitted on the three branches (Sun et al. 2025; augsynth); the total is reported with these weights, not fitted; + real GDP: total real GDP (index) added as a matched series, not reported. Range over the fits that drop one donor with weight above 0.01 in turn. The CSV file names the donors and gives the fit without Austria.
+\end{minipage}
+\end{table}

@@ -101,6 +101,12 @@ if (!exists("build_stala_series") || !exists("normalize_index")) {
   stop("Source R/00_setup.R, 01_specifications.R and 10_data_treated.R before ",
        "R/14_seam_diagnosis.R.", call. = FALSE)
 }
+# The seam diagnosis concerns the StaLa delivery (since 2026-11-04: it belongs
+# to the default run; the Revision-2005 series has no seam at 1990/91).
+if (sys.nframe() == 0L && !identical(treated_vintage, "stala")) {
+  stop("R/14_seam_diagnosis.R diagnoses the StaLa series; run it without SCM_TREATED_VINTAGE.",
+       call. = FALSE)
+}
 
 seam_years <- c(from = 1990L, to = 1991L)
 seam_window <- 1970:2002

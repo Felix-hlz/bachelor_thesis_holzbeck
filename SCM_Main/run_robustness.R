@@ -51,7 +51,8 @@
 # states that JPN receives no weight.
 #
 # Comparison with the headline: `mean_gap_1989_2002` is every fit's mean gap
-# over 1989-2002, the headline's post-period, whatever the variant's own
+# over 1989-2002, the headline's post-period (in the Revision-2005 run
+# `mean_gap_1989_2006`, its post-period; 01_ `mean_gap_column()`), whatever the variant's own
 # treatment date (for `timing_1990`, 1989 lies in its fit window; for
 # `backdate`, 1983/1986-1988 are pseudo-post years not in this mean). The
 # headline's placebo range is the smallest and largest mean post gap of the
@@ -133,6 +134,13 @@ stack <- function(x) {
   out
 }
 
+# Name of the column with every fit's mean gap over the run's post-period
+# (01_ `mean_gap_column()`, since 2026-11-04): "mean_gap_1989_2002" in the
+# default run, "mean_gap_1989_2006" in the Revision-2005 run. The column keeps
+# its place in the tables.
+gap_col <- mean_gap_column()
+headline_gap_col <- paste0("headline_", gap_col)
+
 #' Smallest and largest mean post gap of the base candidate's in-space placebos
 headline_placebo_range <- function(arm, base) {
   file <- file.path(scm_root, "Output", variant_specification(arm, base)$output_dir, "inference",
@@ -144,8 +152,10 @@ headline_placebo_range <- function(arm, base) {
   r <- utils::read.csv(file)
   do.call(rbind, lapply(split(r, r$outcome), function(x) {
     placebo <- x$mean_post_gap[!x$is_treated]
-    data.frame(outcome = x$outcome[1L], headline_mean_gap_1989_2002 = x$mean_post_gap[x$is_treated],
-               headline_placebo_gap_min = min(placebo), headline_placebo_gap_max = max(placebo))
+    out <- data.frame(outcome = x$outcome[1L], headline_gap = x$mean_post_gap[x$is_treated],
+                      headline_placebo_gap_min = min(placebo), headline_placebo_gap_max = max(placebo))
+    names(out)[names(out) == "headline_gap"] <- headline_gap_col
+    out
   }))
 }
 
@@ -176,10 +186,11 @@ fit_record <- function(fit, spec, label) {
     rmspe_post = fit$rmspe_post, post_pre_ratio = fit$extra$rmspe_ratio,
     mean_post_gap = fit$extra$post_mean_gap,
     mean_post_gap_pct_of_synthetic = fit$extra$post_mean_relative_gap_percent,
-    mean_gap_1989_2002 = mean(fit$path$gap[common]),
+    mean_gap_window = mean(fit$path$gap[common]),
     shock_donor_weight = sum(w$weight[w$unit %in% shock]),
     weights = paste(sprintf("%s %.3f", top$unit, top$weight), collapse = ", ")
   )
+  names(row)[names(row) == "mean_gap_window"] <- gap_col
   path <- cbind(arm = spec$arm, variant = label, outcome = fit$outcome, fit$path,
                 synthetic_optimum = if (is.null(opt)) NA_real_ else opt$path$synthetic,
                 gap_optimum = if (is.null(opt)) NA_real_ else opt$path$gap)
@@ -285,11 +296,11 @@ table$row_order <- NULL
 # (Rows in the volume index's unit: "log points ..." since 2026-10-24, "index
 # points ..." until then; 01_ `index_unit()`.)
 on_index_scale <- startsWith(table$gap_unit, index_unit())
-table[!on_index_scale, c("headline_mean_gap_1989_2002", "headline_placebo_gap_min",
+table[!on_index_scale, c(headline_gap_col, "headline_placebo_gap_min",
                       "headline_placebo_gap_max")] <- NA
 table$within_headline_placebo_range <- ifelse(
-  on_index_scale, table$mean_gap_1989_2002 >= table$headline_placebo_gap_min &
-    table$mean_gap_1989_2002 <= table$headline_placebo_gap_max, NA)
+  on_index_scale, table[[gap_col]] >= table$headline_placebo_gap_min &
+    table[[gap_col]] <= table$headline_placebo_gap_max, NA)
 table$japan_rule_triggered <- table$shock_donor_weight >
   base_specification("gfcf_total")$inference$relevant_weight
 rownames(table) <- NULL
@@ -346,8 +357,8 @@ if (length(only)) {
 # or of the kept rows in a targeted refresh).
 for (a in names(arms)) {
   r <- table[table$arm == a & table$variant == bases[[a]], ]
-  if (!nrow(r) || any(abs(r$mean_gap_1989_2002 - r$headline_mean_gap_1989_2002) >
-                      1e-9 * pmax(1, abs(r$mean_gap_1989_2002)))) {
+  if (!nrow(r) || any(abs(r[[gap_col]] - r[[headline_gap_col]]) >
+                      1e-9 * pmax(1, abs(r[[gap_col]])))) {
     stop(a, ": the placebo range of ", bases[[a]], " does not belong to its fit in this run; ",
          "rerun run_headline.R and R/30_inference.R for it.", call. = FALSE)
   }
@@ -361,7 +372,7 @@ write_csv_file(paths, file.path(dir, "robustness_paths.csv"))
 write_run_record(dir)
 
 print(table[c("arm", "variant", "base", "outcome", "rmspe_pre", "rmspe_pre_attainable",
-              "mean_post_gap_pct_of_synthetic", "mean_gap_1989_2002",
+              "mean_post_gap_pct_of_synthetic", gap_col,
               "within_headline_placebo_range", "shock_donor_weight")],
       digits = 3, row.names = FALSE)
 if (any(table$japan_rule_triggered)) {
