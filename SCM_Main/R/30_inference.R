@@ -265,7 +265,12 @@ figure_series <- function(spec, outcome) {
   rate <- identical(spec$outcome_measure, "nominal_rate")
   branch <- c(agriculture = "agriculture", producing_industry = "producing industry",
               services = "services")
-  series <- if (outcome == "gfcf_total") {
+  series <- if (outcome == "gfcf_total" && treated_vintage == "rev2005") {
+    # Revision-2005 run: West10's arm-1 series is total new fixed assets (01_
+    # `arm1_treated_concept`, 2026-11-05); the donors' is GFCF.
+    if (rate) "investment rate (nominal new fixed assets / nominal GDP; donors: GFCF)" else
+      "total real new fixed assets (donors: GFCF)"
+  } else if (outcome == "gfcf_total") {
     if (rate) "investment rate (nominal GFCF / nominal GDP)" else "real gross fixed capital formation (GFCF)"
   } else if (outcome == "new_assets_total") {
     if (rate) "total new fixed assets / nominal GDP" else "total real new fixed assets"

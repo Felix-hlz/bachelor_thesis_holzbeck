@@ -87,7 +87,9 @@
 # arm-1 rate outcome and is complete 1970-2002 (NA before 1970). A regular
 # predictor, averaged over each stage's window (01_specifications.R). Unlike
 # ADH's Barro-Lee ratio it is nominal and covers GFCF only (levels lower;
-# correlation with invest80 across the arm-1 units 0.84).
+# correlation with invest80 across the arm-1 units 0.84). Revision-2005 run
+# (since 2026-11-05): West10's numerator is total new fixed assets (01_
+# `arm1_treated_concept`), the donors' still GFCF.
 #
 # Use:
 #   build_panels()        every panel of the registry -> Data/Prepared/<panel_id>.rds
@@ -235,8 +237,9 @@ arm_levels <- function(arm, measure = "volume_index",
 }
 
 #' West10 real GFCF, the arm-1 treated series, for the arm-2 column
-#' `total_gfcf`: StaLa (million EUR at 1995 prices, 1970-2002) by default,
-#' Revision 2005 (chain-linked index, 1970-2008) under rev2005
+#' `total_gfcf`: StaLa (million EUR at 1995 prices, 1970-2002). Under rev2005
+#' it returns total new fixed assets (10_ `build_rev2005_series()`), but no
+#' panel uses it there since 2026-11-05 (`has_total_gfcf` in build_panel())
 west10_real_gfcf <- function() {
   s <- build_treated_series("real")
   s <- s[s$outcome == "gfcf_total", ]
@@ -341,7 +344,9 @@ build_panel <- function(spec, levels = NULL,
   assert_no_missing(panel, "real_gdp_growth", 1971L:1988L, paste(label, "real_gdp_growth"))
 
   # Arm-2 total GFCF (header; 2026-10-08): West10 StaLa GFCF, donors' STAN total.
-  has_total_gfcf <- spec$arm == "new_assets_branch" && spec$outcome_measure == "volume_index"
+  # Not in the Revision-2005 run (01_ `multiout_reported_series`, 2026-11-05).
+  has_total_gfcf <- spec$arm == "new_assets_branch" && spec$outcome_measure == "volume_index" &&
+    "total_gfcf" %in% multiout_reported_series$new_assets_branch
   if (has_total_gfcf) {
     data_years <- a$start_year:post_end_year
     w <- gfcf_west10[gfcf_west10$year %in% data_years, ]
@@ -382,8 +387,14 @@ build_panel <- function(spec, levels = NULL,
     covariates = paste("ADH (2015) replication data as published; treated-unit values",
                        "from", first_treated_year, "on are unreliable (territory,",
                        "treatment) and must not be used (README §9, pitfalls 5, 12).",
-                       paste0("gfcf_share: 100 * nominal GFCF / nominal GDP, West10 from ",
-                              treated_label, ","),
+                       if (treated_vintage == "rev2005") {
+                         paste0("gfcf_share: 100 * nominal investment / nominal GDP; West10: ",
+                                "total new fixed assets from ", treated_label,
+                                " (no West10 GFCF before 1991; 2026-11-05),")
+                       } else {
+                         paste0("gfcf_share: 100 * nominal GFCF / nominal GDP, West10 from ",
+                                treated_label, ",")
+                       },
                        "donors from OECD SNA93 P51/C over B1_GE/C.",
                        "long_term_rate (OECD EO 119 IRL / AMECO ILN), real_long_rate =",
                        "long_term_rate - infrate: 1970-1988 only (Greece from 1973;",

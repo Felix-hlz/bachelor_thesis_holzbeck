@@ -125,6 +125,13 @@ if (!treated_vintage %in% treated_vintages) {
 # Japan alone through 2006. One end year for both arms keeps every table and
 # label of a run on one post-period.
 post_end_year <- if (treated_vintage == "rev2005") 2006L else 2002L
+# West10's arm-1 series (outcome id `gfcf_total` in both vintages): StaLa GFCF
+# by default; under Revision 2005 total new fixed assets (user decision
+# 2026-11-05: "use the pure Neue Anlagen series for the 2005 revision"; 10_
+# `build_rev2005_series()`), since Revision 2005 has no West10 GFCF before
+# 1991. The same series is West10's numerator of the arm-1 rate and of the
+# covariate `gfcf_share`. Used in labels and notes.
+arm1_treated_concept <- if (treated_vintage == "rev2005") "new fixed assets" else "GFCF"
 # First panel year of the covariates (ADH schooling is observed from 1960).
 panel_start_year <- 1965L
 
@@ -154,7 +161,11 @@ backdate_year <- function(start_year) {
 arms <- list(
   gfcf_total = list(
     arm = "gfcf_total", number = 1L,
-    label = "Arm 1: West10 real GFCF, OECD SNA93 donors",
+    label = if (treated_vintage == "rev2005") {
+      "Arm 1: West10 real new fixed assets (donors: GFCF), OECD SNA93 donors"
+    } else {
+      "Arm 1: West10 real GFCF, OECD SNA93 donors"
+    },
     donor_pool = donor_pool_adh16,
     start_year = 1970L,
     outcomes = "gfcf_total"
@@ -247,11 +258,15 @@ outcome_definition <- function(arm, measure) {
       }
     )
     specific <- if (a$arm == "gfcf_total") {
-      list(concept = "gross fixed capital formation (Bruttoanlageinvestitionen)",
+      list(concept = if (treated_vintage == "rev2005") {
+             "treated: total new fixed assets (Neue Anlagen); donors: GFCF"
+           } else {
+             "gross fixed capital formation (Bruttoanlageinvestitionen)"
+           },
            treated_source = if (treated_vintage == "rev2005") {
-             paste("VGRdL Revision 2005, chain-linked: r1b3 table 5 from 1991; before 1991",
-                   "new fixed assets (r3b1 16.1) x StaLa's GFCF / new-assets ratio (10_",
-                   "build_rev2005_series())")
+             paste("VGRdL Revision 2005, total new fixed assets, chain-linked (r3b1 16.1",
+                   "1970-1991, r1b3 6.1 from 1992; 10_ build_rev2005_series(); user decision",
+                   "2026-11-05)")
            } else {
              "StaLa BW delivery, ESVG 1995 before Revision 2005, 1995 prices"
            },
@@ -276,10 +291,14 @@ outcome_definition <- function(arm, measure) {
       scaling = "percent of nominal GDP, not indexed"
     )
     specific <- if (a$arm == "gfcf_total") {
-      list(concept = "nominal GFCF / nominal GDP",
+      list(concept = if (treated_vintage == "rev2005") {
+             "treated: nominal total new fixed assets / nominal GDP; donors: nominal GFCF / nominal GDP"
+           } else {
+             "nominal GFCF / nominal GDP"
+           },
            treated_source = if (treated_vintage == "rev2005") {
-             paste("VGRdL Revision 2005 nominal GFCF (r1b3 table 1 from 1991; before 1991",
-                   "new fixed assets x StaLa's ratio) over Revision-2005 nominal GDP")
+             paste("VGRdL Revision 2005 nominal total new fixed assets (r3b1 15.1, r1b3 2.1)",
+                   "over Revision-2005 nominal GDP")
            } else {
              "StaLa BW nominal GFCF over same-vintage StaLa nominal GDP"
            },
@@ -1227,7 +1246,10 @@ tian_outcome_variables <- c(
 # West10's StaLa real GFCF (the arm-1 treated series) against the donors'
 # STAN total GFCF, the donor series of `new_assets_total`. The concept-matched
 # counterpart of the Neue Anlagen total (README §2.0, concept drift).
-multiout_reported_series <- list(gfcf_total = character(), new_assets_branch = "total_gfcf")
+# Not in the Revision-2005 run (user decision 2026-11-05): its West10 arm-1
+# series is total new fixed assets, so `total_gfcf` would repeat the total.
+multiout_reported_series <- list(gfcf_total = character(),
+                                 new_assets_branch = if (treated_vintage == "rev2005") character() else "total_gfcf")
 
 #' Multiple-outcome SCM delta (Tian, Lee and Panchenko 2026; Sun, Ben-Michael
 #' and Feller 2025; 21_est_mult_outcomes.R; README §3, §9)

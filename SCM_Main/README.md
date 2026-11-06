@@ -26,6 +26,7 @@ The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 - **Remaining:** the thesis text and its to-dos (§10). The root `README.md` was moved to `../Archive/README.md` by the user on 2026-10-29; this file and the root `project_context.md` are the current descriptions.
 - **Added 2026-11-04 (user request):** the vintage check `49_vintage_check.R` (§4, "Vintage check (`49_`)"). With West10 from VGRdL Revision 2005 (chain-linked; the vintage of the OECD's own German data) instead of StaLa, the mean gaps 1989–2002 are arm 1 −0.56 (rank 11 of 17), arm-2 total −0.38 (rank 8 of 9), agriculture −16.83 and producing industry −16.45 (both rank 1 of 9), services +5.91; the pre-1989 holdout fits as well or better. How the thesis reports this, and whether to run the full pipeline on Revision 2005, is open (§10).
 - **Added 2026-11-05 (user request: "Implement the full revision-2005 run such that both arm 1 and arm 2 can be fully run on this revision", in addition to the StaLa analysis):** the whole pipeline also runs on VGRdL Revision 2005 (`SCM_TREATED_VINTAGE=rev2005`; §1, "Treated vintage"; results §4, "Full Revision-2005 run"), post-period 1989–2006, outputs in `Output/vintage_rev2005/` (preview `Output/vintage_rev2005/thesis/catalogue.pdf`). The StaLa analysis stays the default and is unchanged (all 817 earlier files of `Output/` and `Data/Prepared/` byte-identical). Mean gaps 1989–2006: arm 1 −3.79 (rank 9 of 17, p 0.53); arm-2 total −2.30 (rank 7 of 9), agriculture −20.00 and producing industry −21.60 (both rank 1 of 9, p 0.111), services +4.26. Pre-1989 holdout better than on StaLa except services (about unchanged).
+- **Added 2026-11-06 (user: "Yes, switch it", scope "Everything pure"):** in the Revision-2005 run, arm 1's West10 series is Revision 2005's total new fixed assets, with no StaLa input (§1, "Treated vintage"). Rerun from `15_` to `40_` on 2026-11-05/06 (§4, "Revision-2005 run with pure new fixed assets"). Arm 1, mean gap 1989–2006: −4.04 (rank 7 of 17, p 0.41; before −3.79). Arm 2 is unchanged. Pre-1989 holdout: arm-1 validation RMSPE 10.12 → 9.65, slightly better, not material. New: the selection now excludes arm-1 `blocks3` as unreliably computed (genoud fits it 13% better), and its estimate depends on the optimizer (−4.72 with the project's V search, −0.71 with genoud; §10). The StaLa analysis is unchanged.
 
 | Step | Script | Status |
 |---|---|---|
@@ -57,7 +58,7 @@ The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 | Outputs (figures, tables for the thesis) | `40_` | not started. *2026-10-25 (user decision): it must also show the in-time placebos, which run_headline.R computes (`paths.csv`, run `in_time`) but no figure or table shows yet* *Done 2026-10-26 (user request): `R/40_outputs.R` writes 19 figures and 14 tables to `Output/thesis/` from saved outputs only (§4, "Thesis outputs (`40_`)"): the ADH 2010/2015 set for both headlines, in-time placebos included, plus the extensions and the simple conformal table; ggplot2 only; preview `Output/thesis/catalogue.pdf`. Placement in the main text or appendix is decided while writing (user).* *Later on 2026-10-26: multiple-outcome figures, weights and the low-rank diagnostic added; 28 figures, 15 tables.* *2026-10-27: trends merged into the path figures, outcome rows in the balance tables, `blocks3` set, MO in-time placebos; 34 figures, 17 tables (§4).* *2026-10-28: the backdating figures (`48_`) replace the in-time placebo figures; 35 figures, 22 tables (§4, "Backdating (`48_`)").* |
 | Backdated fits (in-time placebo and holdout in one figure) | `48_backdate.R` | done 2026-10-28 (user decisions; §4, "Backdating (`48_`)"): placebo date 1984 for both start years (the selection holdout's cutoff), arm-1 `full_path` and `blocks3`, arm-2 `full_path` and the eight MO designs; checked against the robustness table's `backdate` rows; outputs in `Output/diagnostics/backdate/` |
 | Vintage check of the treated series | `49_vintage_check.R` | done 2026-11-04 (user request; §4, "Vintage check (`49_`)"): the `full_path` headlines of both arms refitted with West10 from VGRdL Revision 2005 (chain-linked new fixed assets; arm 1 GFCF moved to that path), with package placebos, the selection holdout and leave-one-out; the OECD's own German series (SNA93, STAN) against both vintages; checked against the saved runs; outputs in `Output/diagnostics/vintage/` |
-| Full run on VGRdL Revision 2005 (additional) | every step from `15_` to `40_` with `SCM_TREATED_VINTAGE=rev2005` | done 2026-11-05 (user request; §1, "Treated vintage"; §4, "Full Revision-2005 run"): post-period 1989–2006, same run set and checks as the default run, outputs in `Output/vintage_rev2005/`, panels and shock list in `Data/Prepared/vintage_rev2005/`; default outputs unchanged |
+| Full run on VGRdL Revision 2005 (additional) | every step from `15_` to `40_` with `SCM_TREATED_VINTAGE=rev2005` | done 2026-11-05 (user request; §1, "Treated vintage"; §4, "Full Revision-2005 run"): post-period 1989–2006, same run set and checks as the default run, outputs in `Output/vintage_rev2005/`, panels and shock list in `Data/Prepared/vintage_rev2005/`; default outputs unchanged. *2026-11-06 (user: "Yes, switch it"): arm 1 on Revision 2005's total new fixed assets; rerun from `15_` to `40_`; default outputs again unchanged (§4, "Revision-2005 run with pure new fixed assets")* |
 
 Run order from the repository root: `15` → `16` → `18` → `13` (then `14`, `20`, `21`; `34` archived 2026-10-06) → `35_estimator_selection.R` → `run_headline.R` (selected estimator) and `run_headline.R spill_trade rate` → `30_inference.R` (the same targets) → since 2026-10-06 `35_estimator_selection.R rate` → `run_headline.R selected_rate` → `30_inference.R selected_rate` → `36_placebo_check.R` → `37_mscmt_check.R` → `38_donor_order_check.R` → `39_conformal_band.R` → `41_conformal_cwz.R` → `42_mo_holdout.R` (after `35_`; 2026-10-05) → `43_common_weights.R`, `44_spill_trade_holdout.R` (2026-10-06) → `run_robustness.R` (on the selected candidates since 2026-10-06, §2.0) → `46_arm2_comparison_tables.R` → `48_backdate.R` (since 2026-10-28) → `49_vintage_check.R` (since 2026-11-04; after `48_`, whose holdout rows it reproduces) → `40_outputs.R` (thesis figures and tables, last; since 2026-10-26). *Until 2026-10-06 `19` ran after `18`; removed (user decision). After a change of specification, data or tolerance, rerun from `35_` on: `spill_trade`, `rate` and the robustness variants follow the selected candidate, and `run_robustness.R` stops if its fits no longer match `Output/selection/search_check.csv` or the base candidate's placebo files.*
 Until 2026-10-01: `run_headline.R baseline two_avg spill_trade rate` → `30` → `run_robustness.R`.
@@ -148,6 +149,21 @@ archived with their outputs in `SCM_Main/Archive/SCM_Main_2026-09-29/`
     1991). Checks: each chaining reproduces the published former-territory
     (r3b1) and West10 (r1b3) indices within 1e-3 pp; Land sums and the common
     year within 0.05 million EUR.
+    - *Changed 2026-11-05 (user: "Yes, switch it", scope "everything pure"):*
+      arm 1's West10 series is Revision 2005's **total new fixed assets**
+      itself, real and nominal, 1970–2006 (r3b1 15.1/16.1, r1b3 2.1/6.1, the
+      series of arm 2's total), with no StaLa input. The arm-1 construction
+      described above (published GFCF from 1991, StaLa's GFCF / new-assets
+      ratio before) is superseded for this run; its helpers stay in `10_`,
+      unused. The arm id stays `gfcf_total` (folders, panel ids), labels say
+      "new fixed assets" for West10 and GFCF for the donors (01_
+      `arm1_treated_concept`; 40_ `a1_text()`). The same series is the
+      numerator of arm 1's rate and of West10's `gfcf_share` covariate in both
+      arms (nominal new fixed assets / nominal GDP; the donors keep GFCF / GDP).
+      Arm 2's multiple-outcome runs no longer report total GFCF in this run
+      (01_ `multiout_reported_series`; it would duplicate the total). The
+      default run is unchanged (verified: §4, "Revision-2005 run with pure new
+      fixed assets").
   - *Post-period 1989–2006* (01_ `post_end_year`; the series run to 2008):
     Australia's STAN series end in 2006 and Italy's industry volumes in 2007,
     so arm 2 keeps its 8 donors only through 2006; and with 2007–2008 the
@@ -1846,6 +1862,8 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
 
 *User request (2026-11-04): "Implement the full revision-2005 run such that both arm 1 and arm 2 can be fully run on this revision", in addition to the StaLa analysis, which must not be changed or degraded, and "make use of the full period available in the revision 2005 data".*
 
+*Superseded in part (2026-11-06):* this section describes the run of 2026-11-04/05, in which arm 1 used the GFCF construction (§1, "Treated vintage"). Its arm-1 results, and the arm-1 comparison with `49_`, belong to that construction. The current run uses total new fixed assets for arm 1 (next section). Its arm-2 results are unchanged, except that the multiple-outcome runs no longer report total GFCF.
+
 - **What it is:** every step from `15_` to `40_` with `SCM_TREATED_VINTAGE=rev2005`. West10 comes from VGRdL Revision 2005 (§1, "Treated vintage"), the post-period is 1989–2006, and everything else is as in the default run. Outputs are in `Output/vintage_rev2005/` (same structure). The thesis preview is `Output/vintage_rev2005/thesis/catalogue.pdf`, compiled with `latexmk -pdf` (60 pages; 34 figures and 22 tables, without the three StaLa-only figures).
 - **Run:** 2026-11-04 23:18 to 2026-11-05 11:46, every step exit 0; logs in the session's scratch folder, not kept.
   - Order: `15_` → `13_` → `35_` and `35_ rate` → `run_headline.R` and `30_` for `selected spill_trade rate`, `gfcf_total:blocks3`, `gfcf_total:spill_trade_on_blocks3`, `gfcf_total:rate_on_blocks2`, `gfcf_total:rate_on_blocks3`, `new_assets_branch:rate_on_blocks1` and the eight MO runs; `38_ gfcf_total:blocks3` (ten orders) → `36_` (both target sets), `37_`, `38_` summary, `39_`, `41_`, `42_` → `43_` → `44_` → `45_`, `run_robustness.R` (default and `gfcf_total:blocks3`) → `46_` → `48_` → `40_`.
@@ -1892,6 +1910,85 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
   - Producing industry is robust to the vintage and the window: rank 1 of 9, −16 to −22 log points.
   - Total investment: no robust average effect, as with `49_`.
 
+### Revision-2005 run with pure new fixed assets (2026-11-05/06)
+
+*User decision (2026-11-05): "Yes, switch it", with the scope "Everything pure (Recommended)". The user had asked for the pure new-fixed-assets series for Revision 2005 ("Didn't I tell you not to do that but to use the pure Neue Anlagen series for the 2005 revision instead?"); the run of 2026-11-04/05 had used the GFCF construction for arm 1 instead.*
+
+- **What changed (Revision-2005 run only; §1, "Treated vintage"):**
+  - Arm 1's West10 series is Revision 2005's total new fixed assets, real and nominal, the series of arm 2's total. It is also the numerator of arm 1's rate and of West10's `gfcf_share` covariate in both arms. Donors are unchanged (GFCF).
+  - Arm 2's multiple-outcome runs no longer report total GFCF.
+  - Code: `10_` (`build_rev2005_series()`), `01_` (`arm1_treated_concept`, labels, `outcome_definition`, `multiout_reported_series`), `13_`, `30_` (`figure_series()`), `40_` (`a1_text()`), `46_`. None of them changes a default output (verified below).
+  - `40_`, 2026-11-06:
+    - It labels robustness rows `<candidate>_genoud` (", genoud V search") and shows them in `tab_robustness_a1` and `tab_robustness_all`, with a note.
+    - `tab_selection` marks a candidate excluded as unreliable "excluded", with a note.
+    - `tab_blocks3` reports a failed genoud check with its numbers.
+    - The `fig_ratios_a1_blocks3` caption takes the two placebo engines' ranks from `placebo_engine_test.csv`. The fixed text "11th instead of 10th" was wrong for this run; in the 2026-11-05 run it would have been 9th instead of 10th.
+    - Four arm-1 figure captions now say "real new fixed assets": `fig_path_a1`, `fig_gap_a1`, `fig_spill_a1` and `fig_path_a1_blocks3`.
+    - Each of these texts is unchanged in the default run.
+- **Run:** 2026-11-05 20:05 to 2026-11-06 10:37 (catalogue), from `15_` to `40_` in the order of the previous section, with independent steps in parallel.
+  - Phase 2 stopped at `run_headline.R selected spill_trade rate`: `conformal_band_gfcf_total.pdf` was open in Acrobat. The other phase-2 steps had finished. After the user closed it, the rest resumed at 07:47 with a wait for open files.
+  - `40_` then stopped because it had no label for the new `blocks3_genoud` row (fixed above).
+  - Its reruns were stopped several times by brief locks on freshly written figure files; no program was found holding them. `40_` was therefore run through a scratch wrapper. The wrapper sources the unchanged script and retries `save_figure()` and `write_table()` on a write error: 8 retries, all successful, and its outputs equal those of a plain run.
+  - For the same reason the catalogue was compiled with `latexmk -pdf -outdir=<scratch>` and the PDF copied in: 59 pages, 34 figures, 22 tables, no undefined references.
+  - Logs are in the session's scratch folder and not kept.
+- **Checks [verified]:**
+  - *Data:*
+    - arm 1's West10 series equals arm 2's total: paths identical over 1976–2006, and the 1970 panel within 5e-14 over 1970–2006;
+    - the rates are identical (31 years), and West10's `gfcf_share` equals its rate outcome over 1970–2006;
+    - panel rows as before (arm 1: 714), 17 units, no duplicate keys, no `total_gfcf` column;
+    - `outcome_definition`: "treated: total new fixed assets (Neue Anlagen); donors: GFCF".
+    - In arm 2, West10's `gfcf_share` is 0.35–0.55 pp higher over 1976–1988 than under the GFCF construction. Arm-2 `blocks1`'s weights moved only in the 6th decimal, so the covariate enters but has almost no influence.
+  - *Default unchanged:*
+    - `git status` shows no change in `Output/` or `Data/Prepared/` outside the two `vintage_rev2005/` folders.
+    - The default `40_` with the new code, run in a scratch copy, reproduces `Output/thesis/` byte for byte: 84 tables, PNGs and catalogue files identical; the 37 figure PDFs identical after inflating their streams and removing the creation dates.
+  - *Pipeline checks:* all pass. `run_robustness.R` reproduces `search_check.csv`, including the new genoud row, and `40_`'s checks pass. The catalogue's arm-1 captions say new fixed assets, and no table reports total GFCF.
+- **Estimator selection [verified]:** `35_` picks `full_path` in both arms, for the index and the rate, each time through the tie rule (within 1% of the best validation RMSPE; ties to direct weights; §2.0).
+  - Arm-1 index: `full_path` 9.647 vs `blocks3` 9.647.
+    - `blocks3` is in addition excluded as unreliable: the genoud refit has pre-RMSPE 2.752 against 3.115 for the project's V search (13.2% better; weight shift 0.41).
+    - Next is `blocks2` at 14.25.
+  - Arm-2 index: 8.708 vs `blocks1` 8.708.
+  - Arm-1 rate: 1.755 vs `blocks2` 1.744 (0.6%).
+  - Arm-2 rate: 0.4365 vs `blocks2` 0.4365.
+- **Results, arm 1 [verified] (log points, mean gap 1989–2006; GFCF construction → total new fixed assets):**
+
+  | Run | Mean gap | Rank (p) | Pre-RMSPE |
+  |---|---|---|---|
+  | `full_path` (headline) | −3.79 → −4.04 | 9 → 7 of 17 (0.53 → 0.41) | 2.61 → 2.48 |
+  | `blocks3` (project's V search) | −1.06 → −4.72 | 10 → 9 of 17 (0.59 → 0.53) | 2.83 → 3.11 |
+  | `blocks3_genoud` (fit only) | – → −0.71 | – | – → 2.75 |
+  | `spill_trade` | −2.35 → −2.50 | 10 of 13 | 4.56 → 4.49 |
+  | `spill_trade_on_blocks3` | +0.13 → +0.35 | 11 of 13 | 4.65 → 4.60 |
+  | `rate` (pp of GDP) | −1.00 → −0.70 | 7 → 10 of 17 (0.41 → 0.59) | 0.86 → 0.77 |
+
+  - `full_path` weights: ITA 0.290, GRC 0.253, CHE 0.247, NLD 0.147, AUS 0.063.
+  - `full_path` by period: 1989–2002 −0.24 → −0.54, 2003–2006 −16.21 → −16.29.
+  - `full_path` by year, 1989–2006: 0, 4.4, 8.8, 11.0, 6.3, 5.1, −0.3, −4.4, −6.6, −5.6, −4.7, −3.8, −5.2, −12.6, −15.1, −17.4, −17.1, −15.6.
+  - `full_path` leave-one-out range: −13.92 to −2.20.
+  - Robustness variants (1989–2006), all inside the headline's placebo range: `timing_1990` −3.67 → −4.04, `backdate` −18.25 → −17.83, `donors_stan76` −4.67 → −4.49, `blocks1` −7.64 → −0.68, `blocks2` −1.14 → −0.78, `mo_concat_gdp` −6.25 → −6.25, `mo_tian` −16.05 → −15.33.
+  - Conformal (`39_`, `41_`), `full_path`:
+    - Synth 1.2-0 band: 13 of 18 post years outside (before 12); in-time 4 of 9.
+    - CWZ joint p 0.243, 7 years rejected, in-time 0; all unchanged.
+- **The 3-block design [verified]:** its V search no longer finds a stable optimum. In the 2026-11-05 run it did:
+  - genoud: 2.752 against 3.115, so the design is excluded from the selection (above);
+  - MSCMT (`37_`): better V found, 2.906 against 3.115 (before: none, 2.825 against 2.842);
+  - ten donor orders (`38_`): pre-RMSPE 2.751 to 3.115, gap −5.00 to −0.67, rank 7 to 10 of 17 (before: 2.825 in every order);
+  - placebo engines (`36_`): both rank 9 of 17.
+  - The better optima give small gaps. The genoud fit (ITA 0.39, CHE 0.30, GRC 0.27, BEL 0.04) gives −0.71, close to `blocks2` (2.752; −0.78) and `blocks1` (−0.68). The project's search ends at 3.115 with −4.72.
+- **Arm 2 [verified]:** every result unchanged, including the selection, the headline, `spill_trade`, the rate, `rate_on_blocks1`, the eight multiple-outcome designs, the holdouts and the robustness rows. Only the multiple-outcome total-GFCF rows are gone.
+- **Pre-1989 holdout [flag]:** arm 1 slightly better, not material:
+  - selection holdout, validation RMSPE 10.12 → 9.65 (training 1.77 → 1.69; StaLa default 11.59);
+  - `spill_trade` 14.15 → 13.89;
+  - arm-1 `mo_concat_gdp` 5.54 → 4.99;
+  - backdated fit at 1984: pre-RMSPE 1.77 → 1.69, mean placebo gap −9.61 → −9.18;
+  - arm-1 rate `full_path` 1.89 → 1.76.
+  - Arm 2 unchanged (index 8.71, rate 0.44).
+- **Not cleaned up (user decision):** 32 files from the 2026-11-05 run remain in `Output/vintage_rev2005/`: the placebo and ratio figures of total GFCF (`permutation_ratios_total_gfcf.*`, `placebo_gaps_total_gfcf.*`) of the eight arm-2 multiple-outcome runs. The current run no longer writes them.
+  - *Deleted 2026-11-06 (user: "Yes, delete them"):* these 32 files, and 8 untracked LaTeX by-products of a first in-place catalogue compile (`Output/vintage_rev2005/thesis/catalogue.aux`, `.bbl`, `.bcf`, `.blg`, `.fdb_latexmk`, `.fls`, `.out`, `.run.xml`). No `total_gfcf` file remains in `Output/vintage_rev2005/`.
+- **Reading [assistant assessment, not a user decision]:**
+  - The headline barely moves (−3.79 → −4.04; 2003–2006 about −16). By construction the two series differ by StaLa's GFCF / new-assets ratio before 1991 and by the balance of used fixed assets from 1991.
+  - The 3-block complement is not a reliable check in this run. Its reported −4.72 comes from a local optimum, and the better optima give about −0.7.
+  - The V-search designs (`blocks1`–`blocks3`) suggest a gap near −0.7 over 1989–2006, the direct-weight headline about −4. Their permutation p-values are 0.41 (`full_path`) and 0.53 (`blocks3`); the genoud fit has no placebo run.
+
 ---
 
 ## 5. Donor exclusion rules
@@ -1928,7 +2025,7 @@ All inputs are read, never modified. Raw folder names stay as delivered.
 | StaLa BW investment 1970–1990 (constant and current prices) | `Data/Raw/VGRdL/StaLa BaWu/Investitionen/BAI_NAnl_kon.xls`, `BAI_NAnl_jew.xls` | treated outcomes, arms 1 and 2; rate numerators |
 | StaLa BW investment 1991–2002 (R1B3 BS2004) | `Data/Raw/VGRdL/StaLa BaWu/Investitionen/TabellenteilR1B3_BS2004.xlsx` (+ `TextteilR1B3_BS2004.xlsx`) | same |
 | StaLa BW GDP 1970–1990 and R1B1 BS2004 | `Data/Raw/VGRdL/StaLa BaWu/BIP/` | same-vintage GDP denominator; West10 GDP per resident for the covariate footnote |
-| VGRdL Revision 2005 | `Data/Raw/VGRdL/Revision 2005/` | seam diagnosis (`14_`); since 2026-11-04 also the vintage check (`49_`: real new fixed assets, r3b1 15.k/16.k and r1b3 2.k/6.k; GFCF table `1.` for a ratio check); since later on 2026-11-04 the treated series of the Revision-2005 run (`10_` `build_rev2005_series()`: also r1b3 table 5, r3b1 1.1/5.1, r1b1 1.1; §1, "Treated vintage") |
+| VGRdL Revision 2005 | `Data/Raw/VGRdL/Revision 2005/` | seam diagnosis (`14_`); since 2026-11-04 also the vintage check (`49_`: real new fixed assets, r3b1 15.k/16.k and r1b3 2.k/6.k; GFCF table `1.` for a ratio check); since later on 2026-11-04 the treated series of the Revision-2005 run (`10_` `build_rev2005_series()`: also r1b3 table 5, r3b1 1.1/5.1, r1b1 1.1; §1, "Treated vintage"). *Since 2026-11-05 the run's arm 1 uses total new fixed assets, so r1b3 tables 1 and 5 are no longer read by it (§1, "Treated vintage").* |
 | OECD SNA93 Table 1 | `Data/Raw/OECD/OECD SNA93.csv` | arm-1 donors; rate denominators; donors' `gfcf_share` covariate (`P51/C` over `B1_GE/C`); `DEU` `P51`/`V` for the OECD comparison of `49_` (since 2026-11-04) |
 | OECD STAN08BIS | `Data/Raw/OECD/OECD,DF_STAN08BIS,...csv` | arm-2 donors; `DEU` for the OECD comparison of `49_` (since 2026-11-04) |
 | ADH covariates | `Data/External/Abadie et al 2015/repgermany_updated.dta` | covariates `gdp`, `trade`, `infrate`, `industry`, `schooling` (`invest60/70/80` carried, not used; stored as shares for 1960s/70s and in percent for the 1980s); `pop` for the Table 2 donor mean; MO auxiliary outcomes (`gdp`, `infrate`, `trade` are complete for 1970–1989) |
@@ -2235,6 +2332,9 @@ now comes from the multiple-start traces, `36_`, `37_` and `38_` (§2.0, §4).
     - [x] *Done 2026-11-05 as an additional run (user: "Anything we do here should be additional"; §4, "Full Revision-2005 run").* Still open (user): which run the thesis reports as the main one, and how it presents the other.
   - [ ] Optional (assistant proposal, 2026-11-05): a descriptive arm-1 extension of the Revision-2005 gap to 2008 with the same weights, without inference (the shock-country rule flags 12 of 16 donors over 2007–2008; arm 2 cannot go past 2006). Open (user).
     - *Decided 2026-11-05 (user: "No, keep 2006"): not done; the Revision-2005 run ends in 2006 in both arms.*
+  - [ ] *Added 2026-11-06 (§4, "Revision-2005 run with pure new fixed assets"):* the 3-block complement in the Revision-2005 run. The selection excludes it as unreliable (genoud 13% better), and its estimate depends on the optimizer: −4.72 with the project's V search, −0.71 with genoud. How the thesis reports it for this run is open (user).
+  - [ ] *Added 2026-11-06:* 32 total-GFCF figures of the 2026-11-05 run remain in `Output/vintage_rev2005/` (same section). Delete only on the user's explicit confirmation. Open (user).
+    - [x] *Done 2026-11-06 (user: "Yes, delete them"):* deleted, together with 8 LaTeX by-products (same section).
 
 - [ ] **User decisions on the open problems (2026-10-21; details and wording in `../thesis_writing_notes.md` A8, "Decisions on the open problems (2026-10-21)"):**
   - Weak pre-treatment validation fit (selection holdout: arm 1 1.85 training vs 14.34 validation, arm 2 0.76 vs 11.78): the key causal limitation, raised in the thesis. Any new estimation that makes it materially worse or better must be flagged when reporting.

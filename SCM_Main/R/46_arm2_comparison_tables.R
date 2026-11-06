@@ -156,7 +156,8 @@ build_tables <- function() {
 
   tb$effects <- cbind(main, do.call(rbind, lapply(main$run, function(r) {
     x <- c(vapply(outcomes, function(o) rob(r, o, "mean_post_gap_pct_of_synthetic"), numeric(1L)),
-           total_gfcf = rob(r, "total_gfcf", "mean_post_gap_pct_of_synthetic", optional = TRUE))
+           if (length(effect_cols) > length(outcomes))
+             c(total_gfcf = rob(r, "total_gfcf", "mean_post_gap_pct_of_synthetic", optional = TRUE)))
     as.data.frame(as.list(x))
   })))
 
@@ -244,6 +245,9 @@ scale_note <- if (index_scale == "log") {
 # Post-period of the run (01_ `post_end_year`): 1989--2002 by default,
 # 1989--2006 in the Revision-2005 run (since 2026-11-04).
 post_tex <- post_period_label("--")
+# Columns of the effects table: total GFCF is not reported in the
+# Revision-2005 run (01_ `multiout_reported_series`, 2026-11-05).
+effect_cols <- c(outcomes, intersect("total_gfcf", multiout_reported_series$new_assets_branch))
 common_note <- paste(
   if (treated_vintage == "rev2005") {
     paste("Arm 2: West10 new fixed assets (Neue Anlagen, VGRdL Revision 2005, chain-linked) by",
@@ -268,12 +272,14 @@ tex_tables <- function(tb) {
     paste0("Arm 2: pre-treatment fit of the estimators (RMSPE, ", index_unit(), ", 1976--1988)"),
     "tab:arm2-pre-fit",
     paste(common_note, "Multiple-outcome RMSPE refers to the de-meaned fit."))
-  out$effects <- tex_table(main, num_cells(tb$effects, c(outcomes, "total_gfcf"), 1),
-    column_labels[c(outcomes, "total_gfcf")],
+  out$effects <- tex_table(main, num_cells(tb$effects, effect_cols, 1),
+    column_labels[effect_cols],
     paste0("Arm 2: estimated effects (mean gap ", post_tex, ", \\% of the synthetic control)"),
     "tab:arm2-effects",
-    paste(common_note, "Total GFCF: West10's GFCF against the same donor totals, reported with the",
-          "multiple-outcome weights (not available for the separate fits)."))
+    paste(common_note, if ("total_gfcf" %in% effect_cols) {
+      paste("Total GFCF: West10's GFCF against the same donor totals, reported with the",
+            "multiple-outcome weights (not available for the separate fits).")
+    }))
   out$holdout <- tex_table(main, num_cells(tb$holdout, c(outcomes, "branches_pooled"), 2),
     column_labels[c(outcomes, "branches_pooled")],
     paste0("Arm 2: holdout performance (validation RMSPE 1984--1988, ", index_unit(), ")"),

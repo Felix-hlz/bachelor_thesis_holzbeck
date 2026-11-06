@@ -1,5 +1,5 @@
 "arm","run","role","donors","fit_years_training","main_outcome","rmspe_validation_main","rmspe_validation_branches_pooled","mean_gap_validation_pct_main","rmspe_refit_pre_main","weights_training_main","rmspe_validation_main_vs_headline_pct","rmspe_validation_branches_pooled_vs_headline_pct"
-"gfcf_total","full_path","headline",16,"1970-1983","gfcf_total",10.1181641270238,,-9.11514352839224,2.61021708648482,"AUS 0.321, NLD 0.312, CHE 0.230, GRC 0.137",0,
-"gfcf_total","spill_trade","spill_trade",12,"1970-1983","gfcf_total",14.1516279546627,,-12.3645229783377,4.56224638557751,"GBR 0.462, AUS 0.352, ITA 0.103, GRC 0.053, PRT 0.030",39.8635936025806,
+"gfcf_total","full_path","headline",16,"1970-1983","gfcf_total",9.64733880807948,,-8.73585980336559,2.48376066635282,"AUS 0.327, NLD 0.312, CHE 0.229, GRC 0.133",0,
+"gfcf_total","spill_trade","spill_trade",12,"1970-1983","gfcf_total",13.8892941092631,,-12.1315406493414,4.49258497507204,"GBR 0.474, AUS 0.361, ITA 0.081, GRC 0.044, PRT 0.040",43.9702117399569,
 "new_assets_branch","full_path","headline",8,"1976-1983","new_assets_total",8.70813900870551,9.52803582301484,-8.20976695851149,2.55358770213528,"ITA 0.516, USA 0.348, BEL 0.136",0,0
 "new_assets_branch","spill_trade","spill_trade",5,"1976-1983","new_assets_total",10.9622663160227,13.7824195144498,-10.206308939522,3.52972671638649,"ITA 0.467, USA 0.402, ESP 0.131",25.8852931155989,44.6512142739697

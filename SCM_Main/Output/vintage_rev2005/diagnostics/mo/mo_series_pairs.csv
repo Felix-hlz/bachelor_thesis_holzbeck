@@ -1,6 +1,6 @@
 "arm","variant","series_1","series_2","cor_common_components","cor_unit_components","mean_within_unit_cor"
-"gfcf_total","mo_concat_gdp","gfcf_total","real_gdp_index",0.929686990664203,0.635302494986555,0.706798181610975
-"gfcf_total","mo_concat_gdp","gfcf_total","trade",0.583731683054589,-0.295435971010674,-0.265080939004801
+"gfcf_total","mo_concat_gdp","gfcf_total","real_gdp_index",0.929731360961868,0.635050659474705,0.706332017370201
+"gfcf_total","mo_concat_gdp","gfcf_total","trade",0.583663992104706,-0.295025302870479,-0.264095334721443
 "gfcf_total","mo_concat_gdp","real_gdp_index","trade",0.796913386562407,-0.24491200493344,-0.222862429296663
 "new_assets_branch","mo_concat","agriculture","producing_industry",-0.590196699140047,0.147021507354757,0.139265277878602
 "new_assets_branch","mo_concat","agriculture","services",-0.42998490607314,-0.271716184818115,-0.0307566574267706

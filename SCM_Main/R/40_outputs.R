@@ -152,6 +152,11 @@ treated_note_source <- if (treated_vintage == "rev2005") {
   "StaLa delivery, 1995 prices"
 }
 stala_items <- treated_vintage == "stala"
+# Arm-1 wording (01_ `arm1_treated_concept`): the Revision-2005 run measures
+# West10's arm 1 by total new fixed assets, the donors by GFCF (user decision
+# 2026-11-05); its arm-2 multiple-outcome runs report no total GFCF.
+# `a1_text(default, rev2005)` returns the default run's text unchanged.
+a1_text <- function(default, rev2005) if (treated_vintage == "rev2005") rev2005 else default
 
 figure_width_cm <- 14.5
 font_family <- "serif"
@@ -170,10 +175,11 @@ en <- "–"             # en dash
 index_axis <- paste0("Log points relative to 1976", en, "1978")
 gap_axis <- "Gap (log points)"
 
-series_label <- c(gfcf_total = "Total GFCF", new_assets_total = "Total",
+series_label <- c(gfcf_total = a1_text("Total GFCF", "Total new fixed assets"), new_assets_total = "Total",
                   agriculture = "Agriculture", producing_industry = "Producing industry",
                   services = "Services", total_gfcf = "Total GFCF")
-series_short <- c(gfcf_total = "GFCF", new_assets_total = "Total", agriculture = "Agriculture",
+series_short <- c(gfcf_total = a1_text("GFCF", "New fixed assets"), new_assets_total = "Total",
+                  agriculture = "Agriculture",
                   producing_industry = "Producing ind.", services = "Services",
                   total_gfcf = "Total GFCF")
 
@@ -221,12 +227,36 @@ variant_label <- c(
   mo_concat_noaut = "MO, concatenated, no AUT",
   mo_tian = "Tian et al. outcomes, concatenated",
   mo_tian_1970 = paste0("Tian et al. outcomes, 1970", en, "1988"),
-  mo_concat_gdp = "MO: GFCF + real GDP + trade"
+  mo_concat_gdp = a1_text("MO: GFCF + real GDP + trade", "MO: new fixed assets + real GDP + trade")
 )
+#' Variant label. A robustness row `<candidate>_genoud` is that candidate
+#' refitted with Synth's genoud option, written by run_robustness.R when the
+#' estimator selection excluded the candidate as unreliably computed (35_
+#' reliability step); it gets the candidate's label plus ", genoud V search"
+#' (2026-11-06: arm-1 `blocks3` in the Revision-2005 run).
 label_of <- function(v) {
-  out <- unname(variant_label[v])
+  base <- sub("_genoud$", "", v)
+  out <- unname(variant_label[base])
   if (anyNA(out)) stop("No label for variant(s): ", paste(v[is.na(out)], collapse = ", "), call. = FALSE)
-  out
+  ifelse(base == v, out, paste0(out, ", genoud V search"))
+}
+#' Ordinal number in running text ("9th", "11th")
+ordinal <- function(n) {
+  suffix <- ifelse(n %% 100 %in% 11:13, "th", c("th", "st", "nd", "rd", rep("th", 6))[n %% 10 + 1])
+  paste0(n, suffix)
+}
+#' Candidates the estimator selection excluded as unreliably computed (35_
+#' reliability step; Output/selection/selection_table.csv): arm, candidate
+selection_excluded <- function() {
+  s <- read_out("selection", "selection_table.csv", required = c("arm", "candidate", "excluded_unreliable"))
+  s[s$excluded_unreliable %in% TRUE, c("arm", "candidate")]
+}
+#' Sentence for the notes of tables that show `_genoud` rows ("" without them)
+genoud_rows_note <- function(variants) {
+  if (!any(grepl("_genoud$", variants))) return("")
+  paste0(" Genoud V search: the same design refitted with Synth's genoud option, reported because the ",
+         "estimator selection found the project's V search unreliable for it (the genoud refit fits ",
+         "the pre-period more than ", sprintf("%g", 100 * fit_equivalence_tolerance), "\\% better).")
 }
 
 # ---------------------------------------------------------------------------
@@ -1298,7 +1328,7 @@ tab_weights <- function(h1, h2) {
   rmspe_row <- c(h1$fit$rmspe_pre, h2$fit$rmspe_pre[match(h2$spec$outcomes, h2$fit$outcome)])
   cells <- rbind(apply(value, 2, fmt_weight), num(rmspe_row, 2))
   stub <- c(unit_name(donors), "Pre-treatment RMSPE")
-  tex <- tblr_body(c("Arm 1\nGFCF", "Arm 2\ntotal", "\nAgriculture", "Producing\nindustry",
+  tex <- tblr_body(c(a1_text("Arm 1\nGFCF", "Arm 1\nnew assets"), "Arm 2\ntotal", "\nAgriculture", "Producing\nindustry",
                      "\nServices"),
                    stub, cells, "l *{5}{X[r]}",
                    extra_inner = sprintf("  hline{%d} = {\\lightrulewidth},", nrow(cells) + 1L))
@@ -1321,7 +1351,8 @@ balance_rows <- function(spec) {
     # window, schooling at two points.
     # Units in full in the table notes (GDP per capita: PPP, current USD).
     label = c("GDP per capita (PPP USD)", "Trade openness (% of GDP)",
-              "Inflation rate (%)", "GFCF share of GDP (%, nominal)",
+              "Inflation rate (%)", a1_text("GFCF share of GDP (%, nominal)",
+                                            "Investment share of GDP (%, nominal)"),
               "Industry share of value added (%)", "Secondary schooling (%, age 25+)",
               "Real long-term interest rate (%)", "Real GDP growth (%)"),
     digits = c(0, 1, 1, 1, 1, 1, 1, 1)
@@ -1387,7 +1418,7 @@ tab_balance <- function(h, id, ref = NULL) {
     c(synthetic = one(h$fit$rmspe_pre[h$fit$outcome == o], paste(o, "rmspe")),
       donor = rmspe(get(o, "donor_mean_pop_weighted", yp, src) - tr))
   }
-  outcome_name <- if (h$arm == "gfcf_total") "Log GFCF index" else "Log index"
+  outcome_name <- if (h$arm == "gfcf_total") a1_text("Log GFCF index", "Log index") else "Log index"
   add <- list()
   if (k == 1L) {
     o <- outs
@@ -1471,15 +1502,17 @@ tab_selection <- function() {
   s <- read_out("selection", "selection_table.csv",
                 required = c("arm", "candidate", "v_selection", "fit_years_training",
                              "rmspe_training", "rmspe_validation", "mean_gap_validation",
-                             "selected", "tied_with_best", "reliability_note"))
+                             "selected", "tied_with_best", "reliability_note", "excluded_unreliable"))
   s <- s[order(match(s$arm, names(arms)), match(s$candidate, c("full_path", "blocks1", "blocks2",
                                                                "blocks3"))), ]
   group <- vapply(s$arm, function(a) sprintf("Arm %d (%s)", arms[[a]]$number,
-                                              if (a == "gfcf_total") "GFCF" else "total new fixed assets"), "")
+                                              if (a == "gfcf_total") a1_text("GFCF", "new fixed assets, SNA93 donors")
+                                              else a1_text("total new fixed assets", "new fixed assets, STAN donors")), "")
   weights <- ifelse(s$v_selection == "direct", "direct", "V search")
   cells <- cbind(weights, num(s$rmspe_training, 2), num(s$rmspe_validation, 2),
                  num(s$mean_gap_validation, 2),
-                 ifelse(s$selected, "yes", ifelse(s$tied_with_best, "tie", "")))
+                 ifelse(s$selected, "yes", ifelse(s$excluded_unreliable %in% TRUE, "excluded",
+                                                  ifelse(s$tied_with_best, "tie", ""))))
   tex <- tblr_body(c("\nWeights", "Training\nRMSPE", "Validation\nRMSPE", "Mean validation\ngap",
                      "\nSelected"),
                    label_of(s$candidate), cells, "l l *{3}{X[r]} c", groups = group)
@@ -1519,7 +1552,8 @@ arm2_results <- function(robust) {
   out
 }
 
-arm2_series <- c("new_assets_total", "agriculture", "producing_industry", "services", "total_gfcf")
+arm2_series <- c("new_assets_total", "agriculture", "producing_industry", "services",
+                 if (treated_vintage != "rev2005") "total_gfcf")
 
 tab_arm2_estimators <- function(res, runs, id) {
   group <- rep(names(runs), lengths(runs))
@@ -1529,8 +1563,8 @@ tab_arm2_estimators <- function(res, runs, id) {
     if (!nrow(x)) "--" else sprintf("%s [%d/%d]", num(x$mean_gap, 1), x$rank, x$units)
   }, "")))
   tex <- tblr_body(c("\nTotal", "\nAgriculture", "Producing\nindustry", "\nServices",
-                     "Total GFCF\n(reported)"),
-                   arm2_short[rr], cells, "l *{5}{X[r]}", groups = group)
+                     if (treated_vintage != "rev2005") "Total GFCF\n(reported)"),
+                   arm2_short[rr], cells, sprintf("l *{%d}{X[r]}", length(arm2_series)), groups = group)
   write_table(id, tex, res[res$run %in% rr, ])
 }
 
@@ -1641,9 +1675,13 @@ loo_range <- function(h, o) {
 tab_robustness_a1 <- function(robust, h1, rate1) {
   rb <- robust[robust$arm == "gfcf_total" & robust$outcome == "gfcf_total", ]
   variants <- c("full_path", "blocks3", "spill_trade", "timing_1990", "backdate", "donors_stan76")
+  # A design excluded as unreliably computed is shown with both fits, its
+  # genoud row right below it (run_robustness.R).
+  variants <- unlist(lapply(variants, function(v) c(v, intersect(paste0(v, "_genoud"), rb$variant))))
   get <- function(v, col) one(rb[[col]][rb$variant == v], paste(v, col))
   p_of <- function(v) {
     if (v == "full_path") return(h1$test$p_value)
+    if (grepl("_genoud$", v)) return(NA_real_)  # one fit, no placebo run
     spec <- variant_specification("gfcf_total", v)
     if (!identical(spec$checks, "full")) return(NA_real_)
     one(read_run(spec, "inference", "permutation_test.csv", required = "p_value")$p_value, paste(v, "p"))
@@ -1695,7 +1733,8 @@ tab_robustness_a2 <- function(robust, h2) {
 
 tab_robustness_all <- function(robust) {
   rb <- robust
-  rb$arm_label <- ifelse(rb$arm == "gfcf_total", "Arm 1: GFCF, 16 OECD donors",
+  rb$arm_label <- ifelse(rb$arm == "gfcf_total",
+                         a1_text("Arm 1: GFCF, 16 OECD donors", "Arm 1: new fixed assets, 16 OECD donors (GFCF)"),
                          "Arm 2: new fixed assets by branch, 8 STAN donors")
   rb <- rb[order(match(rb$arm, names(arms))), ]
   rate <- rb$variant == "rate"
@@ -1715,7 +1754,8 @@ tab_robustness_all <- function(robust) {
     "placebo and leave-one-out; fit = one fit. Within placebo range: the mean gap lies inside ",
     "the range of the headline's placebo mean gaps for the same series (index scale only). ",
     "MO: multiple-outcome SCM; AUT: Austria; trade-exposed: donors whose merchandise trade ",
-    "with West Germany is at least 10\\% of their GDP (mean 1984\\textendash 1988).}")
+    "with West Germany is at least 10\\% of their GDP (mean 1984\\textendash 1988).",
+    genoud_rows_note(rb$variant), "}")
   tex <- tblr_body(c("\nSeries", "\nChecks", "Pre-\nRMSPE", "Mean\ngap", "In placebo\nrange"),
                    stub, cells, "X[l] l l *{3}{r}", groups = rb$arm_label, env = "longtabs",
                    outer = outer,
@@ -1761,14 +1801,15 @@ tab_conformal <- function(h1, h2) {
                  sprintf("%d of %d", value$cwz_rejected, value$post_years),
                  sprintf("%d of %d", value$band_outside, value$post_years),
                  in_time)
-  stub <- ifelse(value$arm == "gfcf_total", "Arm 1: GFCF", paste("Arm 2:", series_label[value$outcome]))
+  stub <- ifelse(value$arm == "gfcf_total", a1_text("Arm 1: GFCF", "Arm 1: new fixed assets"),
+                 paste("Arm 2:", series_label[value$outcome]))
   tex <- tblr_body(c("Mean\ngap", "Permutation\np-value", "CWZ joint\np-value",
                      "CWZ years\nrejected", "Band: years\noutside", "In-time:\nband / CWZ"),
                    stub, cells, "X[l] *{6}{r}")
   write_table("tab_conformal", tex, value)
 }
 
-tab_blocks3 <- function() {
+tab_blocks3 <- function(robust) {
   spec <- variant_specification("gfcf_total", "blocks3")
   fit <- read_run(spec, "fit.csv", required = c("rmspe_pre", "rmspe_pre_synth_starts", "mean_post_gap"))
   test <- read_run(spec, "inference", "permutation_test.csv", required = c("ratio_rank", "units", "p_value"))
@@ -1791,8 +1832,24 @@ tab_blocks3 <- function() {
     "Estimator selection (training / validation RMSPE)" =
       sprintf("%s / %s (full path: %s / %s); tie within 1%%", num(s3$rmspe_training, 3),
               num(s3$rmspe_validation, 3), num(sf$rmspe_training, 3), num(sf$rmspe_validation, 3)),
+    # Since 2026-11-06 the check can also fail because genoud fits better
+    # (Revision-2005 run): then blocks3 is excluded from the selection and
+    # reported with both fits.
     "genoud check of the V search" =
-      if (nzchar(s3$reliability_note)) "failed (singular system); not verified" else "passed",
+      if (isTRUE(s3$excluded_unreliable)) {
+        sc <- read_out("selection", "search_check.csv",
+                       required = c("arm", "candidate", "rmspe_search", "rmspe_genoud",
+                                    "genoud_better_pct", "weight_shift"))
+        sc <- sc[sc$arm == "gfcf_total" & sc$candidate == "blocks3", ]
+        rg <- robust[robust$arm == "gfcf_total" & robust$variant == "blocks3_genoud", ]
+        check(nrow(sc) == 1L && nrow(rg) == 1L, "blocks3: search_check.csv / genoud robustness row.")
+        check(close_to(sc$rmspe_search, fit$rmspe_pre) && close_to(sc$rmspe_genoud, rg$rmspe_pre),
+              "blocks3: search_check.csv differs from fit.csv or the genoud robustness row.")
+        sprintf(paste("failed: genoud pre-RMSPE %s vs %s (%s%% better; weight shift %s);",
+                      "excluded from the selection; genoud fit's mean gap 1989–%d %s log points"),
+                num(sc$rmspe_genoud, 3), num(sc$rmspe_search, 3), num(sc$genoud_better_pct, 1),
+                num(sc$weight_shift, 2), post_end_year, num(rg[[gap_col]], 2))
+      } else if (nzchar(s3$reliability_note)) "failed (singular system); not verified" else "passed",
     "Main fit: pre-RMSPE, mean gap 1989–2002" =
       sprintf("%s; %s log points", num(fit$rmspe_pre, 3), num(fit$mean_post_gap, 2)),
     "Multiple starts: best vs Synth's own start" =
@@ -1825,8 +1882,12 @@ tab_blocks3 <- function() {
 # ---------------------------------------------------------------------------
 
 note_a1_data <- paste0(
-  "Arm 1: West10 real gross fixed capital formation (", treated_note_source, ") against 16 OECD ",
-  "donors (OECD SNA93). Log index, $100\\ln(\\text{index}/100)$, index 1976\\textendash 1978 = 100. ",
+  a1_text(paste0("Arm 1: West10 real gross fixed capital formation (", treated_note_source, ") against 16 OECD ",
+                 "donors (OECD SNA93). "),
+          paste0("Arm 1: West10 real total new fixed assets (Neue Anlagen, ", treated_note_source,
+                 "; Revision 2005 has no West10 GFCF before 1991) against the gross fixed capital ",
+                 "formation of 16 OECD donors (OECD SNA93). ")),
+  "Log index, $100\\ln(\\text{index}/100)$, index 1976\\textendash 1978 = 100. ",
   "Full outcome path SCM fitted on 1970\\textendash 1988.")
 note_a2_data <- paste0(
   "Arm 2: West10 real new fixed assets (Neue Anlagen, ", treated_note_source, ") by branch against ",
@@ -1921,8 +1982,30 @@ backdate_note <- function(bd, h, design) {
          "index 1976\\textendash 1978 = 100.")
 }
 
-catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
+catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp, robust) {
   t1 <- h1$test
+  # Data-dependent sentences (2026-11-06; they leave the default run's texts
+  # unchanged): candidates excluded by the selection's reliability step, the
+  # genoud rows of the arm-1 robustness table, and the two placebo engines'
+  # ranks of the 3-block design.
+  sel_excluded <- selection_excluded()
+  sel_excluded_note <- if (nrow(sel_excluded)) {
+    paste0(" Excluded: Synth's genoud refit fits the candidate more than ",
+           sprintf("%g", 100 * fit_equivalence_tolerance), "\\% better than the project's V search, so ",
+           "its fit is not reliably computed; it cannot be selected and is reported with both fits ",
+           "among the robustness checks.")
+  } else ""
+  a1_genoud_note <- genoud_rows_note(robust$variant[robust$arm == "gfcf_total" &
+                                                      robust$variant %in% c("blocks3_genoud")])
+  eng3 <- read_run(variant_specification("gfcf_total", "blocks3"), "inference", "placebo_engine_test.csv",
+                   required = c("units", "rank_package", "rank_own"))
+  eng3_text <- if (eng3$rank_own != eng3$rank_package) {
+    sprintf("the own placebo loop ranks West10 %s instead of %s of %d (Table \\ref{tab:blocks3}).",
+            ordinal(eng3$rank_own), ordinal(eng3$rank_package), eng3$units)
+  } else {
+    sprintf("the own placebo loop gives the same rank, %s of %d (Table \\ref{tab:blocks3}).",
+            ordinal(eng3$rank_package), eng3$units)
+  }
   # The schooling points stated in the balance notes.
   for (h in list(h1, h2)) {
     s <- Filter(function(x) x[[1]] == "schooling", h$spec$stages$main$special)[[1]][[2]]
@@ -1936,12 +2019,14 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
   }
   rbind(
     mk("fig_path_a1", "figure", "ADH 2015 Figs. 1 and 2; ADH 2010 Figs. 1 and 2", "main",
-       "Real gross fixed capital formation: West10, synthetic West10 and the donor mean",
+       a1_text("Real gross fixed capital formation: West10, synthetic West10 and the donor mean",
+               "Real new fixed assets: West10, synthetic West10 and the donor mean"),
        paste(note_a1, "Grey: unweighted mean of the 16 donors' log indices (as in ADH's",
              "Figure 1); its pre-treatment RMSPE is", num(donor_mean_rmspe(h1, "gfcf_total"), 2),
              "log points, against", num(h1$fit$rmspe_pre, 2), "for the synthetic control.")),
     mk("fig_gap_a1", "figure", "ADH 2015 Fig. 3; ADH 2010 Fig. 3", "main",
-       "Gap in real gross fixed capital formation between West10 and synthetic West10",
+       a1_text("Gap in real gross fixed capital formation between West10 and synthetic West10",
+               "Gap in real new fixed assets between West10 and synthetic West10"),
        sprintf("%s Mean gap 1989\\textendash 2002: %s log points.", note_a1, num(t1$mean_post_gap, 2))),
     mk("fig_placebo_gaps_a1", "figure", "ADH 2010 Figs. 4 and 6", "main",
        "Placebo gaps: each donor treated in turn",
@@ -1988,7 +2073,8 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
     mk("tab_balance_a1", "table", "ADH 2015 Table 2; ADH 2010 Table 1", "main",
        "Predictor balance before reunification: arm 1",
        paste0("Covariates: means over ", window_tex(h1), "; schooling in 1980 and 1985. Outcome: the ",
-              "log GFCF index the weights are fitted on (log points relative to 1976\\textendash 1978), ",
+              a1_text("log GFCF index", "log index of new fixed assets"),
+              " the weights are fitted on (log points relative to 1976\\textendash 1978), ",
               "means over pre-period blocks and the pre-treatment RMSPE against West10. Synthetic: ",
               "weighted by the donor weights. Donor average: population-weighted mean of the 16 donors ",
               "(1988 population; as in ADH 2015, corrected Table 2). The weights are chosen on the ",
@@ -2006,14 +2092,14 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
        paste0("Each candidate is fitted to 1970/1976\\textendash 1983 (training) and predicts ",
               "1984\\textendash 1988 (validation); RMSPE and mean validation gap in log points. Ties within ",
               "1\\% of the best validation RMSPE go to direct weights. Every candidate over-predicts ",
-              "West10 in 1984\\textendash 1988.")),
+              "West10 in 1984\\textendash 1988.", sel_excluded_note)),
     mk("tab_arm2_estimators", "table", "extension (Sun et al. 2025; Tian et al. 2026)", "main",
        "Arm 2: estimated effects under separate and multiple-outcome weights",
        paste0("Mean gap 1989\\textendash 2002 in log points, with West10's rank among the 9 units of ",
               "the permutation test in brackets (p = rank/9; smallest attainable p = 0.111). Multiple ",
               "outcomes: one set of de-meaned weights fitted on the three branches (augsynth); the total ",
-              "and total GFCF are reported with these weights, not fitted. Total GFCF: West10's GFCF, ",
-              "the donors' concept.")),
+              a1_text("and total GFCF are reported with these weights, not fitted. Total GFCF: West10's GFCF, the donors' concept.",
+                      "is reported with these weights, not fitted."))),
     mk("tab_arm2_estimators_all", "table", "extension", "appendix",
        "Arm 2: estimated effects of all multiple-outcome estimators",
        paste0("As Table \\ref{tab:arm2-estimators}. + real GDP: total real GDP (index) matched as an ",
@@ -2044,7 +2130,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
                    sprintf("%s without %s to %s without %s. ", num(min, 2), country_ref(donor_min),
                            num(max, 2), country_ref(donor_max))),
               "The 3-block design is the supervisor's requested ",
-              "complement with a V search (numerical checks in Table \\ref{tab:blocks3}).")),
+              "complement with a V search (numerical checks in Table \\ref{tab:blocks3}).", a1_genoud_note)),
     mk("tab_robustness_a2", "table", "extension", "main",
        "Arm 2: robustness of the branch estimates",
        paste0("Mean gap 1989\\textendash 2002 in log points. $^{*}$ outside the range of the headline's ",
@@ -2072,7 +2158,9 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
        "Arm 1, 3 outcome blocks plus covariates with a one-stage V search; RMSPE and gaps in log points."),
     mk("fig_rate_a1", "figure", "extension", "appendix",
        "Arm 1: investment rate, West10 and synthetic West10",
-       sprintf(paste("Nominal GFCF over nominal GDP (\\%%). Estimator from the rate's own selection",
+       sprintf(paste(a1_text("Nominal GFCF over nominal GDP (\\%%).",
+                             "West10: nominal new fixed assets over nominal GDP (\\%%); donors: nominal GFCF over nominal GDP."),
+                     "Estimator from the rate's own selection",
                      "(%s). Mean gap 1989\\textendash 2002: %s percentage points (rank %d of %d, p = %s)."),
                tolower(label_of(rate1$base)), num(rate1$fit$mean_post_gap, 2), rate1$test$ratio_rank,
                rate1$test$units, num(rate1$test$p_value, 3))),
@@ -2100,7 +2188,8 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
               "pre-period gap. No inference.")),
     # The spillover check (user request 2026-11-01).
     mk("fig_spill_a1", "figure", "extension (spillovers; ADH 2015 Fig. 2 form)", "appendix",
-       "Trade-exposed donors excluded: real gross fixed capital formation, West10 and synthetic West10",
+       a1_text("Trade-exposed donors excluded: real gross fixed capital formation, West10 and synthetic West10",
+               "Trade-exposed donors excluded: real new fixed assets, West10 and synthetic West10"),
        spill_note(sp$a1, h1, "Arm 1, full outcome path SCM")),
     mk("fig_spill_a2", "figure", "extension (spillovers; ADH 2015 Fig. 2 form)", "appendix",
        "Trade-exposed donors excluded: new fixed assets by branch, West10 and synthetic West10",
@@ -2198,7 +2287,8 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
               "de-meaned fit).")),
     # The 3-block design (user request 2026-10-27: reported in the appendix).
     mk("fig_path_a1_blocks3", "figure", "ADH 2015 Fig. 2 (3-block design)", "appendix",
-       "3-block design: real gross fixed capital formation, West10 and synthetic West10",
+       a1_text("3-block design: real gross fixed capital formation, West10 and synthetic West10",
+               "3-block design: real new fixed assets, West10 and synthetic West10"),
        paste(note_b3, "Thin grey dashed: the headline's synthetic control (full outcome path), for reference.")),
     mk("fig_gap_a1_blocks3", "figure", "ADH 2015 Fig. 3 (3-block design)", "appendix",
        "3-block design: gap between West10 and synthetic West10",
@@ -2211,7 +2301,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
     mk("fig_ratios_a1_blocks3", "figure", "ADH 2015 Fig. 5 (3-block design)", "appendix",
        "3-block design: ratio of post- to pre-treatment RMSPE",
        paste(note_b3_data, "Post-period 1989\\textendash 2002. Package placebo engine (Synth 1.2-0);",
-             "the own placebo loop ranks West10 11th instead of 10th of 17 (Table \\ref{tab:blocks3}).")),
+             eng3_text)),
     mk("fig_backdate_a1_blocks3", "figure", "ADH 2015 Fig. 4 with backdating (3-block design)", "appendix",
        "3-block design: backdating",
        backdate_note(bd, b3, "Arm 1, 3-block design (multiple starts)")),
@@ -2226,7 +2316,8 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
     mk("tab_balance_a1_blocks3", "table", "ADH 2015 Table 2 (3-block design)", "appendix",
        "Predictor balance before reunification: 3-block design",
        paste0("Covariates: means over ", window_tex(b3), "; schooling in 1980 and 1985. Outcome: the three ",
-              "outcome blocks the design matches and the pre-treatment RMSPE of the log GFCF index ",
+              "outcome blocks the design matches and the pre-treatment RMSPE of the ",
+              a1_text("log GFCF index ", "log index of new fixed assets "),
               "(1970\\textendash 1988) against West10. Donor average: population-weighted mean of the 16 ",
               "donors (1988 population). V weight: the predictor weights of the one-stage search (sum ",
               "to one). GDP per capita in PPP current USD (ADH 2026 correction)."))
@@ -2360,7 +2451,7 @@ if (sys.nframe() == 0L) {
   tab_robustness_a2(robust, h2)
   tab_robustness_all(robust)
   tab_conformal(h1, h2)
-  tab_blocks3()
+  tab_blocks3(robust)
   save_figure(fig_rate(rate1), "fig_rate_a1", 6.5)
   # StaLa-only items (14_ outputs), not drawn in the Revision-2005 run.
   if (stala_items) {
@@ -2402,7 +2493,8 @@ if (sys.nframe() == 0L) {
                                             mo_design_label(mo_all)))
   tab_backdate_summary(bd, "tab_backdate", rbind(
     data.frame(arm = "gfcf_total", design = c("full_path", "blocks3"), outcome = "gfcf_total",
-               group = "Arm 1: GFCF", label = c("Full outcome path (headline)", "3 outcome blocks + covariates")),
+               group = a1_text("Arm 1: GFCF", "Arm 1: new fixed assets"),
+               label = c("Full outcome path (headline)", "3 outcome blocks + covariates")),
     data.frame(arm = "new_assets_branch", design = "full_path", outcome = h2$spec$outcomes,
                group = "Arm 2: separate fits (headline)", label = unname(series_label[h2$spec$outcomes]))))
   tab_backdate_summary(bd, "tab_backdate_mo", do.call(rbind, lapply(mo_all, function(v) {
@@ -2410,7 +2502,7 @@ if (sys.nframe() == 0L) {
                group = mo_design_label(v), label = unname(series_label[h2$spec$outcomes]))
   })))
 
-  cat_entries <- catalogue_entries(h1, h2, rate1, mo, b3, bd, sp)
+  cat_entries <- catalogue_entries(h1, h2, rate1, mo, b3, bd, sp, robust)
   # The run's post-period in captions and notes (a no-op in the default run).
   cat_entries$caption <- period_text(cat_entries$caption)
   cat_entries$note <- period_text(cat_entries$note)

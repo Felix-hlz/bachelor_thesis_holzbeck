@@ -1,2 +1,2 @@
 "outcome","rmspe_pre","rmspe_pre_attainable","rmspe_post","post_pre_ratio","mean_post_gap","gap_unit","mean_post_gap_pct_of_synthetic","v_search","rmspe_pre_synth_starts","west10_ratio_rank"
-"gfcf_total",2.61021708648482,2.61021704375279,9.64330870448188,3.69444700765044,-3.78876329764576,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-3.33904236743408,"none (direct weights)",,"9 of 17"
+"gfcf_total",2.48376066635282,2.48376061646774,9.62186607924067,3.87391032058235,-4.04134102691017,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-3.5941736009795,"none (direct weights)",,"7 of 17"

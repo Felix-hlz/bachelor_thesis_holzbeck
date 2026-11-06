@@ -373,15 +373,18 @@ build_stala_real_gdp <- function() {
 # 1991 is checked at current prices.
 # Series (README §1, "Treated vintage"):
 #   - real (chain-linked volume index, 1991 = 100): new fixed assets, total and
-#     three branches (r3b1 16.k with 15.k weights; r1b3 6.k); GFCF (arm 1):
-#     Revision 2005 has no West10 GFCF before 1991, so up to 1991 the
-#     new-assets index times StaLa's real GFCF / new-assets ratio (the only
-#     West10 split of the two before 1991), from 1992 the growth of r1b3
-#     table 5 (GFCF, chain-linked);
-#   - nominal (million EUR): new fixed assets (r3b1 15.k; r1b3 2.k); GFCF from
-#     1991 r1b3 table 1, before 1991 new fixed assets times StaLa's nominal
-#     ratio, rescaled to Revision 2005's own ratio in 1991 so that the series
-#     is continuous there; GDP (r3b1 1.1; r1b1 1.1);
+#     three branches (r3b1 16.k with 15.k weights; r1b3 6.k);
+#   - nominal (million EUR): new fixed assets (r3b1 15.k; r1b3 2.k); GDP (r3b1
+#     1.1; r1b1 1.1);
+#   - arm 1 (outcome id `gfcf_total`, kept for the pipeline): West10's total
+#     new fixed assets, real and nominal, i.e. the same series as
+#     `new_assets_total` (user decision 2026-11-05: "use the pure Neue Anlagen
+#     series for the 2005 revision"). Revision 2005 has no West10 GFCF before
+#     1991; until 2026-11-05 arm 1 used new fixed assets times StaLa's GFCF /
+#     new-assets ratio up to 1991 and r1b3 GFCF (tables 1, 5) from 1991. That
+#     construction is superseded; its helpers below are no longer called. The
+#     same series also feeds West10's `gfcf_share` covariate (13_) and the
+#     arm-1 rate numerator;
 #   - real GDP (covariate `real_gdp_growth`, series `real_gdp_index`;
 #     1970-1991): r3b1 5.1 chained with 1.1 weights.
 # The default run never calls these functions (`build_treated_series()`).
@@ -546,7 +549,9 @@ rev2005_volume_west10 <- function(hist_volume, hist_nominal, post_volume, post_n
 }
 
 #' West10 GFCF at constant prices, 1991-2008 (r1b3 table 5, published West10
-#' column, as an index 1991 = 100), with the ten-Laender chain validation
+#' column, as an index 1991 = 100), with the ten-Laender chain validation.
+#' Not called since 2026-11-05 (arm 1 of the Revision-2005 run is pure new
+#' fixed assets); kept for reference.
 rev2005_gfcf_volume_post <- function() {
   r1 <- "vgrdl_rev2005_r1b3"
   rev2005_check_title(r1, "5.", "Bruttoanlageinvestitionen (preisbereinigt, verkettet)")
@@ -566,7 +571,8 @@ rev2005_gfcf_volume_post <- function() {
        check = c(chain_west10_gfcf_pp = check))
 }
 
-#' StaLa's West10 GFCF / new-assets ratio, 1970-2002, at one price basis
+#' StaLa's West10 GFCF / new-assets ratio, 1970-2002, at one price basis.
+#' Not called since 2026-11-05 (see `rev2005_gfcf_volume_post()`).
 stala_gfcf_new_assets_ratio <- function(price_basis) {
   s <- build_stala_series(price_basis)
   v <- function(o) {
@@ -582,7 +588,6 @@ stala_gfcf_new_assets_ratio <- function(price_basis) {
 build_rev2005_series <- function(price_basis = c("real", "nominal")) {
   price_basis <- match.arg(price_basis)
   years <- rev2005_data_years
-  ratio <- stala_gfcf_new_assets_ratio(price_basis)
   checks <- list()
   values <- list()
   for (i in seq_len(nrow(rev2005_new_assets))) {
@@ -602,34 +607,17 @@ build_rev2005_series <- function(price_basis = c("real", "nominal")) {
     }
     checks[[o]] <- r$checks
   }
-  na <- values$new_assets_total
-  pre <- as.character(1970:1991)
-  gfcf <- rev2005_gfcf_volume_post()
-  if (price_basis == "real") {
-    # Up to 1991: the new-assets index times StaLa's real ratio; from 1992 the
-    # growth of the published West10 GFCF (table 5). Index, so no rescaling.
-    up_to_1991 <- na[pre] * ratio[pre]
-    later <- up_to_1991[["1991"]] * gfcf$index[as.character(1992:2008)] / gfcf$index[["1991"]]
-    g <- c(up_to_1991, later)
-    values$gfcf_total <- stats::setNames(100 * unname(g) / g[["1991"]], years)
-  } else {
-    # From 1991 the published GFCF (table 1); before 1991 new fixed assets
-    # times StaLa's nominal ratio, rescaled to Revision 2005's own 1991 ratio.
-    if (gfcf$nominal_land_sum >= source_rounding_tolerance) {
-      stop("VGRdL r1b3 table 1: the ten Laender do not add up to West10.", call. = FALSE)
-    }
-    own_1991 <- gfcf$nominal[["1991"]] / na[["1991"]]
-    before <- as.character(1970:1990)
-    values$gfcf_total <- stats::setNames(
-      c(unname(na[before] * ratio[before] * own_1991 / ratio[["1991"]]),
-        unname(gfcf$nominal[as.character(1991:2008)])), years)
+  # Arm 1 (id `gfcf_total`): West10's total new fixed assets itself, no StaLa
+  # input (user decision 2026-11-05; header).
+  values$gfcf_total <- values$new_assets_total
+  checks$gfcf_total <- checks$new_assets_total
+  if (price_basis == "nominal") {
     gdp <- rev2005_nominal_west10("1.1", "vgrdl_rev2005_r1b1", "1.1", 6:25, 1991:2010,
                                   c("Bruttoinlandsprodukt in jeweiligen Preisen", "Mill. Euro"),
                                   c("Bruttoinlandsprodukt in jeweiligen Preisen", "Mill. Euro"))
     values$gdp_total <- gdp$value
     checks$gdp_total <- gdp$checks
   }
-  checks$gfcf_total <- c(gfcf$check, gfcf_nominal_land_sum = gfcf$nominal_land_sum)
   outcomes <- c("gfcf_total", rev2005_new_assets$outcome, if (price_basis == "nominal") "gdp_total")
   unit <- if (price_basis == "real") "chain-linked volume index, 1991 = 100 (VGRdL Revision 2005)" else
     "million EUR, current prices (VGRdL Revision 2005)"
@@ -637,8 +625,8 @@ build_rev2005_series <- function(price_basis = c("real", "nominal")) {
     data.frame(outcome = o, year = years, value = unname(values[[o]][as.character(years)]),
                level_unit = unit,
                source = if (o == "gfcf_total") {
-                 if (price_basis == "real") "1970-1991 r3b1 16.1 x StaLa real GFCF/new-assets ratio; from 1992 r1b3 table 5" else
-                   "1970-1990 r3b1 15.1 x StaLa nominal ratio (rescaled to the 1991 ratio); from 1991 r1b3 table 1"
+                 if (price_basis == "real") "arm 1: total new fixed assets, r3b1 16.1 chained over the ten Laender (1970-1991); r1b3 6.1 (from 1992)" else
+                   "arm 1: total new fixed assets, r3b1 15.1, ten Laender (1970-1991); r1b3 2.1 (from 1992)"
                } else if (o == "gdp_total") "r3b1 1.1 (1970-1991); r1b1 1.1 (from 1992)" else
                  if (price_basis == "real") "r3b1 16.k chained over the ten Laender (1970-1991); r1b3 6.k (from 1992)" else
                    "r3b1 15.k, ten Laender (1970-1991); r1b3 2.k (from 1992)",

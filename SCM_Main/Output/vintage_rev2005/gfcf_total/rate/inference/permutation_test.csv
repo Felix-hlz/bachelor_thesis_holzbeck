@@ -1,2 +1,2 @@
 "variant","outcome","statistic","units","rmspe_pre","rmspe_post","post_pre_ratio","mean_post_gap","gap_unit","mean_post_gap_pct_of_synthetic","ratio_rank","p_value","p_value_smallest_attainable","units_in_plot_filter","post_years"
-"rate","gfcf_total","post/pre MSPE ratio (Synth::synth_mspe_test); RMSPE ratio reported",17,0.859254067695474,1.44009717536374,1.67598528712944,-0.99764825529351,"percentage points of nominal GDP",-5.0264519170477,7,0.411764705882353,0.0588235294117647,11,"1989-2006"
+"rate","gfcf_total","post/pre MSPE ratio (Synth::synth_mspe_test); RMSPE ratio reported",17,0.774649569347925,1.17116138851652,1.51185960059639,-0.701468302101694,"percentage points of nominal GDP",-3.50726828129306,10,0.588235294117647,0.0588235294117647,10,"1989-2006"

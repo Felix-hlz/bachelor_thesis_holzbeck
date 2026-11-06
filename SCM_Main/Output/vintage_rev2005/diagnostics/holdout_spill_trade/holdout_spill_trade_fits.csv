@@ -1,6 +1,6 @@
 "arm","run","role","estimator","combine_method","donors","outcome","fit_years_training","rmspe_training","rmspe_validation","mean_gap_validation","mean_gap_validation_pct","rmspe_refit_pre","weight_change","nu_training","note"
-"gfcf_total","full_path","headline","synth",,16,"gfcf_total","1970-1983",1.7728950501517,10.1181641270238,-9.60822801787534,-9.11514352839224,2.61021708648482,0.900150103366584,,""
-"gfcf_total","spill_trade","spill_trade","synth",,12,"gfcf_total","1970-1983",4.7980555562127,14.1516279546627,-13.3123534017586,-12.3645229783377,4.56224638557751,1.47148068506091,,""
+"gfcf_total","full_path","headline","synth",,16,"gfcf_total","1970-1983",1.69096058395266,9.64733880807948,-9.18497309725267,-8.73585980336559,2.48376066635282,0.856253101089121,,""
+"gfcf_total","spill_trade","spill_trade","synth",,12,"gfcf_total","1970-1983",4.73612479372352,13.8892941092631,-13.0452452080539,-12.1315406493414,4.49258497507204,1.49335646100864,,""
 "new_assets_branch","full_path","headline","synth",,8,"new_assets_total","1976-1983",0.788150169267139,8.70813900870551,-8.57770120889399,-8.20976695851149,2.55358770213528,0.642009858207761,,""
 "new_assets_branch","full_path","headline","synth",,8,"agriculture","1976-1983",2.46907861736145,7.63099350750981,-6.66912806262004,-6.38732233151748,2.80164942339519,0.44414076259254,,""
 "new_assets_branch","full_path","headline","synth",,8,"producing_industry","1976-1983",2.01702716554306,4.54522311603498,-2.70516755518411,-2.60444199254244,2.23902577584939,0.731731589712039,,""
