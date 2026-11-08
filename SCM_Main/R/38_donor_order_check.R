@@ -14,6 +14,14 @@
 # Pre-specified (user decision 2026-10-02): a robustness report only. The
 # headline stays the fit in the canonical order (ascending unit ids); there is
 # no rule that switches estimators or picks the best order.
+# *Superseded in part on 2026-11-07 (user decision, "Yes, use the better
+# one"):* in the Revision-2005 run arm-1 `blocks3` is reported at the best
+# optimum over all searches, donor order 7 of this check (01_
+# `design_donor_orders`; 20_ `fit_synth()` searches in that order). This
+# script still describes the ascending order and the same ten random orders;
+# for such a design it computes order 0 with its placebos (cached as
+# order_00_<outcome>.rds; `--orders=0` computes it alone) and checks that the
+# drawn order equal to the design's reproduces the headline run.
 #
 # Since 2026-10-12 (user decision, supervisor's advice) every fit here uses the
 # multiple-start V search of the estimator (20_ `multistart_synth()`, placebos
@@ -93,16 +101,9 @@ donor_orders <- function(spec, canonical, k = donor_order_count) {
   })
 }
 
-#' Permute the donor columns of a dataprep object (X0, Z0, Y0plot together)
-permute_donors <- function(dataprep, perm) {
-  out <- dataprep
-  for (m in c("X0", "Z0", "Y0plot")) out[[m]] <- dataprep[[m]][, perm, drop = FALSE]
-  if (!identical(colnames(out$X0), colnames(out$Z0)) ||
-      !identical(colnames(out$X0), colnames(out$Y0plot))) {
-    stop("donor columns of X0, Z0 and Y0plot differ after permutation.", call. = FALSE)
-  }
-  out
-}
+# `permute_donors()` (X0, Z0, Y0plot permuted together) is in 20_est_synth.R
+# since 2026-11-07, where fit_synth() also uses it for a design's fixed donor
+# order.
 
 #' West10's main fit and the package placebo test for one donor order
 #'
@@ -165,10 +166,65 @@ order_result <- function(fit, spec, order, run_placebos = TRUE) {
        placebos = placebos)
 }
 
+#' A specification as this script treats it: in the ascending order
+#'
+#' Since 2026-11-07 a design can have a fixed donor order (01_
+#' `design_donor_orders`; the Revision-2005 `blocks3`). The check still
+#' describes the order sensitivity of the search around the ascending order:
+#' order 0 is ascending, the random orders are drawn from it as before (so
+#' saved orders stay valid), and the weight shifts are relative to it.
+ascending_specification <- function(spec) {
+  spec$donor_order <- NULL
+  spec
+}
+
+#' A design with a fixed donor order: the drawn order equal to it must
+#' reproduce the headline run (fit.csv, weights.csv, permutation_test.csv)
+check_fixed_order <- function(spec, outcome, orders, results) {
+  hit <- which(vapply(orders, identical, logical(1L), spec$donor_order))
+  if (!length(hit)) {
+    message(spec$output_dir, " [", outcome, "]: the design's donor order is not among the drawn ",
+            "orders; the headline is not cross-checked here.")
+    return(invisible(NA_integer_))
+  }
+  r <- results[[as.character(hit)]]
+  dir <- file.path(scm_root, "Output", spec$output_dir)
+  f <- utils::read.csv(file.path(dir, "fit.csv"))
+  f <- f[f$outcome == outcome, ]
+  w <- utils::read.csv(file.path(dir, "weights.csv"))
+  w <- w[w$outcome == outcome, ]
+  t <- utils::read.csv(file.path(dir, "inference", "permutation_test.csv"))
+  t <- t[t$outcome == outcome, ]
+  ok <- nrow(f) == 1L && nrow(t) == 1L &&
+    abs(r$main$rmspe_pre - f$rmspe_pre) <= 1e-9 * max(1, f$rmspe_pre) &&
+    max(abs(r$weights$weight - w$weight[match(r$weights$unit, w$unit)])) <= 1e-9 &&
+    r$main$ratio_rank == t$ratio_rank && abs(r$main$p_value - t$p_value) <= 1e-12
+  if (!ok) {
+    stop(spec$output_dir, " [", outcome, "]: donor order ", hit, " (the design's order) does not ",
+         "reproduce the headline run.", call. = FALSE)
+  }
+  message(spec$output_dir, " [", outcome, "]: donor order ", hit, " = the design's order; ",
+          "reproduces fit.csv, weights.csv and permutation_test.csv.")
+  invisible(hit)
+}
+
 #' Canonical order (order 0): main fit recomputed and checked against the
 #' headline outputs; placebo results from the saved permutation test
-canonical_result <- function(fit, spec) {
+#'
+#' For a design with a fixed donor order the headline is not the ascending
+#' order, so order 0 is computed with its placebos like the random orders
+#' (`file0`, cached with `inputs0`).
+canonical_result <- function(fit, spec, file0 = NULL, inputs0 = NULL) {
   canonical <- fit$weights$unit
+  if (!is.null(spec$donor_order)) {
+    if (!is.null(file0) && file.exists(file0) && identical(readRDS(file0)$inputs, inputs0)) {
+      return(readRDS(file0))
+    }
+    r <- order_result(fit, ascending_specification(spec), canonical)
+    r$inputs <- inputs0
+    if (!is.null(file0)) write_rds_file(r, file0)
+    return(r)
+  }
   r <- order_result(fit, spec, canonical, run_placebos = FALSE)
   dir <- file.path(scm_root, "Output", spec$output_dir)
   saved_fit <- utils::read.csv(file.path(dir, "fit.csv"))
@@ -230,8 +286,10 @@ if (sys.nframe() == 0L) {
   } else {
     seq_len(donor_order_count)
   }
-  if (anyNA(requested) || any(!requested %in% seq_len(donor_order_count))) {
-    stop("--orders must list integers between 1 and ", donor_order_count, ".", call. = FALSE)
+  # Order 0 can be requested on its own for a design with a fixed donor order,
+  # whose order 0 is computed with placebos (since 2026-11-07).
+  if (anyNA(requested) || any(!requested %in% c(0L, seq_len(donor_order_count)))) {
+    stop("--orders must list integers between 0 and ", donor_order_count, ".", call. = FALSE)
   }
   targets <- run_targets(args)
   for (k in seq_len(nrow(targets))) {
@@ -243,24 +301,37 @@ if (sys.nframe() == 0L) {
               "\"; donor order cannot matter without a V search).")
       next
     }
+    # Every fit here starts from the ascending order (`ascending_specification()`).
+    spec0 <- ascending_specification(spec)
     panel <- load_panel(spec)
     results <- list()
     for (o in spec$outcomes) {
-      fit <- fit_synth(panel, spec, outcome = o)
-      orders <- donor_orders(spec, fit$weights$unit)
+      fit <- fit_synth(panel, spec0, outcome = o)
+      orders <- donor_orders(spec0, fit$weights$unit)
       odir <- file.path(scm_root, "Output", spec$output_dir, "inference", "donor_order")
       file_of <- function(i) file.path(odir, sprintf("order_%02d_%s.rds", i, o))
       dp <- fit$extra$dataprep_main
+      # What an order is computed from: data and predictors, Synth settings
+      # and seed. A saved order is reused only if they are unchanged.
+      inputs_of <- function(order) {
+        list(order = order, seed = spec0$seed,
+             dataprep = dp[c("X0", "X1", "Z0", "Z1", "Y0plot", "Y1plot")],
+             synth_args = synth_arguments(spec0, dp, spec0$outcome_definition$variable),
+             v_multistart = v_multistart_of(spec0))
+      }
+      fixed <- !is.null(spec$donor_order)
+      if (0L %in% requested && !fixed) {
+        message(arm, " / ", v, ": order 0 is the headline itself (no fixed donor order); skipped.")
+      }
       for (i in requested) {
-        # What the order is computed from: data and predictors, Synth settings
-        # and seed. A saved order is reused only if they are unchanged.
-        inputs <- list(order = orders[[i]], seed = spec$seed,
-                       dataprep = dp[c("X0", "X1", "Z0", "Z1", "Y0plot", "Y1plot")],
-                       synth_args = synth_arguments(spec, dp, spec$outcome_definition$variable),
-                       v_multistart = v_multistart_of(spec))
+        if (i == 0L) {
+          if (fixed) canonical_result(fit, spec, file_of(0L), inputs_of(fit$weights$unit))
+          next
+        }
+        inputs <- inputs_of(orders[[i]])
         if (file.exists(file_of(i)) && identical(readRDS(file_of(i))$inputs, inputs)) next
         t0 <- Sys.time()
-        res <- order_result(fit, spec, orders[[i]])
+        res <- order_result(fit, spec0, orders[[i]])
         res$inputs <- inputs
         write_rds_file(res, file_of(i))
         message(sprintf("%s / %s / %s: order %d done in %.0f min (rank %d of %d, pre-RMSPE %.4f)",
@@ -268,9 +339,10 @@ if (sys.nframe() == 0L) {
                         res$main$ratio_rank, res$main$units, res$main$rmspe_pre))
       }
       if (length(opt)) next
-      results[[o]] <- c(list(`0` = canonical_result(fit, spec)),
+      results[[o]] <- c(list(`0` = canonical_result(fit, spec, file_of(0L), inputs_of(fit$weights$unit))),
                         stats::setNames(lapply(seq_len(donor_order_count), function(i) readRDS(file_of(i))),
                                         seq_len(donor_order_count)))
+      if (fixed) check_fixed_order(spec, o, orders, results[[o]])
     }
     if (length(opt)) next
     main <- write_donor_order_summary(spec, results)

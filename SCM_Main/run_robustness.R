@@ -221,8 +221,12 @@ check_against_full_run <- function(row, spec) {
 check_against_search_check <- function(spec, outcome, rmspe_search, rmspe_genoud) {
   s <- utils::read.csv(file.path(scm_root, output_rel("selection", "search_check.csv")))
   s <- s[s$arm == spec$arm & s$candidate == spec$variant_id & s$outcome == outcome, ]
+  # A design with a fixed donor order (01_ `design_donor_orders`, since
+  # 2026-11-07) searches in that order, while 35_ searched in the ascending
+  # order; its row is checked against its own full run
+  # (`check_against_full_run()`), only the genoud fit here.
   ok <- nrow(s) == 1L && !is.na(s$rmspe_genoud) &&
-    abs(s$rmspe_search - rmspe_search) <= 1e-6 * rmspe_search &&
+    (!is.null(spec$donor_order) || abs(s$rmspe_search - rmspe_search) <= 1e-6 * rmspe_search) &&
     abs(s$rmspe_genoud - rmspe_genoud) <= 1e-6 * rmspe_genoud
   if (!ok) {
     stop(spec$arm, " / ", spec$variant_id, " [", outcome, "]: fits differ from search_check.csv; ",

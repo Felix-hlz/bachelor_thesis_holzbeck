@@ -388,6 +388,9 @@ multistart_placebos <- function(synth_res, dataprep, treatment_time, synth_args,
 genoud_specification <- function(spec) {
   spec$optimizer <- c(spec$optimizer, list(genoud = TRUE))
   spec$v_multistart <- NULL
+  # The benchmark searches in the ascending order, as before 2026-11-07
+  # (01_ `design_donor_orders`).
+  spec$donor_order <- NULL
   spec
 }
 
@@ -406,7 +409,50 @@ v_search_label <- function(spec) {
   if (spec$v_selection != "one_stage" || isTRUE(spec$optimizer$genoud) || is.null(m) || !m$starts) {
     return(base)
   }
-  sprintf("%s, Synth's 2 starts + %d x %d perturbed restarts", base, m$rounds, m$starts)
+  out <- sprintf("%s, Synth's 2 starts + %d x %d perturbed restarts", base, m$rounds, m$starts)
+  if (!is.null(spec$donor_order)) out <- paste0(out, ", fixed donor order")
+  out
+}
+
+#' Permute the donor columns of a dataprep object (X0, Z0, Y0plot together)
+#'
+#' The data are unchanged; only the column order the optimizer sees differs.
+#' Synth::dataprep() itself must be built in ascending id order (README §9,
+#' pitfall 9). Used by 38_ (random donor orders) and by `fit_synth()` for a
+#' design's fixed donor order (since 2026-11-07; moved here from 38_).
+permute_donors <- function(dataprep, perm) {
+  out <- dataprep
+  for (m in c("X0", "Z0", "Y0plot")) out[[m]] <- dataprep[[m]][, perm, drop = FALSE]
+  if (!identical(colnames(out$X0), colnames(out$Z0)) ||
+      !identical(colnames(out$X0), colnames(out$Y0plot))) {
+    stop("donor columns of X0, Z0 and Y0plot differ after permutation.", call. = FALSE)
+  }
+  out
+}
+
+#' Donor order of one fit of a specification with a fixed donor order
+#'
+#' `spec$donor_order` (01_ `design_donor_orders`) lists the design's donors.
+#' A fit with another treated unit (an in-space placebo through fit_synth(),
+#' 36_) puts the specification's treated unit (West10) where the placebo
+#' unit stands, as Synth::synth_placebos() swaps it into that column; a fit
+#' with fewer donors (leave-one-out, a robustness variant) keeps the relative
+#' order. Returns NULL without a donor order.
+donor_search_order <- function(spec, treated, donors) {
+  ord <- spec$donor_order
+  if (is.null(ord)) return(NULL)
+  if (!identical(treated, spec$treated_unit)) {
+    if (!treated %in% ord) {
+      stop(spec$variant_id, ": treated unit ", treated, " is not in the donor order.", call. = FALSE)
+    }
+    ord[ord == treated] <- spec$treated_unit
+  }
+  ord <- ord[ord %in% donors]
+  if (!setequal(ord, donors) || length(ord) != length(donors)) {
+    stop(spec$variant_id, ": the donor order does not cover the fit's donors (",
+         paste(setdiff(donors, ord), collapse = ", "), ").", call. = FALSE)
+  }
+  ord
 }
 
 # ---------------------------------------------------------------------------
@@ -486,6 +532,8 @@ fit_synth <- function(panel, specification,
   # controls.identifier, so donors go in ascending id order (README §9, pitfall 9).
   control_ids <- sort(lookup$unit_id[match(donors, lookup$unit)])
   assert_ascending_controls(control_ids)
+  # The design's fixed donor order for the V search, NULL for ascending ids.
+  search_order <- if (spec$v_selection == "one_stage") donor_search_order(spec, treated, donors)
 
   fits <- with_seed(seed = spec$seed, {
     dataprep.train <- NULL
@@ -516,10 +564,25 @@ fit_synth <- function(panel, specification,
     ## pre-period, since 2026-10-12 from several starting values
     ## (`multistart_synth()`). Direct weights (Kaul et al. 2022): custom.v of
     ## direct_custom_v(). Cross-validation: the training V.
-    synth_args <- synth_arguments(spec, dataprep.out, dependent, custom_v)
-    synth.out <- quietly(multistart_synth(dataprep.out, synth_args, v_multistart_of(spec)), quiet)
+    ## Fixed donor order of the design (since 2026-11-07; 01_
+    ## `design_donor_orders`): the V search sees the donor columns in that
+    ## order, as in 38_ `order_result()`; the weights are put back into the
+    ## ascending order below. Without a donor order nothing changes.
+    dataprep.search <- dataprep.out
+    if (!is.null(search_order)) {
+      perm <- match(search_order, lookup$unit[match(control_ids, lookup$unit_id)])
+      dataprep.search <- permute_donors(dataprep.out, perm)
+    }
+    synth_args <- synth_arguments(spec, dataprep.search, dependent, custom_v)
+    synth.search <- quietly(multistart_synth(dataprep.search, synth_args, v_multistart_of(spec)), quiet)
+    synth.out <- synth.search
+    if (!is.null(search_order)) {
+      synth.out$solution.w <- synth.search$solution.w[as.character(control_ids), , drop = FALSE]
+    }
     list(dataprep.train = dataprep.train, synth.train = synth.train,
-         dataprep.out = dataprep.out, synth.out = synth.out, synth_args = synth_args)
+         dataprep.out = dataprep.out, synth.out = synth.out, synth_args = synth_args,
+         dataprep.search = if (!is.null(search_order)) dataprep.search,
+         synth.search = if (!is.null(search_order)) synth.search)
   })
   dataprep.out <- fits$dataprep.out
   synth.out <- fits$synth.out
@@ -684,7 +747,14 @@ fit_synth <- function(panel, specification,
       dataprep_training = fits$dataprep.train,
       synth_training = fits$synth.train,
       dataprep_main = dataprep.out,
-      synth_main = synth.out
+      synth_main = synth.out,
+      # With a fixed donor order (since 2026-11-07): the donor order and the
+      # dataprep and synth objects in that column order, from which
+      # run_headline.R runs the in-space placebos (as 38_ does for an order);
+      # NULL otherwise.
+      donor_search_order = search_order,
+      dataprep_search = fits$dataprep.search,
+      synth_search = fits$synth.search
     )
   )
 }

@@ -109,7 +109,9 @@ first_treated_year <- 1989L
 #   $env:SCM_TREATED_VINTAGE = "rev2005"; Rscript SCM_Main/R/13_build_panel.R
 # A "rev2005" run reads and writes only its own prepared files
 # (Data/Prepared/vintage_rev2005/, `prepared_root()`) and outputs
-# (Output/vintage_rev2005/, `output_root()`).
+# (Output/vintage_rev2005/, `output_root()`). One exception (2026-11-08):
+# 40_'s overview figure also reads the default run's arm-1 `full_path` and
+# `blocks3` outputs, read-only (40_ `stala_specification()`).
 treated_vintages <- c("stala", "rev2005")
 treated_vintage <- Sys.getenv("SCM_TREATED_VINTAGE", unset = "stala")
 if (!treated_vintage %in% treated_vintages) {
@@ -125,6 +127,16 @@ if (!treated_vintage %in% treated_vintages) {
 # Japan alone through 2006. One end year for both arms keeps every table and
 # label of a run on one post-period.
 post_end_year <- if (treated_vintage == "rev2005") 2006L else 2002L
+# Shorter reporting window inside the post-period (user decision 2026-11-07:
+# "Use the full period until 2006 but implement such that I can also report
+# the results until 2002"). The Revision-2005 run estimates and reports
+# 1989-2006 as before; 40_ adds 1989-2002 versions of the main result tables
+# (mean gaps and permutation ranks recomputed from the saved paths, which the
+# post-period does not affect). 2002 is the default run's end year, so both
+# runs can be compared over the same window, and 1989-2002 has the 14 post
+# years of ADH (2015, 1990-2003). NA in the default run, whose post-period
+# already ends in 2002.
+report_sub_end_year <- if (treated_vintage == "rev2005") 2002L else NA_integer_
 # West10's arm-1 series (outcome id `gfcf_total` in both vintages): StaLa GFCF
 # by default; under Revision 2005 total new fixed assets (user decision
 # 2026-11-05: "use the pure Neue Anlagen series for the 2005 revision"; 10_
@@ -481,6 +493,15 @@ post_period_label <- function(sep = "-") paste0(first_treated_year, sep, post_en
 #' Name of the robustness-table column with every fit's mean gap over the
 #' run's post-period: "mean_gap_1989_2002" in the default run
 mean_gap_column <- function() paste0("mean_gap_", post_period_label("_"))
+
+#' Years of the shorter reporting window (`report_sub_end_year`), e.g.
+#' 1989:2002 in the Revision-2005 run; integer(0) when the run has none
+sub_period_years <- function() {
+  if (is.na(report_sub_end_year)) integer() else seq.int(first_treated_year, report_sub_end_year)
+}
+
+#' Label of the shorter reporting window, e.g. "1989-2002", with `sep`
+sub_period_label <- function(sep = "-") paste0(first_treated_year, sep, report_sub_end_year)
 
 #' Relative path of an output folder that belongs to no single specification
 #' (Output/selection, Output/summary), under the covariate set's root
@@ -1685,6 +1706,37 @@ variant_id <- function(variant, form) {
   if (length(entry$forms) > 1L && form != entry$forms[[1L]]) paste0(variant, "_", form) else variant
 }
 
+# Donor column order of a V-search design (user decision 2026-11-07, "Yes,
+# use the better one"; README §10). Synth's V search can stop at different
+# local optima depending on the order of the donor columns (38_). In the
+# Revision-2005 run the project's multiple-start search of arm-1 `blocks3`
+# stops at pre-RMSPE 3.1147 (mean gap 1989-2006 -4.72), while donor order 7
+# of 38_, genoud and donor orders 2 and 10 reach a better optimum (2.7508,
+# -0.67). Following the supervisor's rule of 2026-10-12 ("several starting
+# values, the best solution by pre-period MSPE"), applied over every search
+# run, `blocks3` in that run searches V with its donor columns in order 7
+# (Output/vintage_rev2005/gfcf_total/blocks3/inference/
+# donor_order_check.csv, order 7). Every fit of the design uses it: the main
+# fit, the in-time placebo, the in-space placebos (each placebo donor's
+# column takes West10, as Synth::synth_placebos() swaps it), leave-one-out
+# and the robustness variants built on `blocks3`, each restricted to its own
+# donors in this relative order (20_ `donor_search_order()`). Not used by the
+# estimator selection (35_ evaluates every candidate in the ascending order,
+# so the headline choice is unchanged) or by the genoud benchmark
+# (20_ `genoud_specification()`). The default StaLa run has no donor order:
+# its canonical fit is already the best of its ten donor orders.
+design_donor_orders <- list(
+  rev2005 = list(gfcf_total = list(
+    blocks3 = c("AUT", "GRC", "BEL", "AUS", "ESP", "NOR", "FRA", "CHE", "JPN", "GBR", "NZL", "PRT",
+                "USA", "DNK", "NLD", "ITA")
+  ))
+)
+
+#' Donor order of a design in this run (NULL: ascending unit ids)
+design_donor_order <- function(arm, variant) {
+  design_donor_orders[[treated_vintage]][[arm]][[variant]]
+}
+
 #' Completed specification of one variant in one form
 #'
 #' `form` defaults to the variant's first form. A "todo" variant stops.
@@ -1730,6 +1782,9 @@ variant_specification <- function(arm, variant, form = NULL, base = NULL) {
     spec <- modifyList(base_specification(a$arm), form_deltas[[form]])
   }
   spec <- modifyList(spec, delta)
+  # A design's donor order (`design_donor_orders`); variants on a candidate
+  # keep their candidate's (NULL removes the field).
+  if (!on_candidate) spec$donor_order <- design_donor_order(a$arm, variant)
   spec$base <- if (on_candidate) candidate else NULL
   spec$variant <- variant
   spec$form <- form
@@ -1822,7 +1877,10 @@ without_donors <- function(spec, donors) {
 saved_specification_fields <- c(
   "variant_id", "arm", "estimator", "v_selection", "multiout", "outcome_measure", "panel_id",
   "treated_unit", "donors", "fit_years", "post_years", "plot_years", "treatment_year",
-  "normalization_years"
+  "normalization_years",
+  # Since 2026-11-07 (`design_donor_orders`); NULL, and so unchanged, for every
+  # run without a donor order and every snapshot written before.
+  "donor_order"
 )
 
 #' Stop unless a run's saved outputs belong to `spec`

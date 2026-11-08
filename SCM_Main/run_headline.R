@@ -101,15 +101,19 @@ run_placebos <- function(fit, spec) {
          "placebo; no package placebo route.", call. = FALSE)
   }
   multistart <- fit$extra$v_multistart_settings
+  # A design with a fixed donor order (since 2026-11-07; 01_
+  # `design_donor_orders`) runs its placebos on the dataprep object in that
+  # column order, so every placebo donor's column takes West10 as in the main
+  # fit's order (as 38_ does for each order); otherwise the ascending objects.
+  dp <- placebo_dataprep(fit)
+  so <- if (is.null(fit$extra$synth_search)) fit$extra$synth_main else fit$extra$synth_search
   placebos <- if (!is.null(multistart) && multistart$starts > 0) {
     # Multiple-start V search (since 2026-10-12): the package's placebo loop
     # with the same search for every placebo (20_ `multistart_placebos()`).
-    multistart_placebos(fit$extra$synth_main, fit$extra$dataprep_main, spec$treatment_year,
-                        fit$extra$synth_args, multistart, spec$seed)
+    multistart_placebos(so, dp, spec$treatment_year, fit$extra$synth_args, multistart, spec$seed)
   } else {
     with_seed(seed = spec$seed, quietly(do.call(Synth::synth_placebos, c(
-      list(synth.res = fit$extra$synth_main, dataprep.res = fit$extra$dataprep_main,
-           treatment_time = spec$treatment_year),
+      list(synth.res = so, dataprep.res = dp, treatment_time = spec$treatment_year),
       fit$extra$synth_args
     ))))
   }
@@ -126,9 +130,15 @@ run_placebos <- function(fit, spec) {
   placebos
 }
 
+#' The dataprep object the in-space placebos run on: in the design's donor
+#' order if it has one (20_ `fit_synth()`, `dataprep_search`), else ascending
+placebo_dataprep <- function(fit) {
+  if (is.null(fit$extra$dataprep_search)) fit$extra$dataprep_main else fit$extra$dataprep_search
+}
+
 #' Path of placebo `i` (treated = the donor's own outcome)
 placebo_path <- function(placebos, i, fit) {
-  treated <- as.numeric(fit$extra$dataprep_main$Y0plot[, i])
+  treated <- as.numeric(placebo_dataprep(fit)$Y0plot[, i])
   gap <- placebos$placebos[[i]]$gap
   data.frame(year = fit$path$year, treated = treated, synthetic = treated - gap, gap = gap,
              period = fit$path$period)

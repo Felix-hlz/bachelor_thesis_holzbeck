@@ -135,9 +135,17 @@ training_specification <- function(spec, cutoff = selection_cutoff) {
 
 #' Specification of a candidate for the index or, in rate mode, the variant
 #' `rate` on that candidate (01_ `variant_specification(base = )`)
+#'
+#' The selection evaluates every candidate in the ascending donor order: a
+#' design's fixed donor order (01_ `design_donor_orders`, since 2026-11-07:
+#' the reported Revision-2005 `blocks3`) is dropped here, so the selection,
+#' its reliability step and search_check.csv are those of the project's
+#' standard search, as before.
 candidate_specification <- function(arm, candidate, measure = "volume_index") {
-  if (measure == "nominal_rate") variant_specification(arm, "rate", base = candidate)
+  spec <- if (measure == "nominal_rate") variant_specification(arm, "rate", base = candidate)
   else variant_specification(arm, candidate)
+  spec$donor_order <- NULL
+  spec
 }
 
 #' Outcome blocks (or "annual") of a specification's main stage

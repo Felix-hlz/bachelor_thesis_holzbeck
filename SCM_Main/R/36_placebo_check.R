@@ -14,6 +14,11 @@
 # multiple-start V search since 2026-10-12 (20_ `multistart_placebos()` in
 # run_headline.R, `fit_synth()` here), so the check shows whether the column
 # order still matters after the restarts.
+# Since 2026-11-07 a design can have a fixed donor order (01_
+# `design_donor_orders`; the Revision-2005 `blocks3`). Then both routes use
+# it: the package route runs on the dataprep object in that order
+# (run_headline.R), and fit_synth() puts West10 where the placebo unit stands
+# in it (20_ `donor_search_order()`), the column the package swaps it into.
 #
 # Per outcome and placebo: pre-RMSPE and post/pre RMSPE ratio of both routes,
 # the largest absolute gap difference over the plot years, and West10's rank
