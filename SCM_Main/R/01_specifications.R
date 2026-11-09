@@ -652,16 +652,8 @@ selection_outcome <- c(gfcf_total = "gfcf_total", new_assets_branch = "new_asset
 # Since 2026-10-05 (user decision): 1%. A candidate within 1% of the smallest
 # validation RMSPE is tied, because a difference that small over five
 # validation years is not evidence; economic reasoning (the tie-break above)
-# should then decide. Until then 1e-4, a solver-precision tolerance (now
-# `fit_equivalence_tolerance`).
+# should then decide. Until then 1e-4, a solver-precision tolerance.
 selection_tie_tolerance <- 0.01
-# Numerical equivalence of two fits of the same design (relative pre-RMSPE):
-# the threshold of the MSCMT optimality check's decision rule (37_; user
-# decision 2026-10-02) and of the reliability step of the estimator selection
-# (35_; user decision 2026-10-05). 1e-4 until later on 2026-10-05, then 1%
-# (user decision: a better optimum counts as material only if it improves the
-# pre-RMSPE by more than 1%, the same tolerance as the selection ties).
-fit_equivalence_tolerance <- 0.01
 # Statuses say whether and when a variant is built; `checks` says which
 # checks it gets ("full" or "fit_only"); see `variant_entry()`.
 check_levels <- c("full", "fit_only")
@@ -671,7 +663,7 @@ predictor_estimators <- c("synth", "psc")
 derived_fields <- c(
   "donors", "last_pre_year", "fit_years", "normalization_years", "post_years",
   "anticipation_years_reported", "plot_years", "panel_years", "outcome_definition",
-  "stages", "in_time", "panel_id", "output_dir"
+  "stages", "in_time", "panel_id", "output_dir", "v_search"
 )
 identity_fields <- c("arm", "variant", "form", "variant_id", "section", "status",
                      "checks", "description", "note", "base")
@@ -732,16 +724,23 @@ base_specification <- function(arm) {
     #     Synth's two starting values, a superset of the default Nelder-Mead
     #     and BFGS (the default alone stopped above it in 8 of 23 runs).
     optimizer = list(Margin.ipop = 0.005, Sigf.ipop = 7, Bound.ipop = 6, optimxmethod = "All"),
-    # Multiple starts of the one-stage V search (user decision 2026-10-12,
-    # following the supervisor's advice to try several starting values and
-    # keep the best solution by pre-period MSPE; 20_ `multistart_synth()`):
-    # after Synth's own search (its two starting values), `rounds` rounds of
-    # `starts` restarts of the same optimx search from log-normal
-    # perturbations of the best V so far (sds alternating over `log_sd`).
-    # Used by every fit with `v_selection = "one_stage"` (main fits,
-    # placebos, leave-one-out, robustness, the estimator selection); unused
-    # under direct weights.
-    v_multistart = list(starts = 8L, rounds = 2L, log_sd = c(0.5, 1)),
+    # The one-stage V search (20_ `multistart_synth()`; user decisions
+    # 2026-10-12, following the supervisor's advice to try several starting
+    # values and keep the best solution by pre-period MSPE, and 2026-11-08):
+    # two independent searches, the lower pre-period MSPE kept.
+    #   - Multiple starts: Synth's own search (its two starting values), then
+    #     `starts` restarts of the same optimx search from log-normal
+    #     perturbations of Synth's V, sizes cycling over `log_sd`, in `rounds`
+    #     round(s) (each round centred on the best V so far). A wide spread
+    #     lets some restarts leave Synth's local optimum (scratch test
+    #     2026-11-08: log-sd 1/2/3 reached 2.7565 in the Revision-2005
+    #     `blocks3`, log-sd 0.5/1/2 only 3.0688; Synth's own search 3.1250).
+    #   - `genoud`: Synth's two-step genoud search (a global genetic search,
+    #     polished by optimx), under its own seed.
+    # Used by every fit with `v_selection = "one_stage"` (main fits, placebos,
+    # leave-one-out, robustness, the estimator selection); unused under
+    # direct weights.
+    v_multistart = list(starts = 10L, rounds = 1L, log_sd = c(1, 2, 3), genoud = TRUE),
     inference = list(
       # ADH permutation: post/pre RMSPE ratio over all units.
       placebo_statistic = "post/pre RMSPE ratio, all units",
@@ -841,13 +840,18 @@ complete_specification <- function(spec) {
          "(without data.prep.obj and custom.v).", call. = FALSE)
   }
   m <- spec$v_multistart
-  if (!is.null(m) && (!is.list(m) || !setequal(names(m), c("starts", "rounds", "log_sd")) ||
+  if (!is.null(m) && (!is.list(m) || !setequal(names(m), c("starts", "rounds", "log_sd", "genoud")) ||
                       length(m$starts) != 1L || length(m$rounds) != 1L ||
                       !is.numeric(c(m$starts, m$rounds)) || m$starts < 0 || m$rounds < 0 ||
-                      !length(m$log_sd) || any(!is.finite(m$log_sd) | m$log_sd <= 0))) {
-    stop(spec$variant_id, ": `v_multistart` must be list(starts, rounds, log_sd) with ",
-         "non-negative counts and positive sds.", call. = FALSE)
+                      !length(m$log_sd) || any(!is.finite(m$log_sd) | m$log_sd <= 0) ||
+                      !isTRUE(m$genoud) && !isFALSE(m$genoud))) {
+    stop(spec$variant_id, ": `v_multistart` must be list(starts, rounds, log_sd, genoud) with ",
+         "non-negative counts, positive sds and a logical genoud.", call. = FALSE)
   }
+  # The V search of a one-stage design, saved with its outputs and compared by
+  # the saved-specification guard (`saved_specification_fields`); NULL for
+  # designs without a V search.
+  spec$v_search <- if (spec$v_selection == "one_stage") m
   # Estimator-specific checks for penalized SC and SDID are added with their
   # estimators (22_, 23_; the registry entries are "todo").
   # Multiple-outcome runs may also report the arm's unfitted series
@@ -1706,37 +1710,6 @@ variant_id <- function(variant, form) {
   if (length(entry$forms) > 1L && form != entry$forms[[1L]]) paste0(variant, "_", form) else variant
 }
 
-# Donor column order of a V-search design (user decision 2026-11-07, "Yes,
-# use the better one"; README §10). Synth's V search can stop at different
-# local optima depending on the order of the donor columns (38_). In the
-# Revision-2005 run the project's multiple-start search of arm-1 `blocks3`
-# stops at pre-RMSPE 3.1147 (mean gap 1989-2006 -4.72), while donor order 7
-# of 38_, genoud and donor orders 2 and 10 reach a better optimum (2.7508,
-# -0.67). Following the supervisor's rule of 2026-10-12 ("several starting
-# values, the best solution by pre-period MSPE"), applied over every search
-# run, `blocks3` in that run searches V with its donor columns in order 7
-# (Output/vintage_rev2005/gfcf_total/blocks3/inference/
-# donor_order_check.csv, order 7). Every fit of the design uses it: the main
-# fit, the in-time placebo, the in-space placebos (each placebo donor's
-# column takes West10, as Synth::synth_placebos() swaps it), leave-one-out
-# and the robustness variants built on `blocks3`, each restricted to its own
-# donors in this relative order (20_ `donor_search_order()`). Not used by the
-# estimator selection (35_ evaluates every candidate in the ascending order,
-# so the headline choice is unchanged) or by the genoud benchmark
-# (20_ `genoud_specification()`). The default StaLa run has no donor order:
-# its canonical fit is already the best of its ten donor orders.
-design_donor_orders <- list(
-  rev2005 = list(gfcf_total = list(
-    blocks3 = c("AUT", "GRC", "BEL", "AUS", "ESP", "NOR", "FRA", "CHE", "JPN", "GBR", "NZL", "PRT",
-                "USA", "DNK", "NLD", "ITA")
-  ))
-)
-
-#' Donor order of a design in this run (NULL: ascending unit ids)
-design_donor_order <- function(arm, variant) {
-  design_donor_orders[[treated_vintage]][[arm]][[variant]]
-}
-
 #' Completed specification of one variant in one form
 #'
 #' `form` defaults to the variant's first form. A "todo" variant stops.
@@ -1782,9 +1755,6 @@ variant_specification <- function(arm, variant, form = NULL, base = NULL) {
     spec <- modifyList(base_specification(a$arm), form_deltas[[form]])
   }
   spec <- modifyList(spec, delta)
-  # A design's donor order (`design_donor_orders`); variants on a candidate
-  # keep their candidate's (NULL removes the field).
-  if (!on_candidate) spec$donor_order <- design_donor_order(a$arm, variant)
   spec$base <- if (on_candidate) candidate else NULL
   spec$variant <- variant
   spec$form <- form
@@ -1878,9 +1848,9 @@ saved_specification_fields <- c(
   "variant_id", "arm", "estimator", "v_selection", "multiout", "outcome_measure", "panel_id",
   "treated_unit", "donors", "fit_years", "post_years", "plot_years", "treatment_year",
   "normalization_years",
-  # Since 2026-11-07 (`design_donor_orders`); NULL, and so unchanged, for every
-  # run without a donor order and every snapshot written before.
-  "donor_order"
+  # The V search of one-stage designs (since 2026-11-08); NULL, and so
+  # unchanged, for designs without a V search.
+  "v_search"
 )
 
 #' Stop unless a run's saved outputs belong to `spec`

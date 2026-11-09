@@ -30,19 +30,6 @@
 # overwriting the headline table. Until 2026-10-06 the variants were deltas
 # of `full_path` in both arms and compared with `full_path`'s placebo range.
 #
-# Unreliably computed candidates (user decision 2026-10-06): a candidate that
-# the estimator selection excluded because genoud fits it materially better
-# than optimx "All" (35_ reliability step; Output/selection/
-# selection_table.csv, `excluded_unreliable`; currently arm-2 `blocks1`) is
-# reported twice: the fit with the project's V search (row `<candidate>`;
-# optimx "All", since 2026-10-12 with the multiple starts of 20_
-# `multistart_synth()`) and Synth's plain genoud fit (row
-# `<candidate>_genoud`), every outcome. Both must reproduce
-# Output/selection/search_check.csv; the script stops otherwise. If any
-# specification, data or tolerance changes, rerun 35_ first (it recomputes
-# the exclusion and search_check.csv), then this script; the genoud rows then
-# follow the new exclusions.
-#
 # Japan rule (README §2.1): if a reported arm-1 fit gives the shock-country
 # donors (`shock_donors()`, currently JPN) a weight above
 # `inference$relevant_weight` (1% since 2026-10-21; 0.001 until then), that fit is repeated without them
@@ -72,18 +59,17 @@
 #   input_manifest.csv, session_info.txt   run record
 #
 # Needs the prepared panels, Output/selection/ (35_) and the base candidates'
-# inference output (run run_headline.R and 30_inference.R first). About
-# 15 minutes with arm-1 `blocks3` as base (optimx "All" V searches) plus about
-# 5 minutes per outcome for the genoud refits; since 2026-10-12 every one-stage
-# V fit takes about 5 times longer (multiple starts).
+# inference output (run run_headline.R and 30_inference.R first). Seconds per
+# fit under direct weights, about 10 minutes per one-stage V fit (multiple
+# starts and genoud, 20_ `multistart_synth()`).
 # Run from the repository root:
 #   Rscript SCM_Main/run_robustness.R
 #   Rscript SCM_Main/run_robustness.R gfcf_total:blocks3
 #
 # Targeted refresh (2026-10-28, after the change of the backdate date): with
 # `only=<variant>[,<variant>...]` (registry names, e.g. only=backdate) only
-# those variants are refitted. Their rows, including any `_without_shock` and
-# `_genoud` rows, replace the old ones in the existing outputs of the same
+# those variants are refitted. Their rows, including any `_without_shock`
+# rows, replace the old ones in the existing outputs of the same
 # folder; every other row is kept as read. The existing outputs must exist.
 # Use it only when nothing else changed since the last full run (data,
 # selection, tolerances, base candidates); otherwise run the whole table.
@@ -123,8 +109,7 @@ fit_estimator <- function(panel, spec, outcome) {
          stop(spec$variant_id, ": no estimator '", spec$estimator, "'.", call. = FALSE))
 }
 
-#' How V was found (20_ `v_search_label()`; since 2026-10-12 with the
-#' multiple starts of the one-stage V search)
+#' How V was found (20_ `v_search_label()`)
 v_search <- function(spec) v_search_label(spec)
 
 #' Stack a list of data frames that share their columns
@@ -157,13 +142,6 @@ headline_placebo_range <- function(arm, base) {
     names(out)[names(out) == "headline_gap"] <- headline_gap_col
     out
   }))
-}
-
-#' Candidates of an arm excluded by 35_ as unreliably computed
-unreliable_candidates <- function(arm) {
-  t <- utils::read.csv(file.path(scm_root, output_rel("selection", "selection_table.csv")))
-  require_columns(t, c("arm", "candidate", "excluded_unreliable"), "selection_table.csv")
-  t$candidate[t$arm == arm & t$excluded_unreliable %in% TRUE]
 }
 
 #' Table row, weights and path of one main fit
@@ -215,26 +193,6 @@ check_against_full_run <- function(row, spec) {
   invisible(TRUE)
 }
 
-#' The project's search and the genoud fit of an unreliable candidate
-#' reproduce 35_'s search_check.csv (column `rmspe_search`, named
-#' `rmspe_optimx_all` until 2026-10-12)
-check_against_search_check <- function(spec, outcome, rmspe_search, rmspe_genoud) {
-  s <- utils::read.csv(file.path(scm_root, output_rel("selection", "search_check.csv")))
-  s <- s[s$arm == spec$arm & s$candidate == spec$variant_id & s$outcome == outcome, ]
-  # A design with a fixed donor order (01_ `design_donor_orders`, since
-  # 2026-11-07) searches in that order, while 35_ searched in the ascending
-  # order; its row is checked against its own full run
-  # (`check_against_full_run()`), only the genoud fit here.
-  ok <- nrow(s) == 1L && !is.na(s$rmspe_genoud) &&
-    (!is.null(spec$donor_order) || abs(s$rmspe_search - rmspe_search) <= 1e-6 * rmspe_search) &&
-    abs(s$rmspe_genoud - rmspe_genoud) <= 1e-6 * rmspe_genoud
-  if (!ok) {
-    stop(spec$arm, " / ", spec$variant_id, " [", outcome, "]: fits differ from search_check.csv; ",
-         "rerun R/35_estimator_selection.R after a specification change.", call. = FALSE)
-  }
-  invisible(TRUE)
-}
-
 args <- commandArgs(trailingOnly = TRUE)
 only_args <- grep("^only=", args, value = TRUE)
 only <- unique(unlist(strsplit(sub("^only=", "", only_args), ",", fixed = TRUE)))
@@ -254,7 +212,6 @@ for (arm in names(arms)) {
   base <- if (override[[arm]]) bases[[arm]] else NULL
   specs <- arm_specifications(arm, statuses = c("ready", "reference"), base = base)
   headline_placebo_range(arm, bases[[arm]])  # stops early if the base's inference output is missing
-  unreliable <- unreliable_candidates(arm)
   for (spec in specs) {
     if (length(only) && !spec$variant %in% only) next
     panel <- load_panel(spec)
@@ -269,18 +226,6 @@ for (arm in names(arms)) {
         rec <- fit_record(fit_estimator(panel, s, o), s,
                           paste0(spec$variant_id, "_without_shock"))
         records[[length(records) + 1L]] <- rec
-      }
-      # Unreliably computed candidate: also the genoud fit.
-      if (spec$variant_id %in% unreliable) {
-        g <- genoud_specification(spec)
-        gen <- fit_synth(panel, g, outcome = o)
-        check_against_search_check(spec, o, fit$rmspe_pre, gen$rmspe_pre)
-        rec <- fit_record(gen, g, paste0(spec$variant_id, "_genoud"))
-        rec$row$checks <- "fit_only"
-        records[[length(records) + 1L]] <- rec
-        message(sprintf("%s / %s_genoud / %s: pre-RMSPE %.3f, mean post gap %.2f (%.2f%%)", arm,
-                        spec$variant_id, o, gen$rmspe_pre, gen$extra$post_mean_gap,
-                        gen$extra$post_mean_relative_gap_percent))
       }
       message(sprintf("%s / %s / %s: pre-RMSPE %.3f, mean post gap %.2f (%.2f%%)", arm,
                       spec$variant_id, o, fit$rmspe_pre, fit$extra$post_mean_gap,
@@ -321,14 +266,14 @@ dir <- file.path(scm_root, rel)
 assert_outputs_writable(rel)
 
 #' Targeted refresh: the refitted variants' rows (with their `_without_shock`
-#' and `_genoud` rows) replace the old rows of the same arm, at the position
-#' of the first old row; every other row is kept as read
+#' rows) replace the old rows of the same arm, at the position of the first
+#' old row; every other row is kept as read
 replace_rows <- function(old, new, label) {
   if (!setequal(names(old), names(new))) {
     stop(label, ": columns of the existing file differ from this run's.", call. = FALSE)
   }
   ids <- unique(new$variant)
-  drop_ids <- c(ids, paste0(ids, "_without_shock"), paste0(ids, "_genoud"))
+  drop_ids <- c(ids, paste0(ids, "_without_shock"))
   out <- old
   for (a in unique(new$arm)) {
     drop <- out$arm == a & out$variant %in% drop_ids

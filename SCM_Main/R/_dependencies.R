@@ -18,13 +18,13 @@ if (FALSE) {
   library(foreign)
   library(optimx)
   library(kernlab)
+  library(rgenoud)
 
   # Optional (checked by the module that uses them)
   library(synthdid)
   library(LowRankQP)
   library(quadprog)
   library(haven)
-  library(MSCMT)
   library(scinference)
   library(ggplot2)
 

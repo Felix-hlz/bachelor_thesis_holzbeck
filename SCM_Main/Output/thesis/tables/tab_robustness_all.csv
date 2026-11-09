@@ -1,8 +1,8 @@
 "arm","variant","outcome","checks","rmspe_pre","mean_gap_1989_2002","within_headline_placebo_range"
 "gfcf_total","full_path","gfcf_total","full",3.03010008861039,-4.8789366124698,TRUE
-"gfcf_total","blocks1","gfcf_total","full",3.31073715599679,-4.7635321456113,TRUE
-"gfcf_total","blocks2","gfcf_total","full",3.3108851996054,-4.73544058607427,TRUE
-"gfcf_total","blocks3","gfcf_total","full",3.31073667506343,-4.76425326024589,TRUE
+"gfcf_total","blocks1","gfcf_total","full",3.31073695602941,-4.76451556883076,TRUE
+"gfcf_total","blocks2","gfcf_total","full",3.31201546915081,-4.98494217121354,TRUE
+"gfcf_total","blocks3","gfcf_total","full",3.31201547621403,-4.98494236490127,TRUE
 "gfcf_total","donors_stan76","gfcf_total","fit_only",3.34345447689913,-7.19026115837856,TRUE
 "gfcf_total","timing_1990","gfcf_total","fit_only",2.98128944392137,-4.51745183116643,TRUE
 "gfcf_total","backdate","gfcf_total","fit_only",1.80091516604738,-18.2410408363643,TRUE
@@ -14,10 +14,10 @@
 "new_assets_branch","full_path","agriculture","full",4.03304369668155,-20.8096207087236,TRUE
 "new_assets_branch","full_path","producing_industry","full",2.36810217059912,-18.9114625759995,TRUE
 "new_assets_branch","full_path","services","full",2.8091538365243,2.24105418852038,TRUE
-"new_assets_branch","blocks1","new_assets_total","full",2.9993620032634,-7.48501628512046,TRUE
-"new_assets_branch","blocks1","agriculture","full",4.06144932598877,-21.077186164266,TRUE
-"new_assets_branch","blocks1","producing_industry","full",2.80920423944613,-25.1261990175143,FALSE
-"new_assets_branch","blocks1","services","full",2.85581623665997,0.927384346660503,TRUE
+"new_assets_branch","blocks1","new_assets_total","full",2.99936179783704,-7.48453680374153,TRUE
+"new_assets_branch","blocks1","agriculture","full",4.06144932445812,-21.0772025794504,TRUE
+"new_assets_branch","blocks1","producing_industry","full",2.81635141858245,-25.5925134720531,FALSE
+"new_assets_branch","blocks1","services","full",4.3358188268399,-9.52599123833215,TRUE
 "new_assets_branch","timing_1990","new_assets_total","fit_only",2.92027399568604,-1.42006079699218,TRUE
 "new_assets_branch","timing_1990","agriculture","fit_only",3.92775229524139,-21.0155053534246,TRUE
 "new_assets_branch","timing_1990","producing_industry","fit_only",2.28372153647592,-18.8367263997001,TRUE

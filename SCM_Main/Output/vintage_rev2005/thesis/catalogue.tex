@@ -17,6 +17,22 @@
 \section*{Thesis outputs: preview}
 Every figure and table of \texttt{SCM\_Main/Output/vintage\_rev2005/thesis/}, with the suggested caption and note. Proposed place (main text or appendix) in brackets; to be decided while writing.
 \begin{figure}[!htbp]
+\includegraphics{figures/fig_overview_a1.pdf}
+\caption{Aggregate investment: West10 and the synthetic controls of both designs on both vintages [main; fig\_overview\_a1]}\label{fig:overview-a1}
+\begin{figurenotes}
+Arm 1. Log index, $100\ln(\text{index}/100)$, index 1976\textendash 1978 = 100. Solid: Revision 2005 (VGRdL, chain-linked), West10's total new fixed assets against the donors' gross fixed capital formation, 1970\textendash 2006. Dashed: the earlier vintage (StaLa delivery, 1995 prices), West10's gross fixed capital formation, 1970\textendash 2002. Full outcome path: the headline (direct weights). 3 outcome blocks: the complement with a V search (Table \ref{tab:blocks3}). Both fitted on 1970\textendash 1988 against 16 OECD donors. Pre-treatment RMSPE in log points, Revision 2005 and earlier vintage: full outcome path 2.48 and 3.03, 3 outcome blocks 2.75 and 3.31. Mean gap over 1989\textendash 2006 (Revision 2005): $-$4.04 and $-$0.71; over 1989\textendash 2002 (earlier vintage): $-$4.88 and $-$4.98. The dotted line marks the first treated year 1989.
+\end{figurenotes}
+\end{figure}
+\clearpage
+\begin{figure}[!htbp]
+\includegraphics{figures/fig_overview_a2.pdf}
+\caption{Investment by branch: West10 and the synthetic controls of the single- and multiple-outcome SCM [main; fig\_overview\_a2]}\label{fig:overview-a2}
+\begin{figurenotes}
+Arm 2, Revision 2005. West10 real new fixed assets (Neue Anlagen, VGRdL Revision 2005, chain-linked) by branch against the STAN gross fixed capital formation of 8 donors (AUS, AUT, BEL, ITA, NLD, NOR, ESP, USA). Log index, $100\ln(\text{index}/100)$, index 1976\textendash 1978 = 100; fitted on 1976\textendash 1988. Single-outcome SCM: one full outcome path SCM per branch (headline). Multiple-outcome SCM (Sun et al. 2025; augsynth): one set of de-meaned donor weights fitted jointly on the three branches, with the concatenated, averaged or combined objective; each synthetic path is shifted by its pre-period mean gap. Pre-treatment RMSPE in log points (agriculture, producing industry, services): single-outcome 2.80, 2.24, 2.67; concatenated 4.73, 3.14, 3.49; averaged 9.38, 4.19, 7.66; combined 5.96, 3.69, 5.25. The dotted line marks the first treated year 1989.
+\end{figurenotes}
+\end{figure}
+\clearpage
+\begin{figure}[!htbp]
 \includegraphics{figures/fig_path_a1.pdf}
 \caption{Real new fixed assets: West10, synthetic West10 and the donor mean [main; fig\_path\_a1]}\label{fig:path-a1}
 \begin{figurenotes}
@@ -140,7 +156,7 @@ As Table \ref{tab:balance-a1}, for the four arm-2 synthetic controls and the 8 S
 \caption{Estimator selection on the pre-treatment period [main; tab\_selection]}\label{tab:selection}
 \input{tables/tab_selection.tex}
 \begin{tablenotes}
-Each candidate is fitted to 1970/1976\textendash 1983 (training) and predicts 1984\textendash 1988 (validation); RMSPE and mean validation gap in log points. Ties within 1\% of the best validation RMSPE go to direct weights. Every candidate over-predicts West10 in 1984\textendash 1988. Excluded: Synth's genoud refit fits the candidate more than 1\% better than the project's V search, so its fit is not reliably computed; it cannot be selected and is reported with both fits among the robustness checks.
+Each candidate is fitted to 1970/1976\textendash 1983 (training) and predicts 1984\textendash 1988 (validation); RMSPE and mean validation gap in log points. Ties within 1\% of the best validation RMSPE go to direct weights. Every candidate over-predicts West10 in 1984\textendash 1988.
 \end{tablenotes}
 \end{table}
 \clearpage
@@ -188,7 +204,7 @@ Donors whose merchandise trade with West Germany is at least 10\% of their GDP (
 \caption{Arm 1: robustness of the headline estimate [main; tab\_robustness\_a1]}\label{tab:robustness-a1}
 \input{tables/tab_robustness_a1.tex}
 \begin{tablenotes}
-Mean gap 1989\textendash 2006 in log points (rate: percentage points of nominal GDP). Within placebo range: inside the range of the headline's placebo mean gaps. p-values only for designs with a full placebo run. Leave-one-out: $-$13.92 without Greece to $-$2.20 without Australia. The 3-block design is the supervisor's requested complement with a V search (numerical checks in Table \ref{tab:blocks3}). Genoud V search: the same design refitted with Synth's genoud option, reported because the estimator selection found the project's V search unreliable for it (the genoud refit fits the pre-period more than 1\% better).
+Mean gap 1989\textendash 2006 in log points (rate: percentage points of nominal GDP). Within placebo range: inside the range of the headline's placebo mean gaps. p-values only for designs with a full placebo run. Leave-one-out: $-$13.92 without Greece to $-$2.20 without Australia. The 3-block design is the supervisor's requested complement with a V search (selection and search in Table \ref{tab:blocks3}).
 \end{tablenotes}
 \end{table}
 \clearpage
@@ -203,6 +219,48 @@ Mean gap 1989\textendash 2006 in log points. $^{*}$ outside the range of the hea
 \input{tables/tab_robustness_all.tex}
 \clearpage
 \begin{table}[!htbp]
+\caption{Estimated effects by post-treatment window [main; tab\_windows]}\label{tab:windows}
+\input{tables/tab_windows.tex}
+\begin{tablenotes}
+Mean gaps in log points (investment rate: percentage points of nominal GDP) over the post-period 1989\textendash 2006, over 1989\textendash 2002 and over 2003\textendash 2006. p-value: the ADH permutation p-value (rank / units) of the post/pre RMSPE ratio over that window; 17 units in arm 1, 9 in arm 2 (smallest attainable p 0.059 and 0.111). The donor weights of every fit and placebo depend on the fit years only, so the shorter window uses the same placebo runs. 1989\textendash 2002 has the 14 post-treatment years of ADH (2015, 1990\textendash 2003) and is the post-period of the analysis on the earlier vintage.
+\end{tablenotes}
+\end{table}
+\clearpage
+\begin{table}[!htbp]
+\caption{Arm 2: estimated effects under separate and multiple-outcome weights, 1989\textendash 2002 [appendix; tab\_arm2\_estimators\_1989\_2002]}\label{tab:arm2-estimators-1989-2002}
+\input{tables/tab_arm2_estimators_1989_2002.tex}
+\begin{tablenotes}
+Mean gap 1989\textendash 2002 in log points, with West10's rank among the 9 units of the permutation test in brackets (p = rank/9; smallest attainable p = 0.111). Multiple outcomes: one set of de-meaned weights fitted on the three branches (augsynth); the total is reported with these weights, not fitted.
+\end{tablenotes}
+\end{table}
+\clearpage
+\begin{table}[!htbp]
+\caption{Arm 2: estimated effects of all multiple-outcome estimators, 1989\textendash 2002 [appendix; tab\_arm2\_estimators\_all\_1989\_2002]}\label{tab:arm2-estimators-all-1989-2002}
+\input{tables/tab_arm2_estimators_all_1989_2002.tex}
+\begin{tablenotes}
+As Table \ref{tab:arm2-estimators-1989-2002}. + real GDP: total real GDP (index) matched as an additional series, not reported. 1970\textendash 1988: pre-period from 1970 with the 7 STAN donors other than Austria (8 units; smallest attainable p = 0.125).
+\end{tablenotes}
+\end{table}
+\clearpage
+\begin{table}[!htbp]
+\caption{Arm 1: robustness of the headline estimate, 1989\textendash 2002 [appendix; tab\_robustness\_a1\_1989\_2002]}\label{tab:robustness-a1-1989-2002}
+\input{tables/tab_robustness_a1_1989_2002.tex}
+\begin{tablenotes}
+Mean gap 1989\textendash 2002 in log points (rate: percentage points of nominal GDP). Within placebo range: inside the range of the headline's placebo mean gaps. p-values only for designs with a full placebo run. Leave-one-out: $-$12.45 without Greece to 0.67 without Australia. The 3-block design is the supervisor's requested complement with a V search (selection and search in Table \ref{tab:blocks3}).
+\end{tablenotes}
+\end{table}
+\clearpage
+\begin{table}[!htbp]
+\caption{Arm 2: robustness of the branch estimates, 1989\textendash 2002 [appendix; tab\_robustness\_a2\_1989\_2002]}\label{tab:robustness-a2-1989-2002}
+\input{tables/tab_robustness_a2_1989_2002.tex}
+\begin{tablenotes}
+Mean gap 1989\textendash 2002 in log points. $^{*}$ outside the range of the headline's placebo mean gaps for that series.
+\end{tablenotes}
+\end{table}
+\clearpage
+\input{tables/tab_robustness_all_1989_2002.tex}
+\clearpage
+\begin{table}[!htbp]
 \caption{Conformal inference for the headline fits, compared with the permutation test [appendix; tab\_conformal]}\label{tab:conformal}
 \input{tables/tab_conformal.tex}
 \begin{tablenotes}
@@ -211,10 +269,10 @@ Mean gap 1989\textendash 2006 in log points. Permutation: the ADH test of the he
 \end{table}
 \clearpage
 \begin{table}[!htbp]
-\caption{Numerical checks of the 3-block design [appendix; tab\_blocks3]}\label{tab:blocks3}
+\caption{3-block design: estimator selection and V search [appendix; tab\_blocks3]}\label{tab:blocks3}
 \input{tables/tab_blocks3.tex}
 \begin{tablenotes}
-Arm 1, 3 outcome blocks plus covariates with a one-stage V search; RMSPE and gaps in log points.
+Arm 1, 3 outcome blocks plus covariates with a one-stage V search: Synth's own two starting values and 10 perturbed restarts, and separately Synth's genoud search; the lower pre-period MSPE is kept, for the main fit and every refit. RMSPE and gaps in log points.
 \end{tablenotes}
 \end{table}
 \clearpage
@@ -398,7 +456,7 @@ As Table \ref{tab:backdate}, for the eight multiple-outcome designs (pre-RMSPE o
 \includegraphics{figures/fig_path_a1_blocks3.pdf}
 \caption{3-block design: real new fixed assets, West10 and synthetic West10 [appendix; fig\_path\_a1\_blocks3]}\label{fig:path-a1-blocks3}
 \begin{figurenotes}
-Arm 1, 3-block design: the outcome means over 1974\textendash 1978, 1979\textendash 1983 and 1984\textendash 1988 plus the covariates as predictors, V chosen by Synth's one-stage search on the outcome fit over 1970\textendash 1988 with multiple starting values; the supervisor's requested complement to the headline. Log index, $100\ln(\text{index}/100)$, index 1976\textendash 1978 = 100. The dotted line marks the first treated year 1989. Thin grey dashed: the headline's synthetic control (full outcome path), for reference.
+Arm 1, 3-block design: the outcome means over 1974\textendash 1978, 1979\textendash 1983 and 1984\textendash 1988 plus the covariates as predictors, V chosen by Synth's one-stage search on the outcome fit over 1970\textendash 1988 (multiple starting values and, separately, Synth's genoud search, the better fit kept; every placebo and leave-one-out refit the same; Table \ref{tab:blocks3}); the supervisor's requested complement to the headline. Log index, $100\ln(\text{index}/100)$, index 1976\textendash 1978 = 100. The dotted line marks the first treated year 1989. Thin grey dashed: the headline's synthetic control (full outcome path), for reference.
 \end{figurenotes}
 \end{figure}
 \clearpage
@@ -406,7 +464,7 @@ Arm 1, 3-block design: the outcome means over 1974\textendash 1978, 1979\textend
 \includegraphics{figures/fig_gap_a1_blocks3.pdf}
 \caption{3-block design: gap between West10 and synthetic West10 [appendix; fig\_gap\_a1\_blocks3]}\label{fig:gap-a1-blocks3}
 \begin{figurenotes}
-Arm 1, 3-block design: the outcome means over 1974\textendash 1978, 1979\textendash 1983 and 1984\textendash 1988 plus the covariates as predictors, V chosen by Synth's one-stage search on the outcome fit over 1970\textendash 1988 with multiple starting values; the supervisor's requested complement to the headline. Log index, $100\ln(\text{index}/100)$, index 1976\textendash 1978 = 100. The dotted line marks the first treated year 1989. Mean gap 1989\textendash 2006: $-$4.72 log points.
+Arm 1, 3-block design: the outcome means over 1974\textendash 1978, 1979\textendash 1983 and 1984\textendash 1988 plus the covariates as predictors, V chosen by Synth's one-stage search on the outcome fit over 1970\textendash 1988 (multiple starting values and, separately, Synth's genoud search, the better fit kept; every placebo and leave-one-out refit the same; Table \ref{tab:blocks3}); the supervisor's requested complement to the headline. Log index, $100\ln(\text{index}/100)$, index 1976\textendash 1978 = 100. The dotted line marks the first treated year 1989. Mean gap 1989\textendash 2006: $-$0.71 log points.
 \end{figurenotes}
 \end{figure}
 \clearpage
@@ -414,7 +472,7 @@ Arm 1, 3-block design: the outcome means over 1974\textendash 1978, 1979\textend
 \includegraphics{figures/fig_placebo_gaps_a1_blocks3.pdf}
 \caption{3-block design: placebo gaps [appendix; fig\_placebo\_gaps\_a1\_blocks3]}\label{fig:placebo-gaps-a1-blocks3}
 \begin{figurenotes}
-Arm 1, 3-block design: the outcome means over 1974\textendash 1978, 1979\textendash 1983 and 1984\textendash 1988 plus the covariates as predictors, V chosen by Synth's one-stage search on the outcome fit over 1970\textendash 1988 with multiple starting values; the supervisor's requested complement to the headline. Log index, $100\ln(\text{index}/100)$, index 1976\textendash 1978 = 100. The dotted line marks the first treated year 1989. Grey: every donor in turn treated as if reunified and refitted with the same design (multiple starts), West10 among its donors. Right panel: each gap divided by its unit's own pre-treatment RMSPE, without centring, in place of ADH's exclusion of units with a poor pre-treatment fit (Born et al. 2019, Fig. 3, divide by the pre-treatment standard deviation and centre the gaps). Over 1989\textendash 2006 the root mean square of each scaled line equals the unit's post/pre RMSPE ratio used in the permutation test. All units are shown in both panels.
+Arm 1, 3-block design: the outcome means over 1974\textendash 1978, 1979\textendash 1983 and 1984\textendash 1988 plus the covariates as predictors, V chosen by Synth's one-stage search on the outcome fit over 1970\textendash 1988 (multiple starting values and, separately, Synth's genoud search, the better fit kept; every placebo and leave-one-out refit the same; Table \ref{tab:blocks3}); the supervisor's requested complement to the headline. Log index, $100\ln(\text{index}/100)$, index 1976\textendash 1978 = 100. The dotted line marks the first treated year 1989. Grey: every donor in turn treated as if reunified and refitted with the same design and V search, West10 among its donors. Right panel: each gap divided by its unit's own pre-treatment RMSPE, without centring, in place of ADH's exclusion of units with a poor pre-treatment fit (Born et al. 2019, Fig. 3, divide by the pre-treatment standard deviation and centre the gaps). Over 1989\textendash 2006 the root mean square of each scaled line equals the unit's post/pre RMSPE ratio used in the permutation test. All units are shown in both panels.
 \end{figurenotes}
 \end{figure}
 \clearpage
@@ -422,7 +480,7 @@ Arm 1, 3-block design: the outcome means over 1974\textendash 1978, 1979\textend
 \includegraphics{figures/fig_ratios_a1_blocks3.pdf}
 \caption{3-block design: ratio of post- to pre-treatment RMSPE [appendix; fig\_ratios\_a1\_blocks3]}\label{fig:ratios-a1-blocks3}
 \begin{figurenotes}
-Arm 1, 3-block design: the outcome means over 1974\textendash 1978, 1979\textendash 1983 and 1984\textendash 1988 plus the covariates as predictors, V chosen by Synth's one-stage search on the outcome fit over 1970\textendash 1988 with multiple starting values; the supervisor's requested complement to the headline. Log index, $100\ln(\text{index}/100)$, index 1976\textendash 1978 = 100. Post-period 1989\textendash 2006. Package placebo engine (Synth 1.2-0); the own placebo loop gives the same rank, 9th of 17 (Table \ref{tab:blocks3}).
+Arm 1, 3-block design: the outcome means over 1974\textendash 1978, 1979\textendash 1983 and 1984\textendash 1988 plus the covariates as predictors, V chosen by Synth's one-stage search on the outcome fit over 1970\textendash 1988 (multiple starting values and, separately, Synth's genoud search, the better fit kept; every placebo and leave-one-out refit the same; Table \ref{tab:blocks3}); the supervisor's requested complement to the headline. Log index, $100\ln(\text{index}/100)$, index 1976\textendash 1978 = 100. Post-period 1989\textendash 2006. The p-value is West10's rank divided by the number of units (Table \ref{tab:blocks3}).
 \end{figurenotes}
 \end{figure}
 \clearpage
@@ -430,7 +488,7 @@ Arm 1, 3-block design: the outcome means over 1974\textendash 1978, 1979\textend
 \includegraphics{figures/fig_backdate_a1_blocks3.pdf}
 \caption{3-block design: backdating [appendix; fig\_backdate\_a1\_blocks3]}\label{fig:backdate-a1-blocks3}
 \begin{figurenotes}
-Arm 1, 3-block design (multiple starts). Dark red dashed: the synthetic control fitted on 1970\textendash 1983 only and carried through 2006 (backdating; placebo treatment in 1984, grey dashed line). Light red dashed: the same design fitted on the full pre-period 1970\textendash 1988. Grey dotted line: first treated year 1989. In a robust design, West10 and the backdated synthetic control stay close until 1988 (in-time placebo), and from 1989 the backdated synthetic control follows the full one, so that the gap develops similarly (holdout). Log index, $100\ln(\text{index}/100)$, index 1976\textendash 1978 = 100.
+Arm 1, 3-block design. Dark red dashed: the synthetic control fitted on 1970\textendash 1983 only and carried through 2006 (backdating; placebo treatment in 1984, grey dashed line). Light red dashed: the same design fitted on the full pre-period 1970\textendash 1988. Grey dotted line: first treated year 1989. In a robust design, West10 and the backdated synthetic control stay close until 1988 (in-time placebo), and from 1989 the backdated synthetic control follows the full one, so that the gap develops similarly (holdout). Log index, $100\ln(\text{index}/100)$, index 1976\textendash 1978 = 100.
 \end{figurenotes}
 \end{figure}
 \clearpage
@@ -438,7 +496,7 @@ Arm 1, 3-block design (multiple starts). Dark red dashed: the synthetic control 
 \includegraphics{figures/fig_loo_a1_blocks3.pdf}
 \caption{3-block design: leave-one-out [appendix; fig\_loo\_a1\_blocks3]}\label{fig:loo-a1-blocks3}
 \begin{figurenotes}
-Arm 1, 3-block design: the outcome means over 1974\textendash 1978, 1979\textendash 1983 and 1984\textendash 1988 plus the covariates as predictors, V chosen by Synth's one-stage search on the outcome fit over 1970\textendash 1988 with multiple starting values; the supervisor's requested complement to the headline. Log index, $100\ln(\text{index}/100)$, index 1976\textendash 1978 = 100. The dotted line marks the first treated year 1989. Grey dashed: refits that drop one donor with a weight above 1\% (Belgium, Switzerland, Greece, Norway, United States).
+Arm 1, 3-block design: the outcome means over 1974\textendash 1978, 1979\textendash 1983 and 1984\textendash 1988 plus the covariates as predictors, V chosen by Synth's one-stage search on the outcome fit over 1970\textendash 1988 (multiple starting values and, separately, Synth's genoud search, the better fit kept; every placebo and leave-one-out refit the same; Table \ref{tab:blocks3}); the supervisor's requested complement to the headline. Log index, $100\ln(\text{index}/100)$, index 1976\textendash 1978 = 100. The dotted line marks the first treated year 1989. Grey dashed: refits that drop one donor with a weight above 1\% (Belgium, Switzerland, Greece, Italy).
 \end{figurenotes}
 \end{figure}
 \clearpage

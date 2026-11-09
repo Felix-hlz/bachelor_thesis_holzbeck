@@ -37,7 +37,7 @@
 # 2. Extensions: estimator selection, arm-2 estimator comparison, robustness
 #    summaries and the full robustness table, the simple conformal table
 #    (user decision 2026-10-26: appendix only, main setups only), the
-#    numerical checks of `blocks3`, the arm-1 rate, the concept drift, the
+#    estimator selection and V search of `blocks3`, the arm-1 rate, the concept drift, the
 #    1990/91 seam and the common weights (Born et al. 2019). The spillover
 #    check (user request 2026-11-01): `fig_spill_a1`, `fig_spill_a2`, the
 #    path figure of `spill_trade` (trade-exposed donors excluded) with the
@@ -279,44 +279,12 @@ variant_label <- c(
   mo_tian_1970 = paste0("Tian et al. outcomes, 1970", en, "1988"),
   mo_concat_gdp = a1_text("MO: GFCF + real GDP + trade", "MO: new fixed assets + real GDP + trade")
 )
-#' Variant label. A robustness row `<candidate>_genoud` is that candidate
-#' refitted with Synth's genoud option, written by run_robustness.R when the
-#' estimator selection excluded the candidate as unreliably computed (35_
-#' reliability step); it gets the candidate's label plus ", genoud V search"
-#' (2026-11-06: arm-1 `blocks3` in the Revision-2005 run).
+#' Variant label
 label_of <- function(v) {
-  base <- sub("_genoud$", "", v)
-  out <- unname(variant_label[base])
+  out <- unname(variant_label[v])
   if (anyNA(out)) stop("No label for variant(s): ", paste(v[is.na(out)], collapse = ", "), call. = FALSE)
-  ifelse(base == v, out, paste0(out, ", genoud V search"))
+  out
 }
-#' Ordinal number in running text ("9th", "11th")
-ordinal <- function(n) {
-  suffix <- ifelse(n %% 100 %in% 11:13, "th", c("th", "st", "nd", "rd", rep("th", 6))[n %% 10 + 1])
-  paste0(n, suffix)
-}
-#' Candidates the estimator selection excluded as unreliably computed (35_
-#' reliability step; Output/selection/selection_table.csv): arm, candidate
-selection_excluded <- function() {
-  s <- read_out("selection", "selection_table.csv", required = c("arm", "candidate", "excluded_unreliable"))
-  s[s$excluded_unreliable %in% TRUE, c("arm", "candidate")]
-}
-#' Sentence for the notes of tables that show `_genoud` rows ("" without them)
-genoud_rows_note <- function(variants) {
-  if (!any(grepl("_genoud$", variants))) return("")
-  paste0(" Genoud V search: the same design refitted with Synth's genoud option, reported because the ",
-         "estimator selection found the project's V search unreliable for it (the genoud refit fits ",
-         "the pre-period more than ", sprintf("%g", 100 * fit_equivalence_tolerance), "\\% better).",
-         # Since 2026-11-07 (01_ `design_donor_orders`): the 3-block row is
-         # then the best optimum of all searches, not the standard search.
-         if ("blocks3_genoud" %in% variants && b3_fixed_order)
-           paste0(" The 3-block row is the best pre-period fit of all searches run, Synth's search with ",
-                  "the donor columns in a fixed order (Table \\ref{tab:blocks3}); the genoud fit lies ",
-                  "in the same optimum."))
-}
-# Arm-1 `blocks3` searches V in a fixed donor order in this run (01_
-# `design_donor_orders`; the Revision-2005 run since 2026-11-07).
-b3_fixed_order <- !is.null(design_donor_order("gfcf_total", "blocks3"))
 
 # ---------------------------------------------------------------------------
 # Inputs
@@ -1330,8 +1298,7 @@ stala_specification <- function(arm, variant) {
   on.exit(if (!is.na(old)) Sys.setenv(SCM_TREATED_VINTAGE = old), add = TRUE)
   env <- new.env(parent = globalenv())
   sys.source(file.path(scm_root, "R", "01_specifications.R"), envir = env)
-  check(identical(env$treated_vintage, "stala") && is.null(env$design_donor_order(arm, variant)),
-        "stala_specification(): 01_ did not load the default vintage.")
+  check(identical(env$treated_vintage, "stala"), "stala_specification(): 01_ did not load the default vintage.")
   spec <- env$variant_specification(arm, variant)
   check(!grepl("vintage_", spec$output_dir, fixed = TRUE), "stala_specification(): ", spec$output_dir,
         " is not a default-run folder.")
@@ -1442,8 +1409,7 @@ overview_entries <- function(runs, h2, mo) {
         "fixed capital formation, 1970\\textendash ", post_end_year, ". Dashed: the earlier vintage ",
         "(StaLa delivery, 1995 prices), West10's gross fixed capital formation, 1970\\textendash ",
         max(runs$old$fp$spec$plot_years), ". Full outcome path: the headline (direct weights). ",
-        "3 outcome blocks: the complement with a V search",
-        if (b3_fixed_order) ", in Revision 2005 at the best pre-period fit of all searches (Table \\ref{tab:blocks3})",
+        "3 outcome blocks: the complement with a V search (Table \\ref{tab:blocks3})",
         ". Both fitted on 1970\\textendash 1988 against 16 OECD donors. Pre-treatment RMSPE in log ",
         "points, Revision 2005 and earlier vintage: full outcome path ", rm2(runs$rev$fp), " and ",
         rm2(runs$old$fp), ", 3 outcome blocks ", rm2(runs$rev$b3), " and ", rm2(runs$old$b3),
@@ -1837,7 +1803,7 @@ tab_selection <- function() {
   s <- read_out("selection", "selection_table.csv",
                 required = c("arm", "candidate", "v_selection", "fit_years_training",
                              "rmspe_training", "rmspe_validation", "mean_gap_validation",
-                             "selected", "tied_with_best", "reliability_note", "excluded_unreliable"))
+                             "selected", "tied_with_best"))
   s <- s[order(match(s$arm, names(arms)), match(s$candidate, c("full_path", "blocks1", "blocks2",
                                                                "blocks3"))), ]
   group <- vapply(s$arm, function(a) sprintf("Arm %d (%s)", arms[[a]]$number,
@@ -1846,8 +1812,7 @@ tab_selection <- function() {
   weights <- ifelse(s$v_selection == "direct", "direct", "V search")
   cells <- cbind(weights, num(s$rmspe_training, 2), num(s$rmspe_validation, 2),
                  num(s$mean_gap_validation, 2),
-                 ifelse(s$selected, "yes", ifelse(s$excluded_unreliable %in% TRUE, "excluded",
-                                                  ifelse(s$tied_with_best, "tie", ""))))
+                 ifelse(s$selected, "yes", ifelse(s$tied_with_best, "tie", "")))
   tex <- tblr_body(c("\nWeights", "Training\nRMSPE", "Validation\nRMSPE", "Mean validation\ngap",
                      "\nSelected"),
                    label_of(s$candidate), cells, "l l *{3}{X[r]} c", groups = group)
@@ -2021,13 +1986,9 @@ loo_range <- function(h, o) {
 tab_robustness_a1 <- function(robust, h1, rate1, id = "tab_robustness_a1", window = NULL) {
   rb <- robust[robust$arm == "gfcf_total" & robust$outcome == "gfcf_total", ]
   variants <- c("full_path", "blocks3", "spill_trade", "timing_1990", "backdate", "donors_stan76")
-  # A design excluded as unreliably computed is shown with both fits, its
-  # genoud row right below it (run_robustness.R).
-  variants <- unlist(lapply(variants, function(v) c(v, intersect(paste0(v, "_genoud"), rb$variant))))
   get <- function(v, col) one(rb[[col]][rb$variant == v], paste(v, col))
   p_of <- function(v) {
     if (v == "full_path") return(h1$test$p_value)
-    if (grepl("_genoud$", v)) return(NA_real_)  # one fit, no placebo run
     spec <- variant_specification("gfcf_total", v)
     if (!identical(spec$checks, "full")) return(NA_real_)
     if (!is.null(window)) return(one(window_permutation(spec, window)$test$p_value, paste(v, "p")))
@@ -2109,8 +2070,7 @@ tab_robustness_all <- function(robust, window = FALSE) {
     "placebo and leave-one-out; fit = one fit. Within placebo range: the mean gap lies inside ",
     "the range of the headline's placebo mean gaps for the same series (index scale only). ",
     "MO: multiple-outcome SCM; AUT: Austria; trade-exposed: donors whose merchandise trade ",
-    "with West Germany is at least 10\\% of their GDP (mean 1984\\textendash 1988).",
-    genoud_rows_note(rb$variant), "}")
+    "with West Germany is at least 10\\% of their GDP (mean 1984\\textendash 1988).}")
   tex <- tblr_body(c("\nSeries", "\nChecks", "Pre-\nRMSPE", "Mean\ngap", "In placebo\nrange"),
                    stub, cells, "X[l] l l *{3}{r}", groups = rb$arm_label, env = "longtabs",
                    outer = outer,
@@ -2199,87 +2159,53 @@ tab_conformal <- function(h1, h2) {
   write_table("tab_conformal", tex, value)
 }
 
-tab_blocks3 <- function(robust) {
+#' The 3-block design: estimator selection and its V search (multiple starts
+#' and, separately, genoud; 20_ `multistart_synth()`), from fit.csv, the
+#' permutation test and the search trace of every fit (v_multistart.csv)
+tab_blocks3 <- function() {
   spec <- variant_specification("gfcf_total", "blocks3")
   fit <- read_run(spec, "fit.csv", required = c("rmspe_pre", "rmspe_pre_synth_starts", "mean_post_gap"))
   test <- read_run(spec, "inference", "permutation_test.csv", required = c("ratio_rank", "units", "p_value"))
-  eng <- read_run(spec, "inference", "placebo_engine_test.csv",
-                  required = c("rank_package", "p_value_package", "rank_own", "p_value_own",
-                               "max_abs_rmspe_pre_rel_diff", "units"))
-  ord <- read_run(spec, "inference", "donor_order_check.csv",
-                  required = c("order", "rmspe_pre", "mean_post_gap", "ratio_rank", "units"))
-  ms <- read_run(spec, "inference", "mscmt_check.csv",
-                 required = c("rmspe_pre_synth", "rmspe_pre_mscmt", "mscmt_v_better"))
+  tr <- read_run(spec, "v_multistart.csv",
+                 required = c("run", "treated_unit", "excluded", "search", "rmspe_pre", "best"))
+  tr$excluded[is.na(tr$excluded)] <- ""
   sel <- read_out("selection", "selection_table.csv",
-                  required = c("arm", "candidate", "rmspe_training", "rmspe_validation",
-                               "reliability_note"))
+                  required = c("arm", "candidate", "rmspe_training", "rmspe_validation", "tied_with_best"))
   s3 <- sel[sel$arm == "gfcf_total" & sel$candidate == "blocks3", ]
   sf <- sel[sel$arm == "gfcf_total" & sel$candidate == "full_path", ]
   check(nrow(s3) == 1L && nrow(sf) == 1L, "selection table: blocks3 / full_path rows.")
-  ord0 <- ord[ord$order == 0, ]
-  # With a fixed donor order (since 2026-11-07) the reported fit is the drawn
-  # order equal to the design's, and order 0 (ascending) is the project's
-  # standard search, which the selection and its genoud check used.
-  if (b3_fixed_order) {
-    require_columns(ord, "donor_order", "donor_order_check.csv")
-    ord_fit <- ord[ord$donor_order == paste(spec$donor_order, collapse = " "), ]
-    check(nrow(ord_fit) == 1L && close_to(fit$rmspe_pre, ord_fit$rmspe_pre) &&
-            ord_fit$ratio_rank == test$ratio_rank && close_to(ord_fit$p_value, test$p_value),
-          "blocks3: fit.csv / permutation_test.csv vs the design's donor order in donor_order_check.csv.")
-  } else {
-    check(close_to(fit$rmspe_pre, ord0$rmspe_pre), "blocks3: fit.csv vs donor order 0.")
+  # The main fit's trace reproduces fit.csv; every refit has one best search.
+  main <- tr[tr$run == "main", ]
+  check(close_to(min(main$rmspe_pre, na.rm = TRUE), fit$rmspe_pre) &&
+          close_to(main$rmspe_pre[main$search == "synth"], fit$rmspe_pre_synth_starts) &&
+          sum(main$best) == 1L, "blocks3: v_multistart.csv does not reproduce fit.csv.")
+  refits <- tr[tr$run != "main", ]
+  n_refits <- length(unique(paste(refits$run, refits$treated_unit, refits$excluded)))
+  won <- refits$search[refits$best]
+  check(length(won) == n_refits, "blocks3: v_multistart.csv must mark one best search per refit.")
+  of <- function(s) {
+    x <- main$rmspe_pre[main$search == s]
+    if (all(is.na(x))) "failed" else num(min(x, na.rm = TRUE), 4)
   }
-  search_rmspe <- if (b3_fixed_order) ord0$rmspe_pre else fit$rmspe_pre
-  others <- ord[ord$order != 0, ]
+  search_name <- c(synth = "Synth's own starts", restart = "a restart", genoud = "genoud")
   rows <- c(
     "Estimator selection (training / validation RMSPE)" =
-      sprintf("%s / %s (full path: %s / %s); tie within 1%%", num(s3$rmspe_training, 3),
-              num(s3$rmspe_validation, 3), num(sf$rmspe_training, 3), num(sf$rmspe_validation, 3)),
-    # Since 2026-11-06 the check can also fail because genoud fits better
-    # (Revision-2005 run): then blocks3 is excluded from the selection and
-    # reported with both fits.
-    "genoud check of the V search" =
-      if (isTRUE(s3$excluded_unreliable)) {
-        sc <- read_out("selection", "search_check.csv",
-                       required = c("arm", "candidate", "rmspe_search", "rmspe_genoud",
-                                    "genoud_better_pct", "weight_shift"))
-        sc <- sc[sc$arm == "gfcf_total" & sc$candidate == "blocks3", ]
-        rg <- robust[robust$arm == "gfcf_total" & robust$variant == "blocks3_genoud", ]
-        check(nrow(sc) == 1L && nrow(rg) == 1L, "blocks3: search_check.csv / genoud robustness row.")
-        check(close_to(sc$rmspe_search, search_rmspe) && close_to(sc$rmspe_genoud, rg$rmspe_pre),
-              "blocks3: search_check.csv differs from the standard search or the genoud robustness row.")
-        sprintf(paste("failed: genoud pre-RMSPE %s vs %s (%s%% better; weight shift %s);",
-                      "excluded from the selection; genoud fit's mean gap 1989–%d %s log points"),
-                num(sc$rmspe_genoud, 3), num(sc$rmspe_search, 3), num(sc$genoud_better_pct, 1),
-                num(sc$weight_shift, 2), post_end_year, num(rg[[gap_col]], 2))
-      } else if (nzchar(s3$reliability_note)) "failed (singular system); not verified" else "passed",
-    "Reported fit: fixed donor order" =
-      if (b3_fixed_order) {
-        sprintf(paste("donor order %d below, the best pre-RMSPE of all searches (%s); the project's",
-                      "standard search in the ascending order stops at %s (mean gap 1989–%d %s log",
-                      "points, rank %d of %d)"),
-                ord_fit$order, num(fit$rmspe_pre, 4), num(ord0$rmspe_pre, 4), post_end_year,
-                num(ord0$mean_post_gap, 2), ord0$ratio_rank, ord0$units)
-      },
+      sprintf("%s / %s (full path: %s / %s)%s", num(s3$rmspe_training, 3), num(s3$rmspe_validation, 3),
+              num(sf$rmspe_training, 3), num(sf$rmspe_validation, 3),
+              if (isTRUE(s3$tied_with_best)) "; tie within 1%" else ""),
     "Main fit: pre-RMSPE, mean gap 1989–2002" =
       sprintf("%s; %s log points", num(fit$rmspe_pre, 3), num(fit$mean_post_gap, 2)),
-    "Multiple starts: best vs Synth's own start" =
-      sprintf("pre-RMSPE %s vs %s", num(fit$rmspe_pre, 4), num(fit$rmspe_pre_synth_starts, 4)),
-    "MSCMT check of V (Becker and Kl\\\"o\\ss ner 2018)" =
-      sprintf("pre-RMSPE %s vs %s; better V found: %s", num(ms$rmspe_pre_mscmt, 4),
-              num(ms$rmspe_pre_synth, 4), if (isTRUE(ms$mscmt_v_better)) "yes" else "no"),
-    "Donor order (10 random orders)" =
-      sprintf("pre-RMSPE %s to %s; gap %s to %s; rank %d to %d of %d",
-              num(min(others$rmspe_pre), 4), num(max(others$rmspe_pre), 4),
-              num(min(others$mean_post_gap), 2), num(max(others$mean_post_gap), 2),
-              min(others$ratio_rank), max(others$ratio_rank), others$units[1]),
-    "Permutation test: package vs own placebo loop" =
-      sprintf("rank %d vs %d of %d (p = %s vs %s); placebo pre-RMSPE up to %s%% apart",
-              eng$rank_package, eng$rank_own, eng$units, num(eng$p_value_package, 3),
-              num(eng$p_value_own, 3), num(100 * eng$max_abs_rmspe_pre_rel_diff, 1))
+    "V search of the main fit (pre-RMSPE)" =
+      sprintf("Synth's own starts %s; best of %d restarts %s; genoud %s; kept: %s", of("synth"),
+              sum(main$search == "restart"), of("restart"), of("genoud"),
+              search_name[[main$search[main$best]]]),
+    "V search of the refits (in-time, in-space, leave-one-out)" =
+      sprintf("%d refits; best fit from genoud in %d, a restart in %d, Synth's own starts in %d; genoud failed in %d",
+              n_refits, sum(won == "genoud"), sum(won == "restart"), sum(won == "synth"),
+              sum(refits$search == "genoud" & is.na(refits$rmspe_pre))),
+    "Permutation test" =
+      sprintf("rank %d of %d (p = %s)", test$ratio_rank, test$units, num(test$p_value, 3))
   )
-  check(eng$rank_package == test$ratio_rank, "blocks3: placebo engine and permutation test ranks differ.")
-  # The labels already hold LaTeX (umlaut), so only the results are escaped.
   stub <- names(rows)
   body <- c("\\begin{booktabs}{", "  colspec = {X[1,l] X[1.25,l]},", "}",
             "Check & Result \\\\",
@@ -2318,11 +2244,9 @@ note_mo <- paste(note_mo_data, line_note)
 note_b3_data <- paste0(
   "Arm 1, 3-block design: the outcome means over 1974\\textendash 1978, 1979\\textendash 1983 and ",
   "1984\\textendash 1988 plus the covariates as predictors, V chosen by Synth's one-stage search on ",
-  "the outcome fit over 1970\\textendash 1988 with multiple starting values",
-  if (b3_fixed_order) paste0(
-    " and the donor columns in a fixed order, the best pre-period fit of all searches run ",
-    "(Table \\ref{tab:blocks3}); every placebo and leave-one-out refit uses the same order"),
-  "; the supervisor's requested complement to the headline. Log index, ",
+  "the outcome fit over 1970\\textendash 1988 (multiple starting values and, separately, Synth's ",
+  "genoud search, the better fit kept; every placebo and leave-one-out refit the same; ",
+  "Table \\ref{tab:blocks3}); the supervisor's requested complement to the headline. Log index, ",
   "$100\\ln(\\text{index}/100)$, index 1976\\textendash 1978 = 100.")
 note_b3 <- paste(note_b3_data, line_note)
 #' Note on the scaled panel of the placebo figures (user decision 2026-10-31)
@@ -2396,30 +2320,8 @@ backdate_note <- function(bd, h, design) {
          "index 1976\\textendash 1978 = 100.")
 }
 
-catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp, robust) {
+catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
   t1 <- h1$test
-  # Data-dependent sentences (2026-11-06; they leave the default run's texts
-  # unchanged): candidates excluded by the selection's reliability step, the
-  # genoud rows of the arm-1 robustness table, and the two placebo engines'
-  # ranks of the 3-block design.
-  sel_excluded <- selection_excluded()
-  sel_excluded_note <- if (nrow(sel_excluded)) {
-    paste0(" Excluded: Synth's genoud refit fits the candidate more than ",
-           sprintf("%g", 100 * fit_equivalence_tolerance), "\\% better than the project's V search, so ",
-           "its fit is not reliably computed; it cannot be selected and is reported with both fits ",
-           "among the robustness checks.")
-  } else ""
-  a1_genoud_note <- genoud_rows_note(robust$variant[robust$arm == "gfcf_total" &
-                                                      robust$variant %in% c("blocks3_genoud")])
-  eng3 <- read_run(variant_specification("gfcf_total", "blocks3"), "inference", "placebo_engine_test.csv",
-                   required = c("units", "rank_package", "rank_own"))
-  eng3_text <- if (eng3$rank_own != eng3$rank_package) {
-    sprintf("the own placebo loop ranks West10 %s instead of %s of %d (Table \\ref{tab:blocks3}).",
-            ordinal(eng3$rank_own), ordinal(eng3$rank_package), eng3$units)
-  } else {
-    sprintf("the own placebo loop gives the same rank, %s of %d (Table \\ref{tab:blocks3}).",
-            ordinal(eng3$rank_package), eng3$units)
-  }
   # The schooling points stated in the balance notes.
   for (h in list(h1, h2)) {
     s <- Filter(function(x) x[[1]] == "schooling", h$spec$stages$main$special)[[1]][[2]]
@@ -2506,7 +2408,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp, robust) {
        paste0("Each candidate is fitted to 1970/1976\\textendash 1983 (training) and predicts ",
               "1984\\textendash 1988 (validation); RMSPE and mean validation gap in log points. Ties within ",
               "1\\% of the best validation RMSPE go to direct weights. Every candidate over-predicts ",
-              "West10 in 1984\\textendash 1988.", sel_excluded_note)),
+              "West10 in 1984\\textendash 1988.")),
     mk("tab_arm2_estimators", "table", "extension (Sun et al. 2025; Tian et al. 2026)", "main",
        "Arm 2: estimated effects under separate and multiple-outcome weights",
        paste0("Mean gap 1989\\textendash 2002 in log points, with West10's rank among the 9 units of ",
@@ -2544,7 +2446,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp, robust) {
                    sprintf("%s without %s to %s without %s. ", num(min, 2), country_ref(donor_min),
                            num(max, 2), country_ref(donor_max))),
               "The 3-block design is the supervisor's requested ",
-              "complement with a V search (numerical checks in Table \\ref{tab:blocks3}).", a1_genoud_note)),
+              "complement with a V search (selection and search in Table \\ref{tab:blocks3}).")),
     mk("tab_robustness_a2", "table", "extension", "main",
        "Arm 2: robustness of the branch estimates",
        paste0("Mean gap 1989\\textendash 2002 in log points. $^{*}$ outside the range of the headline's ",
@@ -2568,8 +2470,11 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp, robust) {
               "years the joint test refits the weights mostly on post-treatment years, so it does not ",
               "order the series by the size of their gaps.")),
     mk("tab_blocks3", "table", "extension (optimizer appendix)", "appendix",
-       "Numerical checks of the 3-block design",
-       "Arm 1, 3 outcome blocks plus covariates with a one-stage V search; RMSPE and gaps in log points."),
+       "3-block design: estimator selection and V search",
+       paste("Arm 1, 3 outcome blocks plus covariates with a one-stage V search: Synth's own two starting",
+             "values and", b3$spec$v_multistart$starts, "perturbed restarts, and separately Synth's genoud",
+             "search; the lower pre-period MSPE is kept, for the main fit and every refit. RMSPE and gaps in",
+             "log points.")),
     mk("fig_rate_a1", "figure", "extension", "appendix",
        "Arm 1: investment rate, West10 and synthetic West10",
        sprintf(paste(a1_text("Nominal GFCF over nominal GDP (\\%%).",
@@ -2711,14 +2616,14 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp, robust) {
     mk("fig_placebo_gaps_a1_blocks3", "figure", "ADH 2010 Figs. 4 and 6 (3-block design)", "appendix",
        "3-block design: placebo gaps",
        paste(note_b3, "Grey: every donor in turn treated as if reunified and refitted with the same",
-             "design (multiple starts), West10 among its donors.", placebo_scaled_note("Right panel"))),
+             "design and V search, West10 among its donors.", placebo_scaled_note("Right panel"))),
     mk("fig_ratios_a1_blocks3", "figure", "ADH 2015 Fig. 5 (3-block design)", "appendix",
        "3-block design: ratio of post- to pre-treatment RMSPE",
-       paste(note_b3_data, "Post-period 1989\\textendash 2002. Package placebo engine (Synth 1.2-0);",
-             eng3_text)),
+       paste(note_b3_data, "Post-period 1989\\textendash 2002. The p-value is West10's rank divided by the",
+             "number of units (Table \\ref{tab:blocks3}).")),
     mk("fig_backdate_a1_blocks3", "figure", "ADH 2015 Fig. 4 with backdating (3-block design)", "appendix",
        "3-block design: backdating",
-       backdate_note(bd, b3, "Arm 1, 3-block design (multiple starts)")),
+       backdate_note(bd, b3, "Arm 1, 3-block design")),
     mk("fig_loo_a1_blocks3", "figure", "ADH 2015 Fig. 6 (3-block design)", "appendix",
        "3-block design: leave-one-out",
        paste(note_b3, "Grey dashed: refits that drop one donor with a weight above 1\\%",
@@ -2865,7 +2770,7 @@ if (sys.nframe() == 0L) {
   tab_robustness_a2(robust, h2)
   tab_robustness_all(robust)
   tab_conformal(h1, h2)
-  tab_blocks3(robust)
+  tab_blocks3()
   # The shorter reporting window (user decision 2026-11-07; the Revision-2005
   # run only): the main result tables again over 1989-2002 (ids with
   # `sub_suffix`), and `tab_windows`, which compares the windows. The window
@@ -2959,14 +2864,14 @@ if (sys.nframe() == 0L) {
                group = mo_design_label(v), label = unname(series_label[h2$spec$outcomes]))
   })))
 
-  cat_entries <- catalogue_entries(h1, h2, rate1, mo, b3, bd, sp, robust)
+  cat_entries <- catalogue_entries(h1, h2, rate1, mo, b3, bd, sp)
   # The shorter window's tables (since 2026-11-07): the same entries built
   # from the windowed objects, relabelled, after the full-period robustness
   # table; and `tab_windows`.
   if (has_sub_window) {
     twin_ids <- c("tab_arm2_estimators", "tab_arm2_estimators_all", "tab_robustness_a1",
                   "tab_robustness_a2", "tab_robustness_all")
-    tw <- catalogue_entries(h1w, h2w, rate1w, mo, b3w, bd, sp, robust_w)
+    tw <- catalogue_entries(h1w, h2w, rate1w, mo, b3w, bd, sp)
     tw <- tw[match(twin_ids, tw$id), ]
     tw$id <- paste0(tw$id, sub_suffix)
     tw$file <- file.path("tables", paste0(tw$id, ".tex"))

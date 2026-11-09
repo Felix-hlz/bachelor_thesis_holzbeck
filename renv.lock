@@ -174,62 +174,6 @@
       "Maintainer": "Brian Ripley <Brian.Ripley@R-project.org>",
       "Repository": "CRAN"
     },
-    "MSCMT": {
-      "Package": "MSCMT",
-      "Version": "1.4.4",
-      "Source": "Repository",
-      "Type": "Package",
-      "Encoding": "UTF-8",
-      "Date": "2026-06-15",
-      "Title": "Multivariate Synthetic Control Method Using Time Series",
-      "Authors@R": "c(person(\"Martin\",\"Becker\", role = c(\"aut\",\"cre\"), email = \"martin.becker@mx.uni-saarland.de\", comment=c(ORCID=\"0000-0003-2336-9751\")), person(\"Stefan\",\"Klößner\", role = c(\"aut\"), email = \"S.Kloessner@mx.uni-saarland.de\"), person(\"Karline\",\"Soetaert\", role = c(\"com\"), email = \"karline.soetaert@nioz.nl\"), person(\"Jack\",\"Dongarra\",role=c(\"cph\"), email = \"dongarra@icl.utk.edu\"), person(\"R.J.\",\"Hanson\",role=c(\"cph\")), person(\"K.H.\",\"Haskell\",role=c(\"cph\")), person(\"Cleve\",\"Moler\",role=c(\"cph\")), person(\"LAPACK authors\", role = \"cph\"))",
-      "Depends": [
-        "R (>= 3.2.0)"
-      ],
-      "Imports": [
-        "stats",
-        "utils",
-        "parallel",
-        "lpSolve",
-        "ggplot2",
-        "lpSolveAPI",
-        "Rglpk",
-        "Rdpack",
-        "rlang"
-      ],
-      "Suggests": [
-        "Synth",
-        "DEoptim",
-        "rgenoud",
-        "DEoptimR",
-        "GenSA",
-        "GA",
-        "soma",
-        "cmaes",
-        "Rmalschains",
-        "NMOF",
-        "nloptr",
-        "pso",
-        "LowRankQP",
-        "kernlab",
-        "reshape",
-        "knitr",
-        "rmarkdown"
-      ],
-      "Description": "Three generalizations of the synthetic control method (which has  already an implementation in package 'Synth') are implemented: first,  'MSCMT' allows for using multiple outcome variables, second, time series  can be supplied as economic predictors, and third, a well-defined  cross-validation approach can be used. Much effort has been taken to make the implementation as stable as possible  (including edge cases) without losing computational efficiency. A detailed description of the main algorithms is given in  Becker and Klößner (2018) <doi:10.1016/j.ecosta.2017.08.002>.",
-      "License": "GPL",
-      "Copyright": "inst/COPYRIGHTS",
-      "VignetteBuilder": "knitr",
-      "RdMacros": "Rdpack",
-      "BuildVignettes": "yes",
-      "Config/roxygen2/version": "8.0.0",
-      "URL": "https://github.com/mabe0033/MSCMT",
-      "BugReports": "https://github.com/mabe0033/MSCMT/issues",
-      "NeedsCompilation": "yes",
-      "Author": "Martin Becker [aut, cre] (ORCID: <https://orcid.org/0000-0003-2336-9751>), Stefan Klößner [aut], Karline Soetaert [com], Jack Dongarra [cph], R.J. Hanson [cph], K.H. Haskell [cph], Cleve Moler [cph], LAPACK authors [cph]",
-      "Maintainer": "Martin Becker <martin.becker@mx.uni-saarland.de>",
-      "Repository": "CRAN"
-    },
     "Matrix": {
       "Package": "Matrix",
       "Version": "1.7-2",
@@ -386,60 +330,6 @@
       "NeedsCompilation": "yes",
       "Author": "Doug Bates [aut] (<https://orcid.org/0000-0001-8316-9503>), Dirk Eddelbuettel [aut, cre] (<https://orcid.org/0000-0001-6419-907X>), Romain Francois [aut] (<https://orcid.org/0000-0002-2444-4226>), Yixuan Qiu [aut] (<https://orcid.org/0000-0003-0109-6692>), Authors of Eigen [cph] (Authorship and copyright in included Eigen library as detailed in inst/COPYRIGHTS)",
       "Maintainer": "Dirk Eddelbuettel <edd@debian.org>",
-      "Repository": "CRAN",
-      "Encoding": "UTF-8"
-    },
-    "Rdpack": {
-      "Package": "Rdpack",
-      "Version": "2.6.6",
-      "Source": "Repository",
-      "Type": "Package",
-      "Title": "Update and Manipulate Rd Documentation Objects",
-      "Authors@R": "c( person(given = c(\"Georgi\", \"N.\"), family = \"Boshnakov\",  role = c(\"aut\", \"cre\"),  email = \"georgi.boshnakov@manchester.ac.uk\", comment = c(ORCID = \"0000-0003-2839-346X\")), person(given = \"Duncan\",  family = \"Murdoch\",  role = \"ctb\", email = \"murdoch.duncan@gmail.com\") )",
-      "Description": "Functions for manipulation of R documentation objects, including functions reprompt() and ereprompt() for updating 'Rd' documentation for functions, methods and classes; 'Rd' macros for citations and import of references from 'bibtex' files for use in 'Rd' files and 'roxygen2' comments; 'Rd' macros for evaluating and inserting snippets of 'R' code and the results of its evaluation or creating graphics on the fly; and many functions for manipulation of references and Rd files.",
-      "URL": "https://geobosh.github.io/Rdpack/ (doc), https://CRAN.R-project.org/package=Rdpack",
-      "BugReports": "https://github.com/GeoBosh/Rdpack/issues",
-      "Depends": [
-        "R (>= 2.15.0)",
-        "methods"
-      ],
-      "Imports": [
-        "tools",
-        "utils",
-        "rbibutils (> 2.4)"
-      ],
-      "Suggests": [
-        "grDevices",
-        "testthat",
-        "rstudioapi",
-        "rprojroot",
-        "gbRd"
-      ],
-      "License": "GPL (>= 2)",
-      "LazyLoad": "yes",
-      "Encoding": "UTF-8",
-      "RoxygenNote": "7.1.1",
-      "NeedsCompilation": "no",
-      "Author": "Georgi N. Boshnakov [aut, cre] (ORCID: <https://orcid.org/0000-0003-2839-346X>), Duncan Murdoch [ctb]",
-      "Maintainer": "Georgi N. Boshnakov <georgi.boshnakov@manchester.ac.uk>",
-      "Repository": "CRAN"
-    },
-    "Rglpk": {
-      "Package": "Rglpk",
-      "Version": "0.6-5.1",
-      "Source": "Repository",
-      "Title": "R/GNU Linear Programming Kit Interface",
-      "Description": "R interface to the GNU Linear Programming Kit. 'GLPK' is open source software for solving large-scale linear programming (LP), mixed integer linear programming ('MILP') and other related problems.",
-      "Authors@R": "c(person(\"Stefan\", \"Theussl\", role = c(\"aut\", \"cre\"), email = \"Stefan.Theussl@R-project.org\", comment = c(ORCID = \"0000-0002-6523-4620\")), person(\"Kurt\", \"Hornik\", role = \"aut\", comment = c(ORCID = \"0000-0003-4198-9911\")), person(\"Christian\", \"Buchta\", role = \"ctb\"), person(\"Florian\", \"Schwendinger\", role = \"ctb\", comment = c(ORCID = \"0000-0002-3983-9773\")), person(\"Heinrich\", \"Schuchardt\", role = \"ctb\"))",
-      "Depends": [
-        "slam (>= 0.1-9)"
-      ],
-      "SystemRequirements": "GLPK library package (e.g., libglpk-dev on Debian/Ubuntu)",
-      "License": "GPL-2 | GPL-3",
-      "URL": "https://R-Forge.R-project.org/projects/rglp/, https://www.gnu.org/software/glpk/",
-      "NeedsCompilation": "yes",
-      "Author": "Stefan Theussl [aut, cre] (<https://orcid.org/0000-0002-6523-4620>), Kurt Hornik [aut] (<https://orcid.org/0000-0003-4198-9911>), Christian Buchta [ctb], Florian Schwendinger [ctb] (<https://orcid.org/0000-0002-3983-9773>), Heinrich Schuchardt [ctb]",
-      "Maintainer": "Stefan Theussl <Stefan.Theussl@R-project.org>",
       "Repository": "CRAN",
       "Encoding": "UTF-8"
     },
@@ -1653,23 +1543,6 @@
       "Maintainer": "Gábor Csárdi <csardi.gabor@gmail.com>",
       "Repository": "CRAN"
     },
-    "lpSolveAPI": {
-      "Package": "lpSolveAPI",
-      "Version": "5.5.2.0-17.15",
-      "Source": "Repository",
-      "Title": "R Interface to 'lp_solve' Version 5.5.2.0",
-      "Authors@R": "c(person(family = \"lp_solve\", role = \"aut\", email = \"https://lpsolve.sourceforge.net/\"), person(given = \"Kjell\", family = \"Konis\", role = \"aut\"), person(given = \"Florian\", family = \"Schwendinger\", role = c(\"aut\", \"cre\"), email = \"FlorianSchwendinger@gmx.at\"), person(given = \"Kurt\", family = \"Hornik\", role = \"ctb\"))",
-      "Description": "The lpSolveAPI package provides an R interface to 'lp_solve', a Mixed Integer Linear Programming (MILP) solver with support for pure linear, (mixed) integer/binary, semi-continuous and special ordered sets (SOS) models.",
-      "URL": "https://github.com/FlorianSchwendinger/lpSolveAPI",
-      "BugReports": "https://github.com/FlorianSchwendinger/lpSolveAPI/issues",
-      "License": "LGPL-2",
-      "RoxygenNote": "7.2.0",
-      "NeedsCompilation": "yes",
-      "Author": "lp_solve [aut], Kjell Konis [aut], Florian Schwendinger [aut, cre], Kurt Hornik [ctb]",
-      "Maintainer": "Florian Schwendinger <FlorianSchwendinger@gmx.at>",
-      "Repository": "CRAN",
-      "Encoding": "UTF-8"
-    },
     "magrittr": {
       "Package": "magrittr",
       "Version": "2.0.3",
@@ -2087,34 +1960,6 @@
       "NeedsCompilation": "yes",
       "Repository": "CRAN",
       "Encoding": "UTF-8"
-    },
-    "rbibutils": {
-      "Package": "rbibutils",
-      "Version": "2.4.1",
-      "Source": "Repository",
-      "Type": "Package",
-      "Title": "Read 'Bibtex' Files and Convert Between Bibliography Formats",
-      "Authors@R": "c( person(given = c(\"Georgi\", \"N.\"), family = \"Boshnakov\",  role = c(\"aut\", \"cre\"), \t email = \"georgi.boshnakov@manchester.ac.uk\", comment = c(ORCID = \"0000-0003-2839-346X\", \"R port, R code, new C code and modifications to bibutils' C code, conversion to Bibentry (R and C code)\") ), person(given = \"Chris\", family = \"Putman\", role = \"aut\", comment = \"src/*, author of the bibutils libraries, https://sourceforge.net/projects/bibutils/\"), person(given = \"Richard\", family = \"Mathar\", role = \"ctb\", comment = \"src/addsout.c\"), person(given = \"Johannes\", family = \"Wilm\", role = \"ctb\", comment = \"src/biblatexin.c, src/bltypes.c\"), person(\"R Core Team\", role = \"ctb\", comment = \"base R's bibentry and bibstyle implementation\") )",
-      "Description": "Read and write 'Bibtex' files. Convert between bibliography formats, including 'Bibtex', 'Biblatex', 'PubMed', 'Endnote', and 'Bibentry'.  Includes a port of the 'bibutils' utilities by Chris Putnam <https://sourceforge.net/projects/bibutils/>. Supports all bibliography formats and character encodings implemented in 'bibutils'.",
-      "License": "GPL-2",
-      "URL": "https://geobosh.github.io/rbibutils/ (doc), https://CRAN.R-project.org/package=rbibutils",
-      "BugReports": "https://github.com/GeoBosh/rbibutils/issues",
-      "Depends": [
-        "R (>= 2.10)"
-      ],
-      "Imports": [
-        "utils",
-        "tools"
-      ],
-      "Suggests": [
-        "testthat"
-      ],
-      "Encoding": "UTF-8",
-      "NeedsCompilation": "yes",
-      "Config/Needs/memcheck": "devtools, rcmdcheck",
-      "Author": "Georgi N. Boshnakov [aut, cre] (ORCID: <https://orcid.org/0000-0003-2839-346X>, R port, R code, new C code and modifications to bibutils' C code, conversion to Bibentry (R and C code)), Chris Putman [aut] (src/*, author of the bibutils libraries, https://sourceforge.net/projects/bibutils/), Richard Mathar [ctb] (src/addsout.c), Johannes Wilm [ctb] (src/biblatexin.c, src/bltypes.c), R Core Team [ctb] (base R's bibentry and bibstyle implementation)",
-      "Maintainer": "Georgi N. Boshnakov <georgi.boshnakov@manchester.ac.uk>",
-      "Repository": "CRAN"
     },
     "readr": {
       "Package": "readr",

@@ -154,8 +154,11 @@ if (!nzchar(Sys.getenv("RENV_PROJECT"))) {
 
 # Core estimators: Synth (classic SCM), augsynth (conformal inference, multiple
 # outcomes). Readers: readxl (StaLa, VGRdL, IMF), foreign (ADH .dta). optimx and
-# kernlab are Synth's optimizers. These are checked when this file is sourced.
-required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kernlab")
+# kernlab are Synth's optimizers; rgenoud runs Synth's genoud search, part of
+# every one-stage V search (20_ `multistart_synth()`), so a missing package
+# stops here instead of every genoud run failing. These are checked when this
+# file is sourced.
+required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kernlab", "rgenoud")
 
 # Optional packages, checked by the module that uses them, e.g.
 # `check_packages("synthdid")` at the top of 23_est_sdid.R (appendix only).
@@ -166,15 +169,12 @@ required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kern
 # the solver behind scinference's lsei_type 2 (limSolve, 41_conformal_cwz.R).
 # haven reads the Stata 13+ TRADHIST file in the standalone 16_trade_exposure.R
 # (foreign reads only up to Stata 12).
-# MSCMT (Becker and Klößner 2018) checks the optimality of Synth's one-stage V
-# search in 37_mscmt_check.R (binary from Posit Package Manager for R 4.4).
 # scinference (Wüthrich; GitHub kwuthrich/scinference, commit 567c688, pinned
 # in renv.lock) runs the conformal inference of Chernozhukov, Wüthrich and Zhu
 # (2021) for the full-path design in 41_conformal_cwz.R.
 # ggplot2 draws the thesis figures in 40_outputs.R (user request 2026-10-26:
 # ggplot2 only; already in renv.lock as a dependency of augsynth).
-optional_packages <- c("synthdid", "LowRankQP", "quadprog", "haven", "MSCMT", "scinference",
-                       "ggplot2")
+optional_packages <- c("synthdid", "LowRankQP", "quadprog", "haven", "scinference", "ggplot2")
 # Both lists are also declared in _dependencies.R so that renv detects them.
 
 check_packages <- function(packages = required_packages) {
@@ -224,6 +224,35 @@ with_seed <- function(expr, seed = analysis_seed) {
   })
   set.seed(seed)
   expr
+}
+
+# ---------------------------------------------------------------------------
+# Parallel R processes (in-space placebos of the one-stage V search)
+# ---------------------------------------------------------------------------
+
+#' Number of parallel R processes for `n` tasks: the environment variable
+#' SCM_WORKERS (default 6; 1 runs everything in this process), at most `n`.
+#' Each process needs about 0.2-0.3 GB of memory.
+worker_count <- function(n) {
+  w <- suppressWarnings(as.integer(Sys.getenv("SCM_WORKERS", "6")))
+  if (is.na(w) || w < 1L) stop("SCM_WORKERS must be a positive integer.", call. = FALSE)
+  min(w, n)
+}
+
+#' lapply() over `X` on `worker_count(length(X))` parallel R processes
+#'
+#' The processes get this session's library paths (the renv library with the
+#' pinned packages) and the global objects named in `export`; `FUN` may use
+#' nothing else from the global environment. As long as `FUN` sets its own
+#' seed for each element, the results equal those of lapply().
+parallel_lapply <- function(X, FUN, export = character()) {
+  n <- worker_count(length(X))
+  if (n <= 1L) return(lapply(X, FUN))
+  cl <- parallel::makeCluster(n)
+  on.exit(parallel::stopCluster(cl), add = TRUE)
+  parallel::clusterCall(cl, function(paths) invisible(.libPaths(paths)), .libPaths())
+  parallel::clusterExport(cl, export, envir = globalenv())
+  parallel::parLapplyLB(cl, X, FUN, chunk.size = 1L)
 }
 
 # ---------------------------------------------------------------------------

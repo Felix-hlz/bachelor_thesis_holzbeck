@@ -24,23 +24,23 @@
 # placebo objects are saved as placebos_<outcome>.rds; the permutation test
 # (30_inference.R, Synth::synth_mspe_test()) reads them and paths.csv. The in-time
 # placebo and leave-one-out have no package function and call fit_synth().
-# R/36_placebo_check.R refits the placebos with fit_synth() as a check.
-# One-stage V designs (the `blocks` candidates; since 2026-10-12, user
-# decision following the supervisor's advice): every fit searches V from
-# several starting values (20_ `multistart_synth()`), and the in-space
-# placebos run through 20_ `multistart_placebos()`, the package's placebo loop
-# with the same search, so every placebo unit is fitted like West10. Each
-# start's pre-period loss is saved in v_multistart.csv (one row per run and
-# start; round 0 = Synth's own two starts), and fit.csv reports the search
-# (`v_search`) and the pre-RMSPE of Synth's own starts
-# (`rmspe_pre_synth_starts`).
+# One-stage V designs (the `blocks` candidates; user decisions 2026-10-12,
+# following the supervisor's advice, and 2026-11-08): every fit searches V with
+# multiple starts and, separately, genoud, and keeps the better V (20_
+# `multistart_synth()`); the in-space placebos run through 20_
+# `multistart_placebos()`, the package's placebo loop with the same search on
+# parallel R processes (SCM_WORKERS), so every placebo unit is fitted like
+# West10. Each search's pre-period loss is saved in v_multistart.csv (one row
+# per run and search: `search` "synth" for Synth's own two starts, "restart",
+# "genoud"), and fit.csv reports the search (`v_search`) and the pre-RMSPE of
+# Synth's own starts (`rmspe_pre_synth_starts`).
 # Variants with `checks = "fit_only"` are fitted by run_robustness.R.
 #
 # Needs only the prepared panels (no raw data) and, for `selected`,
 # Output/selection/selection.csv. A few seconds per variant under direct
-# weights; about 15 minutes for an arm-1 `blocks` design until 2026-10-12
-# (optimx "All" V search per run), about five times that with the multiple
-# starts (about 5 minutes per fit). Run from the repository root, with the
+# weights; about 10 minutes per fit for an arm-1 `blocks` design (multiple
+# starts about 5.5, genoud about 5), the in-space placebos in parallel. Run
+# from the repository root, with the
 # variant ids as arguments (default: `selected`):
 #   Rscript SCM_Main/run_headline.R
 #   Rscript SCM_Main/run_headline.R spill_trade rate
@@ -101,15 +101,11 @@ run_placebos <- function(fit, spec) {
          "placebo; no package placebo route.", call. = FALSE)
   }
   multistart <- fit$extra$v_multistart_settings
-  # A design with a fixed donor order (since 2026-11-07; 01_
-  # `design_donor_orders`) runs its placebos on the dataprep object in that
-  # column order, so every placebo donor's column takes West10 as in the main
-  # fit's order (as 38_ does for each order); otherwise the ascending objects.
-  dp <- placebo_dataprep(fit)
-  so <- if (is.null(fit$extra$synth_search)) fit$extra$synth_main else fit$extra$synth_search
-  placebos <- if (!is.null(multistart) && multistart$starts > 0) {
-    # Multiple-start V search (since 2026-10-12): the package's placebo loop
-    # with the same search for every placebo (20_ `multistart_placebos()`).
+  dp <- fit$extra$dataprep_main
+  so <- fit$extra$synth_main
+  placebos <- if (!is.null(multistart)) {
+    # One-stage V search: the package's placebo loop with the same search for
+    # every placebo (20_ `multistart_placebos()`).
     multistart_placebos(so, dp, spec$treatment_year, fit$extra$synth_args, multistart, spec$seed)
   } else {
     with_seed(seed = spec$seed, quietly(do.call(Synth::synth_placebos, c(
@@ -130,15 +126,9 @@ run_placebos <- function(fit, spec) {
   placebos
 }
 
-#' The dataprep object the in-space placebos run on: in the design's donor
-#' order if it has one (20_ `fit_synth()`, `dataprep_search`), else ascending
-placebo_dataprep <- function(fit) {
-  if (is.null(fit$extra$dataprep_search)) fit$extra$dataprep_main else fit$extra$dataprep_search
-}
-
 #' Path of placebo `i` (treated = the donor's own outcome)
 placebo_path <- function(placebos, i, fit) {
-  treated <- as.numeric(placebo_dataprep(fit)$Y0plot[, i])
+  treated <- as.numeric(fit$extra$dataprep_main$Y0plot[, i])
   gap <- placebos$placebos[[i]]$gap
   data.frame(year = fit$path$year, treated = treated, synthetic = treated - gap, gap = gap,
              period = fit$path$period)

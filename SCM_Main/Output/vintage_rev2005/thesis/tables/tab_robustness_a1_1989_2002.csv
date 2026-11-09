@@ -1,0 +1,9 @@
+"row","rmspe_pre","gap","within","p_value","gap_loo_min","gap_loo_max"
+"Full outcome path (headline)",2.48376066635282,-0.541905158849374,TRUE,0.647058823529412,,
+"3 outcome blocks + covariates",2.75166718122824,2.31432396080881,TRUE,0.764705882352941,,
+"Trade-exposed donors excluded",4.49258497507204,0.844558148006816,TRUE,0.923076923076923,,
+"First treated year 1990",2.42087118793055,-0.544127511949475,TRUE,,,
+"Backdated to 1984",1.69096058395266,-13.0752350712857,TRUE,,,
+"STAN-8 donors from 1976",2.6926510830861,-2.8640996873626,TRUE,,,
+"Leave-one-out (range)",,,,,-12.4498000338926,0.674671657896536
+"Investment rate (pp of GDP), Full outcome path (headline)",0.774649569347925,-0.479164573789398,,0.588235294117647,,

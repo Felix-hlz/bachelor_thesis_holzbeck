@@ -1,7 +1,7 @@
 \begin{longtabs}[caption = {Robustness table: all registered fits}, label = {tab:robustness-all},
-  remark{Note} = {Mean gap 1989\textendash 2006 in log points (investment-rate rows: percentage points of nominal GDP). Checks: full = placebos, permutation test, in-time placebo and leave-one-out; fit = one fit. Within placebo range: the mean gap lies inside the range of the headline's placebo mean gaps for the same series (index scale only). MO: multiple-outcome SCM; AUT: Austria; trade-exposed: donors whose merchandise trade with West Germany is at least 10\% of their GDP (mean 1984\textendash 1988). Genoud V search: the same design refitted with Synth's genoud option, reported because the estimator selection found the project's V search unreliable for it (the genoud refit fits the pre-period more than 1\% better).}]{
+  remark{Note} = {Mean gap 1989\textendash 2006 in log points (investment-rate rows: percentage points of nominal GDP). Checks: full = placebos, permutation test, in-time placebo and leave-one-out; fit = one fit. Within placebo range: the mean gap lies inside the range of the headline's placebo mean gaps for the same series (index scale only). MO: multiple-outcome SCM; AUT: Austria; trade-exposed: donors whose merchandise trade with West Germany is at least 10\% of their GDP (mean 1984\textendash 1988).}]{
   colspec = {X[l] l l *{3}{r}},
-  hline{15} = {\lightrulewidth},
+  hline{14} = {\lightrulewidth},
   rowhead = 1,
   cells = {font = \small},
   hline{1,Z} = {\heavyrulewidth},
@@ -13,9 +13,8 @@
 \SetCell[c=6]{l} \textit{Arm 1: new fixed assets, 16 OECD donors (GFCF)} & & & & & \\
 \quad Full outcome path (headline) & New fixed assets & full & 2.48 & $-$4.04 & yes \\
 \quad 1 outcome block + covariates & New fixed assets & full & 3.22 & $-$0.68 & yes \\
-\quad 2 outcome blocks + covariates & New fixed assets & full & 2.75 & $-$0.78 & yes \\
-\quad 3 outcome blocks + covariates & New fixed assets & full & 3.11 & $-$4.72 & yes \\
-\quad 3 outcome blocks + covariates, genoud V search & New fixed assets & fit & 2.75 & $-$0.71 & yes \\
+\quad 2 outcome blocks + covariates & New fixed assets & full & 2.75 & $-$0.53 & yes \\
+\quad 3 outcome blocks + covariates & New fixed assets & full & 2.75 & $-$0.71 & yes \\
 \quad STAN-8 donors from 1976 & New fixed assets & fit & 2.69 & $-$4.49 & yes \\
 \quad First treated year 1990 & New fixed assets & fit & 2.42 & $-$4.04 & yes \\
 \quad Backdated to 1984 & New fixed assets & fit & 1.69 & $-$17.83 & yes \\
@@ -29,8 +28,8 @@
 \quad  & Producing ind. & full & 2.24 & $-$21.60 & yes \\
 \quad  & Services & full & 2.67 & 4.26 & yes \\
 \quad 1 outcome block + covariates & Total & full & 2.58 & $-$3.77 & yes \\
-\quad  & Agriculture & full & 3.09 & $-$19.56 & yes \\
-\quad  & Producing ind. & full & 2.63 & $-$26.39 & yes \\
+\quad  & Agriculture & full & 2.88 & $-$19.86 & yes \\
+\quad  & Producing ind. & full & 2.63 & $-$26.19 & yes \\
 \quad  & Services & full & 2.67 & 4.26 & yes \\
 \quad First treated year 1990 & Total & fit & 2.54 & $-$0.81 & yes \\
 \quad  & Agriculture & fit & 2.75 & $-$20.44 & yes \\

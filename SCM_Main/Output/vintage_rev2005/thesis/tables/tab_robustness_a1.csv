@@ -1,7 +1,6 @@
 "row","rmspe_pre","gap","within","p_value","gap_loo_min","gap_loo_max"
 "Full outcome path (headline)",2.48376066635282,-4.04134102691017,TRUE,0.411764705882353,,
-"3 outcome blocks + covariates",3.11473035055785,-4.71617587002415,TRUE,0.529411764705882,,
-"3 outcome blocks + covariates, genoud V search",2.75166718122824,-0.711013496567725,TRUE,,,
+"3 outcome blocks + covariates",2.75166718122824,-0.711013496567725,TRUE,0.588235294117647,,
 "Trade-exposed donors excluded",4.49258497507204,-2.49563089740899,TRUE,0.769230769230769,,
 "First treated year 1990",2.42087118793055,-4.04357203800244,TRUE,,,
 "Backdated to 1984",1.69096058395266,-17.8256526504135,TRUE,,,

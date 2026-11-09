@@ -128,7 +128,7 @@ read_run_paths <- function(spec) {
 }
 
 #' The package's placebo object of one outcome (Synth::synth_placebos()),
-#' after the saved-specification check (also read directly by 36_)
+#' after the saved-specification check
 read_placebos <- function(spec, outcome) {
   file <- file.path(scm_root, "Output", spec$output_dir, paste0("placebos_", outcome, ".rds"))
   if (!file.exists(file)) {

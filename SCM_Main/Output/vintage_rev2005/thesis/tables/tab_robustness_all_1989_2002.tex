@@ -1,0 +1,118 @@
+\begin{longtabs}[caption = {Robustness table: all registered fits, 1989\textendash 2002}, label = {tab:robustness-all-1989-2002},
+  remark{Note} = {Mean gap 1989\textendash 2002 in log points (investment-rate rows: percentage points of nominal GDP). Checks: full = placebos, permutation test, in-time placebo and leave-one-out; fit = one fit. Within placebo range: the mean gap lies inside the range of the headline's placebo mean gaps for the same series (index scale only). MO: multiple-outcome SCM; AUT: Austria; trade-exposed: donors whose merchandise trade with West Germany is at least 10\% of their GDP (mean 1984\textendash 1988).}]{
+  colspec = {X[l] l l *{3}{r}},
+  hline{14} = {\lightrulewidth},
+  rowhead = 1,
+  cells = {font = \small},
+  hline{1,Z} = {\heavyrulewidth},
+  hline{2} = {\lightrulewidth},
+  column{1} = {leftsep = 0pt}, column{Z} = {rightsep = 0pt},
+  width = \textwidth,
+}
+ & {\\Series} & {\\Checks} & {Pre-\\RMSPE} & {Mean\\gap} & {In placebo\\range} \\
+\SetCell[c=6]{l} \textit{Arm 1: new fixed assets, 16 OECD donors (GFCF)} & & & & & \\
+\quad Full outcome path (headline) & New fixed assets & full & 2.48 & $-$0.54 & yes \\
+\quad 1 outcome block + covariates & New fixed assets & full & 3.22 & 2.21 & yes \\
+\quad 2 outcome blocks + covariates & New fixed assets & full & 2.75 & 2.54 & yes \\
+\quad 3 outcome blocks + covariates & New fixed assets & full & 2.75 & 2.31 & yes \\
+\quad STAN-8 donors from 1976 & New fixed assets & fit & 2.69 & $-$2.86 & yes \\
+\quad First treated year 1990 & New fixed assets & fit & 2.42 & $-$0.54 & yes \\
+\quad Backdated to 1984 & New fixed assets & fit & 1.69 & $-$13.08 & yes \\
+\quad Trade-exposed donors excluded & New fixed assets & full & 4.49 & 0.84 & yes \\
+\quad Investment rate (pp of GDP) & New fixed assets & full & 0.77 & $-$0.48 & -- \\
+\quad MO: new fixed assets + real GDP + trade & New fixed assets & fit & 2.64 & $-$2.70 & yes \\
+\quad Tian et al. outcomes, concatenated & New fixed assets & fit & 5.43 & $-$12.61 & yes \\
+\SetCell[c=6]{l} \textit{Arm 2: new fixed assets by branch, 8 STAN donors} & & & & & \\
+\quad Full outcome path (headline) & Total & full & 2.55 & $-$0.38 & yes \\
+\quad  & Agriculture & full & 2.80 & $-$16.83 & yes \\
+\quad  & Producing ind. & full & 2.24 & $-$16.45 & yes \\
+\quad  & Services & full & 2.67 & 5.91 & yes \\
+\quad 1 outcome block + covariates & Total & full & 2.58 & $-$2.09 & yes \\
+\quad  & Agriculture & full & 2.88 & $-$16.62 & yes \\
+\quad  & Producing ind. & full & 2.63 & $-$21.62 & no \\
+\quad  & Services & full & 2.67 & 5.91 & yes \\
+\quad First treated year 1990 & Total & fit & 2.54 & 1.25 & yes \\
+\quad  & Agriculture & fit & 2.75 & $-$17.13 & yes \\
+\quad  & Producing ind. & fit & 2.16 & $-$16.95 & yes \\
+\quad  & Services & fit & 2.59 & 6.10 & yes \\
+\quad Backdated to 1984 & Total & fit & 0.79 & $-$12.18 & yes \\
+\quad  & Agriculture & fit & 2.47 & $-$21.38 & yes \\
+\quad  & Producing ind. & fit & 2.02 & $-$29.16 & no \\
+\quad  & Services & fit & 1.19 & $-$11.63 & yes \\
+\quad Trade-exposed donors excluded & Total & full & 3.53 & 2.90 & yes \\
+\quad  & Agriculture & full & 5.93 & $-$5.22 & yes \\
+\quad  & Producing ind. & full & 2.36 & $-$14.84 & yes \\
+\quad  & Services & full & 4.69 & 10.04 & yes \\
+\quad Investment rate (pp of GDP) & Total & full & 0.38 & 0.86 & -- \\
+\quad  & Agriculture & full & 0.10 & $-$0.01 & -- \\
+\quad  & Producing ind. & full & 0.14 & $-$0.83 & -- \\
+\quad  & Services & full & 0.41 & 1.19 & -- \\
+\quad MO, concatenated & Total & full & 2.96 & $-$6.21 & yes \\
+\quad  & Agriculture & full & 4.73 & $-$5.42 & yes \\
+\quad  & Producing ind. & full & 3.14 & $-$24.30 & no \\
+\quad  & Services & full & 3.49 & $-$2.20 & yes \\
+\quad MO, averaged & Total & full & 5.02 & $-$8.27 & yes \\
+\quad  & Agriculture & full & 9.38 & $-$6.26 & yes \\
+\quad  & Producing ind. & full & 4.19 & $-$17.03 & yes \\
+\quad  & Services & full & 7.66 & $-$6.98 & yes \\
+\quad MO, combined & Total & full & 3.43 & $-$7.11 & yes \\
+\quad  & Agriculture & full & 5.96 & $-$5.61 & yes \\
+\quad  & Producing ind. & full & 3.69 & $-$18.85 & yes \\
+\quad  & Services & full & 5.25 & $-$5.16 & yes \\
+\quad MO + real GDP, concatenated & Total & full & 3.22 & $-$8.59 & yes \\
+\quad  & Agriculture & full & 4.21 & $-$9.04 & yes \\
+\quad  & Producing ind. & full & 3.39 & $-$24.75 & no \\
+\quad  & Services & full & 3.78 & $-$5.06 & yes \\
+\quad MO + real GDP, averaged & Total & full & 3.65 & $-$11.23 & yes \\
+\quad  & Agriculture & full & 7.66 & $-$8.73 & yes \\
+\quad  & Producing ind. & full & 5.25 & $-$17.21 & yes \\
+\quad  & Services & full & 6.32 & $-$11.04 & yes \\
+\quad MO + real GDP, combined & Total & full & 2.99 & $-$9.63 & yes \\
+\quad  & Agriculture & full & 4.80 & $-$8.28 & yes \\
+\quad  & Producing ind. & full & 4.49 & $-$19.45 & yes \\
+\quad  & Services & full & 4.59 & $-$8.29 & yes \\
+\quad MO, concatenated, trade-exposed excluded & Total & fit & 3.91 & 2.10 & yes \\
+\quad  & Agriculture & fit & 7.08 & $-$1.15 & yes \\
+\quad  & Producing ind. & fit & 3.19 & $-$13.57 & yes \\
+\quad  & Services & fit & 5.30 & 5.45 & yes \\
+\quad MO, averaged, trade-exposed excluded & Total & fit & 5.26 & $-$7.72 & yes \\
+\quad  & Agriculture & fit & 10.16 & $-$4.37 & yes \\
+\quad  & Producing ind. & fit & 4.15 & $-$17.30 & yes \\
+\quad  & Services & fit & 8.00 & $-$6.22 & yes \\
+\quad MO, combined, trade-exposed excluded & Total & fit & 4.61 & $-$3.22 & yes \\
+\quad  & Agriculture & fit & 7.84 & $-$2.60 & yes \\
+\quad  & Producing ind. & fit & 3.62 & $-$15.35 & yes \\
+\quad  & Services & fit & 6.71 & $-$0.95 & yes \\
+\quad MO + real GDP, concatenated, trade-exposed excl. & Total & fit & 3.86 & 0.17 & yes \\
+\quad  & Agriculture & fit & 7.18 & $-$2.69 & yes \\
+\quad  & Producing ind. & fit & 3.10 & $-$15.10 & yes \\
+\quad  & Services & fit & 5.41 & 3.42 & yes \\
+\quad MO + real GDP, averaged, trade-exposed excl. & Total & fit & 5.98 & $-$13.95 & yes \\
+\quad  & Agriculture & fit & 13.93 & $-$4.38 & yes \\
+\quad  & Producing ind. & fit & 4.65 & $-$19.73 & yes \\
+\quad  & Services & fit & 9.29 & $-$13.79 & yes \\
+\quad MO + real GDP, combined, trade-exposed excl. & Total & fit & 4.96 & $-$8.46 & yes \\
+\quad  & Agriculture & fit & 9.39 & $-$3.18 & yes \\
+\quad  & Producing ind. & fit & 3.76 & $-$17.87 & yes \\
+\quad  & Services & fit & 7.46 & $-$7.16 & yes \\
+\quad MO, concatenated, 1970–1988, no AUT & Total & full & 4.66 & $-$13.18 & yes \\
+\quad  & Agriculture & full & 7.27 & $-$22.39 & yes \\
+\quad  & Producing ind. & full & 7.33 & $-$25.21 & no \\
+\quad  & Services & full & 4.75 & $-$10.09 & yes \\
+\quad MO, averaged, 1970–1988, no AUT & Total & full & 5.78 & $-$18.49 & yes \\
+\quad  & Agriculture & full & 8.81 & $-$22.98 & yes \\
+\quad  & Producing ind. & full & 8.04 & $-$24.19 & no \\
+\quad  & Services & full & 6.49 & $-$17.54 & yes \\
+\quad MO, concatenated, no AUT & Total & fit & 2.84 & $-$4.44 & yes \\
+\quad  & Agriculture & fit & 5.76 & $-$4.39 & yes \\
+\quad  & Producing ind. & fit & 3.05 & $-$27.07 & no \\
+\quad  & Services & fit & 3.25 & 1.23 & yes \\
+\quad Tian et al. outcomes, concatenated & Total & fit & 6.11 & $-$16.77 & yes \\
+\quad  & Agriculture & fit & 9.39 & $-$20.18 & yes \\
+\quad  & Producing ind. & fit & 7.63 & $-$19.71 & yes \\
+\quad  & Services & fit & 6.84 & $-$16.97 & yes \\
+\quad Tian et al. outcomes, 1970–1988 & Total & fit & 5.70 & $-$16.95 & yes \\
+\quad  & Agriculture & fit & 10.62 & $-$21.31 & yes \\
+\quad  & Producing ind. & fit & 8.52 & $-$20.69 & yes \\
+\quad  & Services & fit & 5.96 & $-$16.78 & yes \\
+\end{longtabs}

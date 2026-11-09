@@ -1,0 +1,2 @@
+"variant","outcome","units","rank_package","p_value_package","rank_own","p_value_own","max_abs_gap_diff","max_abs_rmspe_pre_rel_diff","max_abs_ratio_rel_diff"
+"blocks3","gfcf_total",17,10,0.588235294117647,10,0.588235294117647,0.000000000000063948846218409,0.00000000000000133226762955019,0.00000000000000188737914186277
