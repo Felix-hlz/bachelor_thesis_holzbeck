@@ -41,8 +41,7 @@
 # The selected candidate's validation RMSPE is the minimum over candidates and
 # not an independent assessment of it.
 #
-# Outputs (Output/selection/; with SCM_COVARIATES=adh under
-# Output/covariates_adh/selection/, 01_specifications.R `output_rel()`):
+# Outputs (Output/selection/, 01_specifications.R `output_rel()`):
 #   selection_table.csv     one row per arm and candidate: windows, training,
 #                           validation and refit fit, post gap, donors,
 #                           `tied_with_best`, `selected`, `tie_break`
@@ -56,21 +55,16 @@
 #   Figures/selection_gaps.{pdf,png}  training-fit gaps of all candidates
 #   input_manifest.csv, session_info.txt  run record (write_run_record())
 #
-# Rate mode (user decisions 2026-10-06; argument `rate`): the same selection
-# for the outcome of the variant `rate` (nominal investment / nominal GDP, the
-# investment covariate dropped), i.e. `rate` on every candidate of
-# `selection_candidates_rate` (01_): the index candidates plus arm-2
-# `blocks2`, which only the index's normalization base excludes. The rate is
-# selected on its own holdout and does not change the index selection.
-# Outputs in Output/selection/rate/ (01_ `selection_rel()`); the selected
-# candidates are read by `selected_variants("nominal_rate")` and run with
-# `run_headline.R selected_rate` and `30_inference.R selected_rate`.
+# The selection is made once per arm, on the volume index. Every robustness
+# variant, the investment rate included, is built on the selected candidate
+# (01_ `robustness_base()`). The runner-up is the arm-1 complement run (01_
+# `complement_variant()`). Until 2026-11-10 the rate had a selection of its
+# own (argument `rate`); removed (user decision).
 #
 # Runtime: about 10 minutes per `blocks` fit (multiple starts about 5.5,
 # genoud about 5), two fits (training and refit) per candidate.
 # Run from the repository root (after 13_build_panel.R):
 #   Rscript SCM_Main/R/35_estimator_selection.R
-#   Rscript SCM_Main/R/35_estimator_selection.R rate
 
 if (sys.nframe() == 0L && !exists("scm_root")) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
@@ -109,13 +103,6 @@ training_specification <- function(spec, cutoff = selection_cutoff) {
   s
 }
 
-#' Specification of a candidate for the index or, in rate mode, the variant
-#' `rate` on that candidate (01_ `variant_specification(base = )`)
-candidate_specification <- function(arm, candidate, measure = "volume_index") {
-  if (measure == "nominal_rate") variant_specification(arm, "rate", base = candidate)
-  else variant_specification(arm, candidate)
-}
-
 #' Outcome blocks (or "annual") of a specification's main stage
 outcome_predictor_label <- function(spec) {
   if (spec$outcome_predictor == "path") {
@@ -133,12 +120,12 @@ top_weights <- function(fit) {
 }
 
 #' Training and refit of every candidate of one arm on its selection outcome
-run_selection_arm <- function(arm, measure = "volume_index") {
+run_selection_arm <- function(arm) {
   outcome <- selection_outcome[[arm]]
   validation_years <- seq.int(selection_cutoff, first_treated_year - 1L)
   rows <- balance <- weights <- paths <- list()
-  for (candidate in candidates_of(arm, measure)) {
-    full <- candidate_specification(arm, candidate, measure)
+  for (candidate in candidates_of(arm)) {
+    full <- variant_specification(arm, candidate)
     train <- training_specification(full)
     fits <- list(training = fit_synth(load_panel(train), train, outcome = outcome),
                  refit = fit_synth(load_panel(full), full, outcome = outcome))
@@ -245,13 +232,11 @@ draw_selection_gaps <- function(paths, table) {
 }
 
 if (sys.nframe() == 0L) {
-  args <- commandArgs(trailingOnly = TRUE)
-  if (length(setdiff(args, "rate"))) stop("The only argument is `rate`.", call. = FALSE)
-  measure <- if ("rate" %in% args) "nominal_rate" else "volume_index"
-  rel <- selection_rel(measure)
+  if (length(commandArgs(trailingOnly = TRUE))) stop("This script takes no arguments.", call. = FALSE)
+  rel <- selection_rel()
   dir <- file.path(scm_root, rel)
   assert_outputs_writable(rel)
-  res <- lapply(names(selection_candidates), run_selection_arm, measure = measure)
+  res <- lapply(names(selection_candidates), run_selection_arm)
   names(res) <- names(selection_candidates)
   bind <- function(part) {
     out <- do.call(rbind, lapply(res, `[[`, part))

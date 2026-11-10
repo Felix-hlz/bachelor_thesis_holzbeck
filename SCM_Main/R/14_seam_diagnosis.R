@@ -546,9 +546,10 @@ seam_concept_drift <- function(price) {
     x$mean_post_gap[x$outcome == "new_assets_total"]
   }
   runs <- tryCatch({
-    idx <- selected_variants()[["new_assets_branch"]]
-    own <- selected_variants("nominal_rate")[["new_assets_branch"]]
-    list(index = idx, rate_own = if (own == idx) "rate" else paste0("rate_on_", own))
+    # The rate follows the index selection (since 2026-11-10; until then it
+    # had a selection of its own, whose winner could differ), so `rate_own`
+    # is the plain `rate` run and equals the row on the index estimator.
+    list(index = selected_variants()[["new_assets_branch"]], rate_own = "rate")
   }, error = function(e) list(index = NA_character_, rate_own = NA_character_))
   row <- function(scale, unit, col, level_col, run, role) {
     d <- price[[col]]

@@ -51,11 +51,10 @@
 # default) also the two core determinants of investment missing from ADH's
 # growth-predictor set: the real long-term interest rate (cost of capital)
 # and real GDP growth (accelerator), averaged over the same windows. ADH's
-# original set stays available: environment variable SCM_COVARIATES=adh
-# (`covariate_base_set`), with outputs under Output/covariates_adh/. Under
-# "adh" the two investment covariates are reported in the balance table as
-# untargeted characteristics, never matched (the AMECO unemployment rate was
-# reported the same way until it was dropped later on 2026-10-05).
+# original set ("adh") is still defined but no run uses it (its switch was
+# retired on 2026-11-10, `covariate_base_set`). Under "adh" the two investment
+# covariates are reported in the balance table as untargeted characteristics,
+# never matched.
 #
 # This file writes nothing. It reads only Data/Prepared/shock_countries.csv
 # (when the `no_shock` variant is built), Data/Prepared/trade_exposure_wdeu.csv
@@ -393,18 +392,12 @@ format_special <- function(x) {
 #     gfcf_share, industry, schooling);
 #   - "<set>_without_invest" drops `gfcf_share` (variant `rate`, whose outcome
 #     it would equal); "none" has no covariates.
-# The base set of every run comes from the environment variable
-# SCM_COVARIATES ("investment" if unset), so every entry script can be run
-# with ADH's original set, e.g. in PowerShell
-#   $env:SCM_COVARIATES = "adh"; Rscript SCM_Main/R/35_estimator_selection.R
-# Runs with another base set write to Output/covariates_<set>/
-# (`output_root()`), never over the default results.
+# Every run uses the base set "investment". Until 2026-11-10 the environment
+# variable SCM_COVARIATES could select "adh", with outputs under
+# Output/covariates_adh/; the switch was retired (user decision) and its last
+# outputs are in Archive/simplification_2026-11-10/.
 covariate_base_sets <- c("investment", "adh")
-covariate_base_set <- Sys.getenv("SCM_COVARIATES", unset = "investment")
-if (!covariate_base_set %in% covariate_base_sets) {
-  stop("SCM_COVARIATES must be one of ", paste(covariate_base_sets, collapse = ", "), ".",
-       call. = FALSE)
-}
+covariate_base_set <- "investment"
 covariate_sets <- c(covariate_base_sets, paste0(covariate_base_sets, "_without_invest"), "none")
 investment_covariates <- c("real_long_rate", "real_gdp_growth")
 # Characteristics reported in the balance table but never matched (user
@@ -464,12 +457,9 @@ stage_covariates <- function(set, years) {
 }
 
 #' Output folder of the run, relative to Output/: none for the default
-#' (StaLa, covariate set "investment"); "vintage_rev2005" for the
-#' Revision-2005 run; "covariates_<set>" for another covariate set (below the
-#' vintage folder when both are set)
+#' (StaLa); "vintage_rev2005" for the Revision-2005 run
 output_root <- function() {
-  c(if (treated_vintage != "stala") paste0("vintage_", treated_vintage),
-    if (covariate_base_set != "investment") paste0("covariates_", covariate_base_set))
+  if (treated_vintage != "stala") paste0("vintage_", treated_vintage) else character()
 }
 
 #' Folder of the vintage's own prepared files, relative to Data/Prepared/ (none
@@ -615,28 +605,24 @@ selection_candidates <- list(
   gfcf_total = c("full_path", "blocks1", "blocks2", "blocks3"),
   new_assets_branch = c("full_path", "blocks1")
 )
-# Rate selection (user decisions 2026-10-06; 35_ with the argument `rate`):
-# the same estimator selection for the outcome of the variant `rate` (nominal
-# investment / nominal GDP, without the investment covariate), with the same
-# candidates plus arm-2 `blocks2`. For the index that candidate is excluded
-# only because its second training block equals the normalization base; the
-# rate is not normalized. Results in Output/selection/rate/.
-selection_candidates_rate <- list(
-  gfcf_total = c("full_path", "blocks1", "blocks2", "blocks3"),
-  new_assets_branch = c("full_path", "blocks1", "blocks2")
-)
-selection_measures <- c("volume_index", "nominal_rate")
+# One selection per arm, on the volume index. The variant `rate` follows it
+# (`robustness_base()`), as every other robustness variant does. Until
+# 2026-11-10 the rate had a selection of its own (35_ with the argument
+# `rate`, Output/selection/rate/); removed (user decision), last outputs in
+# Archive/simplification_2026-11-10/.
 
-#' Selection candidates of an arm for the index ("volume_index") or the rate
-candidates_of <- function(arm, measure = "volume_index") {
-  if (!measure %in% selection_measures) stop("Unknown selection measure: ", measure, call. = FALSE)
-  if (measure == "nominal_rate") selection_candidates_rate[[arm]] else selection_candidates[[arm]]
-}
+#' Selection candidates of an arm
+candidates_of <- function(arm) selection_candidates[[arm]]
 
-#' Relative output folder of a selection run (index or rate)
-selection_rel <- function(measure = "volume_index", ...) {
-  output_rel("selection", if (measure == "nominal_rate") "rate", ...)
-}
+#' Relative output folder of the selection
+selection_rel <- function(...) output_rel("selection", ...)
+
+# Arms with a complement: one extra full run (run_headline.R, 30_, 48_) on the
+# selection's runner-up, the best candidate that was not selected
+# (`complement_variant()`; user decision 2026-11-10, following the
+# supervisor's advice of 2026-10-12 to report a second design next to the
+# headline). Arm 2 has none.
+complement_arms <- "gfcf_total"
 # Arm 2 selects on its total; the selected estimator is applied to the branches.
 selection_outcome <- c(gfcf_total = "gfcf_total", new_assets_branch = "new_assets_total")
 # Ties (user decision 2026-10-02; README §2.0): candidates whose validation
@@ -709,8 +695,7 @@ base_specification <- function(arm) {
     outcome_blocks = NA_integer_,
     # With the full path the covariates only enter the balance table
     # (`v_selection = "direct"`).
-    # Covariate set (user decision 2026-10-05): "investment" unless
-    # SCM_COVARIATES selects ADH's original set ("adh").
+    # Covariate set (user decision 2026-10-05): "investment".
     covariates = covariate_base_set,
     v_selection = "direct",
     # Optimizer arguments of every Synth::synth() call and of the in-space
@@ -753,9 +738,9 @@ base_specification <- function(arm) {
       # weights from 0.001.
       relevant_weight = 0.01,
       conformal = TRUE,
-      # Level of the Synth 1.2-0 prediction band (39_conformal_band.R; user
-      # decision 2026-10-04): 90%. With 13 pre-period years (arm 2) a 95%
-      # band is infinite.
+      # Level of the conformal inference (user decision 2026-10-04): 90%.
+      # (Set for the Synth 1.2-0 prediction band of 39_conformal_band.R,
+      # removed 2026-11-10: with 13 pre-period years a 95% band is infinite.)
       conformal_alpha = 0.10,
       # Conformal inference of Chernozhukov, Wüthrich and Zhu (2021) with
       # scinference, full-path design only (41_conformal_cwz.R; user decision
@@ -1126,32 +1111,36 @@ form_deltas <- list(
 
 #' The selected candidate of each arm, named by arm
 #'
-#' Reads Output/selection/selection.csv (index) or
-#' Output/selection/rate/selection.csv (rate, since 2026-10-06), written by
-#' 35_estimator_selection.R, and checks it against the candidates.
-selected_variants <- function(measure = "volume_index") {
-  path <- file.path(scm_root, selection_rel(measure, "selection.csv"))
+#' Reads Output/selection/selection.csv, written by 35_estimator_selection.R,
+#' and checks it against the candidates. `column`: "selected" (the headline)
+#' or "runner_up" (the best candidate not selected).
+selected_variants <- function(column = "selected") {
+  path <- file.path(scm_root, selection_rel("selection.csv"))
   if (!file.exists(path)) {
-    stop("Missing ", path, ". Run R/35_estimator_selection.R",
-         if (measure == "nominal_rate") " rate", " first.", call. = FALSE)
+    stop("Missing ", path, ". Run R/35_estimator_selection.R first.", call. = FALSE)
   }
   x <- utils::read.csv(path)
-  require_columns(x, c("arm", "selected"), "selection.csv")
+  require_columns(x, c("arm", column), "selection.csv")
   if (!setequal(x$arm, names(selection_candidates)) || anyDuplicated(x$arm) ||
-      !all(mapply(function(a, v) v %in% candidates_of(a, measure), x$arm, x$selected))) {
-    stop("selection.csv: expected one selected candidate per arm.", call. = FALSE)
+      !all(mapply(function(a, v) v %in% candidates_of(a), x$arm, x[[column]]))) {
+    stop("selection.csv: expected one ", column, " candidate per arm.", call. = FALSE)
   }
-  stats::setNames(x$selected, x$arm)
+  stats::setNames(x[[column]], x$arm)
+}
+
+#' The complement of an arm: the selection's runner-up (`complement_arms`)
+complement_variant <- function(arm) {
+  if (!arm %in% complement_arms) stop(arm, " has no complement run.", call. = FALSE)
+  selected_variants("runner_up")[[arm]]
 }
 
 #' Arm-variant pairs of an entry script's arguments
 #'
 #' A variant id runs in every arm it is defined for, "arm:variant" in that arm
 #' only; "selected" (the default) stands for the selected candidate of each
-#' arm (`selected_variants()`). "selected_rate" (since 2026-10-06) stands for
-#' the variant `rate` on the rate selection's candidate of each arm
-#' (`selected_variants("nominal_rate")`), in column `base`; where that is the
-#' index's selected candidate, `base` stays NA and the run is plain `rate`.
+#' arm (`selected_variants()`). "complement" (since 2026-11-10) stands for the
+#' selection's runner-up in the arms that have a complement run
+#' (`complement_variant()`).
 #' "<arm>:<variant>_on_<candidate>" (since 2026-10-12) builds a variant on a
 #' candidate (`on_candidate`) on that candidate, e.g.
 #' "gfcf_total:spill_trade_on_blocks3" (the id and output folder of
@@ -1164,12 +1153,11 @@ run_targets <- function(args, allow_base = FALSE) {
     if (grepl(":", v, fixed = TRUE)) {
       parts <- strsplit(v, ":", fixed = TRUE)[[1L]]
       # "<arm>:<variant>_on_<candidate>" (since 2026-10-12): a variant on a
-      # candidate other than the selected one, e.g. gfcf_total:rate_on_blocks3.
-      # The candidate is validated by variant_specification(), against the
-      # candidates of the variant's outcome measure (the rate also allows
-      # arm-2 `blocks2`); until 2026-10-21 it was checked here against the
-      # index candidates only, which rejected new_assets_branch:rate_on_blocks2.
-      on <- if (length(parts) == 2L) regmatches(parts[2L], regexec("^(.+)_on_(.+)$", parts[2L]))[[1L]]
+      # candidate other than the selected one, e.g.
+      # gfcf_total:spill_trade_on_blocks3. The candidate is validated by
+      # variant_specification(). No such run is part of the pipeline since
+      # 2026-11-10 (user decision: no variants on a non-selected design).
+      on <-if (length(parts) == 2L) regmatches(parts[2L], regexec("^(.+)_on_(.+)$", parts[2L]))[[1L]]
       base <- NA_character_
       if (length(on) == 3L && isTRUE(variant_registry[[on[2L]]]$on_candidate)) {
         parts[2L] <- on[2L]
@@ -1183,11 +1171,10 @@ run_targets <- function(args, allow_base = FALSE) {
     } else if (identical(v, "selected")) {
       s <- selected_variants()
       out[[length(out) + 1L]] <- data.frame(arm = names(s), variant = unname(s), base = NA_character_)
-    } else if (identical(v, "selected_rate")) {
-      s <- selected_variants("nominal_rate")
-      own <- s != selected_variants()[names(s)]
-      out[[length(out) + 1L]] <- data.frame(arm = names(s), variant = "rate",
-                                            base = ifelse(own, unname(s), NA_character_))
+    } else if (identical(v, "complement")) {
+      out[[length(out) + 1L]] <- data.frame(
+        arm = complement_arms, variant = unname(vapply(complement_arms, complement_variant, "")),
+        base = NA_character_)
     } else {
       if (is.null(variant_registry[[v]])) stop("Unknown variant: ", v, call. = FALSE)
       a <- intersect(names(arms), variant_registry[[v]]$arms)
@@ -1197,7 +1184,7 @@ run_targets <- function(args, allow_base = FALSE) {
   out <- unique(do.call(rbind, out))
   rownames(out) <- NULL
   if (!allow_base && any(!is.na(out$base))) {
-    stop("A target on a non-default base candidate (selected_rate, <arm>:<variant>_on_<candidate>) ",
+    stop("A target on a non-default base candidate (<arm>:<variant>_on_<candidate>) ",
          "is accepted only by run_headline.R and R/30_inference.R.", call. = FALSE)
   }
   out
@@ -1330,9 +1317,8 @@ multiout_delta <- function(combine_method, tian = FALSE, start_year = NULL, dono
 #' time and space allow), "conditional" (runs only if its trigger holds),
 #' "reference" (fitted and documented only; not used for results),
 #' "superseded" (replaced by the estimator selection of 2026-10-01; buildable
-#' for the diagnostics and the archive, not run), "rate_only" (a selection
-#' candidate built only as a base of `rate` for the rate selection; since
-#' 2026-10-06), "todo" (cannot be built yet). `checks` (README §2.1): "full"
+#' for the diagnostics and the archive, not run), "todo" (cannot be built
+#' yet). `checks` (README §2.1): "full"
 #' = fit, ADH Tables 1-2, in-space placebos with the permutation test
 #' (30_inference.R), in-time placebo and leave-one-out; "fit_only" = the main
 #' fit, reported in the robustness table. `delta(a)` receives the arm definition.
@@ -1398,16 +1384,11 @@ variant_registry <- list(
                  "base of the robustness variants where selected (robustness_base())")
   ),
   blocks1 = blocks_variant(1L, both_arms),
-  # Arm 1 for the index; arm 2's second training block (1976-1978) equals the
+  # Arm 1 only: arm 2's second training block (1976-1978) equals the
   # normalization base and is constant (100; about 0 under the log scale
-  # since 2026-10-24). In arm 2 status "rate_only"
-  # (since 2026-10-06): built only as a base of `rate` for the rate selection
-  # (`selection_candidates_rate`), never by `arm_specifications()`.
-  blocks2 = modifyList(blocks_variant(2L, both_arms), list(
-    status = c(gfcf_total = "ready", new_assets_branch = "rate_only"),
-    note = paste("full checks are run for the selected candidate only (user decision 2026-10-01);",
-                 "arm 2: candidate of the rate selection only (2026-10-06)")
-  )),
+  # since 2026-10-24). (Until 2026-11-10 arm 2 had it with status
+  # "rate_only", as a candidate of the rate's own selection.)
+  blocks2 = blocks_variant(2L, "gfcf_total"),
   blocks3 = blocks_variant(3L, "gfcf_total"),
   # `two_avg` (superseded Alternative 2: two outcome averages 1976-1984 and
   # 1985-1988 plus the covariates, Synth's default V search) was removed on
@@ -1602,6 +1583,19 @@ variant_registry <- list(
     delta = function(a) c(multiout_delta("concat")(a), list(excluded_donors = "AUT")),
     status = "reference"
   ),
+  # The investment rate with the concatenated multiple-outcome SCM (user
+  # decision 2026-11-10): the three branch rates (nominal branch investment /
+  # nominal total GDP) fitted jointly, de-meaned; the total rate is reported
+  # with the branch weights, not fitted. Fit only: rows of the robustness
+  # table (run_robustness.R), no run folder. The rate panel has no total GFCF,
+  # so only the arm's own outcomes are reported.
+  mo_concat_rate = variant_entry(
+    "new_assets_branch", "appendix", "none",
+    "as mo_concat on the investment rate (nominal investment / nominal GDP), 1976-1988",
+    delta = function(a) modifyList(multiout_delta("concat")(a),
+                                   list(outcome_measure = "nominal_rate", outcomes = a$outcomes)),
+    note = "the three branch rates share one denominator (total GDP); fit only"
+  ),
   # Tian et al.'s German exercise: their nine outcomes (their data replace
   # ADH's where both have a variable: CPI inflation instead of `infrate`) plus
   # the arm's investment series, concatenated, in levels. Each series is
@@ -1742,8 +1736,7 @@ variant_specification <- function(arm, variant, form = NULL, base = NULL) {
   }
   if (on_candidate) {
     candidate <- if (is.null(base)) robustness_base(a$arm) else base
-    # `rate` may also sit on the rate selection's extra candidates (arm-2 `blocks2`).
-    allowed <- candidates_of(a$arm, if (is.null(delta$outcome_measure)) "volume_index" else delta$outcome_measure)
+    allowed <- candidates_of(a$arm)
     if (length(candidate) != 1L || !candidate %in% allowed) {
       stop(variant, ": base must be a selection candidate of ", a$arm, " (",
            paste(allowed, collapse = ", "), ").", call. = FALSE)

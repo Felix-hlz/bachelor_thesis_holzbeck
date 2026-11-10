@@ -1,0 +1,18 @@
+"vintage","step","arguments","start","end","minutes","exit_status"
+"stala","R/15_shock_countries.R","","2026-11-10 08:21:22","2026-11-10 08:21:26",0.07,0
+"stala","R/16_trade_exposure.R","","2026-11-10 08:21:26","2026-11-10 08:21:36",0.17,0
+"stala","R/18_prepare_bond_yields.R","","2026-11-10 08:21:36","2026-11-10 08:21:40",0.07,0
+"stala","R/13_build_panel.R","","2026-11-10 08:21:40","2026-11-10 08:21:55",0.24,0
+"stala","R/35_estimator_selection.R","","2026-11-10 08:21:55","2026-11-10 09:17:01",55.1,0
+"stala","run_headline.R","selected spill_trade rate complement new_assets_branch:mo_concat new_assets_branch:mo_avg mo_combined mo_concat_plus_gdp mo_avg_plus_gdp mo_combined_plus_gdp mo_concat_1970 mo_avg_1970","2026-11-10 09:17:01","2026-11-10 10:29:31",72.5,0
+"stala","R/30_inference.R","selected spill_trade rate complement new_assets_branch:mo_concat new_assets_branch:mo_avg mo_combined mo_concat_plus_gdp mo_avg_plus_gdp mo_combined_plus_gdp mo_concat_1970 mo_avg_1970","2026-11-10 10:29:31","2026-11-10 10:30:22",0.86,0
+"stala","R/14_seam_diagnosis.R","","2026-11-10 10:30:22","2026-11-10 10:30:37",0.24,0
+"stala","R/41_conformal_cwz.R","","2026-11-10 10:30:37","2026-11-10 10:32:53",2.27,0
+"stala","R/42_mo_holdout.R","","2026-11-10 10:32:53","2026-11-10 10:33:31",0.63,0
+"stala","R/43_common_weights.R","","2026-11-10 10:33:31","2026-11-10 10:33:40",0.16,0
+"stala","R/44_spill_trade_holdout.R","","2026-11-10 10:33:40","2026-11-10 10:33:51",0.18,0
+"stala","R/45_mo_diagnostics.R","","2026-11-10 10:33:51","2026-11-10 10:34:21",0.5,0
+"stala","run_robustness.R","","2026-11-10 10:34:21","2026-11-10 11:19:33",45.2,0
+"stala","R/46_arm2_comparison_tables.R","","2026-11-10 11:19:33","2026-11-10 11:19:42",0.16,0
+"stala","R/48_backdate.R","","2026-11-10 11:19:42","2026-11-10 11:27:07",7.4,0
+"stala","R/40_outputs.R","","2026-11-10 11:27:07","2026-11-10 11:27:55",0.8,0

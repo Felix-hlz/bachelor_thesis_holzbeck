@@ -44,14 +44,14 @@
 # variant ids as arguments (default: `selected`):
 #   Rscript SCM_Main/run_headline.R
 #   Rscript SCM_Main/run_headline.R spill_trade rate
-# A variant on a candidate other than the selected one (since 2026-10-12; id
-# and folder `<variant>_on_<candidate>`), e.g. the arm-1 complement `blocks3`
-# with its spillover and rate variants:
-#   Rscript SCM_Main/run_headline.R gfcf_total:blocks3 gfcf_total:spill_trade_on_blocks3 gfcf_total:rate_on_blocks3
-# `selected_rate` (since 2026-10-06) runs `rate` on the rate selection's
-# candidate of each arm (35_ with `rate`); where that differs from the index
-# headline the run is `rate_on_<candidate>` in Output/<arm>/rate_on_<candidate>/:
-#   Rscript SCM_Main/run_headline.R selected_rate
+# `spill_trade` and `rate` are built on the selected design (01_
+# `robustness_base()`). `complement` (since 2026-11-10) runs the selection's
+# runner-up in arm 1 (01_ `complement_variant()`), the second design reported
+# next to the headline; it gets its own full run and no variants:
+#   Rscript SCM_Main/run_headline.R complement
+# A variant on a candidate other than the selected one can still be named as
+# `<arm>:<variant>_on_<candidate>` (since 2026-10-12); no such run is part of
+# the pipeline since 2026-11-10 (run_all.R).
 #
 # Multiple-outcome variants (estimator "multiout", 21_est_mult_outcomes.R;
 # user request 2026-10-08: leave-one-out and basic inference for the arm-2

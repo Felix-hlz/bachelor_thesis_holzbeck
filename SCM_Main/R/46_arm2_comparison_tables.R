@@ -3,15 +3,16 @@
 #
 # Rebuilds from saved outputs, without estimating anything, the tables that
 # compare
-#   - the separate fits: the headline `full_path`, one Synth fit per series
-#     (direct weights, levels), the total fitted on its own;
+#   - the separate fits: the headline (the selected design, 01_
+#     `selected_variants()`; `full_path` at present), one Synth fit per
+#     series, the total fitted on its own;
 #   - the multiple-outcome SCM on the three branches (`mo_concat`, `mo_avg`,
 #     `mo_combined`; 21_), the total reported with the branch weights;
 #   - the same plus total real GDP (index) as a matched series
 #     (`mo_concat_plus_gdp`, `mo_avg_plus_gdp`, `mo_combined_plus_gdp`).
 #
 # Tables (Output/tables/arm2_estimator_comparison/, one .csv and one .tex
-# each; with SCM_COVARIATES=adh under Output/covariates_adh/):
+# each):
 #   1 pre_fit        pre-treatment RMSPE 1976-1988, in the index unit (01_
 #                    `index_unit()`: log points since 2026-10-24, index
 #                    points until then)
@@ -57,9 +58,11 @@ column_labels <- c(new_assets_total = "Total", agriculture = "Agriculture",
                    producing_industry = "Producing ind.", services = "Services",
                    total_gfcf = "Total GFCF", branches_pooled = "Branches pooled")
 
-# Row groups: run id = row label.
+# Row groups: run id = row label. The separate fits are the arm's selected
+# design (01_ `selected_variants()`; `full_path` at present).
+headline <- selected_variants()[[arm]]
 main_groups <- list(
-  "Separate fits (headline)" = c(full_path = "One fit per series"),
+  "Separate fits (headline)" = stats::setNames("One fit per series", headline),
   "Multiple outcomes: branches" = c(mo_concat = "Concatenated", mo_avg = "Averaged",
                                     mo_combined = "Combined"),
   "Multiple outcomes: branches + real GDP" = c(mo_concat_plus_gdp = "Concatenated",

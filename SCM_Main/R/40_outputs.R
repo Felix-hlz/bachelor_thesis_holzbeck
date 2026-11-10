@@ -119,8 +119,7 @@
 # 14_'s seam_concept_drift.csv; the common-weights total reproduces the
 # headline.
 #
-# Outputs (Output/thesis/; with SCM_COVARIATES=adh under
-# Output/covariates_adh/thesis/):
+# Outputs (Output/thesis/):
 #   figures/<id>.pdf, figures/<id>.png
 #   tables/<id>.tex, tables/<id>.csv
 #   catalogue.csv   one row per item: file, ADH counterpart, proposed place,
@@ -275,6 +274,7 @@ variant_label <- c(
   mo_concat_1970 = paste0("MO, concatenated, 1970", en, "1988, no AUT"),
   mo_avg_1970 = paste0("MO, averaged, 1970", en, "1988, no AUT"),
   mo_concat_noaut = "MO, concatenated, no AUT",
+  mo_concat_rate = "MO, concatenated, investment rate (pp of GDP)",
   mo_tian = "Tian et al. outcomes, concatenated",
   mo_tian_1970 = paste0("Tian et al. outcomes, 1970", en, "1988"),
   mo_concat_gdp = a1_text("MO: GFCF + real GDP + trade", "MO: new fixed assets + real GDP + trade")
@@ -358,9 +358,7 @@ load_run <- function(arm, variant, conformal = FALSE, spec = variant_specificati
   if (conformal) {
     h$cwz <- read_run(spec, "inference", "cwz_summary.csv",
                       required = c("outcome", "run", "T0", "T1", "p_joint_mb", "p_joint_mb_min",
-                                   "years_rejected"))
-    h$band <- read_run(spec, "inference", "conformal_summary.csv",
-                       required = c("outcome", "run", "n_post", "post_outside", "q"))
+                                   "years_rejected", "p_year_min", "alpha"))
   }
   check_run(h)
   h
@@ -959,10 +957,12 @@ fig_loo <- function(h) {
 # Extension figures
 # ---------------------------------------------------------------------------
 
-#' Rate run on an arm's own rate selection (`selected_rate`), checked
+#' Rate run of an arm, checked. The variant `rate` is built on the arm's
+#' selected design (01_ `robustness_base()`; since 2026-11-10 the rate has no
+#' selection of its own).
 load_rate <- function(arm) {
-  base <- unname(selected_variants("nominal_rate")[[arm]])
-  spec <- variant_specification(arm, "rate", base = if (base == "full_path") NULL else base)
+  base <- unname(selected_variants()[[arm]])
+  spec <- variant_specification(arm, "rate")
   paths <- read_run(spec, "paths.csv", required = path_cols)
   fit <- read_run(spec, "fit.csv", required = c("outcome", "rmspe_pre", "mean_post_gap",
                                                  "mean_post_gap_pct_of_synthetic"))
@@ -2129,33 +2129,29 @@ tab_conformal <- function(h1, h2) {
     o <- rows$outcome[i]
     cm <- h$cwz[h$cwz$outcome == o & h$cwz$run == "main", ]
     ci <- h$cwz[h$cwz$outcome == o & h$cwz$run == "in_time", ]
-    bm <- h$band[h$band$outcome == o & h$band$run == "main", ]
-    bi <- h$band[h$band$outcome == o & h$band$run == "in_time", ]
     t <- h$test[h$test$outcome == o, ]
-    check(nrow(cm) == 1L && nrow(ci) == 1L && nrow(bm) == 1L && nrow(bi) == 1L,
+    check(nrow(cm) == 1L && nrow(ci) == 1L,
           "conformal summaries: one main and one in-time row expected for ", o, ".")
     check(close_to(cm$mean_post_gap, t$mean_post_gap), o, ": CWZ and permutation gaps differ.")
+    # A single year can be rejected only if 1 / (T0 + 1) <= alpha (41_).
     data.frame(arm = h$arm, outcome = o, mean_gap = t$mean_post_gap, p_perm = t$p_value,
                p_perm_min = 1 / t$units, p_cwz = cm$p_joint_mb, p_cwz_min = cm$p_joint_mb_min,
                cwz_rejected = cm$years_rejected, post_years = cm$T1,
-               band_outside = bm$post_outside,
-               in_time_years = bi$n_post, in_time_band_outside = bi$post_outside,
-               in_time_band_finite = is.finite(bi$q), in_time_cwz_rejected = ci$years_rejected)
+               in_time_years = ci$T1, in_time_cwz_possible = ci$p_year_min <= ci$alpha,
+               in_time_cwz_rejected = ci$years_rejected)
   }))
-  in_time <- ifelse(value$in_time_band_finite,
-                    sprintf("%d / %d of %d", value$in_time_band_outside, value$in_time_cwz_rejected,
-                            value$in_time_years),
-                    "infinite")
+  in_time <- ifelse(value$in_time_cwz_possible,
+                    sprintf("%d of %d", value$in_time_cwz_rejected, value$in_time_years),
+                    "--")
   # The smallest attainable p-values go into the note (catalogue).
   cells <- cbind(num(value$mean_gap, 1), num(value$p_perm, 3), num(value$p_cwz, 3),
                  sprintf("%d of %d", value$cwz_rejected, value$post_years),
-                 sprintf("%d of %d", value$band_outside, value$post_years),
                  in_time)
   stub <- ifelse(value$arm == "gfcf_total", a1_text("Arm 1: GFCF", "Arm 1: new fixed assets"),
                  paste("Arm 2:", series_label[value$outcome]))
   tex <- tblr_body(c("Mean\ngap", "Permutation\np-value", "CWZ joint\np-value",
-                     "CWZ years\nrejected", "Band: years\noutside", "In-time:\nband / CWZ"),
-                   stub, cells, "X[l] *{6}{r}")
+                     "CWZ years\nrejected", "In-time: CWZ\nyears rejected"),
+                   stub, cells, "X[l] *{5}{r}")
   write_table("tab_conformal", tex, value)
 }
 
@@ -2453,7 +2449,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
               "placebo mean gaps for that series.")),
     mk("tab_robustness_all", "table", "extension", "appendix",
        "Robustness table: all registered fits (complete longtable with its own caption and note)", ""),
-    mk("tab_conformal", "table", "extension (Chernozhukov et al. 2021; Synth 1.2-0)", "appendix",
+    mk("tab_conformal", "table", "extension (Chernozhukov et al. 2021)", "appendix",
        "Conformal inference for the headline fits, compared with the permutation test",
        paste0("Mean gap 1989\\textendash 2002 in log points. Permutation: the ADH test of the headline ",
               sprintf("(smallest attainable p %s in arm 1, %s in arm 2). ", num(1 / h1$test$units[1], 3),
@@ -2462,10 +2458,9 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
               sprintf("(smallest attainable p %s and %s) ",
                       num(h1$cwz$p_joint_mb_min[h1$cwz$run == "main"][1], 3),
                       num(h2$cwz$p_joint_mb_min[h2$cwz$run == "main"][1], 3)),
-              "and per-year tests at the 10\\% level (scinference). Band: Synth 1.2-0's ",
-              "90\\% prediction band. In-time: years outside the band / years rejected by CWZ for the ",
-              "placebo treatment (arm 1: 1980, 9 years; arm 2: 1983, 7 fit years, too few for a finite ",
-              "band). The procedures assume many ",
+              "and per-year tests at the 10\\% level (scinference). In-time: years rejected by CWZ for ",
+              "the placebo treatment (arm 1: 1980, 9 years; arm 2: 1983, with 7 fit years no single ",
+              "year can be rejected, shown as --). The procedure assumes many ",
               "pre-periods and donors, which this application does not have; with as many post as fit ",
               "years the joint test refits the weights mostly on post-treatment years, so it does not ",
               "order the series by the size of their gaps.")),
@@ -2479,7 +2474,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
        "Arm 1: investment rate, West10 and synthetic West10",
        sprintf(paste(a1_text("Nominal GFCF over nominal GDP (\\%%).",
                              "West10: nominal new fixed assets over nominal GDP (\\%%); donors: nominal GFCF over nominal GDP."),
-                     "Estimator from the rate's own selection",
+                     "Estimated with the headline design",
                      "(%s). Mean gap 1989\\textendash 2002: %s percentage points (rank %d of %d, p = %s)."),
                tolower(label_of(rate1$base)), num(rate1$fit$mean_post_gap, 2), rate1$test$ratio_rank,
                rate1$test$units, num(rate1$test$p_value, 3))),
@@ -2720,7 +2715,11 @@ if (sys.nframe() == 0L) {
                function(v) load_run("new_assets_branch", v))
 
   # The arm-1 3-block design with full checks (user request 2026-10-27: to be
-  # reported in the appendix).
+  # reported in the appendix). It is run as the complement, the selection's
+  # runner-up (01_ `complement_variant()`, since 2026-11-10); this script's
+  # texts are written for the 3-block design.
+  check(identical(complement_variant("gfcf_total"), "blocks3"),
+        "the arm-1 complement (the selection's runner-up) is not blocks3; update 40_outputs.R.")
   b3 <- load_run("gfcf_total", "blocks3")
   # Backdated fits of every design (48_backdate.R; user decision 2026-10-28).
   bd <- load_backdate(c(list(h1, h2, b3), mo))

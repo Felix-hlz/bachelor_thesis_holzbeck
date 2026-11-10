@@ -1,0 +1,15 @@
+"vintage","step","arguments","start","end","minutes","exit_status"
+"rev2005","R/15_shock_countries.R","","2026-11-10 11:27:55","2026-11-10 11:28:01",0.11,0
+"rev2005","R/13_build_panel.R","","2026-11-10 11:28:01","2026-11-10 11:28:29",0.46,0
+"rev2005","R/35_estimator_selection.R","","2026-11-10 11:28:29","2026-11-10 12:30:41",62.19,0
+"rev2005","run_headline.R","selected spill_trade rate complement new_assets_branch:mo_concat new_assets_branch:mo_avg mo_combined mo_concat_plus_gdp mo_avg_plus_gdp mo_combined_plus_gdp mo_concat_1970 mo_avg_1970","2026-11-10 12:30:41","2026-11-10 14:01:40",90.98,0
+"rev2005","R/30_inference.R","selected spill_trade rate complement new_assets_branch:mo_concat new_assets_branch:mo_avg mo_combined mo_concat_plus_gdp mo_avg_plus_gdp mo_combined_plus_gdp mo_concat_1970 mo_avg_1970","2026-11-10 14:01:40","2026-11-10 14:02:31",0.86,0
+"rev2005","R/41_conformal_cwz.R","","2026-11-10 14:02:31","2026-11-10 14:05:09",2.62,0
+"rev2005","R/42_mo_holdout.R","","2026-11-10 14:05:09","2026-11-10 14:05:42",0.56,0
+"rev2005","R/43_common_weights.R","","2026-11-10 14:05:42","2026-11-10 14:05:53",0.19,0
+"rev2005","R/44_spill_trade_holdout.R","","2026-11-10 14:05:53","2026-11-10 14:06:04",0.18,0
+"rev2005","R/45_mo_diagnostics.R","","2026-11-10 14:06:04","2026-11-10 14:06:34",0.5,0
+"rev2005","run_robustness.R","","2026-11-10 14:06:34","2026-11-10 14:54:35",48.01,0
+"rev2005","R/46_arm2_comparison_tables.R","","2026-11-10 14:54:35","2026-11-10 14:54:44",0.16,0
+"rev2005","R/48_backdate.R","","2026-11-10 14:54:44","2026-11-10 15:05:45",11,0
+"rev2005","R/40_outputs.R","","2026-11-10 15:05:45","2026-11-10 15:06:35",0.84,0

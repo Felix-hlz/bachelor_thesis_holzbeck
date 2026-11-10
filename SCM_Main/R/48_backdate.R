@@ -18,19 +18,21 @@
 #     full-pre-period synthetic control, so that the gap develops similarly.
 # The full fits are read from the run folders (run_headline.R), not refitted.
 #
-# Designs: arm 1 `full_path` (headline) and `blocks3`; arm 2 `full_path`
-# (headline, one fit per series) and the eight multiple-outcome designs with
-# full checks (`mo_concat`, `mo_avg`, `mo_combined`, their `_plus_gdp`
-# versions, `mo_concat_1970`, `mo_avg_1970`).
+# Designs: in each arm the headline (the selected design, 01_
+# `selected_variants()`; `full_path` at present, in arm 2 one fit per series);
+# in arm 1 also the complement (the selection's runner-up, 01_
+# `complement_variant()`; `blocks3` at present); in arm 2 also the eight
+# multiple-outcome designs with full checks (`mo_concat`, `mo_avg`,
+# `mo_combined`, their `_plus_gdp` versions, `mo_concat_1970`, `mo_avg_1970`).
 #
-# Checks: the backdated `full_path` (both arms) and `blocks3` fits equal the
-# `backdate` rows of run_robustness.R (Output/summary/ and
-# Output/summary/robustness_gfcf_total-blocks3_new_assets_branch-full_path/):
-# pre-RMSPE, mean gap 1989-2002 and weights; West10's series equals the full
-# run's; no backdated window reaches the backdate year (MO: no matched year).
+# Checks: the backdated headline fits (both arms) equal the `backdate` rows of
+# run_robustness.R (Output/summary/): pre-RMSPE, mean gap 1989-2002 and
+# weights; West10's series equals the full run's; no backdated window reaches
+# the backdate year (MO: no matched year). The complement has no robustness
+# table of its own since 2026-11-10 (no variants on a non-selected design), so
+# its backdated fit has no such cross-check.
 #
-# Outputs (Output/diagnostics/backdate/; with SCM_COVARIATES=adh under
-# Output/covariates_adh/):
+# Outputs (Output/diagnostics/backdate/):
 #   backdate_paths.csv    arm, design, outcome, year: treated, synthetic and gap
 #                         of the backdated fit, period ("pre" to 1984,
 #                         "placebo" to 1988, "post" from 1989), and the full
@@ -43,8 +45,7 @@
 #                         1989-2002, weight change (sum of absolute differences)
 #   input_manifest.csv, session_info.txt
 # Run from the repository root after run_headline.R for every design and
-# run_robustness.R with only=backdate in both robustness folders (a few
-# minutes; `blocks3` runs the multiple-start V search):
+# run_robustness.R (a few minutes; a `blocks` design runs the V search):
 #   Rscript SCM_Main/R/48_backdate.R
 
 if (sys.nframe() == 0L && !exists("scm_root")) {
@@ -60,15 +61,12 @@ if (!exists("training_specification") || !exists("fit_multiout") || !exists("fit
   stop("Source R/00_setup.R, 01_, 13_, 20_, 21_ and 35_ before R/48_backdate.R.", call. = FALSE)
 }
 
+backdate_headline <- selected_variants()
 backdate_designs <- list(
-  gfcf_total = c("full_path", "blocks3"),
-  new_assets_branch = c("full_path", "mo_concat", "mo_avg", "mo_combined", "mo_concat_plus_gdp",
-                        "mo_avg_plus_gdp", "mo_combined_plus_gdp", "mo_concat_1970", "mo_avg_1970")
-)
-# The robustness rows each candidate's backdated fit must reproduce.
-backdate_reference <- list(
-  gfcf_total = c(full_path = "summary", blocks3 = "summary/robustness_gfcf_total-blocks3_new_assets_branch-full_path"),
-  new_assets_branch = c(full_path = "summary")
+  gfcf_total = unique(c(backdate_headline[["gfcf_total"]], complement_variant("gfcf_total"))),
+  new_assets_branch = c(backdate_headline[["new_assets_branch"]], "mo_concat", "mo_avg",
+                        "mo_combined", "mo_concat_plus_gdp", "mo_avg_plus_gdp",
+                        "mo_combined_plus_gdp", "mo_concat_1970", "mo_avg_1970")
 )
 
 fit_run <- function(panel, spec, outcome) {
@@ -151,14 +149,15 @@ one_value <- function(x, what) {
   x
 }
 
-#' The backdated candidates equal the `backdate` rows of run_robustness.R
+#' The backdated headlines equal the `backdate` rows of run_robustness.R
+#' (Output/summary/; the variant `backdate` is built on the selected design)
 check_against_robustness <- function(res) {
-  for (arm in names(backdate_reference)) {
-    for (design in names(backdate_reference[[arm]])) {
-      dir <- file.path(scm_root, output_rel(backdate_reference[[arm]][[design]]))
-      t <- utils::read.csv(file.path(dir, "robustness_table.csv"))
-      w <- utils::read.csv(file.path(dir, "robustness_weights.csv"))
-      id <- if (design == "full_path") "backdate" else paste0("backdate_on_", design)
+  dir <- file.path(scm_root, output_rel("summary"))
+  t <- utils::read.csv(file.path(dir, "robustness_table.csv"))
+  w <- utils::read.csv(file.path(dir, "robustness_weights.csv"))
+  id <- "backdate"
+  for (arm in names(backdate_headline)) {
+    for (design in backdate_headline[[arm]]) {
       for (o in arms[[arm]]$outcomes) {
         r <- t[t$arm == arm & t$variant == id & t$outcome == o, ]
         x <- res$fits[res$fits$arm == arm & res$fits$design == design & res$fits$outcome == o, ]
@@ -170,8 +169,8 @@ check_against_robustness <- function(res) {
           max(abs(ww$weight[match(xw$unit, ww$unit)] - xw$weight_backdate)) <= 1e-9
         if (!isTRUE(ok)) {
           stop(arm, " / ", design, " [", o, "]: backdated fit differs from ", id, " in ",
-               backdate_reference[[arm]][[design]], "/robustness_table.csv; rerun run_robustness.R ",
-               "with only=backdate there.", call. = FALSE)
+               "summary/robustness_table.csv; rerun run_robustness.R with only=backdate.",
+               call. = FALSE)
         }
       }
     }

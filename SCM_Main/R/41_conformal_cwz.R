@@ -2,8 +2,10 @@
 # Conformal inference of Chernozhukov, Wüthrich and Zhu (2021) with the
 # authors' package scinference (Wüthrich; GitHub kwuthrich/scinference, commit
 # 567c688, pinned in renv.lock) for the full-path design, with an in-time
-# diagnostic and a comparison with the Synth 1.2-0 prediction band
-# (39_conformal_band.R) of the same fits.
+# diagnostic. (Until 2026-11-10 the Synth 1.2-0 prediction band of
+# 39_conformal_band.R was shown next to it; removed, user decision: that band
+# is not the CWZ procedure. Script and outputs are in
+# Archive/simplification_2026-11-10/.)
 #
 # The procedure (CWZ 2021, Section 2; scinference::scinference()): impose a
 # null on the post-period effects, refit the SC estimator on all periods with
@@ -34,23 +36,17 @@
 # the per-year intervals are the whole line (arm-2 in-time fit, 7 fit years)
 # and are reported as infinite.
 #
-# Comparison: the Synth 1.2-0 band of the same fit is read from
-# conformal_band.csv (39_conformal_band.R) and restated on the effect scale,
-# gap - q to gap + q; the script stops if that file's paths differ from this
-# run's fit.
-#
-# Outputs (Output/<arm>/full_path/inference/):
+# Outputs (Output/<arm>/<headline>/inference/):
 #   cwz_conformal.csv  one row per outcome, run (main, in_time) and year:
-#                      treated, synthetic, gap, per-year p-value, interval,
-#                      Synth 1.2-0 band on the effect scale
+#                      treated, synthetic, gap, per-year p-value, interval
 #   cwz_summary.csv    one row per outcome and run: joint p-values, years
-#                      rejected, smallest attainable p, checks, band summary
+#                      rejected, smallest attainable p, checks
 #   Figures/cwz_conformal_<outcome>.{pdf,png}  main fit and in-time placebo
 #   input_manifest.csv, session_info.txt        run record
 #
-# Run from the repository root after 39_conformal_band.R (a few minutes;
-# refits the main and in-time fits), with variant ids as arguments (default:
-# `full_path` in both arms):
+# Run from the repository root (a few minutes; refits the main and in-time
+# fits), with variant ids as arguments (default: `selected`, the headline of
+# both arms; the script stops for a design without direct weights):
 #   Rscript SCM_Main/R/41_conformal_cwz.R
 ##########################################################################
 
@@ -180,34 +176,8 @@ cwz_inference <- function(fit, spec, run) {
   list(rows = rows, summary = summary)
 }
 
-#' Add the Synth 1.2-0 band of the same fit (39_conformal_band.R), effect scale
-add_synth_band <- function(rows, summary, dir) {
-  files <- file.path(dir, c("conformal_band.csv", "conformal_summary.csv"))
-  if (!all(file.exists(files))) {
-    stop("Run 39_conformal_band.R for ", unique(rows$variant), " first (", files[1], ").",
-         call. = FALSE)
-  }
-  band <- utils::read.csv(files[1])
-  band_summary <- utils::read.csv(files[2])
-  key <- function(x) paste(x$outcome, x$run, x$year)
-  i <- match(key(rows), key(band))
-  if (anyNA(i) || max(abs(band$gap[i] - rows$gap)) > 1e-8) {
-    stop("conformal_band.csv does not match this run's fits; rerun 39_conformal_band.R.",
-         call. = FALSE)
-  }
-  # Band for the counterfactual [lower, upper] -> effect [treated - upper, treated - lower].
-  post <- rows$period == "post"
-  rows$synth_band_lower <- ifelse(post, rows$treated - band$upper[i], NA_real_)
-  rows$synth_band_upper <- ifelse(post, rows$treated - band$lower[i], NA_real_)
-  rows$synth_band_outside <- ifelse(post, as.logical(band$outside_band[i]), NA)
-  j <- match(paste(summary$outcome, summary$run), paste(band_summary$outcome, band_summary$run))
-  summary$synth_band_q <- band_summary$q[j]
-  summary$synth_band_years_outside <- band_summary$post_outside[j]
-  list(rows = rows, summary = summary)
-}
-
-#' Figure: effect with CWZ intervals and the Synth 1.2-0 band, main fit (left)
-#' and in-time placebo (right)
+#' Figure: effect with CWZ intervals, main fit (left) and in-time placebo
+#' (right)
 draw_cwz <- function(rows, summary, spec, outcome) {
   old <- graphics::par(mfrow = c(1L, 2L), mar = c(4, 4, 3, 1), oma = c(2, 0, 2, 0))
   on.exit(graphics::par(old))
@@ -216,22 +186,14 @@ draw_cwz <- function(rows, summary, spec, outcome) {
     s <- summary[summary$run == run, ]
     p <- r$period == "post"
     finite_cwz <- all(is.finite(r$cwz_lower[p]))
-    finite_band <- is.finite(s$synth_band_q)
-    ylim <- range(c(0, r$gap, if (finite_cwz) c(r$cwz_lower[p], r$cwz_upper[p]),
-                    if (finite_band) c(r$synth_band_lower[p], r$synth_band_upper[p])))
+    ylim <- range(c(0, r$gap, if (finite_cwz) c(r$cwz_lower[p], r$cwz_upper[p])))
     graphics::plot(NA, xlim = range(r$year), ylim = ylim, xlab = "",
                    ylab = paste("gap,", gap_unit(spec)),
-                   main = sprintf("%s: joint p (moving block) %.3f\nCWZ %s; band %s",
+                   main = sprintf("%s: joint p (moving block) %.3f\nCWZ %s",
                                   if (run == "main") "Main fit" else "In-time placebo", s$p_joint_mb,
                                   if (finite_cwz) sprintf("%d of %d years rejected", s$years_rejected, s$T1)
-                                  else sprintf("intervals infinite (T0 = %d)", s$T0),
-                                  if (finite_band) sprintf("%d outside", s$synth_band_years_outside)
-                                  else "infinite"),
+                                  else sprintf("intervals infinite (T0 = %d)", s$T0)),
                    cex.main = 0.8)
-    if (finite_band) {
-      graphics::polygon(c(r$year[p], rev(r$year[p])), c(r$synth_band_lower[p], rev(r$synth_band_upper[p])),
-                        col = grDevices::rgb(0, 0, 0, 0.15), border = NA)
-    }
     graphics::abline(h = 0, col = "grey50")
     graphics::abline(v = s$first_treated_year - 0.5, lty = 3)
     graphics::lines(r$year, r$gap, lwd = 2)
@@ -242,10 +204,8 @@ draw_cwz <- function(rows, summary, spec, outcome) {
   }
   graphics::par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
   graphics::plot(0, 0, type = "n", bty = "n", xaxt = "n", yaxt = "n")
-  graphics::legend("bottom", c("gap (West10 - synthetic)", "CWZ interval (scinference)",
-                               "Synth 1.2-0 prediction band"),
-                   lty = c(1, 1, NA), lwd = c(2, 1, NA), pch = c(NA, NA, 15),
-                   col = c("black", "firebrick", grDevices::rgb(0, 0, 0, 0.3)), horiz = TRUE,
+  graphics::legend("bottom", c("gap (West10 - synthetic)", "CWZ interval (scinference)"),
+                   lty = c(1, 1), lwd = c(2, 1), col = c("black", "firebrick"), horiz = TRUE,
                    bty = "n", cex = 0.75)
   graphics::mtext(sprintf("Arm %d | %s | %s | %d%% level", arms[[spec$arm]]$number, outcome,
                           spec$variant_id, round(100 * (1 - spec$inference$conformal_alpha))),
@@ -254,7 +214,7 @@ draw_cwz <- function(rows, summary, spec, outcome) {
 
 if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
-  targets <- run_targets(if (length(args)) args else "full_path")
+  targets <- run_targets(if (length(args)) args else "selected")
   out <- list()
   for (k in seq_len(nrow(targets))) {
     v <- targets$variant[k]
@@ -289,12 +249,12 @@ if (sys.nframe() == 0L) {
     }
     rel <- file.path("Output", spec$output_dir, "inference")
     dir <- file.path(scm_root, rel)
-    # Only this script's files: the folder also holds the outputs of 30_ and 39_.
+    # Only this script's files: the folder also holds the outputs of 30_.
     assert_outputs_writable(file.path(rel, c(
       "cwz_conformal.csv", "cwz_summary.csv", "input_manifest.csv", "session_info.txt",
       file.path("Figures", paste0("cwz_conformal_", rep(spec$outcomes, each = 2L), c(".png", ".pdf")))
     )))
-    both <- add_synth_band(bind("rows"), bind("summary"), dir)
+    both <- list(rows = bind("rows"), summary = bind("summary"))
     write_csv_file(both$rows, file.path(dir, "cwz_conformal.csv"))
     write_csv_file(both$summary, file.path(dir, "cwz_summary.csv"))
     for (o in spec$outcomes) {
@@ -308,6 +268,5 @@ if (sys.nframe() == 0L) {
   out <- do.call(rbind, out)
   rownames(out) <- NULL
   print(out[c("arm", "outcome", "run", "T0", "T1", "p_joint_mb", "p_joint_iid", "years_rejected",
-              "median_interval_width", "synth_band_years_outside", "synth_band_q",
-              "max_weight_diff", "note")], digits = 4, row.names = FALSE)
+              "median_interval_width", "max_weight_diff", "note")], digits = 4, row.names = FALSE)
 }

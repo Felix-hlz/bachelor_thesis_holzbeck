@@ -57,7 +57,7 @@
 # does not exist yet is skipped with a message):
 #   Rscript SCM_Main/R/30_inference.R
 #   Rscript SCM_Main/R/30_inference.R spill_trade
-#   Rscript SCM_Main/R/30_inference.R selected_rate   # rate on the rate selection's candidates
+#   Rscript SCM_Main/R/30_inference.R complement      # the selection's runner-up (arm 1)
 ##########################################################################
 
 if (sys.nframe() == 0L && !exists("scm_root")) {

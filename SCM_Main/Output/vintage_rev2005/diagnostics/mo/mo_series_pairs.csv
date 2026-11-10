@@ -26,3 +26,6 @@
 "new_assets_branch","mo_concat_noaut","agriculture","producing_industry",-0.588330460865165,0.153505951617421,0.141741956146523
 "new_assets_branch","mo_concat_noaut","agriculture","services",-0.365979628147119,-0.276413007290505,-0.0479885931190782
 "new_assets_branch","mo_concat_noaut","producing_industry","services",0.901081855559949,0.0769649975248564,0.129289418641887
+"new_assets_branch","mo_concat_rate","agriculture","producing_industry",0.711999862731804,0.00123283322151698,0.208245318633114
+"new_assets_branch","mo_concat_rate","agriculture","services",0.803266387512179,-0.114428496640502,-0.0661279744120564
+"new_assets_branch","mo_concat_rate","producing_industry","services",0.73671204789343,0.0271874699970509,0.0276513854941629

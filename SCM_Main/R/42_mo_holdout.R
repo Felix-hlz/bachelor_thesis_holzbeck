@@ -28,8 +28,7 @@
 # model development, so this is comparative evidence, not an untouched test,
 # and it is not inference.
 #
-# Outputs (Output/diagnostics/holdout_mo/; with SCM_COVARIATES=adh under
-# Output/covariates_adh/, 01_ `output_rel()`):
+# Outputs (Output/diagnostics/holdout_mo/, 01_ `output_rel()`):
 #   holdout_mo_fits.csv     one row per arm, run and outcome: training and
 #                           validation RMSPE, mean validation gap, refit
 #                           pre-RMSPE, weight change between training fit and

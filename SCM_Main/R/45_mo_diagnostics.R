@@ -41,8 +41,7 @@
 #     series, or with noise. Sun et al.'s held-out check tests the shared
 #     loadings directly.
 #
-# Outputs (Output/diagnostics/mo/; with SCM_COVARIATES=adh under
-# Output/covariates_adh/, 01_ `output_rel()`):
+# Outputs (Output/diagnostics/mo/, 01_ `output_rel()`):
 #   mo_balance.csv          one row per arm, variant and fitted series
 #   mo_singular_values.csv  one row per arm, concatenated variant and component
 #   mo_held_out.csv         one row per arm, concatenated variant and series:

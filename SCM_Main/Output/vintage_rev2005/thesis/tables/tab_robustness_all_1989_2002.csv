@@ -94,6 +94,10 @@
 "new_assets_branch","mo_concat_noaut","agriculture","fit_only",5.76197833094735,-4.39427616985898,TRUE
 "new_assets_branch","mo_concat_noaut","producing_industry","fit_only",3.04664678592877,-27.0716659249723,FALSE
 "new_assets_branch","mo_concat_noaut","services","fit_only",3.24507626118489,1.22792874215762,TRUE
+"new_assets_branch","mo_concat_rate","new_assets_total","fit_only",0.650110192314966,0.28607887194773,
+"new_assets_branch","mo_concat_rate","agriculture","fit_only",0.0561390508059027,0.119796003517796,
+"new_assets_branch","mo_concat_rate","producing_industry","fit_only",0.23197048349358,-0.408135571549862,
+"new_assets_branch","mo_concat_rate","services","fit_only",0.495310219468655,0.57434833401991,
 "new_assets_branch","mo_tian","new_assets_total","fit_only",6.11338709603745,-16.7655955965096,TRUE
 "new_assets_branch","mo_tian","agriculture","fit_only",9.3912692562269,-20.1758353742651,TRUE
 "new_assets_branch","mo_tian","producing_industry","fit_only",7.62651123305988,-19.7074956578398,TRUE
