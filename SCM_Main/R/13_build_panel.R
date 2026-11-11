@@ -94,9 +94,9 @@
 # Use:
 #   build_panels()        every panel of the registry -> Data/Prepared/<panel_id>.rds
 #   load_panel(spec)      read and check the panel of one specification
-#   build_tian_outcomes() Tian et al.'s outcomes 1985-1988 -> Data/Prepared/
-#                         tian_outcomes_1985-1988.csv (variant `mo_tian`)
-# or run as a script (both builders): Rscript SCM_Main/R/13_build_panel.R
+# or run as a script: Rscript SCM_Main/R/13_build_panel.R
+# (Until 2026-11-10 it also wrote Tian et al.'s outcomes,
+# Data/Prepared/tian_outcomes_1985-1988.csv, for the removed `mo_tian`.)
 
 if (sys.nframe() == 0L && !exists("scm_root")) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
@@ -475,10 +475,9 @@ check_panel <- function(panel, spec) {
   }
   # Multiple-outcome auxiliary series that are panel columns (ADH columns,
   # `real_gdp_index`), over the fit years, from the rows 21_ `series_matrix()`
-  # reads them from. Tian et al.'s outcomes come from their own file, checked
-  # in load_tian_outcomes(), and are matched on the years they cover.
+  # reads them from.
   if (identical(spec$estimator, "multiout")) {
-    aux <- setdiff(spec$multiout$auxiliary_outcomes, tian_outcome_variables)
+    aux <- spec$multiout$auxiliary_outcomes
     if (length(aux)) {
       y <- panel[panel$outcome == panel$outcome[1L] & panel$unit %in% units, ]
       assert_no_missing(y, aux, spec$fit_years, label)
@@ -583,50 +582,4 @@ load_panel <- function(spec) {
   panel
 }
 
-# ---------------------------------------------------------------------------
-# Tian et al.'s outcomes (multiple-outcome variant `mo_tian`)
-# ---------------------------------------------------------------------------
-
-# Kept apart from the panels: Tian's OECD extract covers 1985-1990 only, and
-# only `mo_tian` uses it. One row per unit (West10 + ADH-16) and year
-# 1985-1988, one column per outcome (12_ `tian_matching_catalog`). The treated
-# row holds Tian's "West Germany" (DEU) values, not West10 (README §9,
-# pitfall 12). Missing OECD values stay NA.
-tian_outcomes_file <- "tian_outcomes_1985-1988.csv"
-
-#' Build and write Data/Prepared/tian_outcomes_1985-1988.csv
-build_tian_outcomes <- function() {
-  x <- tian_matching_variables()
-  if (!identical(sort(unique(x$year)), 1985:1988)) {
-    stop("Tian outcomes: expected the years 1985-1988.", call. = FALSE)
-  }
-  missing <- which(is.na(x[tian_outcome_variables]), arr.ind = TRUE)
-  if (nrow(missing)) {
-    message("Tian outcomes: missing in the OECD extract (left NA): ",
-            paste(sprintf("%s %s %d", tian_outcome_variables[missing[, "col"]],
-                          x$unit[missing[, "row"]], x$year[missing[, "row"]]),
-                  collapse = "; "))
-  }
-  write_csv_file(x, prepared_path(tian_outcomes_file))
-  invisible(x)
-}
-
-#' Read and check the prepared Tian outcomes
-load_tian_outcomes <- function() {
-  path <- file.path(scm_root, "Data", "Prepared", tian_outcomes_file)
-  if (!file.exists(path)) {
-    stop("Missing ", path, ". Run build_tian_outcomes() (13_build_panel.R) first.", call. = FALSE)
-  }
-  x <- utils::read.csv(path)
-  require_columns(x, c("unit", "year", tian_outcome_variables), tian_outcomes_file)
-  assert_unique_keys(x, c("unit", "year"), tian_outcomes_file)
-  assert_panel_coverage(x, c(treated_unit, donor_pool_adh16), 1985:1988, tian_outcomes_file)
-  x
-}
-
-if (sys.nframe() == 0L) {
-  build_panels()
-  # Tian et al.'s outcomes do not depend on the treated vintage; the shared
-  # file is written by the default run only (since 2026-11-04).
-  if (treated_vintage == "stala") build_tian_outcomes()
-}
+if (sys.nframe() == 0L) build_panels()

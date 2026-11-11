@@ -103,30 +103,16 @@ input_files <- c(
   ameco_long_term_rates = raw_path("Bond Yields", "ameco0_csv", "AMECO13.CSV", check = FALSE)
   )
 
-# Optional inputs (README §6): Tian et al.'s data, used only to prepare the
-# outcomes of the variant `mo_tian` (13_ `build_tian_outcomes()`). Existence is
-# checked only when a module asks for one via `optional_input()`, so a missing
-# optional file does not block runs that do not need it.
-optional_input_files <- c(
-  tian_all = file.path(scm_root, "Data", "External", "Tian et al 2026", "Data_Germany", "all.xlsx"),
-  tian_repgermany = file.path(scm_root, "Data", "External", "Tian et al 2026", "Data_Germany",
-                              "repgermany.csv")
-)
+# Until 2026-11-10 Tian et al.'s data (Data/External/Tian et al 2026/) were
+# optional inputs, used only for the outcomes of the variants `mo_tian` and
+# `mo_tian_1970`; both were removed (user decision), and with them
+# `optional_input_files` and `optional_input()`. The files stay where they are.
 
 #' Path of a core input; stops if the name is unknown or the file is missing
 input_file <- function(name) {
   if (!name %in% names(input_files)) stop("Unknown input: ", name, call. = FALSE)
   path <- input_files[[name]]
   if (!file.exists(path)) stop("Missing input: ", path, call. = FALSE)
-  path
-}
-
-optional_input <- function(name) {
-  if (!name %in% names(optional_input_files)) {
-    stop("Unknown optional input: ", name, call. = FALSE)
-  }
-  path <- optional_input_files[[name]]
-  if (!file.exists(path)) stop("Missing optional input: ", path, call. = FALSE)
   path
 }
 
@@ -161,7 +147,9 @@ if (!nzchar(Sys.getenv("RENV_PROJECT"))) {
 required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kernlab", "rgenoud")
 
 # Optional packages, checked by the module that uses them, e.g.
-# `check_packages("synthdid")` at the top of 23_est_sdid.R (appendix only).
+# `check_packages("scinference")` at the top of 41_conformal_cwz.R.
+# (synthdid was declared for the planned 23_est_sdid.R until 2026-11-10; the
+# `sdid` variant was removed, user decision.)
 # LowRankQP is the solver of the authors' penalized SC code (22_est_psc.R)
 # and of the exact outcome-path optimum, a diagnostic in 20_est_synth.R.
 # quadprog was the solver of Tian et al.'s multiple-outcome code in
@@ -174,7 +162,7 @@ required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kern
 # (2021) for the full-path design in 41_conformal_cwz.R.
 # ggplot2 draws the thesis figures in 40_outputs.R (user request 2026-10-26:
 # ggplot2 only; already in renv.lock as a dependency of augsynth).
-optional_packages <- c("synthdid", "LowRankQP", "quadprog", "haven", "scinference", "ggplot2")
+optional_packages <- c("LowRankQP", "quadprog", "haven", "scinference", "ggplot2")
 # Both lists are also declared in _dependencies.R so that renv detects them.
 
 check_packages <- function(packages = required_packages) {
@@ -432,12 +420,10 @@ prepared_input_files <- function() {
 
 #' MD5 checksums of the raw inputs and the prepared files (README §8)
 #'
-#' Covers the core inputs, any optional input present on disk and, since
-#' 2026-10-21, every file in Data/Prepared.
+#' Covers the core inputs and, since 2026-10-21, every file in Data/Prepared.
+#' (Until 2026-11-10 also the optional Tian et al. inputs present on disk.)
 #' Records: which datasets were used, whether files were changed
-input_manifest <- function(files = c(input_files,
-                                      optional_input_files[file.exists(optional_input_files)],
-                                      prepared_input_files())) {
+input_manifest <- function(files = c(input_files, prepared_input_files())) {
   present <- file.exists(files)
   data.frame(
     input = names(files),

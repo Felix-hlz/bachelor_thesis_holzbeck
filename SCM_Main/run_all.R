@@ -18,7 +18,7 @@
 #               spillover check and rate (`spill_trade`, `rate`), the
 #               complement, and the eight arm-2 multiple-outcome designs
 #   checks      14_ seam diagnosis (StaLa only), 41_ conformal inference,
-#               42_-45_ holdouts, common weights and diagnostics,
+#               42_, 44_, 45_ holdouts and multiple-outcome diagnostics,
 #               run_robustness.R, 46_ arm-2 tables, 48_ backdated fits
 #   outputs     40_ figures and tables for the thesis
 # No variant is run on a design that the selection did not pick (user decision
@@ -59,7 +59,6 @@ steps_of <- function(vintage) {
     if (stala) list("R/14_seam_diagnosis.R"),
     list("R/41_conformal_cwz.R"),
     list("R/42_mo_holdout.R"),
-    list("R/43_common_weights.R"),
     list("R/44_spill_trade_holdout.R"),
     list("R/45_mo_diagnostics.R"),
     list("run_robustness.R"),

@@ -9,7 +9,6 @@
 "gfcf_total","spill_trade","gfcf_total","full",5.42473263906211,-4.09687410983567,TRUE
 "gfcf_total","rate","gfcf_total","full",0.843504999010383,-0.735147879795261,
 "gfcf_total","mo_concat_gdp","gfcf_total","fit_only",3.04485585252112,-6.3362851083846,TRUE
-"gfcf_total","mo_tian","gfcf_total","fit_only",7.21851438630953,-19.4964794937435,TRUE
 "new_assets_branch","full_path","new_assets_total","full",2.90813344890544,-3.40138435216512,TRUE
 "new_assets_branch","full_path","agriculture","full",4.03304369668155,-20.8096207087236,TRUE
 "new_assets_branch","full_path","producing_industry","full",2.36810217059912,-18.9114625759995,TRUE
@@ -113,13 +112,3 @@
 "new_assets_branch","mo_concat_rate","agriculture","fit_only",0.0555491181047451,0.11444895216259,
 "new_assets_branch","mo_concat_rate","producing_industry","fit_only",0.252652507581387,-0.403251786590034,
 "new_assets_branch","mo_concat_rate","services","fit_only",0.547760629678891,0.431427641279542,
-"new_assets_branch","mo_tian","new_assets_total","fit_only",6.78957786041365,-22.9132902596742,TRUE
-"new_assets_branch","mo_tian","agriculture","fit_only",7.70229570756792,-24.6778828715324,TRUE
-"new_assets_branch","mo_tian","producing_industry","fit_only",8.12887421092959,-24.8496766102405,FALSE
-"new_assets_branch","mo_tian","services","fit_only",7.63107124058299,-23.3080737511058,TRUE
-"new_assets_branch","mo_tian","total_gfcf","fit_only",7.1487284278635,-23.8660025915292,
-"new_assets_branch","mo_tian_1970","new_assets_total","fit_only",6.55820738216619,-23.0981625238185,TRUE
-"new_assets_branch","mo_tian_1970","agriculture","fit_only",9.31671955603475,-26.1793964128187,TRUE
-"new_assets_branch","mo_tian_1970","producing_industry","fit_only",10.1403249149398,-26.0457697789263,FALSE
-"new_assets_branch","mo_tian_1970","services","fit_only",6.65045207493784,-23.0263304080746,TRUE
-"new_assets_branch","mo_tian_1970","total_gfcf","fit_only",6.82083865834605,-24.0508748556735,

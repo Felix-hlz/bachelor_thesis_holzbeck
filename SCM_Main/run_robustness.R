@@ -12,6 +12,12 @@
 #     table is complete. Their placebos, leave-one-out and permutation tests
 #     come from run_headline.R and 30_inference.R; their main fits here are
 #     checked against those runs' fit.csv where it exists.
+# Selection candidates are not fitted again (since 2026-11-10, user decision):
+# the refit of each candidate on its arm's selection outcome is read from
+# Output/selection/selection_fits.rds (35_), provided its saved specification
+# is identical to the one built here (`selection_fit()`); otherwise, and for
+# outcomes the selection does not fit (the arm-2 branches of `blocks1`), the
+# design is fitted here as before.
 # `todo` and `superseded` variants (`adh_cv`, `outcome_only` since 2026-10-01)
 # are not built; `two_avg` was removed on 2026-10-06.
 #
@@ -107,6 +113,33 @@ fit_estimator <- function(panel, spec, outcome) {
          synth = fit_synth(panel, spec, outcome = outcome),
          multiout = fit_multiout(panel, spec, outcome = outcome),
          stop(spec$variant_id, ": no estimator '", spec$estimator, "'.", call. = FALSE))
+}
+
+#' The selection's refit of a candidate for one outcome (35_
+#' `selection_fits.rds`), or NULL if the selection did not fit this outcome or
+#' the saved specification differs from `spec`
+selection_fits <- local({
+  cache <- NULL
+  function() {
+    if (is.null(cache)) {
+      file <- file.path(scm_root, selection_rel("selection_fits.rds"))
+      cache <<- if (file.exists(file)) readRDS(file) else list()
+      if (!file.exists(file)) message("No ", file, "; every candidate is fitted here.")
+    }
+    cache
+  }
+})
+selection_fit <- function(spec, outcome) {
+  for (x in selection_fits()) {
+    if (identical(x$arm, spec$arm) && identical(x$candidate, spec$variant_id) &&
+        identical(x$outcome, outcome)) {
+      if (identical(x$specification, spec)) return(x$fit)
+      message(spec$variant_id, " [", outcome, "]: the selection's saved specification differs; ",
+              "fitted here.")
+      return(NULL)
+    }
+  }
+  NULL
 }
 
 #' How V was found (20_ `v_search_label()`)
@@ -216,7 +249,12 @@ for (arm in names(arms)) {
     if (length(only) && !spec$variant %in% only) next
     panel <- load_panel(spec)
     for (o in spec$outcomes) {
-      fit <- fit_estimator(panel, spec, o)
+      # A selection candidate's refit is read from the selection (35_), not
+      # fitted again; the robustness variants are built on a candidate but are
+      # other designs, so they never match (their variant id differs).
+      fit <- selection_fit(spec, o)
+      from_selection <- !is.null(fit)
+      if (!from_selection) fit <- fit_estimator(panel, spec, o)
       rec <- fit_record(fit, spec, spec$variant_id)
       if (identical(spec$checks, "full")) check_against_full_run(rec$row, spec)
       records[[length(records) + 1L]] <- rec
@@ -227,9 +265,10 @@ for (arm in names(arms)) {
                           paste0(spec$variant_id, "_without_shock"))
         records[[length(records) + 1L]] <- rec
       }
-      message(sprintf("%s / %s / %s: pre-RMSPE %.3f, mean post gap %.2f (%.2f%%)", arm,
+      message(sprintf("%s / %s / %s: pre-RMSPE %.3f, mean post gap %.2f (%.2f%%)%s", arm,
                       spec$variant_id, o, fit$rmspe_pre, fit$extra$post_mean_gap,
-                      fit$extra$post_mean_relative_gap_percent))
+                      fit$extra$post_mean_relative_gap_percent,
+                      if (from_selection) " [from the selection]" else ""))
     }
   }
 }

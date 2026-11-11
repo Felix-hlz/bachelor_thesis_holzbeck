@@ -1,7 +1,6 @@
 "arm","run","role","combine_method","donors","fit_years_training","main_outcome","rmspe_validation_main","rmspe_validation_branches_pooled","rmspe_refit_pre_main","weights_training_main","weights_refit_main","note","rank_main","rank_branches_pooled"
 "gfcf_total","full_path","headline (single outcome)",,16,"1970-1983","gfcf_total",11.5948323247659,,3.03010008861039,"NLD 0.372, CHE 0.262, AUS 0.229, GRC 0.137","GRC 0.310, CHE 0.288, ITA 0.213, NLD 0.190","",2,
 "gfcf_total","mo_concat_gdp","multiple outcomes","concat",16,"1970-1983","gfcf_total",7.53667131101903,,3.04485585252112,"NLD 0.324, CHE 0.221, ITA 0.179, GRC 0.175, AUS 0.070, BEL 0.032","GRC 0.292, CHE 0.258, NLD 0.199, ITA 0.168, BEL 0.083","",1,
-"gfcf_total","mo_tian","multiple outcomes","concat",16,,"gfcf_total",,,,"","","not possible: Tian's outcomes start in 1985, after the cutoff",,
 "new_assets_branch","full_path","headline (single outcome)",,8,"1976-1983","new_assets_total",9.68008564882774,11.5052323217089,2.90813344890544,"ITA 0.449, USA 0.326, BEL 0.187, NOR 0.039","ITA 0.632, BEL 0.260, NOR 0.108","",5,7
 "new_assets_branch","mo_concat","multiple outcomes","concat",8,"1976-1983","new_assets_total",8.74108821461116,11.2716371187811,3.29757023427353,"ITA 0.408, NLD 0.247, BEL 0.170, USA 0.104, AUS 0.071","AUT 0.326, BEL 0.274, ITA 0.168, USA 0.153, NOR 0.079","",3,5
 "new_assets_branch","mo_avg","multiple outcomes","avg",8,"1976-1983","new_assets_total",12.457515821497,13.2726358094977,5.92140873554317,"NLD 0.548, ITA 0.221, AUS 0.147, USA 0.084","USA 0.423, AUT 0.207, ESP 0.130, ITA 0.114, NOR 0.112, BEL 0.013","",10,12
@@ -19,5 +18,3 @@
 "new_assets_branch","mo_avg_1970","multiple outcomes","avg",7,"1970-1983","new_assets_total",14.3513252555063,16.6897776599518,6.81341605696954,"NLD 0.702, AUS 0.298","NLD 0.674, USA 0.280, ESP 0.047","",17,17
 "new_assets_branch","mo_concat_noaut","multiple outcomes","concat",7,"1976-1983","new_assets_total",8.69226890902383,11.2529533053354,3.58461477622056,"ITA 0.410, NLD 0.244, BEL 0.171, USA 0.105, AUS 0.070","ITA 0.341, BEL 0.298, USA 0.203, NOR 0.115, ESP 0.042","",2,4
 "new_assets_branch","mo_concat_rate","multiple outcomes","concat",8,"1976-1983","new_assets_total",0.636503450903207,0.592832148154819,0.718815040552425,"NLD 0.451, ITA 0.364, USA 0.185","NLD 0.444, ITA 0.416, BEL 0.098, USA 0.034, AUS 0.009","",1,1
-"new_assets_branch","mo_tian","multiple outcomes","concat",8,,"new_assets_total",,,,"","","not possible: Tian's outcomes start in 1985, after the cutoff",,
-"new_assets_branch","mo_tian_1970","multiple outcomes","concat",7,,"new_assets_total",,,,"","","not possible: Tian's outcomes start in 1985, after the cutoff",,

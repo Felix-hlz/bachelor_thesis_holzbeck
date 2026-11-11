@@ -13,15 +13,14 @@
 #
 # Runs, per arm:
 #   - every multiple-outcome variant with status "ready" or "reference" (arm 1:
-#     `mo_concat_gdp`, `mo_tian`; arm 2: `mo_concat`, `mo_avg`, `mo_combined`,
-#     `mo_concat_1970`, `mo_avg_1970`, `mo_concat_noaut`, `mo_tian`, since
-#     2026-10-06 `mo_tian_1970`);
+#     `mo_concat_gdp`; arm 2: `mo_concat`, `mo_avg`, `mo_combined`, their
+#     `_plus_gdp` and `_spill` versions, `mo_concat_1970`, `mo_avg_1970`,
+#     `mo_concat_noaut`, since 2026-11-10 `mo_concat_rate`; `mo_tian` and
+#     `mo_tian_1970` until 2026-11-10);
 #     `mo_combined` recomputes its nu from the training years;
 #   - as a benchmark, the arm's headline (the candidate selected by 35_, a
 #     single-outcome Synth fit per outcome); its selection outcome must
 #     reproduce the validation RMSPE in Output/selection/selection_table.csv;
-#   - `mo_tian` and `mo_tian_1970` cannot be held out: Tian et al.'s outcomes
-#     start in 1985, after the cutoff. They are listed with NA.
 #
 # Reading: which design best predicts pre-1989 years it was not fitted on.
 # The validation years were already used for the estimator selection and in
@@ -71,13 +70,6 @@ holdout_run <- function(spec, role) {
   key <- data.frame(arm = spec$arm, run = spec$variant_id, role = role, estimator = spec$estimator,
                     combine_method = if (spec$estimator == "multiout") spec$multiout$combine_method else NA,
                     donors = length(spec$donors))
-  if (spec$estimator == "multiout" && any(spec$multiout$auxiliary_outcomes %in% tian_outcome_variables)) {
-    return(list(fits = cbind(key, outcome = spec$outcomes, fit_years_training = NA, rmspe_training = NA,
-                             rmspe_validation = NA, mean_gap_validation = NA,
-                             mean_gap_validation_pct = NA, rmspe_refit_pre = NA,
-                             weight_change = NA, nu_training = NA,
-                             note = "not possible: Tian's outcomes start in 1985, after the cutoff")))
-  }
   train <- training_specification(spec)
   panel <- load_panel(spec)
   if (!identical(train$panel_id, spec$panel_id)) stop(spec$variant_id, ": training panel differs.", call. = FALSE)

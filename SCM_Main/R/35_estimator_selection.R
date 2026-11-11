@@ -52,6 +52,10 @@
 #                           weighted donor mean) of every training and refit
 #   selection_weights.csv   donor weights of every training and refit
 #   selection_paths.csv     treated, synthetic and gap by year of every fit
+#   selection_fits.rds      every candidate's refit on the selection outcome,
+#                           with its specification; read by run_robustness.R
+#                           instead of fitting the same design again (since
+#                           2026-11-10)
 #   Figures/selection_gaps.{pdf,png}  training-fit gaps of all candidates
 #   input_manifest.csv, session_info.txt  run record (write_run_record())
 #
@@ -123,7 +127,7 @@ top_weights <- function(fit) {
 run_selection_arm <- function(arm) {
   outcome <- selection_outcome[[arm]]
   validation_years <- seq.int(selection_cutoff, first_treated_year - 1L)
-  rows <- balance <- weights <- paths <- list()
+  rows <- balance <- weights <- paths <- saved <- list()
   for (candidate in candidates_of(arm)) {
     full <- variant_specification(arm, candidate)
     train <- training_specification(full)
@@ -131,6 +135,11 @@ run_selection_arm <- function(arm) {
                  refit = fit_synth(load_panel(full), full, outcome = outcome))
     tr <- fits$training
     rf <- fits$refit
+    # The refit is the candidate's main fit on the whole pre-period; it is
+    # saved with its specification so that run_robustness.R reads it instead of
+    # fitting the same design again (since 2026-11-10; `selection_fit()`).
+    saved[[candidate]] <- list(arm = arm, candidate = candidate, outcome = outcome,
+                               specification = full, fit = lean_fit(rf))
     held <- tr$path$year %in% validation_years
     if (sum(held) != length(validation_years) || any(tr$path$period[held] != "post")) {
       stop(arm, " / ", candidate, ": validation years missing from the training path.",
@@ -184,7 +193,17 @@ run_selection_arm <- function(arm) {
     "tie with ", paste(table$candidate[setdiff(pick$tied, pick$winner)], collapse = ", "),
     " (relative tolerance ", selection_tie_tolerance,
     "); candidate with direct weights (no V search) preferred"), "")
-  list(table = table, balance = bind(balance), weights = bind(weights), paths = bind(paths))
+  list(table = table, balance = bind(balance), weights = bind(weights), paths = bind(paths),
+       fits = unname(saved))
+}
+
+#' The parts of a fit that run_robustness.R's `fit_record()` reads (no
+#' dataprep or Synth objects, which are large and not needed there)
+lean_fit <- function(fit) {
+  keep <- c("outcome_path_optimum", "outcome_path_optimum_rmspe", "rmspe_ratio", "post_mean_gap",
+            "post_mean_relative_gap_percent")
+  list(outcome = fit$outcome, weights = fit$weights, path = fit$path, rmspe_pre = fit$rmspe_pre,
+       rmspe_post = fit$rmspe_post, extra = fit$extra[intersect(keep, names(fit$extra))])
 }
 
 #' The tie rule: smallest validation RMSPE; candidates within
@@ -264,6 +283,9 @@ if (sys.nframe() == 0L) {
   write_csv_file(bind("balance"), file.path(dir, "selection_balance.csv"))
   write_csv_file(bind("weights"), file.path(dir, "selection_weights.csv"))
   write_csv_file(bind("paths"), file.path(dir, "selection_paths.csv"))
+  fits_file <- file.path(dir, "selection_fits.rds")
+  assert_writable_target(fits_file)
+  saveRDS(unlist(lapply(res, `[[`, "fits"), recursive = FALSE), fits_file)
   files <- file.path(dir, "Figures", paste0("selection_gaps", c(".png", ".pdf")))
   for (f in files) assert_writable_target(f)
   dir.create(file.path(dir, "Figures"), recursive = TRUE, showWarnings = FALSE)

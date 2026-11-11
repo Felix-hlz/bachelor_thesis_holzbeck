@@ -583,7 +583,7 @@ synth_stages <- function(spec, w) {
 # Baseline and completion
 # ---------------------------------------------------------------------------
 
-estimators <- c("synth", "multiout", "psc", "sdid")
+estimators <- c("synth", "multiout", "psc")
 # Objectives of the multiple-outcome SCM (21_est_mult_outcomes.R; Sun et al.
 # 2025): concatenated, averaged and combined weights.
 multiout_combine_methods <- c("concat", "avg", "avg_concat")
@@ -837,8 +837,8 @@ complete_specification <- function(spec) {
   # the saved-specification guard (`saved_specification_fields`); NULL for
   # designs without a V search.
   spec$v_search <- if (spec$v_selection == "one_stage") m
-  # Estimator-specific checks for penalized SC and SDID are added with their
-  # estimators (22_, 23_; the registry entries are "todo").
+  # Estimator-specific checks for penalized SC are added with its estimator
+  # (22_; the registry entry is "todo").
   # Multiple-outcome runs may also report the arm's unfitted series
   # (`multiout_reported_series`, 2026-10-08).
   reported_extra <- if (identical(spec$estimator, "multiout")) multiout_reported_series[[spec$arm]]
@@ -849,14 +849,13 @@ complete_specification <- function(spec) {
   }
   if (spec$estimator == "multiout") {
     # 21_est_mult_outcomes.R: at least two fitted series; auxiliary series are
-    # annual ADH columns of the panel or Tian et al.'s outcomes.
+    # annual unit-year columns of the panel.
     mo <- spec$multiout
     fitted <- c(mo$fitted_outcomes, mo$auxiliary_outcomes)
     if (length(mo$combine_method) != 1L || !mo$combine_method %in% multiout_combine_methods ||
         !is.logical(mo$fixedeff) || length(mo$fixedeff) != 1L || is.na(mo$fixedeff) ||
         !length(mo$fitted_outcomes) || !all(mo$fitted_outcomes %in% a$outcomes) ||
-        !all(mo$auxiliary_outcomes %in% c("gdp", "infrate", "trade", "industry",
-                                          "real_gdp_index", tian_outcome_variables)) ||
+        !all(mo$auxiliary_outcomes %in% c("gdp", "infrate", "trade", "industry", "real_gdp_index")) ||
         length(fitted) < 2L || anyDuplicated(fitted)) {
       stop(spec$variant_id, ": invalid multiout settings.", call. = FALSE)
     }
@@ -1241,15 +1240,9 @@ trade_exposed_donors <- function(pool) {
   intersect(pool, exposure$donor[exposure$trade_exposed])
 }
 
-# Tian, Lee and Panchenko's (2026) nine matching outcomes of their German
-# application (Germany.R, Table 2), as columns of the prepared file
-# Data/Prepared/tian_outcomes_1985-1988.csv (12_ `tian_matching_variables()`,
-# 13_ `build_tian_outcomes()`). Variant `mo_tian`.
-tian_outcome_variables <- c(
-  "tian_social_exp_private", "tian_energy_per_gdp", "tian_electricity_pc",
-  "tian_patents_pc", "tian_gdp_growth", "tian_cpi_inflation", "tian_trade_openness",
-  "tian_tax_revenue", "tian_gdp_pc"
-)
+# (Until 2026-11-10 Tian, Lee and Panchenko's (2026) nine matching outcomes of
+# their German application were defined here, `tian_outcome_variables`, for the
+# variants `mo_tian` and `mo_tian_1970`; removed with them, user decision.)
 
 # Series that the multiple-outcome runs of an arm report but never fit, beyond
 # the arm's outcomes (user decision 2026-10-08: "total GFCF along with total
@@ -1271,19 +1264,15 @@ multiout_reported_series <- list(gfcf_total = character(),
 #' are fitted on `fitted_outcomes` and `auxiliary_outcomes`, each in the fit
 #' years in which every unit has it. Fitted: GFCF (arm 1) or the three branches
 #' (arm 2; the total is their sum, reported with the branch weights, not
-#' fitted). Auxiliary: `auxiliary` if given (`mo_concat_gdp`), Tian et al.'s
-#' nine outcomes if `tian` (`mo_tian`), otherwise ADH gdp, infrate and trade
-#' in arm 1 (superseded 2026-10-05) and none in arm 2. `start_year`/
+#' fitted). Auxiliary: `auxiliary` if given (`mo_concat_gdp`), otherwise ADH
+#' gdp, infrate and trade in arm 1 (superseded 2026-10-05) and none in arm 2. `start_year`/
 #' `donor_pool` for the 1970 designs.
-multiout_delta <- function(combine_method, tian = FALSE, start_year = NULL, donor_pool = NULL,
-                           auxiliary = NULL) {
+multiout_delta <- function(combine_method, start_year = NULL, donor_pool = NULL, auxiliary = NULL) {
   aux_given <- auxiliary
   function(a) {
     fitted <- if (a$arm == "gfcf_total") "gfcf_total" else c("agriculture", "producing_industry", "services")
     auxiliary <- if (!is.null(aux_given)) {
       aux_given
-    } else if (tian) {
-      tian_outcome_variables
     } else if (a$arm == "gfcf_total") {
       # Annual ADH series over the fit years (1970-1988); fitted only, their
       # treated values after 1988 are not effects (pitfall 5).
@@ -1299,11 +1288,9 @@ multiout_delta <- function(combine_method, tian = FALSE, start_year = NULL, dono
         fitted_outcomes = fitted,
         auxiliary_outcomes = auxiliary,
         # De-meaned estimators: Sun et al. eq. (1); Tian et al. Online
-        # Appendix B.1 and their Sweden application (pitfall 2). With Tian's
-        # outcomes levels, as in Germany.R (user decision 2026-10-05): over
-        # four years de-meaning would remove the cross-country levels these
-        # outcomes carry.
-        fixedeff = !tian
+        # Appendix B.1 and their Sweden application (pitfall 2). (Only the
+        # removed `mo_tian` variants matched levels.)
+        fixedeff = TRUE
       )
     ), if (!is.null(start_year)) list(start_year = start_year),
     if (!is.null(donor_pool)) list(donor_pool = donor_pool))
@@ -1469,8 +1456,8 @@ variant_registry <- list(
   # branches; the total is reported with the branch weights, not fitted.
   # Arm 1 (GFCF + ADH gdp, infrate, trade) superseded on 2026-10-05 (user
   # decision): not requested; inflation shares little of GFCF's factor
-  # structure, and `mo_avg` averaged GFCF with inflation; arm 1 keeps
-  # `mo_tian`. (ADH's nominal gdp is mostly a common trend; real GDP does
+  # structure, and `mo_avg` averaged GFCF with inflation; arm 1 kept
+  # `mo_tian` until 2026-11-10. (ADH's nominal gdp is mostly a common trend; real GDP does
   # share GFCF's structure, README §2.2.)
   mo_concat = variant_entry(
     both_arms, c(gfcf_total = "appendix", new_assets_branch = "main"), "none",
@@ -1596,34 +1583,9 @@ variant_registry <- list(
                                    list(outcome_measure = "nominal_rate", outcomes = a$outcomes)),
     note = "the three branch rates share one denominator (total GDP); fit only"
   ),
-  # Tian et al.'s German exercise: their nine outcomes (their data replace
-  # ADH's where both have a variable: CPI inflation instead of `infrate`) plus
-  # the arm's investment series, concatenated, in levels. Each series is
-  # matched in the pre-treatment years in which every unit has it (Tian et al.
-  # Online Appendix B.3.2; user decision 2026-10-05: the longest possible
-  # window): GFCF 1970-1988 / branches 1976-1988, Tian's outcomes 1985-1988
-  # (their OECD extract starts in 1985).
-  # Arm 2 moved from the main section to the appendix on 2026-10-08 (user
-  # decision: "appendix or not at all"; whether it is reported is open).
-  mo_tian = variant_entry(
-    both_arms, "appendix", "none",
-    paste("multiple-outcome SCM on Tian et al.'s (2026) nine outcomes plus GFCF (arm 1) or",
-          "the three branches (arm 2), concatenated weights, levels; investment series over",
-          "the whole pre-period, Tian's outcomes over 1985-1988"),
-    delta = multiout_delta("concat", tian = TRUE),
-    note = paste("no in-time placebo or backdating (Tian's data start in 1985); private social",
-                 "expenditure matched in 1985 and 1988 only (NOR missing 1986-1987); until",
-                 "2026-10-05 arm 1 only, with GFCF matched over 1985-1988 only")
-  ),
-  # `mo_tian` on the Austria-free 1970 design of `mo_concat_1970` (user
-  # decision 2026-10-06): branches over 1970-1988 with the STAN-7 donors;
-  # Tian's outcomes still over 1985-1988, so only the branch part is longer.
-  mo_tian_1970 = variant_entry(
-    "new_assets_branch", "appendix", "none",
-    "as mo_tian, STAN-7 (AUT dropped: no STAN data 1970-1975), branches over 1970-1988",
-    delta = multiout_delta("concat", tian = TRUE, start_year = 1970L, donor_pool = donor_pool_stan7),
-    note = "no in-time placebo or backdating (Tian's data start in 1985); the total is reported with the branch weights, not fitted"
-  ),
+  # (`mo_tian` and `mo_tian_1970`, the multiple-outcome SCM on Tian et al.'s
+  # nine outcomes of their German application plus the investment series, were
+  # removed on 2026-11-10, user decision.)
   # --- Appendix (README §2.2) ---
   # Penalized SC follows the authors' code (Abadie and L'Hour 2021; pensynth,
   # SOURCES.md §4.4; README §9 pitfall 11):
@@ -1674,13 +1636,8 @@ variant_registry <- list(
     note = paste("lambda re-selected by the same rule in every placebo and LOO run;",
                  "arm 2 optional; README §9 pitfall 11")
   ),
-  sdid = variant_entry(
-    both_arms, "appendix", "none",
-    "synthetic DiD (synthdid); report the time weights",
-    delta = function(a) list(estimator = "sdid"),
-    # Only if time and space allow; not implemented yet (23_est_sdid.R).
-    status = "todo"
-  ),
+  # (`sdid`, synthetic DiD with synthdid, status "todo", never implemented, was
+  # removed from the registry on 2026-11-10, user decision.)
   outcome_only = variant_entry(
     both_arms, "appendix", "full_path",
     "full outcome path without covariates",

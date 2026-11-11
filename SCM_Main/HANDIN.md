@@ -1,0 +1,96 @@
+# SCM_Main: how to reproduce the results
+
+Code for the bachelor thesis on the effect of German reunification on
+investment in West Germany (the ten old Länder excluding Berlin), estimated
+with synthetic control methods. This page is the short guide. The full design,
+the specification registry and the history of every decision are in
+[`README.md`](README.md); the data sources are catalogued in
+[`../SOURCES.md`](../SOURCES.md).
+
+## Design in one paragraph
+
+Two arms. **Arm 1** compares West Germany's total gross fixed capital formation
+with 16 OECD countries; **arm 2** compares new fixed assets in total and in three
+branches (agriculture, producing industry, services) with 8 OECD countries
+(STAN). The outcome is a log volume index of investment, 100 × ln(I / 100) with each
+unit's 1976–1978 mean of I = 100, so the gaps are in log points; the treatment
+starts in 1989. For each arm, a pre-treatment holdout (fit to 1983,
+predict 1984–1988; Kaul et al. 2022) selects the estimator among the full outcome
+path (direct weights) and designs with one to three predictor blocks; the
+selected design is the headline and every check is built on it. The
+selection's runner-up in arm 1 gets its own full run as the complement.
+Inference is the ADH permutation test, with conformal inference
+(Chernozhukov, Wüthrich and Zhu 2021) as a supplement. Arm 2 is also estimated
+with multiple-outcome synthetic control (`augsynth`).
+
+## Two vintages of the West German series
+
+| Run | Treated series | Post-period | Outputs |
+|---|---|---|---|
+| Revision 2005 (thesis main run) | VGRdL Revision 2005, chain-linked | 1989–2006 (tables also 1989–2002) | `Output/vintage_rev2005/` |
+| StaLa (vintage robustness check; code default) | Statistisches Landesamt delivery, 1995 prices | 1989–2002 | `Output/` |
+
+Donors, covariates, designs, selection and inference are the same in both runs.
+
+## Requirements
+
+- R 4.4.3 with the package versions in `../renv.lock`: open the project
+  (`Bachelor_Thesis_Holzbeck.Rproj`) and run `renv::restore()`.
+- The input data in `Data/Raw/` and `Data/External/` (read-only; never changed
+  by the code). Derived panels are written to `Data/Prepared/`.
+
+## Run everything
+
+From the repository root:
+
+```bash
+Rscript SCM_Main/run_all.R
+```
+
+This runs both vintages, StaLa first (the Revision-2005 run reuses two inputs
+that the StaLa run prepares). One vintage only: `Rscript SCM_Main/run_all.R stala`
+or `... rev2005` (run `stala` first at least once). The script stops at the first
+failing step and writes the time of every step to `Output/run_all_times.csv`
+and `Output/vintage_rev2005/run_all_times.csv`.
+
+Run time on a laptop with 6 parallel workers (environment variable
+`SCM_WORKERS`, default 6): 6 h 45 for both vintages (measured 2026-11-10);
+about one hour less since the robustness table reuses the selection's fits
+(not yet measured end to end). Every stochastic step uses the seed 2015
+(`R/00_setup.R`).
+
+## Where the results are
+
+- `<run>/thesis/`: every figure (`figures/`) and table (`tables/`, `.tex` and
+  `.csv`) used in the thesis, with a preview `catalogue.pdf` (written by
+  `R/40_outputs.R` from saved results only).
+- `<run>/selection/`: the estimator selection (`selection_table.csv`,
+  `selection.csv`).
+- `<run>/gfcf_total/<design>/`, `<run>/new_assets_branch/<design>/`: each full
+  run (weights, balance, paths, placebos, leave-one-out; `inference/` for the
+  permutation tests).
+- `<run>/summary/`: the robustness table of all variants.
+- Every result folder holds its `specification.rds` and a run record
+  (`input_manifest.csv` with input checksums, `session_info.txt`).
+
+`<run>` is `Output/vintage_rev2005` or `Output`.
+
+## Scripts in run order
+
+| Step | Script |
+|---|---|
+| Data: shock countries, trade exposure, bond yields, panels | `R/15_`, `R/16_`, `R/18_`, `R/13_` (`R/10_`–`R/12_` hold the loaders) |
+| Estimator selection | `R/35_estimator_selection.R` |
+| Full runs and permutation tests | `run_headline.R`, `R/30_inference.R` |
+| Seam diagnosis of the StaLa series (StaLa only) | `R/14_seam_diagnosis.R` |
+| Conformal inference | `R/41_conformal_cwz.R` |
+| Holdouts and multiple-outcome diagnostics | `R/42_`, `R/44_`, `R/45_` |
+| Robustness table | `run_robustness.R` |
+| Arm-2 comparison tables, backdated fits | `R/46_`, `R/48_` |
+| Thesis figures and tables | `R/40_outputs.R` |
+
+Shared code: `R/00_setup.R` (paths, packages, seed, helpers),
+`R/01_specifications.R` (every design and variant), `R/20_est_synth.R`
+(synthetic control with `Synth`), `R/21_est_mult_outcomes.R` (multiple outcomes
+with `augsynth`). `Archive/` holds retired scripts and outputs and is not part
+of the run.

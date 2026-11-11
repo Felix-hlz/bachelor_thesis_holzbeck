@@ -1,5 +1,4 @@
-# Covariates and auxiliary outcomes: Abadie, Diamond, and Hainmueller (ADH) (2015) replication data and the OECD
-# General Statistics extract of Tian, Lee and Panchenko (2026).
+# Covariates and auxiliary outcomes: Abadie, Diamond, and Hainmueller (ADH) (2015) replication data.
 #
 # 1. ADH covariates (predictors of the base specification; MO auxiliary outcomes of arm 1)
 #    File: Data/External/Abadie et al 2015/repgermany_updated.dta
@@ -35,31 +34,13 @@
 #      deflator_fred  US GDP deflator (USA rows only): BEA via FRED,
 #                series A191RD3A086NBEA.
 #
-# 2. Tian et al. OECD extract (multiple-outcome SCM: Tian et al.'s nine
-#    outcomes of their German application, 1985-1988, variant `mo_tian`;
-#    `tian_matching_variables()`)
-#    File: Data/External/Tian et al 2026/Data_Germany/all.xlsx, byte-identical
-#    (MD5 436a1e01...) to the replication package in
-#    External/Replication Package Tian et al 2026/3-replication-package/.
-#    Cite:
-#      Tian, W., Lee, S. and Panchenko, V. (2026). "Synthetic Controls with
-#        Multiple Outcomes." Econometrics Journal 29(3), 343-359,
-#        https://doi.org/10.1093/ectj/utag005 (replication package, file
-#        Data_Germany/all.xlsx).
-#      OECD, General Statistics, 1985-1990, https://stats.oecd.org/, as
-#        extracted by Tian et al. The package gives no retrieval date or
-#        release for this file.
-#    Caveats:
-#      - 1985-1990 only, so it cannot cover the 1970-1988 (1976-1988)
-#        pre-periods of the arms;
-#      - values are as published: `power` gives the multiplier, and some
-#        subjects are growth rates (e.g. "Gross fixed capital formation" is a
-#        growth rate, not a level).
+# 2. (Until 2026-11-10: Tian et al.'s OECD extract, Data/External/Tian et al
+#    2026/, for the variants `mo_tian` and `mo_tian_1970`; both removed, user
+#    decision. The files are untouched.)
 #
-# The folder names "Abadie et al 2015" and "Tian et al 2026" are kept as
-# delivered.
+# The folder name "Abadie et al 2015" is kept as delivered.
 #
-# Neither Abadie et al nor Tian et al document whether "West Germany" includes 
+# Abadie et al do not document whether "West Germany" includes 
 # West Berlin or not. The relevant variables should differ at most marginally 
 # between these geographies, however.
 # ADH covariates enter only as pre-treatment values, up to 1988 (README §9,
@@ -162,186 +143,6 @@ read_adh_covariates <- function(units = c(treated_unit, donor_pool_adh16),
   rownames(out) <- NULL
   # ensure there is complete coverage for the necessary unit-year combos
   assert_panel_coverage(out, units, years, "ADH covariates")
-  out
-}
-
-# ---------------------------------------------------------------------------
-# Tian, Lee and Panchenko (2026): OECD General Statistics 1985-1990
-# ---------------------------------------------------------------------------
-
-tian_years <- 1985:1990
-
-#' Tian et al. OECD extract, one row per unit, subject and year (as published)
-#'
-#' `value` is the published number. Multiply by 10^`power` for base units, and
-#' read `unit_measure` (e.g. a growth rate) before using a subject as an
-#' outcome. DEU is mapped to `treated_unit`.
-read_tian_oecd <- function() {
-  file <- optional_input("tian_all")
-  x <- as.data.frame(readxl::read_excel(file, sheet = "all", col_types = "text"))
-  require_columns(x, c("SUB", "Subject", "LOCATION", "Country", "YEA", "Year",
-                       "Unit Code", "Unit", "PowerCode Code", "Reference Period",
-                       "Value", "Flags"), "Tian OECD extract")
-
-  expected_units <- c("DEU", donor_pool_adh16)
-  if (!setequal(unique(x$LOCATION), expected_units)) {
-    stop("Tian OECD extract: locations are not ADH-16 plus DEU.", call. = FALSE)
-  }
-  if (!all(x$Year %in% as.character(tian_years))) {
-    stop("Tian OECD extract: years outside ", format_year_set(tian_years), ".", call. = FALSE)
-  }
-  # One label, unit, multiplier and reference period per subject code.
-  subject_meta <- unique(x[c("SUB", "Subject", "Unit Code", "PowerCode Code",
-                             "Reference Period")])
-  if (anyDuplicated(subject_meta$SUB) || anyDuplicated(subject_meta$Subject)) {
-    stop("Tian OECD extract: a subject has more than one label, unit or multiplier.",
-         call. = FALSE)
-  }
-
-  value <- suppressWarnings(as.numeric(x$Value))
-  if (anyNA(value) || any(!is.finite(value))) {
-    stop("Tian OECD extract: non-numeric or missing values.", call. = FALSE)
-  }
-  out <- data.frame(
-    unit = ifelse(x$LOCATION == "DEU", treated_unit, x$LOCATION),
-    year = as.integer(x$Year),
-    subject_code = x$SUB,
-    subject = x$Subject,
-    value = value,
-    unit_measure = x$Unit,
-    power = as.integer(x$`PowerCode Code`),
-    reference_period = x$`Reference Period`,
-    flag = x$Flags
-  )
-  out <- out[order(out$subject_code, out$unit, out$year), ]
-  rownames(out) <- NULL
-  assert_unique_keys(out, c("subject_code", "unit", "year"), "Tian OECD extract")
-  out
-}
-
-#' Coverage of each subject: which could serve as an outcome over 1985-1990
-#'
-#' `complete` means all 17 units in every year 1985-1990.
-tian_subject_catalog <- function(tian = read_tian_oecd()) {
-  all_units <- c(treated_unit, donor_pool_adh16)
-  rows <- lapply(split(tian, tian$subject_code), function(s) {
-    data.frame(
-      subject_code = s$subject_code[1L],
-      subject = s$subject[1L],
-      unit_measure = s$unit_measure[1L],
-      power = s$power[1L],
-      reference_period = s$reference_period[1L],
-      n_units = length(unique(s$unit)),
-      years = format_year_set(s$year),
-      complete = nrow(s) == length(all_units) * length(tian_years),
-      n_flagged = sum(!is.na(s$flag))
-    )
-  })
-  out <- do.call(rbind, rows)
-  out <- out[order(!out$complete, out$subject), ]
-  rownames(out) <- NULL
-  out
-}
-
-#' Selected subjects as columns, one row per unit and year
-#'
-#' Columns are named `tian_<subject code>` so that they cannot be confused with
-#' the ADH variables. Stops if a subject is unknown or not complete for the
-#' requested units and years.
-tian_outcomes_wide <- function(tian, subject_codes,
-                               units = c(treated_unit, donor_pool_adh16),
-                               years = tian_years) {
-  unknown <- setdiff(subject_codes, tian$subject_code)
-  if (length(unknown)) {
-    stop("Unknown Tian subject code(s): ", paste(unknown, collapse = ", "), call. = FALSE)
-  }
-  out <- expand.grid(unit = units, year = years, stringsAsFactors = FALSE)
-  for (code in subject_codes) {
-    s <- tian[tian$subject_code == code & tian$unit %in% units & tian$year %in% years, ]
-    assert_panel_coverage(s, units, years, paste("Tian subject", code))
-    out[[paste0("tian_", tolower(code))]] <- s$value[match(paste(out$unit, out$year),
-                                                           paste(s$unit, s$year))]
-  }
-  out <- out[order(out$unit, out$year), ]
-  rownames(out) <- NULL
-  assert_panel_coverage(out, units, years, "Tian outcomes (wide)")
-  out
-}
-
-#' Tian et al.'s nine matching outcomes (Germany.R, Table 2) and their
-#' construction. Names as in `tian_outcome_variables` (01_specifications.R).
-#' `subject` is the all.xlsx label Germany.R selects; GDP per capita and trade
-#' openness come from Tian's repgermany file (the original ADH data, identical
-#' to repgermany_updated.dta in these columns), as in Germany.R.
-tian_matching_catalog <- data.frame(
-  variable = tian_outcome_variables,
-  germany_r_label = c(
-    "Private social expenditure", "Total primary energy supply per unit of GDP",
-    "Electricity generation", "Triadic patent families", "Real GDP growth",
-    "CPI: all items", "Trade openness", "Total tax revenue", "GDP per capita"
-  ),
-  subject = c(
-    "Private social expenditure", "Total primary energy supply per unit of GDP",
-    "Electricity generation", "Triadic patent families", "Real GDP growth",
-    "CPI: all items", NA, "Total tax revenue", NA
-  ),
-  construction = c(
-    "percent of GDP, as published", "toe per unit of GDP, as published",
-    "published value / Population levels (published values; Germany.R)",
-    "published value / Population levels (published values; Germany.R)",
-    "growth rate, percent, as published", "growth rate, percent, as published",
-    "repgermany `trade`: exports + imports, percent of GDP",
-    "percent of GDP, as published",
-    "repgermany `gdp`: GDP per capita, PPP, current international USD"
-  )
-)
-
-#' Tian et al.'s nine matching outcomes, one row per unit and year
-#'
-#' Built as in Germany.R, for the pre-treatment years of Tian's extract
-#' (1985-1988 with first treated year 1989), not for 1989 alone. Values the
-#' OECD extract does not have stay NA (private social expenditure: NOR
-#' 1986-1987); 21_est_mult_outcomes.R matches each outcome in the years in
-#' which every unit has it. Tian's CPI inflation replaces ADH `infrate` in
-#' the variant that uses these outcomes (`mo_tian`).
-tian_matching_variables <- function(years = tian_years[tian_years < first_treated_year],
-                                    tian = read_tian_oecd()) {
-  units <- c(treated_unit, donor_pool_adh16)
-  out <- expand.grid(unit = units, year = as.integer(years), stringsAsFactors = FALSE)
-  key <- paste(out$unit, out$year)
-  published <- function(subject) {
-    s <- tian[tian$subject == subject, ]
-    if (!nrow(s)) stop("Tian OECD extract: no subject '", subject, "'.", call. = FALSE)
-    s$value[match(key, paste(s$unit, s$year))]
-  }
-  population <- published("Population levels")
-  if (anyNA(population)) stop("Tian OECD extract: population missing.", call. = FALSE)
-
-  # Tian's repgermany (original ADH data), as read by Germany.R.
-  rep <- utils::read.csv(optional_input("tian_repgermany"))
-  require_columns(rep, c("country", "year", "gdp", "trade"), "Tian repgermany")
-  rep$unit <- unname(adh_units[rep$country])
-  if (anyNA(rep$unit)) stop("Tian repgermany: unknown country names.", call. = FALSE)
-  rep_row <- match(key, paste(rep$unit, rep$year))
-
-  for (i in seq_len(nrow(tian_matching_catalog))) {
-    v <- tian_matching_catalog$variable[i]
-    out[[v]] <- switch(
-      v,
-      tian_electricity_pc = published("Electricity generation") / population,
-      tian_patents_pc = published("Triadic patent families") / population,
-      tian_trade_openness = rep$trade[rep_row],
-      tian_gdp_pc = rep$gdp[rep_row],
-      published(tian_matching_catalog$subject[i])
-    )
-  }
-  out <- out[order(out$unit, out$year), ]
-  rownames(out) <- NULL
-  assert_unique_keys(out, c("unit", "year"), "Tian matching outcomes")
-  assert_panel_coverage(out, units, years, "Tian matching outcomes")
-  # The treated unit must be observed in every year and variable.
-  treated_missing <- anyNA(out[out$unit == treated_unit, tian_outcome_variables])
-  if (treated_missing) stop("Tian matching outcomes: treated unit has missing values.", call. = FALSE)
   out
 }
 

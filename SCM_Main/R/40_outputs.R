@@ -38,7 +38,8 @@
 #    summaries and the full robustness table, the simple conformal table
 #    (user decision 2026-10-26: appendix only, main setups only), the
 #    estimator selection and V search of `blocks3`, the arm-1 rate, the concept drift, the
-#    1990/91 seam and the common weights (Born et al. 2019). The spillover
+#    1990/91 seam (the common-weights figure of Born et al. 2019 until
+#    2026-11-10; 43_common_weights.R archived, user decision). The spillover
 #    check (user request 2026-11-01): `fig_spill_a1`, `fig_spill_a2`, the
 #    path figure of `spill_trade` (trade-exposed donors excluded) with the
 #    headline's synthetic control as a grey reference.
@@ -106,7 +107,6 @@
 # Output/<arm>/spill_trade/,
 # the rate runs, Output/selection/, Output/summary/robustness_table.csv,
 # Output/diagnostics/{holdout_mo,holdout_spill_trade,seam}/,
-# Output/new_assets_branch/common_weights/,
 # Output/new_assets_branch/<multiple-outcome runs>/.
 #
 # Checks: every run folder's saved specification matches the current one
@@ -275,8 +275,6 @@ variant_label <- c(
   mo_avg_1970 = paste0("MO, averaged, 1970", en, "1988, no AUT"),
   mo_concat_noaut = "MO, concatenated, no AUT",
   mo_concat_rate = "MO, concatenated, investment rate (pp of GDP)",
-  mo_tian = "Tian et al. outcomes, concatenated",
-  mo_tian_1970 = paste0("Tian et al. outcomes, 1970", en, "1988"),
   mo_concat_gdp = a1_text("MO: GFCF + real GDP + trade", "MO: new fixed assets + real GDP + trade")
 )
 #' Variant label
@@ -1093,59 +1091,6 @@ fig_seam_shifts <- function() {
     theme_thesis() +
     ggplot2::theme(axis.title.x = ggplot2::element_text(size = base_size),
                    axis.ticks.y = ggplot2::element_blank())
-}
-
-fig_common_weights <- function(h2) {
-  cw <- read_out("new_assets_branch", "common_weights", "common_weights_paths.csv",
-                 required = c("series", "year", "treated", "synthetic", "synthetic_shifted",
-                              "band_sd"))
-  branches <- c("agriculture", "producing_industry", "services")
-  check(setequal(unique(cw$series), c(branches, "components_total", "direct_total (headline)")),
-        "common_weights_paths.csv: unexpected series.")
-  # The direct total is the arm-2 headline.
-  dt <- cw[cw$series == "direct_total (headline)", ]
-  hm <- h2$paths[h2$paths$run == "main" & h2$paths$outcome == "new_assets_total", ]
-  hm <- hm[match(dt$year, hm$year), ]
-  check(close_to(dt$treated, hm$treated) && close_to(dt$synthetic, hm$synthetic),
-        "common weights: the direct total differs from the arm-2 headline.")
-  ct <- cw[cw$series == "components_total", ]
-  panel_of <- c(agriculture = "Agriculture", producing_industry = "Producing industry",
-                services = "Services", total = "Total")
-  lines <- rbind(
-    do.call(rbind, lapply(branches, function(b) {
-      z <- cw[cw$series == b, ]
-      rbind(data.frame(panel = panel_of[[b]], year = z$year, value = z$treated, line = "West10"),
-            data.frame(panel = panel_of[[b]], year = z$year, value = z$synthetic_shifted,
-                       line = "Synthetic with the total's weights"))
-    })),
-    data.frame(panel = "Total", year = dt$year, value = dt$treated, line = "West10"),
-    data.frame(panel = "Total", year = ct$year, value = ct$synthetic_shifted,
-               line = "Synthetic with the total's weights"),
-    data.frame(panel = "Total", year = dt$year, value = dt$synthetic,
-               line = "Synthetic total (headline)")
-  )
-  bands <- rbind(
-    do.call(rbind, lapply(branches, function(b) {
-      z <- cw[cw$series == b, ]
-      data.frame(panel = panel_of[[b]], year = z$year, lo = z$synthetic_shifted - z$band_sd,
-                 hi = z$synthetic_shifted + z$band_sd)
-    })),
-    data.frame(panel = "Total", year = ct$year, lo = ct$synthetic_shifted - ct$band_sd,
-               hi = ct$synthetic_shifted + ct$band_sd)
-  )
-  lines$panel <- factor(lines$panel, levels = panel_of)
-  bands$panel <- factor(bands$panel, levels = panel_of)
-  styles <- list("West10" = style(ink), "Synthetic with the total's weights" = style(accent, "22"),
-                 "Synthetic total (headline)" = style(grey_mid, "22", line_thin))
-  ggplot2::ggplot() +
-    ggplot2::geom_ribbon(data = bands, ggplot2::aes(year, ymin = lo, ymax = hi), fill = "grey90") +
-    treatment_line(first_treated_year) +
-    ggplot2::geom_line(data = lines, ggplot2::aes(year, value, colour = line, linetype = line,
-                                                  linewidth = line)) +
-    series_scales(styles) + year_scale(range(cw$year)) +
-    ggplot2::facet_wrap(~panel, ncol = 2, scales = "free_y") +
-    ggplot2::labs(y = index_axis) + theme_thesis() +
-    ggplot2::guides(colour = ggplot2::guide_legend(nrow = 1))
 }
 
 # ---------------------------------------------------------------------------
@@ -2494,12 +2439,6 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
        paste0("Dot: level shift 1990/91 of the StaLa series against VGRdL Revision 2005; ticks: the ",
               "ordinary intervals 1970/71\\textendash 1989/90 and 1991/92\\textendash 2001/02; bar: their ",
               "mean $\\pm$ 2 standard deviations.")),
-    mk("fig_common_weights", "figure", "extension (Born et al. 2019)", "appendix",
-       "Arm 2: branches with the total's weights",
-       paste0("The weights of the arm-2 total applied to each branch, each synthetic branch shifted by ",
-              "its mean 1976\\textendash 1988 gap (Born et al. 2019); total: branch synthetics aggregated ",
-              "with fixed 1976\\textendash 1978 shares. Band: $\\pm$ 1 standard deviation of the ",
-              "pre-period gap. No inference.")),
     # The spillover check (user request 2026-11-01).
     mk("fig_spill_a1", "figure", "extension (spillovers; ADH 2015 Fig. 2 form)", "appendix",
        a1_text("Trade-exposed donors excluded: real gross fixed capital formation, West10 and synthetic West10",
@@ -2809,7 +2748,6 @@ if (sys.nframe() == 0L) {
     save_figure(fig_seam_overlay(), "fig_seam_overlay", 11)
     save_figure(fig_seam_shifts(), "fig_seam_shifts", 5)
   }
-  save_figure(fig_common_weights(h2), "fig_common_weights", 11.5)
   # The spillover check (user request 2026-11-01): `spill_trade` against its
   # headline, loaded with the same checks.
   sp <- list(a1 = load_run("gfcf_total", "spill_trade"),

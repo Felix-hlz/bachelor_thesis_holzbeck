@@ -9,8 +9,9 @@
 #   Tian, W., Lee, S. and Panchenko, V. (2026) "Synthetic controls with
 #   multiple outcomes", The Econometrics Journal, 29(3), 343-359,
 #   doi:10.1093/ectj/utag005: the concatenated estimator (eq. 2.6; Sun et al.
-#   §4.1: the same weights) and the German application whose nine outcomes
-#   `mo_tian` uses.
+#   §4.1: the same weights). (Until 2026-11-10 the variants `mo_tian` and
+#   `mo_tian_1970` also matched the nine outcomes of their German
+#   application; removed, user decision.)
 #
 # Weights come from Sun et al.'s package augsynth (Ben-Michael, GitHub
 # ebenmichael/augsynth 0.2.0, commit 7e70072 in renv.lock; user decision
@@ -35,13 +36,11 @@
 #                nu = q_avg / q_cat.
 # De-meaned (`fixedeff = TRUE`): every series in deviations from each unit's
 # mean over its matching years; synthetic = the unit's mean + the weighted
-# donor deviations (Sun et al. eq. 1). `mo_tian` matches levels, as Germany.R.
+# donor deviations (Sun et al. eq. 1). `fixedeff = FALSE` matches levels.
 #
 # Matching years: each series in the fit years in which every unit of the arm
-# has it (Tian et al. Online Appendix B.3.2), e.g. in `mo_tian` the investment
-# series over the whole pre-period and Tian's outcomes over 1985-1988 (private
-# social expenditure in 1985 and 1988: NOR lacks 1986-1987). "avg" and
-# "avg_concat" need the same years for every series.
+# has it (Tian et al. Online Appendix B.3.2). "avg" and "avg_concat" need the
+# same years for every series.
 #
 # Package pitfalls handled in `multiout_weights()` (README §9, pitfall 3):
 #   - augsynth fits the units sorted by name but labels the weights in data
@@ -51,8 +50,7 @@
 #     the pre-treatment years only and its predictions are not used, so one
 #     placeholder year of zeros is passed.
 #
-# Reads the prepared panel (`load_panel(spec)`) and, for `mo_tian`, the
-# prepared Tian outcomes (`load_tian_outcomes()`); reads no raw data and writes
+# Reads the prepared panel (`load_panel(spec)`); reads no raw data and writes
 # no files. Run as a script, it fits every multiple-outcome variant with status
 # "ready" or "reference" and prints fits, weights, balance and diagnostics:
 #   Rscript SCM_Main/R/21_est_mult_outcomes.R
@@ -66,7 +64,7 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
     source_module(f)
   }
 }
-if (!exists("scm_root") || !exists("complete_specification") || !exists("load_tian_outcomes")) {
+if (!exists("scm_root") || !exists("complete_specification") || !exists("load_panel")) {
   stop("Source R/00_setup.R, 01_specifications.R and 13_build_panel.R before ",
        "R/21_est_mult_outcomes.R.", call. = FALSE)
 }
@@ -75,26 +73,16 @@ if (!exists("scm_root") || !exists("complete_specification") || !exists("load_ti
 # Data
 # ---------------------------------------------------------------------------
 
-# Tian et al.'s outcomes, read once per session (only `mo_tian` needs them).
-tian_outcome_cache <- new.env(parent = emptyenv())
-tian_outcome_data <- function() {
-  if (is.null(tian_outcome_cache$data)) tian_outcome_cache$data <- load_tian_outcomes()
-  tian_outcome_cache$data
-}
-
 #' Units x years matrix of one series
 #'
 #' A series is an outcome of the panel (rows `outcome == series`, column
-#' `investment_index`), one of Tian et al.'s outcomes (`tian_*`, prepared file)
-#' or an auxiliary unit-year column of the panel (ADH gdp, infrate, trade;
+#' `investment_index`) or an auxiliary unit-year column of the panel (ADH gdp, infrate, trade;
 #' `real_gdp_index`). These columns are identical in every outcome's rows, so
 #' they are read from the rows of the arm's first outcome. Stops on any missing value unless
 #' `allow_missing`.
 series_matrix <- function(panel, spec, series, units, years, allow_missing = FALSE) {
   if (series %in% panel$outcome) {
     x <- panel[panel$outcome == series, c("unit", "year", spec$outcome_definition$variable)]
-  } else if (series %in% tian_outcome_variables) {
-    x <- tian_outcome_data()[c("unit", "year", series)]
   } else {
     x <- panel[panel$outcome == panel$outcome[1L], c("unit", "year", series)]
   }
@@ -112,8 +100,7 @@ series_matrix <- function(panel, spec, series, units, years, allow_missing = FAL
 #' (treated unit and donor pool) has it
 #'
 #' Fixed per arm, so placebo and leave-one-out runs match the same years. Stops
-#' if there is none (e.g. the in-time placebo of `mo_tian`, whose Tian data
-#' start in 1985).
+#' if there is none.
 series_match_years <- function(panel, spec, series) {
   Y <- series_matrix(panel, spec, series, c(spec$treated_unit, spec$donor_pool), spec$fit_years,
                      allow_missing = TRUE)
@@ -427,7 +414,7 @@ fit_multiout <- function(panel, specification,
 #'     the held-out fit. The ratio is inflated whenever a series is fitted
 #'     almost exactly by its own weights: a series dominated by a common trend
 #'     (ADH's nominal gdp: own 0.016, held-out 0.117, ratio 7.5) or one with few
-#'     matching years (Tian's outcomes, 1985-1988). Read the held-out RMSPE
+#'     matching years. Read the held-out RMSPE
 #'     itself, not the ratio alone.
 #'   - since 2026-10-08 (user request to document the check precisely), as Sun
 #'     et al. read it (Online Appendix Fig. E.1: MSPE relative to uniform
