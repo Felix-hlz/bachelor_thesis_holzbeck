@@ -445,6 +445,7 @@ The GESIS table archives contain one `.xls` file per published table plus `Tabel
 
 - **Content:** mainly code (R functions, R application scripts, Matlab simulations, Python pure-synthetic-control algorithm) for Abadie and L'Hour (2021), "A Penalized Synthetic Control Estimator for Disaggregated Data", *JASA*. Data: the Lalonde NSW treated / PSID control matrices of the paper's application (`data/X0.txt`, `X0_unscaled.txt`, `X1.txt`, `Y0.txt`, `Y1.txt`; 2,490 control and 185 treated rows; predictors age, education, married, black, hispanic, re74, re75, nodegree, NoIncome74, NoIncome75, scaled as in `examples/EXB_Lalonde.R`; outcome re78) and `data/downloadLalondeData.R`.
 - **Use in this project:** method reference for the `psc` variant (`SCM_Main/README.md` §3, §9 pitfall 12). The Lalonde data are **not** used.
+- **Status 2026-11-11 (user decision):** no longer used. The `psc` registry entry (never implemented) was removed from `SCM_Main/R/01_specifications.R`. The local clone is unchanged.
 - **Provenance:** a git clone of <https://github.com/jeremylhour/pensynth>, local `HEAD` = `188009b` (2021-08-12, "cleaning before last submission"). The working tree lacks several files of that commit (e.g. `examples/EXA_CaliforniaTobacco.R`, `ConfidenceIntervals.R`, the Geithner and voter-turnout examples, some simulation scripts); they remain readable with `git show HEAD:<path>`. Checked 2026-09-25 against the GitHub API: the remote has later commits up to 2025-03-01; the core functions `wsoll1.R`, `regsynth.R`, `TZero.R` and `pensynth_parallel.R` are unchanged since `188009b` (the only later `functions/` commit, `baa9f95`, adds `DGP_Poly.R` and `estimator_OaxacaBlinder.R`).
 - **Licence:** MIT, "Copyright (c) 2024 Jérémy L'Hour", added upstream in commit `3c17626` (2024-02-06). The local clone predates it and contains **no** LICENSE file; copied code must carry the upstream MIT notice.
 - **Dependencies:** the R functions call `LowRankQP` (not installed, not in `renv.lock`), plus `doParallel`/`foreach` for the parallel versions.
@@ -453,8 +454,6 @@ The GESIS table archives contain one `.xls` file per published table plus `Tabel
 - **Mirror:** `External/Abadie and L'Hour replication set/pensynth/` (identical except `.git/config`; `diff -rq`, 2026-09-25). Both folders also contain a `__MACOSX/` archive artefact.
 
 ### 4.5 Tian, Lee and Panchenko (2026) — OECD General Statistics extract (added 2026-09-26)
-
-- **Status 2026-11-10 (user decision):** no longer used by the pipeline. The variants `mo_tian` and `mo_tian_1970` that matched these outcomes were removed from `SCM_Main`, with the loaders in `12_data_covariates.R` and `13_build_panel.R`. The files below are unchanged; the prepared file built from them was moved to `SCM_Main/Archive/simplification_2026-11-10/Data/Prepared/`. The paper is still cited for the concatenated multiple-outcome estimator.
 
 - **Status 2026-11-10 (user decision):** no longer used by the pipeline. The variants `mo_tian` and `mo_tian_1970` that matched these outcomes were removed from `SCM_Main`, with the loaders in `12_data_covariates.R` and `13_build_panel.R`. The files below are unchanged; the prepared file built from them was moved to `SCM_Main/Archive/simplification_2026-11-10/Data/Prepared/`. The paper is still cited for the concatenated multiple-outcome estimator.
 
