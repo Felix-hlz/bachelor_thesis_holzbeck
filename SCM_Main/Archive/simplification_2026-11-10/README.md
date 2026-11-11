@@ -13,6 +13,7 @@ relative path under `SCM_Main/` unchanged. Nothing was deleted.
 | `R/49_vintage_check.R`, `Output/diagnostics/vintage/` | Superseded by the full Revision-2005 run (`SCM_TREATED_VINTAGE=rev2005`). |
 | `Output/covariates_adh/` | Record of the selection with ADH's original covariate set (2026-10-25, old V search). The switch `SCM_COVARIATES` was retired. |
 | `R/43_common_weights.R`, `Output/new_assets_branch/common_weights/`, `Output/vintage_rev2005/new_assets_branch/common_weights/`, `fig_common_weights.{pdf,png}` of `Output/thesis/figures/` and `Output/vintage_rev2005/thesis/figures/` (moved later on 2026-11-10) | User decision "delete 43": the arm-2 branches with the total's weights (Born et al. 2019) are no longer reported. Moved, not deleted. |
+| `R/17_adh_real_ppp_gdp.R` (moved 2026-11-11) | User decision "Yes, archive it": helper for ADH's common-US-deflator real PPP GDP (functions only), never used by the pipeline; the 2026-11-08 in-memory sensitivity showed no material effect. Moved, not deleted. |
 | `Data/Prepared/tian_outcomes_1985-1988.csv` (moved later on 2026-11-10) | The Tian et al. outcome variants (`mo_tian`, `mo_tian_1970`) were removed (user decision); no script reads the file any more. |
 
 State of the outputs: the rate, spillover, robustness and conformal-band files are
