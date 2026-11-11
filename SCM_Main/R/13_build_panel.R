@@ -513,7 +513,7 @@ build_panels <- function(specs = NULL) {
   }
   # Each specification also needs the panel of its in-time placebo (the same
   # panel under a fixed base; the placebo's own fit years under "pre_period").
-  # Cross-validation references may have no in-time placebo.
+  # (Only the removed cross-validation design `adh_cv` had none.)
   has_in_time <- vapply(specs, function(s) !is.null(s$in_time), logical(1L))
   runs <- c(specs, lapply(specs[has_in_time], in_time_specification))
   ids <- vapply(runs, `[[`, "", "panel_id")

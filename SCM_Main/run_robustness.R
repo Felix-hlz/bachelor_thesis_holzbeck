@@ -18,8 +18,8 @@
 # is identical to the one built here (`selection_fit()`); otherwise, and for
 # outcomes the selection does not fit (the arm-2 branches of `blocks1`), the
 # design is fitted here as before.
-# `todo` and `superseded` variants (`adh_cv`, `outcome_only` since 2026-10-01)
-# are not built; `two_avg` was removed on 2026-10-06.
+# `todo` and `superseded` variants are not built; `two_avg` was removed on
+# 2026-10-06, `adh_cv` and `outcome_only` on 2026-11-11.
 #
 # Base candidate (user decision 2026-10-06; 01_ `robustness_base()`): the
 # robustness variants (`on_candidate` in the registry: `donors_stan76`,

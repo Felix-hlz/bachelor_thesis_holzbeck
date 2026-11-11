@@ -32,7 +32,7 @@
 #     1976-1978, the normalization base (constant 100; under the log scale
 #     since 2026-10-24 about 0, see `outcome_block_windows()`);
 #   - superseded on 2026-10-01: `adh_cv` (ADH 2015 cross-validation; Klößner
-#     et al. 2018), kept buildable for the archive, and `two_avg` (two outcome
+#     et al. 2018), removed on 2026-11-11 with its two-stage code, and `two_avg` (two outcome
 #     averages, Synth's default search), removed on 2026-10-06 (user decision:
 #     the estimator selection made it unnecessary).
 # Every variant is a delta against the base specification, applied after the
@@ -345,22 +345,19 @@ gap_unit <- function(spec) {
 # ---------------------------------------------------------------------------
 
 # Per start year:
-#   - the ADH cross-validation windows of Alternative 1 (`adh_cv`): training
-#     window (ADH 2015: 1971-1980) and first validation year; the validation
-#     window, which is also the main-stage predictor window, runs from there
-#     to the last pre-treatment year (1981-1988 / 1983-1988);
-#   - `covariate_years`: the one-stage designs average the covariates over the
-#     last 8 (start 1970) / 6 (start 1976) pre-treatment years, which equals
-#     the cross-validation main window at the base specification's date and shifts with
-#     the treatment date (`backdate`, in-time placebo, holdout);
+#   - `covariate_years`: the designs average the covariates over the last 8
+#     (start 1970) / 6 (start 1976) pre-treatment years (1981-1988 /
+#     1983-1988 at the base specification's date, ADH 2015's main window);
+#     the window shifts with the treatment date (`backdate`, in-time placebo,
+#     holdout);
 #   - the in-time placebo date (fit 1970-1979 / 1976-1982).
+# (Until 2026-11-11 also the training window and first validation year of
+# the ADH cross-validation of `adh_cv`; removed with that variant.)
 # `industry` starts in 1971 for the donors; schooling is observed every five
 # years.
 window_blocks <- list(
-  "1970" = list(train_years = 1971:1980, validation_start = 1981L,
-                covariate_years = 8L, in_time_year = 1980L),
-  "1976" = list(train_years = 1976:1982, validation_start = 1983L,
-                covariate_years = 6L, in_time_year = 1983L)
+  "1970" = list(covariate_years = 8L, in_time_year = 1980L),
+  "1976" = list(covariate_years = 6L, in_time_year = 1983L)
 )
 
 #' Covariate window of a one-stage design: the last `n` pre-treatment years,
@@ -534,22 +531,18 @@ outcome_block_windows <- function(fit_years, k, block_length = outcome_block_len
 
 #' Synth stages for one fit window
 #'
-#' `w` gives the fit years, the main stage's covariate window, the
-#' normalization years (for `outcome_block_windows()`) and, for
-#' cross-validation, the training window. The main stage's predictor window
-#' doubles as the training stage's validation window (ADH 2015). Without
-#' cross-validation there is no training stage and V is chosen by the outcome
-#' fit over the whole fit window (or not at all: `v_selection = "direct"`).
-#' The outcome enters as one average over the stage's predictor window
-#' ("average"), one special predictor per fit year ("path") or the blocks of
-#' `outcome_block_windows()` ("blocks"), ahead of the covariates.
+#' `w` gives the fit years, the main stage's covariate window and the
+#' normalization years (for `outcome_block_windows()`). There is one stage:
+#' V is chosen by the outcome fit over the whole fit window (`one_stage`) or
+#' not at all (`direct`). The outcome enters as one special predictor per fit
+#' year ("path") or the blocks of `outcome_block_windows()` ("blocks"), ahead
+#' of the covariates. (The ADH 2015 training stage and the outcome average of
+#' the removed `adh_cv` were deleted on 2026-11-11.)
 synth_stages <- function(spec, w) {
   outcome <- outcome_definition(spec$arm, spec$outcome_measure)$variable
   make_stage <- function(predictor_years, optimize_years, v) {
     stage <- stage_covariates(spec$covariates, predictor_years)
-    if (spec$outcome_predictor == "average") {
-      stage$regular <- c(outcome, stage$regular)
-    } else if (spec$outcome_predictor == "path") {
+    if (spec$outcome_predictor == "path") {
       stage$special <- c(lapply(w$fit_years, function(y) special(outcome, y)), stage$special)
     } else if (spec$outcome_predictor == "blocks") {
       stage$special <- c(lapply(outcome_block_windows(w$fit_years, spec$outcome_blocks,
@@ -564,37 +557,31 @@ synth_stages <- function(spec, w) {
     w$main_years, w$fit_years,
     v = switch(
       spec$v_selection,
-      cross_validation = "custom.v from the training stage; W matches the predictors, optimize_years only report the loss",
       one_stage = "chosen by the outcome fit over optimize_years (one stage; ADH 2010, ADH 2015 fn. 17)",
       direct = paste("none: W minimizes the outcome MSPE over optimize_years directly",
-                     "(Kaul et al. 2022); covariates enter the balance table only"),
-      identity ="identity on standardized predictors (penalized SC, authors' code); not chosen"
+                     "(Kaul et al. 2022); covariates enter the balance table only")
     )
   )
-  if (spec$v_selection != "cross_validation") return(list(main = main))
-  training <- make_stage(
-    w$train_years, w$main_years,
-    v = "chosen by the outcome fit over optimize_years (the validation window)"
-  )
-  list(training = training, main = main)
+  list(main = main)
 }
 
 # ---------------------------------------------------------------------------
 # Baseline and completion
 # ---------------------------------------------------------------------------
 
-estimators <- c("synth", "multiout", "psc")
+estimators <- c("synth", "multiout")
+# ("psc" removed 2026-11-11 with its registry entry, user decision.)
 # Objectives of the multiple-outcome SCM (21_est_mult_outcomes.R; Sun et al.
 # 2025): concatenated, averaged and combined weights.
 multiout_combine_methods <- c("concat", "avg", "avg_concat")
-forms <- c("full_path", "blocks", "averaged", "none")
-outcome_predictor_types <- c("path", "blocks", "average", "none")
+forms <- c("full_path", "blocks", "none")
+outcome_predictor_types <- c("path", "blocks", "none")
 # "direct": no V; W minimizes the pre-period outcome MSPE of the full path
 # (`full_path`). "one_stage": Synth's numerical minimization of the pre-period
-# outcome MSPE over V (`blocks`). "cross_validation":
-# ADH (2015) training/main stages (superseded `adh_cv`). "identity" is
-# reserved for penalized SC, whose authors never optimize V.
-v_selection_methods <- c("direct", "one_stage", "cross_validation", "identity", "none")
+# outcome MSPE over V (`blocks`). Removed on 2026-11-11 with their variants:
+# "cross_validation" (ADH 2015 training/main stages, form "averaged" with
+# outcome predictor "average"; `adh_cv`) and "identity" (penalized SC, `psc`).
+v_selection_methods <- c("direct", "one_stage", "none")
 
 # Estimator selection (Kaul et al. 2022, §6; user decisions 2026-10-01;
 # 35_estimator_selection.R): candidates fitted with the first treated year
@@ -644,7 +631,7 @@ selection_tie_tolerance <- 0.01
 # checks it gets ("full" or "fit_only"); see `variant_entry()`.
 check_levels <- c("full", "fit_only")
 # Estimators that use Synth's predictor structure (and V).
-predictor_estimators <- c("synth", "psc")
+predictor_estimators <- "synth"
 
 derived_fields <- c(
   "donors", "last_pre_year", "fit_years", "normalization_years", "post_years",
@@ -683,10 +670,8 @@ base_specification <- function(arm) {
     anticipation_years = integer(),
     post_end = post_end_year,
     # Normalization base of the volume index: each unit's mean over these
-    # years = 100, in both Synth stages. A common anchor for both arms inside
-    # every fit window, including the in-time placebos' and the 1985
-    # holdout's, that ends before either cross-validation window (so the
-    # training predictors carry no validation information). "pre_period"
+    # years = 100. A common anchor for both arms inside every fit window,
+    # including the in-time placebos' and the 1985 holdout's. "pre_period"
     # normalizes over the whole fit window (no registered variant since the
     # `norm_preperiod` variant was removed on 2026-09-30; README §2.5).
     normalization_base = 1976:1978,
@@ -762,7 +747,6 @@ base_specification <- function(arm) {
       cwz_lsei_type = 2L
     ),
     multiout = list(),
-    psc = list(),
     seed = analysis_seed
   ))
 }
@@ -790,10 +774,6 @@ complete_specification <- function(spec) {
     if (spec$outcome_predictor == "none" && spec$covariates == "none") {
       stop(spec$variant_id, ": no predictors.", call. = FALSE)
     }
-    # V cannot be transferred with the full outcome path (README §2.5).
-    if (spec$outcome_predictor == "path" && spec$v_selection == "cross_validation") {
-      stop(spec$variant_id, ": the full outcome path requires one-stage V.", call. = FALSE)
-    }
   } else if (spec$v_selection != "none" || spec$outcome_predictor != "none") {
     stop(spec$variant_id, ": ", spec$estimator, " uses neither V nor Synth predictors.",
          call. = FALSE)
@@ -802,12 +782,10 @@ complete_specification <- function(spec) {
   # labelled with a form it does not use (README §2).
   form_ok <- switch(
     spec$form,
-    full_path = spec$outcome_predictor == "path" &&
-      spec$v_selection %in% c("direct", "identity"),
+    full_path = spec$outcome_predictor == "path" && spec$v_selection == "direct",
     blocks = spec$outcome_predictor == "blocks" && spec$v_selection == "one_stage" &&
       length(spec$outcome_blocks) == 1L && !is.na(spec$outcome_blocks) &&
       spec$outcome_blocks %in% 1:3,
-    averaged = spec$outcome_predictor == "average" && spec$v_selection == "cross_validation",
     none = !uses_predictors
   )
   if (!form_ok) {
@@ -837,8 +815,6 @@ complete_specification <- function(spec) {
   # the saved-specification guard (`saved_specification_fields`); NULL for
   # designs without a V search.
   spec$v_search <- if (spec$v_selection == "one_stage") m
-  # Estimator-specific checks for penalized SC are added with its estimator
-  # (22_; the registry entry is "todo").
   # Multiple-outcome runs may also report the arm's unfitted series
   # (`multiout_reported_series`, 2026-10-08).
   reported_extra <- if (identical(spec$estimator, "multiout")) multiout_reported_series[[spec$arm]]
@@ -887,9 +863,7 @@ complete_specification <- function(spec) {
   }
   b <- window_blocks[[as.character(spec$start_year)]]
   if (is.null(b)) stop(spec$variant_id, ": no windows for start year ", spec$start_year, call. = FALSE)
-  cross_validation <- spec$v_selection == "cross_validation"
-  if (b$in_time_year > last_pre ||
-      (cross_validation && last_pre - b$validation_start < 2L)) {
+  if (b$in_time_year > last_pre) {
     stop(spec$variant_id, ": pre-period ending ", last_pre, " is too short for the windows.",
          call. = FALSE)
   }
@@ -938,36 +912,23 @@ complete_specification <- function(spec) {
   )
 
   if (uses_predictors) {
-    # Cross-validation: fixed ADH-style windows (main = validation window).
-    # One stage: covariates over the last `covariate_years` pre-treatment years.
-    main_years <- if (cross_validation) {
-      seq.int(b$validation_start, last_pre)
-    } else {
-      covariate_window(last_pre, spec$start_year, b$covariate_years)
-    }
+    # Covariates over the last `covariate_years` pre-treatment years.
+    main_years <- covariate_window(last_pre, spec$start_year, b$covariate_years)
     spec$stages <- synth_stages(spec, list(
-      fit_years = fit_years, train_years = b$train_years, main_years = main_years,
+      fit_years = fit_years, main_years = main_years,
       normalization_years = spec$normalization_years
     ))
     check_stage_windows(spec$stages, fit_years, spec$variant_id)
     problem <- normalization_base_problem(spec, spec$stages, spec$normalization_years)
     if (!is.null(problem)) stop(spec$variant_id, ": ", problem, call. = FALSE)
-    if (cross_validation) {
-      # Alternative 1 has no in-time placebo: under
-      # the 1976-1978 base a cross-validated placebo is not defined (the base
-      # would reach its validation window), and the design is reported for its
-      # fit only.
-      spec$in_time <- NULL
-    } else {
-      spec$in_time$stages <- synth_stages(spec, list(
-        fit_years = in_time_fit,
-        main_years = covariate_window(b$in_time_year - 1L, spec$start_year, b$covariate_years),
-        normalization_years = in_time_normalization
-      ))
-      check_stage_windows(spec$in_time$stages, in_time_fit, paste(spec$variant_id, "in-time"))
-      in_time_problem <- normalization_base_problem(spec, spec$in_time$stages, in_time_normalization)
-      if (!is.null(in_time_problem)) stop(spec$variant_id, " in-time: ", in_time_problem, call. = FALSE)
-    }
+    spec$in_time$stages <- synth_stages(spec, list(
+      fit_years = in_time_fit,
+      main_years = covariate_window(b$in_time_year - 1L, spec$start_year, b$covariate_years),
+      normalization_years = in_time_normalization
+    ))
+    check_stage_windows(spec$in_time$stages, in_time_fit, paste(spec$variant_id, "in-time"))
+    in_time_problem <- normalization_base_problem(spec, spec$in_time$stages, in_time_normalization)
+    if (!is.null(in_time_problem)) stop(spec$variant_id, " in-time: ", in_time_problem, call. = FALSE)
   }
 
   spec$panel_id <- panel_id(spec$arm, spec$outcome_measure, spec$normalization_years,
@@ -1001,11 +962,9 @@ normalization_years <- function(spec, fit_years) {
 #' An outcome predictor averaged exactly over the base is 100 for every unit
 #' and so constant (under the log scale about 0 and nearly constant; treated
 #' the same way); this covers a one-year base with the full path and a block
-#' that equals the base. Under cross-validated V the base must also end before
-#' the validation window (the main stage's predictor window); otherwise the
-#' training predictors carry validation-window information, and it must not
-#' equal the training window. "pre_period" (whole fit window; no registered variant)
-#' is exempt: it is only used with one-stage V, which has no training stage.
+#' that equals the base. "pre_period" (whole fit window; no registered
+#' variant) is exempt. (The extra conditions for the training stage of
+#' cross-validated V were removed with `adh_cv` on 2026-11-11.)
 normalization_base_problem <- function(spec, stages, base) {
   if (spec$outcome_measure != "volume_index" || identical(spec$normalization_base, "pre_period")) {
     return(NULL)
@@ -1018,16 +977,6 @@ normalization_base_problem <- function(spec, stages, base) {
                       " equals the normalization base and is constant (100; about 0 ",
                       "under the log scale)."))
       }
-    }
-  }
-  training <- stages$training
-  if (!is.null(training)) {
-    if (max(base) >= min(stages$main$predictor_years)) {
-      return(paste0("normalization base ", format_year_set(base), " reaches the validation window ",
-                    format_year_set(stages$main$predictor_years), "."))
-    }
-    if (setequal(base, training$predictor_years)) {
-      return("normalization base equals the training window; the training outcome average would be 100.")
     }
   }
   NULL
@@ -1062,8 +1011,7 @@ panel_id <- function(arm, outcome_measure, normalization_years,
 #'
 #' Schooling is exempt from the window check: it is observed every five years
 #' (ADH), so its points may lie before the fit window (1965 for a 1970 start),
-#' but never after its last year. Under cross-validation the training window
-#' must also end before the validation window.
+#' but never after its last year.
 check_stage_windows <- function(stages, fit_years, label) {
   exempt <- "schooling"
   for (name in names(stages)) {
@@ -1083,14 +1031,6 @@ check_stage_windows <- function(stages, fit_years, label) {
            call. = FALSE)
     }
   }
-  if (!is.null(stages$training)) {
-    if (!identical(stages$training$optimize_years, stages$main$predictor_years)) {
-      stop(label, ": the validation window must equal the main predictor window.", call. = FALSE)
-    }
-    if (max(stages$training$predictor_years) >= min(stages$main$predictor_years)) {
-      stop(label, ": the training window must end before the validation window.", call. = FALSE)
-    }
-  }
   invisible(TRUE)
 }
 
@@ -1103,8 +1043,6 @@ form_deltas <- list(
   full_path = list(outcome_predictor = "path", v_selection = "direct"),
   # The number of blocks is set by the variant (`blocks_variant()`).
   blocks = list(outcome_predictor = "blocks", v_selection = "one_stage"),
-  # ADH (2015) cross-validation.
-  averaged = list(outcome_predictor = "average", v_selection = "cross_validation"),
   none = list(outcome_predictor = "none", covariates = "none", v_selection = "none")
 )
 
@@ -1381,15 +1319,10 @@ variant_registry <- list(
   # 1985-1988 plus the covariates, Synth's default V search) was removed on
   # 2026-10-06 (user decision): the estimator selection, whose `blocks`
   # candidates are its systematic successor, made it unnecessary.
-  adh_cv = variant_entry(
-    both_arms, "main", "averaged",
-    paste("superseded Alternative 1: as close to ADH (2015) as possible; cross-validation with",
-          "one outcome average, training 1971-1980 / 1976-1982, validation and main window",
-          "1981-1988 / 1983-1988"),
-    status = "superseded",
-    note = paste("dropped 2026-10-01: V transferred between stages can be ambiguous (Kloessner",
-                 "et al. 2018); replaced by the estimator selection")
-  ),
+  # (`adh_cv`, superseded Alternative 1 (ADH 2015 cross-validation with one
+  # outcome average, dropped 2026-10-01), was removed from the registry on
+  # 2026-11-11, user decision, together with its two-stage cross-validation
+  # code (form "averaged", v_selection "cross_validation").)
   no_shock = variant_entry(
     both_arms, "main", "candidate",
     "shock-country donors excluded (README §5)",
@@ -1582,70 +1515,18 @@ variant_registry <- list(
     delta = function(a) modifyList(multiout_delta("concat")(a),
                                    list(outcome_measure = "nominal_rate", outcomes = a$outcomes)),
     note = "the three branch rates share one denominator (total GDP); fit only"
-  ),
+  )
   # (`mo_tian` and `mo_tian_1970`, the multiple-outcome SCM on Tian et al.'s
   # nine outcomes of their German application plus the investment series, were
   # removed on 2026-11-10, user decision.)
-  # --- Appendix (README §2.2) ---
-  # Penalized SC follows the authors' code (Abadie and L'Hour 2021; pensynth,
-  # SOURCES.md §4.4; README §9 pitfall 11):
-  #   - full-path form: the paper's application and the authors' aggregate
-  #     example match every pre-treatment outcome value as a separate
-  #     predictor, never an average;
-  #   - V = identity on standardized predictors; with one treated unit the
-  #     paper's "SD among the treated" is replaced by the SD across all units;
-  #   - lambda by leave-one-out over the controls, as in the paper.
-  psc = variant_entry(
-    both_arms, "appendix", "full_path",
-    "penalized SC (Abadie and L'Hour 2021), authors' code; full outcome path plus ADH covariates",
-    delta = function(a) list(
-      estimator = "psc",
-      v_selection = "identity",
-      psc = list(
-        # Each predictor divided by its SD across the treated unit and the
-        # donors, without centring (as Synth::synth scales predictors). Computed
-        # once on the full sample, as the paper scales once before its
-        # leave-one-out.
-        standardization = "sd_all_units",
-        # The paper's grid (examples/EXB_Lalonde.R).
-        lambda_grid = c(0, 0.00001, 0.01, 0.1, 0.15, seq(0.25, 5, 0.1)),
-        # Each donor in turn plays the treated unit and gets a penalized
-        # synthetic control from the other donors (the treated unit excluded).
-        # Its placebo effects are its gaps over the run's post years; they are
-        # pooled over donors and years. All donors enter: the paper's restriction
-        # to about 170 matched controls only limited computing time.
-        lambda_selection = "leave_one_out_donors",
-        # Primary: RMSE-optimal lambda; the bias-optimal lambda (smallest
-        # absolute mean placebo effect) is reported as well. Ties: the smallest
-        # lambda, as in the paper.
-        lambda_criterion = "rmse",
-        lambda_report_also = "bias",
-        lambda_ties = "smallest",
-        # wsoll1.R with LowRankQP (method "LU"); TZero() zeroes weights below
-        # this tolerance and rescales.
-        solver = "LowRankQP",
-        weight_tolerance = 1e-6
-      )
-    ),
-    # Not implemented yet (22_est_psc.R does not exist).
-    status = "todo",
-    # Transfer choices for one aggregate treated unit: gaps pooled over donors
-    # and post years; all donors in the leave-one-out; lambda re-selected by
-    # the same rule in every placebo and leave-one-out run (the paper's
-    # permutation test holds lambda fixed).
-    note = paste("lambda re-selected by the same rule in every placebo and LOO run;",
-                 "arm 2 optional; README §9 pitfall 11")
-  ),
+  # Appendix entries (README §2.2):
+  # (`psc`, penalized SC after Abadie and L'Hour 2021, status "todo", never
+  # implemented, was removed from the registry on 2026-11-11, user decision.)
   # (`sdid`, synthetic DiD with synthdid, status "todo", never implemented, was
   # removed from the registry on 2026-11-10, user decision.)
-  outcome_only = variant_entry(
-    both_arms, "appendix", "full_path",
-    "full outcome path without covariates",
-    delta = function(a) list(covariates = "none"),
-    status = "superseded",
-    note = paste("since 2026-10-01 the full path itself is outcome-only (direct W); this variant",
-                 "only drops the covariates from the balance table")
-  )
+  # (`outcome_only`, the full path without covariates, superseded since
+  # 2026-10-01 because the full path is itself outcome-only (direct W), was
+  # removed on 2026-11-11, user decision. `full_path` is unaffected.)
 )
 
 # ---------------------------------------------------------------------------
@@ -1764,8 +1645,7 @@ arm_specifications <- function(arm, sections = c("main", "appendix"), statuses =
 in_time_specification <- function(spec) {
   p <- spec$in_time
   if (is.null(p)) {
-    stop(spec$variant_id, ": no in-time placebo (cross-validation reference whose base reaches ",
-         "the placebo's validation window).", call. = FALSE)
+    stop(spec$variant_id, ": the specification has no in-time placebo.", call. = FALSE)
   }
   spec$run_type <- "placebo_time"
   spec$treatment_year <- p$treatment_year

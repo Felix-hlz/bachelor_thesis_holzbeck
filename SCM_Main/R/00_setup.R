@@ -150,8 +150,9 @@ required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kern
 # `check_packages("scinference")` at the top of 41_conformal_cwz.R.
 # (synthdid was declared for the planned 23_est_sdid.R until 2026-11-10; the
 # `sdid` variant was removed, user decision.)
-# LowRankQP is the solver of the authors' penalized SC code (22_est_psc.R)
-# and of the exact outcome-path optimum, a diagnostic in 20_est_synth.R.
+# LowRankQP solves the exact outcome-path optimum, a diagnostic in
+# 20_est_synth.R (it was also planned for penalized SC, whose `psc` entry was
+# removed on 2026-11-11).
 # quadprog was the solver of Tian et al.'s multiple-outcome code in
 # 21_est_mult_outcomes.R until 2026-10-05 (now augsynth); it stays declared as
 # the solver behind scinference's lsei_type 2 (limSolve, 41_conformal_cwz.R).

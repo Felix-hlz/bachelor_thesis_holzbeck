@@ -96,10 +96,6 @@ stack <- function(x) {
 #' README §4), if the placebos are not the specification's donors, or if the
 #' package's treated gap differs from the fit's.
 run_placebos <- function(fit, spec) {
-  if (spec$v_selection == "cross_validation") {
-    stop(spec$variant_id, ": cross-validated V would be transferred from West10 to every ",
-         "placebo; no package placebo route.", call. = FALSE)
-  }
   multistart <- fit$extra$v_multistart_settings
   dp <- fit$extra$dataprep_main
   so <- fit$extra$synth_main
