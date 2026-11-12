@@ -275,7 +275,7 @@ variant_label <- c(
   mo_avg_1970 = paste0("MO, averaged, 1970", en, "1988, no AUT"),
   mo_concat_noaut = "MO, concatenated, no AUT",
   mo_concat_rate = "MO, concatenated, investment rate (pp of GDP)",
-  mo_concat_gdp = a1_text("MO: GFCF + real GDP + trade", "MO: new fixed assets + real GDP + trade")
+  mo_concat_gdp = a1_text("MO: GFCF + real GDP", "MO: new fixed assets + real GDP")
 )
 #' Variant label
 label_of <- function(v) {

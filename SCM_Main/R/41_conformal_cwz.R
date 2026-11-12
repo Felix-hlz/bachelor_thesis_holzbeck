@@ -109,8 +109,12 @@ cwz_inference <- function(fit, spec, run) {
   p_iid <- with_seed(test(Y1 = Y1, Y0 = Y0, T1 = T1, T0 = T0, permutation_method = "iid",
                           n_perm = inf$cwz_n_perm)$p_val, seed = spec$seed)
   # Per-year test of every grid value with the public function (fit years
-  # plus year t, T1 = 1): the p-value of no effect in year t, and a check
-  # that the accepted set is one interval with the package's bounds.
+  # plus year t, T1 = 1): the p-value of no effect in year t, a check that
+  # the outer bounds of the accepted set are the package's bounds, and the
+  # number of separate pieces of the set. More than one piece is noted
+  # (`cwz_accepted_pieces`, `years_not_one_interval`), not stopped; only the
+  # outer bounds are saved and drawn (2026-11-12: Revision-2005 agriculture,
+  # 2004, has two pieces).
   sweep <- lapply(seq_len(T1), function(t) {
     rows <- c(seq_len(T0), T0 + t)
     p <- vapply(grid, function(theta) {

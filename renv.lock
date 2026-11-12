@@ -1574,33 +1574,6 @@
       "Maintainer": "Lionel Henry <lionel@rstudio.com>",
       "Repository": "CRAN"
     },
-    "mvtnorm": {
-      "Package": "mvtnorm",
-      "Version": "1.4-2",
-      "Source": "Repository",
-      "Title": "Multivariate Normal and t Distributions",
-      "Authors@R": "c(person(\"Alan\", \"Genz\", role = \"aut\"), person(\"Frank\", \"Bretz\", role = \"aut\"), person(\"Tetsuhisa\", \"Miwa\", role = \"aut\"), person(\"Xuefei\", \"Mi\", role = \"aut\"), person(\"Friedrich\", \"Leisch\", role = \"ctb\"), person(\"Fabian\", \"Scheipl\", role = \"ctb\"), person(\"Bjoern\", \"Bornkamp\", role = \"ctb\", comment = c(ORCID = \"0000-0002-6294-8185\")), person(\"Martin\", \"Maechler\", role = \"ctb\", comment = c(ORCID = \"0000-0002-8685-9910\")), person(\"Torsten\", \"Hothorn\", role = c(\"aut\", \"cre\"), email = \"Torsten.Hothorn@R-project.org\", comment = c(ORCID = \"0000-0001-8301-0471\")))",
-      "Description": "Computes multivariate normal and t probabilities, quantiles, random deviates,  and densities. Log-likelihoods for multivariate Gaussian models and Gaussian copulae  parameterised by Cholesky factors of covariance or precision matrices are implemented  for interval-censored and exact data, or a mix thereof. Score functions for these  log-likelihoods are available. A class representing multiple lower triangular matrices  and corresponding methods are part of this package.",
-      "Imports": [
-        "stats",
-        "utils"
-      ],
-      "Depends": [
-        "R(>= 3.5.0)"
-      ],
-      "Suggests": [
-        "qrng",
-        "numDeriv",
-        "bibtex"
-      ],
-      "License": "GPL-2",
-      "URL": "https://codeberg.org/thothorn/mvtnorm",
-      "NeedsCompilation": "yes",
-      "Author": "Alan Genz [aut], Frank Bretz [aut], Tetsuhisa Miwa [aut], Xuefei Mi [aut], Friedrich Leisch [ctb], Fabian Scheipl [ctb], Bjoern Bornkamp [ctb] (ORCID: <https://orcid.org/0000-0002-6294-8185>), Martin Maechler [ctb] (ORCID: <https://orcid.org/0000-0002-8685-9910>), Torsten Hothorn [aut, cre] (ORCID: <https://orcid.org/0000-0001-8301-0471>)",
-      "Maintainer": "Torsten Hothorn <Torsten.Hothorn@R-project.org>",
-      "Repository": "CRAN",
-      "Encoding": "UTF-8"
-    },
     "nloptr": {
       "Package": "nloptr",
       "Version": "2.2.1",
@@ -2406,39 +2379,6 @@
       "Author": "Hadley Wickham [aut, cre, cph], Posit Software, PBC [cph, fnd]",
       "Maintainer": "Hadley Wickham <hadley@posit.co>",
       "Repository": "CRAN"
-    },
-    "synthdid": {
-      "Package": "synthdid",
-      "Version": "0.0.9",
-      "Source": "GitHub",
-      "Title": "Synthetic Difference-in-Difference Estimation",
-      "Author": "Dmitry Arkhangelsky [aut] Susan Athey [aut] David A. Hirshberg [aut, cre] Guido W. Imbens [aut] Stefan Wager [aut]",
-      "Maintainer": "David A. Hirshberg <david.a.hirshberg@gmail.com>",
-      "Description": "Estimate average treatment effects in panel data. Currently provides methods only for the case that all treated units adopt treatment at the same time.",
-      "Depends": [
-        "R (>= 3.4)"
-      ],
-      "Imports": [
-        "mvtnorm"
-      ],
-      "License": "GPL (>= 2) | BSD_3_clause + file LICENSE",
-      "Encoding": "UTF-8",
-      "LazyData": "true",
-      "Roxygen": "list(markdown = TRUE)",
-      "RoxygenNote": "7.1.1",
-      "Suggests": [
-        "testthat",
-        "ggplot2",
-        "CVXR"
-      ],
-      "URL": "https://github.com/synth-inference/synthdid",
-      "BugReports": "https://github.com/synth-inference/synthdid/issues",
-      "RemoteType": "github",
-      "RemoteHost": "api.github.com",
-      "RemoteUsername": "synth-inference",
-      "RemoteRepo": "synthdid",
-      "RemoteRef": "master",
-      "RemoteSha": "70c1ce3eac58e28c30b67435ca377bb48baa9b8a"
     },
     "tibble": {
       "Package": "tibble",

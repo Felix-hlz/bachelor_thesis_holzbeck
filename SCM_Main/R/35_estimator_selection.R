@@ -93,11 +93,10 @@ training_specification <- function(spec, cutoff = selection_cutoff) {
          " and contain the normalization base.", call. = FALSE)
   }
   # No validation-window information in the training fit: every outcome,
-  # covariate and loss window of every stage (and the untargeted
-  # characteristics) ends before the cutoff.
+  # covariate and loss window of every stage ends before the cutoff.
   used <- unlist(lapply(s$stages, function(st) {
     c(st$optimize_years, if (length(st$regular)) st$predictor_years,
-      unlist(lapply(st$special, `[[`, 2L)), unlist(lapply(st$untargeted, `[[`, 2L)))
+      unlist(lapply(st$special, `[[`, 2L)))
   }))
   if (!length(used) && s$estimator == "synth") stop(s$variant_id, ": no stage windows.", call. = FALSE)
   if (any(used >= cutoff)) {
@@ -191,8 +190,12 @@ run_selection_arm <- function(arm) {
   table$selected <- seq_len(nrow(table)) == pick$winner
   table$tie_break <- ifelse(table$selected & length(pick$tied) > 1L, paste0(
     "tie with ", paste(table$candidate[setdiff(pick$tied, pick$winner)], collapse = ", "),
-    " (relative tolerance ", selection_tie_tolerance,
-    "); candidate with direct weights (no V search) preferred"), "")
+    " (relative tolerance ", selection_tie_tolerance, "); ",
+    if (table$v_selection[pick$winner] == "direct") {
+      "candidate with direct weights (no V search) preferred"
+    } else {
+      "no tied candidate has direct weights, first listed taken"
+    }), "")
   list(table = table, balance = bind(balance), weights = bind(weights), paths = bind(paths),
        fits = unname(saved))
 }
@@ -275,7 +278,8 @@ if (sys.nframe() == 0L) {
   selection$rmspe_validation_runner_up <- vapply(runner_up, function(r) r$rmspe_validation, numeric(1L))
   selection$selection_rule <- sprintf(
     paste("smallest RMSPE over %d-%d of the fit to %d (Kaul et al. 2022, sec. 6); ties within",
-          "relative %g broken in favour of a candidate with direct weights (no V search)"),
+          "relative %g broken in favour of a candidate with direct weights (no V search),",
+          "then of the first listed"),
     selection_cutoff, first_treated_year - 1L, selection_cutoff - 1L, selection_tie_tolerance)
 
   write_csv_file(table, file.path(dir, "selection_table.csv"))

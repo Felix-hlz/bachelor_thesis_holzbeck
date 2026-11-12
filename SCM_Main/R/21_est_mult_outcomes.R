@@ -258,6 +258,11 @@ multiout_path <- function(Y, W, spec, centre_years) {
 #' @param outcome Reported outcome (one of `specification$outcomes`). The
 #'   weights are fitted on `multiout$fitted_outcomes` and
 #'   `multiout$auxiliary_outcomes` and do not depend on it.
+#' @param reuse An earlier fit_multiout() result of the same run (same
+#'   specification, treated unit and donors), usually for another reported
+#'   outcome. Its weights (and nu) are taken over instead of fitted again:
+#'   same estimates, fewer solver calls (since 2026-11-12, run_headline.R
+#'   `run_multiout_full()`). Stops if it belongs to another run.
 #' @return The shared estimator interface of fit_synth() (README §7):
 #'   `weights`, `path` (year, treated, synthetic, gap, period), `gap`,
 #'   `rmspe_pre` (all fit years), `rmspe_post` and `extra` (weights with unit
@@ -273,7 +278,7 @@ multiout_path <- function(Y, W, spec, centre_years) {
 fit_multiout <- function(panel, specification,
                          treated = specification$treated_unit,
                          donors = specification$donors,
-                         outcome = NULL) {
+                         outcome = NULL, reuse = NULL) {
   spec <- specification
   mo <- spec$multiout
   if (!identical(spec$estimator, "multiout")) {
@@ -317,7 +322,17 @@ fit_multiout <- function(panel, specification,
          "every series.", call. = FALSE)
   }
   nu <- nu_package <- NULL
-  if (mo$combine_method == "avg_concat") {
+  if (!is.null(reuse)) {
+    # Weights of an earlier fit of the same run (another reported outcome).
+    if (!identical(reuse$variant_id, spec$variant_id) || !identical(reuse$treated, treated) ||
+        !identical(reuse$donors, donors) || !identical(reuse$extra$fitted_series, series) ||
+        !identical(reuse$extra$fit_years, spec$fit_years)) {
+      stop(spec$variant_id, ": `reuse` is a fit of another run.", call. = FALSE)
+    }
+    W <- reuse$weights$weight
+    nu <- reuse$extra$nu
+    nu_package <- reuse$extra$nu_package
+  } else if (mo$combine_method == "avg_concat") {
     nu <- sun_nu(Y_pre, multiout_weights(Y_raw, "concat", mo$fixedeff))
     combined <- combined_weights(Y_raw, Y_pre, mo$fixedeff, nu)
     W <- combined$weights
@@ -383,6 +398,7 @@ fit_multiout <- function(panel, specification,
       nu_package = nu_package,
       fixedeff = isTRUE(mo$fixedeff),
       fitted_series = series,
+      fit_years = spec$fit_years,
       outcome_fitted = outcome %in% series,
       matched_years = matched_years,
       rmspe_matched = rmspe(path$gap[path$year %in% matched_years]),

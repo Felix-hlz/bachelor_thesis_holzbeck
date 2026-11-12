@@ -51,10 +51,9 @@
 # default) also the two core determinants of investment missing from ADH's
 # growth-predictor set: the real long-term interest rate (cost of capital)
 # and real GDP growth (accelerator), averaged over the same windows. ADH's
-# original set ("adh") is still defined but no run uses it (its switch was
-# retired on 2026-11-10, `covariate_base_set`). Under "adh" the two investment
-# covariates are reported in the balance table as untargeted characteristics,
-# never matched.
+# original set ("adh"; its switch retired on 2026-11-10) and the balance-only
+# "untargeted characteristics" it used were removed on 2026-11-11 (user
+# decision).
 #
 # This file writes nothing. It reads only Data/Prepared/shock_countries.csv
 # (when the `no_shock` variant is built), Data/Prepared/trade_exposure_wdeu.csv
@@ -385,26 +384,20 @@ format_special <- function(x) {
 #     `real_gdp_growth` (total GDP; donors OECD SNA93 B1_GE / V, West10 StaLa,
 #     derived; AMECO until 2026-10-05), the cost of capital and the
 #     accelerator;
-#   - "adh": ADH's set as used until 2026-10-04 (gdp, trade, infrate,
-#     gfcf_share, industry, schooling);
-#   - "<set>_without_invest" drops `gfcf_share` (variant `rate`, whose outcome
-#     it would equal); "none" has no covariates.
-# Every run uses the base set "investment". Until 2026-11-10 the environment
-# variable SCM_COVARIATES could select "adh", with outputs under
-# Output/covariates_adh/; the switch was retired (user decision) and its last
-# outputs are in Archive/simplification_2026-11-10/.
-covariate_base_sets <- c("investment", "adh")
+#   - "investment_without_invest" drops `gfcf_share` (variant `rate`, whose
+#     outcome it would equal); "none" has no covariates.
+# Until 2026-11-10 the environment variable SCM_COVARIATES could select ADH's
+# original set "adh" (gdp, trade, infrate, gfcf_share, industry, schooling),
+# with outputs under Output/covariates_adh/ (now in
+# Archive/simplification_2026-11-10/). The set itself, and the balance-only
+# "untargeted characteristics" (under "adh" the two investment covariates),
+# were removed on 2026-11-11 (user decision).
 covariate_base_set <- "investment"
-covariate_sets <- c(covariate_base_sets, paste0(covariate_base_sets, "_without_invest"), "none")
+covariate_sets <- c(covariate_base_set, paste0(covariate_base_set, "_without_invest"), "none")
 investment_covariates <- c("real_long_rate", "real_gdp_growth")
-# Characteristics reported in the balance table but never matched (user
-# decision 2026-10-05: unemployment is not a predictor). Since later on
-# 2026-10-05 none (user decision: the AMECO unemployment rate is dropped; the
-# "adh" set still reports the two investment covariates as untargeted).
-untargeted_characteristics <- character()
 
-# Years in which a covariate of the investment set or an untargeted
-# characteristic is observed for every unit (13_build_panel.R): the prepared
+# Years in which a covariate of the investment set is observed for every unit
+# (13_build_panel.R): the prepared
 # inputs end in 1988; Greece's long-term rate starts in 1973 and real GDP
 # growth in 1971 (SNA93 levels start in 1970). No window uses 1970 or 1971.
 # A stage's window is
@@ -432,24 +425,17 @@ clipped_special <- function(variable, years) {
 #' Regular predictors are averaged over the window by `dataprep()`: ADH gdp,
 #' trade and infrate and the nominal GFCF share of GDP (`gfcf_share`, which
 #' replaces ADH invest60/70/80). industry is averaged
-#' over the window from 1971, schooling taken at `schooling_points()`; under
-#' "investment" the real long-term rate and real GDP growth are averaged over
-#' the window clipped to their available years (`covariate_available_years`).
+#' over the window from 1971, schooling taken at `schooling_points()`; the
+#' real long-term rate and real GDP growth are averaged over the window
+#' clipped to their available years (`covariate_available_years`).
 #' The rate variant drops the investment-share covariate (README §2.2).
-#' `untargeted`: characteristics over the same (clipped) window that enter the
-#' balance table only: under "adh" the two investment covariates, so that
-#' both sets report the same characteristics (`untargeted_characteristics`
-#' is empty since the AMECO unemployment rate was dropped, 2026-10-05).
 stage_covariates <- function(set, years) {
-  if (set == "none") return(list(regular = character(), special = list(), untargeted = list()))
-  base <- sub("_without_invest$", "", set)
+  if (set == "none") return(list(regular = character(), special = list()))
   list(
     regular = c("gdp", "trade", "infrate", if (!grepl("_without_invest$", set)) "gfcf_share"),
     special = c(list(special("industry", years[years >= 1971L]),
                      special("schooling", schooling_points(max(years)))),
-                if (base == "investment") lapply(investment_covariates, clipped_special, years = years)),
-    untargeted = lapply(c(if (base == "adh") investment_covariates, untargeted_characteristics),
-                        clipped_special, years = years)
+                lapply(investment_covariates, clipped_special, years = years))
   )
 }
 
@@ -671,9 +657,10 @@ base_specification <- function(arm) {
     post_end = post_end_year,
     # Normalization base of the volume index: each unit's mean over these
     # years = 100. A common anchor for both arms inside every fit window,
-    # including the in-time placebos' and the 1985 holdout's. "pre_period"
-    # normalizes over the whole fit window (no registered variant since the
-    # `norm_preperiod` variant was removed on 2026-09-30; README §2.5).
+    # including the in-time placebos' and the 1985 holdout's. (The option
+    # "pre_period", the whole fit window, lost its only variant
+    # `norm_preperiod` on 2026-09-30 and was removed on 2026-11-11, user
+    # decision; README §2.5.)
     normalization_base = 1976:1978,
     outcome_predictor = "path",
     # Number of outcome blocks of the `blocks` form (unused otherwise).
@@ -883,16 +870,10 @@ complete_specification <- function(spec) {
   # nothing after the last pre-treatment year enters. The placebo uses the
   # specification's normalization base, which must lie inside its fit years
   # (1976-1978 lies inside 1970-1979 and 1976-1982), so
-  # no year after the placebo date enters any unit's scale. Under "pre_period"
-  # the base is the placebo's own fit years, not the full pre-period: with the
-  # full pre-period, treated and synthetic series would both average exactly
-  # 100 there (the weights sum to 1), so the mean placebo gap after the
-  # placebo date would mechanically equal minus the mean gap before it.
+  # no year after the placebo date enters any unit's scale.
   in_time_fit <- seq.int(spec$start_year, b$in_time_year - 1L)
   in_time_normalization <- if (spec$outcome_measure != "volume_index") {
     integer()
-  } else if (identical(spec$normalization_base, "pre_period")) {
-    in_time_fit
   } else {
     spec$normalization_years
   }
@@ -939,15 +920,13 @@ complete_specification <- function(spec) {
 
 #' Normalization window of the volume index
 #'
-#' `normalization_base` holds years (base specification 1976-1978) or "pre_period" (the
-#' whole fit window; no registered variant since 2026-09-30). The base must
-#' lie inside the fit window, so no post-treatment value enters any unit's
-#' scale. The nominal rate is not indexed.
+#' `normalization_base` holds consecutive years (base specification
+#' 1976-1978). The base must lie inside the fit window, so no post-treatment
+#' value enters any unit's scale. The nominal rate is not indexed. (The option
+#' "pre_period", the whole fit window, was removed on 2026-11-11.)
 normalization_years <- function(spec, fit_years) {
   if (spec$outcome_measure != "volume_index") return(integer())
-  base <- spec$normalization_base
-  if (identical(base, "pre_period")) return(fit_years)
-  base <- as.integer(base)
+  base <- suppressWarnings(as.integer(spec$normalization_base))
   if (!length(base) || anyNA(base) || !identical(base, seq.int(min(base), max(base))) ||
       !all(base %in% fit_years)) {
     stop(spec$variant_id, ": normalization_base must be consecutive years inside the fit ",
@@ -962,13 +941,10 @@ normalization_years <- function(spec, fit_years) {
 #' An outcome predictor averaged exactly over the base is 100 for every unit
 #' and so constant (under the log scale about 0 and nearly constant; treated
 #' the same way); this covers a one-year base with the full path and a block
-#' that equals the base. "pre_period" (whole fit window; no registered
-#' variant) is exempt. (The extra conditions for the training stage of
+#' that equals the base. (The extra conditions for the training stage of
 #' cross-validated V were removed with `adh_cv` on 2026-11-11.)
 normalization_base_problem <- function(spec, stages, base) {
-  if (spec$outcome_measure != "volume_index" || identical(spec$normalization_base, "pre_period")) {
-    return(NULL)
-  }
+  if (spec$outcome_measure != "volume_index") return(NULL)
   outcome <- spec$outcome_definition$variable
   for (s in stages) {
     for (x in s$special) {
@@ -1024,8 +1000,7 @@ check_stage_windows <- function(stages, fit_years, label) {
     }
     years <- c(s$optimize_years,
                if (length(s$regular)) s$predictor_years,
-               unlist(lapply(s$special, function(x) if (!x[[1L]] %in% exempt) x[[2L]])),
-               unlist(lapply(s$untargeted, `[[`, 2L)))
+               unlist(lapply(s$special, function(x) if (!x[[1L]] %in% exempt) x[[2L]])))
     if (!all(years %in% fit_years)) {
       stop(label, ", ", name, " stage: windows reach outside ", format_year_set(fit_years), ".",
            call. = FALSE)
@@ -1409,17 +1384,22 @@ variant_registry <- list(
     checks = "full",
     note = "arm 2: the total is reported with the branch weights, not fitted"
   ),
-  # Arm-1 multiple-outcome run with related outcomes that share GFCF's factor
-  # structure (user decision 2026-10-05; README §2.2): real GDP, measured like
-  # the outcome (`real_gdp_index`, 13_), and ADH trade openness; inflation
-  # excluded (no shared structure), concatenated only (averaging trade with
-  # GFCF fails the same-direction requirement, Sun et al. Assumption 4).
+  # Arm-1 multiple-outcome run with a related outcome that shares GFCF's
+  # factor structure (user decision 2026-10-05; README §2.2): real GDP,
+  # measured like the outcome (`real_gdp_index`, 13_); inflation excluded (no
+  # shared structure). Concatenated: GFCF is the only target and GDP a helper
+  # series, so GFCF keeps its own part of the objective (averaging matches
+  # only the mean of the standardized series). Until 2026-11-12 also ADH trade
+  # openness; dropped (user decision): its country-specific movements are
+  # unrelated to GFCF's (correlation -0.30) and its 1984-1988 holdout gain
+  # was not reproduced by any economically related series (README §4).
   mo_concat_gdp = variant_entry(
     "gfcf_total", "appendix", "none",
     paste("multiple-outcome SCM, concatenated weights, de-meaned: GFCF plus real GDP",
-          "(index, SNA93 donors / StaLa West10) and trade openness, 1970-1988"),
-    delta = multiout_delta("concat", auxiliary = c("real_gdp_index", "trade")),
-    note = "replaces the superseded arm-1 mo_concat / mo_avg (GFCF + ADH gdp, infrate, trade)"
+          "(index; SNA93 donors, West10 of the treated vintage), 1970-1988"),
+    delta = multiout_delta("concat", auxiliary = "real_gdp_index"),
+    note = paste("replaces the superseded arm-1 mo_concat / mo_avg (GFCF + ADH gdp, infrate,",
+                 "trade); trade openness dropped 2026-11-12")
   ),
   # Sun et al.'s (2025, §4.5) combined-weights sensitivity for the main arm-2
   # design (user decision 2026-10-05): nu by their heuristic (21_; since

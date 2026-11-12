@@ -9,10 +9,14 @@ the specification registry and the history of every decision are in
 
 ## Design in one paragraph
 
-Two arms. **Arm 1** compares West Germany's total gross fixed capital formation
-with 16 OECD countries; **arm 2** compares new fixed assets in total and in three
-branches (agriculture, producing industry, services) with 8 OECD countries
-(STAN). The outcome is a log volume index of investment, 100 × ln(I / 100) with each
+Two arms. **Arm 1** compares West Germany's total investment with total gross
+fixed capital formation (GFCF) of 16 OECD countries. West Germany's series is
+GFCF in the StaLa run and total new fixed assets (Neue Anlagen) in the
+Revision-2005 run (see the next section), so the arm-1 vintage comparison
+changes both the data vintage and the treated unit's investment concept.
+**Arm 2** compares new fixed assets in total and in three branches
+(agriculture, producing industry, services) with 8 OECD countries (STAN).
+The outcome is a log volume index of investment, 100 × ln(I / 100) with each
 unit's 1976–1978 mean of I = 100, so the gaps are in log points; the treatment
 starts in 1989. For each arm, a pre-treatment holdout (fit to 1983,
 predict 1984–1988; Kaul et al. 2022) selects the estimator among the full outcome
@@ -31,6 +35,9 @@ with multiple-outcome synthetic control (`augsynth`).
 | StaLa (vintage robustness check; code default) | Statistisches Landesamt delivery, 1995 prices | 1989–2002 | `Output/` |
 
 Donors, covariates, designs, selection and inference are the same in both runs.
+In arm 1 the treated series differs in concept as well: StaLa GFCF in the StaLa
+run, VGRdL total new fixed assets in the Revision-2005 run (`R/10_data_treated.R`,
+`build_rev2005_series()`); the donors' GFCF is the same.
 
 ## Requirements
 

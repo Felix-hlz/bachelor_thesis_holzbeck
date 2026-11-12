@@ -34,8 +34,10 @@
 #                           refit (sum of absolute differences)
 #   holdout_mo_summary.csv  one row per arm and run: validation RMSPE of the
 #                           selection outcome (GFCF / the total) and, in arm 2,
-#                           pooled over the branches; ranks within the arm;
-#                           weights
+#                           pooled over the branches; ranks within the arm
+#                           among the runs on the volume index (since
+#                           2026-11-12: runs on the nominal rate, in pp of GDP,
+#                           are not ranked against log points); weights
 #   holdout_mo_weights.csv  donor weights of every training fit and refit
 #   holdout_mo_paths.csv    treated, synthetic and gap by year of every
 #                           training fit
@@ -68,6 +70,7 @@ fit_run <- function(panel, spec, outcome) {
 #' Training fit and full pre-period refit of one run, every outcome
 holdout_run <- function(spec, role) {
   key <- data.frame(arm = spec$arm, run = spec$variant_id, role = role, estimator = spec$estimator,
+                    outcome_measure = spec$outcome_measure,
                     combine_method = if (spec$estimator == "multiout") spec$multiout$combine_method else NA,
                     donors = length(spec$donors))
   train <- training_specification(spec)
@@ -156,6 +159,7 @@ run_mo_holdout <- function() {
       paste(sprintf("%s %.3f", x$unit, x$weight), collapse = ", ")
     }
     data.frame(arm = f$arm[1L], run = f$run[1L], role = f$role[1L],
+               outcome_measure = f$outcome_measure[1L],
                combine_method = f$combine_method[1L], donors = f$donors[1L],
                fit_years_training = f$fit_years_training[1L], main_outcome = main,
                rmspe_validation_main = f$rmspe_validation[f$outcome == main],
@@ -164,10 +168,16 @@ run_mo_holdout <- function() {
                weights_training_main = top("training"), weights_refit_main = top("refit"),
                note = f$note[1L])
   }))
-  summary$rank_main <- stats::ave(summary$rmspe_validation_main, summary$arm,
-                                  FUN = function(x) rank(x, na.last = "keep"))
-  summary$rank_branches_pooled <- stats::ave(summary$rmspe_validation_branches_pooled, summary$arm,
-                                             FUN = function(x) rank(x, na.last = "keep"))
+  # Ranks compare RMSPEs in one unit only: the runs on the volume index (log
+  # points). A run on the nominal rate (pp of GDP; `mo_concat_rate`) keeps its
+  # RMSPE but gets no rank (until 2026-11-12 it was ranked with the index runs).
+  on_index <- summary$outcome_measure == "volume_index"
+  rank_index <- function(x) stats::ave(ifelse(on_index, x, NA_real_), summary$arm,
+                                       FUN = function(v) rank(v, na.last = "keep"))
+  summary$rank_main <- rank_index(summary$rmspe_validation_main)
+  summary$rank_branches_pooled <- rank_index(summary$rmspe_validation_branches_pooled)
+  summary$note[!on_index] <- trimws(paste(summary$note[!on_index],
+                                          "not ranked: nominal rate (pp of GDP), not comparable with the index runs"))
   list(fits = fits, summary = summary, weights = weights, paths = paths)
 }
 

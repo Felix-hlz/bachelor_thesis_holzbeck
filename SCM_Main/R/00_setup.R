@@ -489,9 +489,6 @@ log_index <- function(index) {
   100 * log(index / 100)
 }
 
-#' Back-transformation of a log index to the index (base mean = 100)
-index_from_log <- function(log_index) 100 * exp(log_index / 100)
-
 format_year_set <- function(years) {
   years <- sort(unique(as.integer(years)))
   if (length(years) > 1L && identical(years, seq.int(min(years), max(years)))) {

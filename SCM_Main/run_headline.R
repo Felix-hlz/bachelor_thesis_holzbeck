@@ -58,7 +58,9 @@
 # runs) get the same runs with fit_multiout() in place of Synth
 # (`run_multiout_full()`): main fit, in-time placebo, in-space placebos with
 # West10 among each placebo's donors, and leave-one-out. The weights are
-# refitted in every run on the same series and matching years. Sun et al.
+# refitted in every run on the same series and matching years; they do not
+# depend on the reported outcome, so each run is fitted once and its weights
+# are reused for the other outcomes (since 2026-11-12). Sun et al.
 # (2025, §4.4) note that the ADH permutation "can be applied directly" with
 # multiple outcomes. There is no package placebo object, so no
 # placebos_<outcome>.rds; 30_inference.R computes the same test from
@@ -155,25 +157,37 @@ run_multiout_full <- function(spec) {
   in_time <- in_time_specification(spec)
   panel_in_time <- load_panel(in_time)
   fit_rows <- weight_rows <- balance_rows <- path_rows <- list()
+  # The weights do not depend on the reported outcome: each run's fit is kept
+  # in `fits` (by run) and its weights are reused for the next outcomes
+  # (fit_multiout(reuse = ), since 2026-11-12).
+  fits <- list()
   for (o in spec$outcomes) {
     runs <- list()
     add_run <- function(path, run, treated_unit, excluded) {
       runs[[length(runs) + 1L]] <<- cbind(run = run, treated_unit = treated_unit,
                                           excluded = excluded, path)
     }
-    fit <- fit_multiout(panel, spec, outcome = o)
+    fit <- fit_multiout(panel, spec, outcome = o, reuse = fits[["main"]])
+    fits[["main"]] <- fit
     add_run(fit$path, "main", spec$treated_unit, "")
-    add_run(fit_multiout(panel_in_time, in_time, outcome = o)$path, "in_time", spec$treated_unit, "")
+    in_time_fit <- fit_multiout(panel_in_time, in_time, outcome = o, reuse = fits[["in_time"]])
+    fits[["in_time"]] <- in_time_fit
+    add_run(in_time_fit$path, "in_time", spec$treated_unit, "")
     # In-space placebos: every donor treated in turn, West10 among its donors.
     for (d in spec$donors) {
+      key <- paste("in_space", d)
       placebo <- fit_multiout(panel, spec, treated = d,
-                              donors = c(setdiff(spec$donors, d), spec$treated_unit), outcome = o)
+                              donors = c(setdiff(spec$donors, d), spec$treated_unit), outcome = o,
+                              reuse = fits[[key]])
+      fits[[key]] <- placebo
       add_run(placebo$path, "in_space", d, "")
     }
     # Leave-one-out: each donor with a positive weight dropped in turn.
     for (d in fit$weights$unit[fit$weights$weight > spec$inference$relevant_weight]) {
-      add_run(fit_multiout(panel, without_donors(spec, d), outcome = o)$path, "leave_one_out",
-              spec$treated_unit, d)
+      key <- paste("leave_one_out", d)
+      loo <- fit_multiout(panel, without_donors(spec, d), outcome = o, reuse = fits[[key]])
+      fits[[key]] <- loo
+      add_run(loo$path, "leave_one_out", spec$treated_unit, d)
     }
     paths <- stack(runs)
     fit_rows[[o]] <- data.frame(
@@ -220,10 +234,6 @@ for (k in seq_len(nrow(targets))) {
               sum(annual), paste(main$regular, collapse = ", "),
               format_year_set(main$predictor_years),
               paste(vapply(main$special[!annual], format_special, ""), collapse = "; "), main$v))
-  if (length(main$untargeted)) {
-    cat(sprintf("   balance only (untargeted): %s\n",
-                paste(vapply(main$untargeted, format_special, ""), collapse = "; ")))
-  }
 
   # 2. Prepared panel ------------------------------------------------------------
   panel <- load_panel(spec)

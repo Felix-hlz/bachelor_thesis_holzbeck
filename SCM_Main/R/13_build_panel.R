@@ -453,7 +453,7 @@ check_panel <- function(panel, spec) {
   # such a year from a multiple-outcome fit.
   used_years <- sort(unique(c(spec$plot_years, unlist(lapply(spec$stages, function(s) {
     c(if (length(s$regular)) s$predictor_years,
-      unlist(lapply(c(s$special, s$untargeted), `[[`, 2L)))
+      unlist(lapply(s$special, `[[`, 2L)))
   })))))
   grid <- panel[panel$unit %in% units & panel$year %in% used_years, ]
   assert_unique_keys(grid, c("outcome", "unit", "year"), label)
@@ -488,7 +488,6 @@ check_panel <- function(panel, spec) {
   for (s in spec$stages) {
     if (length(s$regular)) assert_no_missing(x, s$regular, s$predictor_years, label)
     for (sp in s$special) assert_no_missing(x, sp[[1L]], sp[[2L]], label)
-    for (sp in s$untargeted) assert_no_missing(x, sp[[1L]], sp[[2L]], label)
   }
   invisible(TRUE)
 }
@@ -512,7 +511,7 @@ build_panels <- function(specs = NULL) {
                     recursive = FALSE)
   }
   # Each specification also needs the panel of its in-time placebo (the same
-  # panel under a fixed base; the placebo's own fit years under "pre_period").
+  # panel under the fixed base).
   # (Only the removed cross-validation design `adh_cv` had none.)
   has_in_time <- vapply(specs, function(s) !is.null(s$in_time), logical(1L))
   runs <- c(specs, lapply(specs[has_in_time], in_time_specification))

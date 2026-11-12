@@ -411,8 +411,7 @@ v_search_label <- function(spec) {
 #'   `weights`, `path` (year, treated, synthetic, gap, period), `gap`,
 #'   `rmspe_pre`, `rmspe_post` and `extra` (V, predictor balance = ADH
 #'   Table 2: treated, synthetic and population-weighted donor mean in the last
-#'   pre-treatment year, `role` "predictor", plus the untargeted
-#'   characteristics with `role` "untargeted"; synthetic weights = ADH Table 1, losses, the dataprep
+#'   pre-treatment year, `role` "predictor"; synthetic weights = ADH Table 1, losses, the dataprep
 #'   and synth objects, and `synth_args`, the Synth::synth() arguments for
 #'   Synth::synth_placebos()).
 fit_synth <- function(panel, specification,
@@ -530,24 +529,8 @@ fit_synth <- function(panel, specification,
     weight = w
   )
 
-  # Untargeted characteristics (01_ `stage_covariates()`; user decision
-  # 2026-10-05): reported in the balance table, never matched. Means over the
-  # main stage's window (clipped to the available years, checked complete by
-  # 13_ `check_panel()`), synthetic = the fit's donor weights.
-  untargeted_rows <- lapply(spec$stages$main$untargeted, function(x) {
-    sel <- d$year %in% x[[2L]]
-    m <- tapply(d[[x[[1L]]]][sel], d$unit_id[sel], mean)
-    v0 <- unname(m[as.character(control_ids)])
-    v1 <- unname(m[as.character(treated_id)])
-    if (anyNA(c(v0, v1)) || sum(sel) != length(x[[2L]]) * (length(control_ids) + 1L)) {
-      stop(label, ": untargeted characteristic ", x[[1L]], " incomplete in ",
-           format_year_set(x[[2L]]), ".", call. = FALSE)
-    }
-    data.frame(predictor = paste("untargeted", x[[1L]], min(x[[2L]]), max(x[[2L]]), sep = "."),
-               treated = v1, synthetic = sum(v0 * w), donor_mean_pop_weighted = sum(v0 * Wpop),
-               role = "untargeted")
-  })
-  balance <- do.call(rbind, c(list(balance), untargeted_rows))
+  # (Balance-only "untargeted" rows, used by ADH's covariate set "adh", were
+  # removed with that set on 2026-11-11; `role` is always "predictor".)
   rownames(balance) <- NULL
   attr(balance, "pop_year") <- pop_year
 

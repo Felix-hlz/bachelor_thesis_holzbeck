@@ -382,7 +382,8 @@ build_stala_real_gdp <- function() {
 #     series for the 2005 revision"). Revision 2005 has no West10 GFCF before
 #     1991; until 2026-11-05 arm 1 used new fixed assets times StaLa's GFCF /
 #     new-assets ratio up to 1991 and r1b3 GFCF (tables 1, 5) from 1991. That
-#     construction is superseded; its helpers below are no longer called. The
+#     construction is superseded; its two helpers were removed on 2026-11-11
+#     (`rev2005_gfcf_volume_post()`, `stala_gfcf_new_assets_ratio()`). The
 #     same series also feeds West10's `gfcf_share` covariate (13_) and the
 #     arm-1 rate numerator;
 #   - real GDP (covariate `real_gdp_growth`, series `real_gdp_index`;
@@ -546,40 +547,6 @@ rev2005_volume_west10 <- function(hist_volume, hist_nominal, post_volume, post_n
   index <- c(100 * w / w[length(w)],
              100 * pv[as.character(1992:2008), "west10"] / pv["1991", "west10"])
   list(index = stats::setNames(unname(index), rev2005_data_years), checks = checks)
-}
-
-#' West10 GFCF at constant prices, 1991-2008 (r1b3 table 5, published West10
-#' column, as an index 1991 = 100), with the ten-Laender chain validation.
-#' Not called since 2026-11-05 (arm 1 of the Revision-2005 run is pure new
-#' fixed assets); kept for reference.
-rev2005_gfcf_volume_post <- function() {
-  r1 <- "vgrdl_rev2005_r1b3"
-  rev2005_check_title(r1, "5.", "Bruttoanlageinvestitionen (preisbereinigt, verkettet)")
-  rev2005_check_title(r1, "1.", c("Bruttoanlageinvestitionen in jeweiligen Preisen", "Mill. Euro"))
-  rev2005_check_label(r1, "5.", "A23", "Index (2000 = 100)")
-  pv <- rev2005_post_block(r1, "5.", 24:41, 1991:2008)
-  pn <- rev2005_post_block(r1, "1.", 6:23, 1991:2008)
-  check <- max(abs(rev2005_growth(rev2005_chain(pv[, rev2005_post_west10], pn[, rev2005_post_west10])) -
-                     rev2005_growth(pv[, "west10"])))
-  if (check > rev2005_chain_tolerance_pp) {
-    stop("VGRdL r1b3 table 5: the chaining does not reproduce the published West10 index (",
-         signif(check, 3), " pp).", call. = FALSE)
-  }
-  list(index = stats::setNames(100 * unname(pv[, "west10"]) / pv["1991", "west10"], 1991:2008),
-       nominal = stats::setNames(unname(pn[, "west10"]), 1991:2008),
-       nominal_land_sum = max(abs(rowSums(pn[, rev2005_post_west10]) - pn[, "west10"])),
-       check = c(chain_west10_gfcf_pp = check))
-}
-
-#' StaLa's West10 GFCF / new-assets ratio, 1970-2002, at one price basis.
-#' Not called since 2026-11-05 (see `rev2005_gfcf_volume_post()`).
-stala_gfcf_new_assets_ratio <- function(price_basis) {
-  s <- build_stala_series(price_basis)
-  v <- function(o) {
-    x <- s[s$outcome == o, ]
-    stats::setNames(x[[stala_value_column[[price_basis]]]], x$year)[as.character(1970:2002)]
-  }
-  v("gfcf_total") / v("new_assets_total")
 }
 
 #' West10 series under Revision 2005, 1970-2008, in the layout of
