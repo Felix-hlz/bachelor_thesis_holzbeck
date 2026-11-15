@@ -1,5 +1,4 @@
-# Pre-treatment holdout of the multiple-outcome runs of both arms (user
-# requests 2026-10-05; README §4).
+# Pre-treatment holdout of the multiple-outcome runs of both arms (README §4).
 #
 # The holdout of the estimator selection (35_; Kaul, Klößner, Pfeifer and
 # Schieler 2022, §6): each run is refitted with the first treated year moved to
@@ -15,8 +14,7 @@
 #   - every multiple-outcome variant with status "ready" or "reference" (arm 1:
 #     `mo_concat_gdp`; arm 2: `mo_concat`, `mo_avg`, `mo_combined`, their
 #     `_plus_gdp` and `_spill` versions, `mo_concat_1970`, `mo_avg_1970`,
-#     `mo_concat_noaut`, since 2026-11-10 `mo_concat_rate`; `mo_tian` and
-#     `mo_tian_1970` until 2026-11-10);
+#     `mo_concat_noaut`, `mo_concat_rate`);
 #     `mo_combined` recomputes its nu from the training years;
 #   - as a benchmark, the arm's headline (the candidate selected by 35_, a
 #     single-outcome Synth fit per outcome); its selection outcome must
@@ -35,9 +33,9 @@
 #   holdout_mo_summary.csv  one row per arm and run: validation RMSPE of the
 #                           selection outcome (GFCF / the total) and, in arm 2,
 #                           pooled over the branches; ranks within the arm
-#                           among the runs on the volume index (since
-#                           2026-11-12: runs on the nominal rate, in pp of GDP,
-#                           are not ranked against log points); weights
+#                           among the runs on the volume index (runs on the
+#                           nominal rate, in pp of GDP, are not ranked against
+#                           log points); weights
 #   holdout_mo_weights.csv  donor weights of every training fit and refit
 #   holdout_mo_paths.csv    treated, synthetic and gap by year of every
 #                           training fit
@@ -170,7 +168,7 @@ run_mo_holdout <- function() {
   }))
   # Ranks compare RMSPEs in one unit only: the runs on the volume index (log
   # points). A run on the nominal rate (pp of GDP; `mo_concat_rate`) keeps its
-  # RMSPE but gets no rank (until 2026-11-12 it was ranked with the index runs).
+  # RMSPE but gets no rank.
   on_index <- summary$outcome_measure == "volume_index"
   rank_index <- function(x) stats::ave(ifelse(on_index, x, NA_real_), summary$arm,
                                        FUN = function(v) rank(v, na.last = "keep"))

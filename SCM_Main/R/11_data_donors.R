@@ -9,7 +9,8 @@
 #   with the STAN procedure (see `aggregate_volumes()`); the other three
 #   branches are published directly.
 #
-# Use old SNA93 vintage because this is better comparable to the West German series
+# The older SNA93 vintage is used because it is closer to the West German
+# series in concept and vintage.
 #
 # Values are levels in national currency (millions for SNA93, units for STAN).
 # The index scaling is applied later by `normalize_index()`.
@@ -141,14 +142,14 @@ read_stan_donors <- function(variable = "GFCK",
   out <- data.frame(unit = direct$COU, year = as.integer(direct$TIME_PERIOD),
                     outcome = direct$outcome, value = direct$OBS_VALUE)
 
-  # Producing industry = 1041 + 4500, per donor. (need to combine these two industry codes such that they are comparable to the 
-  # German industry series)
+  # Producing industry = 1041 + 4500, per donor, matching the West German
+  # producing-industry series.
   series <- function(var, d) {
     cbind(x$OBS_VALUE[x$VAR == var & x$COU == d & x$IND == "1041"],
           x$OBS_VALUE[x$VAR == var & x$COU == d & x$IND == "4500"])
   }
   for (d in donors) {
-    cp <- series("GFCF", d) #current-price components
+    cp <- series("GFCF", d) # current-price components
     value <- if (variable == "GFCF") {
       rowSums(cp)
     } else {

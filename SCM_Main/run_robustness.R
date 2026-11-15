@@ -12,33 +12,28 @@
 #     table is complete. Their placebos, leave-one-out and permutation tests
 #     come from run_headline.R and 30_inference.R; their main fits here are
 #     checked against those runs' fit.csv where it exists.
-# Selection candidates are not fitted again (since 2026-11-10, user decision):
-# the refit of each candidate on its arm's selection outcome is read from
-# Output/selection/selection_fits.rds (35_), provided its saved specification
-# is identical to the one built here (`selection_fit()`); otherwise, and for
-# outcomes the selection does not fit (the arm-2 branches of `blocks1`), the
-# design is fitted here as before.
-# `todo` and `superseded` variants are not built; `two_avg` was removed on
-# 2026-10-06, `adh_cv` and `outcome_only` on 2026-11-11.
+# Selection candidates are not fitted again: the refit of each candidate on
+# its arm's selection outcome is read from Output/selection/selection_fits.rds
+# (35_), provided its saved specification is identical to the one built here
+# (`selection_fit()`); otherwise, and for outcomes the selection does not fit
+# (the arm-2 branches of `blocks1`), the design is fitted here.
+# `todo` and `superseded` variants are not built.
 #
-# Base candidate (user decision 2026-10-06; 01_ `robustness_base()`): the
-# robustness variants (`on_candidate` in the registry: `donors_stan76`,
-# `timing_1990`, `backdate`, `spill_trade`, `rate`, `no_shock`) are deltas of
-# the arm's selected candidate (Output/selection/selection.csv), since
-# 2026-10-12 `full_path` in both arms (arm 1 `blocks3` until then), and are
-# compared with that candidate's placebo range (Output/<arm>/<base>/inference/).
-# They follow the selection when 35_ selects another candidate. Any other
-# candidate (e.g. the tied arm-1 complement `blocks3`) can be named as an
-# argument "<arm>:<candidate>";
-# the variants then get the id "<variant>_on_<candidate>", that candidate's
-# placebo range is used, and the outputs go to
-# Output/summary/robustness_<arm>-<candidate>[_<arm>-<candidate>]/ instead of
-# overwriting the headline table. Until 2026-10-06 the variants were deltas
-# of `full_path` in both arms and compared with `full_path`'s placebo range.
+# Base candidate (01_ `robustness_base()`): the robustness variants
+# (`on_candidate` in the registry: `donors_stan76`, `timing_1990`,
+# `backdate`, `spill_trade`, `rate`, `no_shock`) are deltas of the arm's
+# selected candidate (Output/selection/selection.csv) and are compared with
+# that candidate's placebo range (Output/<arm>/<base>/inference/). They
+# follow the selection when 35_ selects another candidate. Any other
+# candidate (e.g. the arm-1 complement) can be named as an argument
+# "<arm>:<candidate>"; the variants then get the id
+# "<variant>_on_<candidate>", that candidate's placebo range is used, and the
+# outputs go to Output/summary/robustness_<arm>-<candidate>[_<arm>-<candidate>]/
+# instead of overwriting the headline table.
 #
 # Japan rule (README §2.1): if a reported arm-1 fit gives the shock-country
-# donors (`shock_donors()`, currently JPN) a weight above
-# `inference$relevant_weight` (1% since 2026-10-21; 0.001 until then), that fit is repeated without them
+# donors (`shock_donors()`; JPN in arm 1) a weight above
+# `inference$relevant_weight` (1%), that fit is repeated without them
 # and reported as an extra row (`<variant>_without_shock`); this is the
 # conditional `no_shock` variant applied to that fit. Otherwise the thesis
 # states that JPN receives no weight.
@@ -47,7 +42,7 @@
 # over 1989-2002, the headline's post-period (in the Revision-2005 run
 # `mean_gap_1989_2006`, its post-period; 01_ `mean_gap_column()`), whatever the variant's own
 # treatment date (for `timing_1990`, 1989 lies in its fit window; for
-# `backdate`, 1983/1986-1988 are pseudo-post years not in this mean). The
+# `backdate`, 1984-1988 are pseudo-post years not in this mean). The
 # headline's placebo range is the smallest and largest mean post gap of the
 # base candidate's in-space placebos (Synth::synth_placebos(),
 # Output/<arm>/<base>/inference/permutation_ratios.csv); the treated row of
@@ -72,7 +67,7 @@
 #   Rscript SCM_Main/run_robustness.R
 #   Rscript SCM_Main/run_robustness.R gfcf_total:blocks3
 #
-# Targeted refresh (2026-10-28, after the change of the backdate date): with
+# Targeted refresh: with
 # `only=<variant>[,<variant>...]` (registry names, e.g. only=backdate) only
 # those variants are refitted. Their rows, including any `_without_shock`
 # rows, replace the old ones in the existing outputs of the same
@@ -153,7 +148,7 @@ stack <- function(x) {
 }
 
 # Name of the column with every fit's mean gap over the run's post-period
-# (01_ `mean_gap_column()`, since 2026-11-04): "mean_gap_1989_2002" in the
+# (01_ `mean_gap_column()`): "mean_gap_1989_2002" in the
 # default run, "mean_gap_1989_2006" in the Revision-2005 run. The column keeps
 # its place in the tables.
 gap_col <- mean_gap_column()
@@ -280,9 +275,8 @@ ranges <- stack(lapply(names(arms), function(a) cbind(arm = a, headline_placebo_
 table <- merge(table, ranges, by = c("arm", "outcome"), all.x = TRUE, sort = FALSE)
 table <- table[order(table$row_order), ]
 table$row_order <- NULL
-# The headline's placebo range only for variants on the headline's scale.
-# (Rows in the volume index's unit: "log points ..." since 2026-10-24, "index
-# points ..." until then; 01_ `index_unit()`.)
+# The headline's placebo range only for variants on the headline's scale
+# (rows in the volume index's unit, 01_ `index_unit()`).
 on_index_scale <- startsWith(table$gap_unit, index_unit())
 table[!on_index_scale, c(headline_gap_col, "headline_placebo_gap_min",
                       "headline_placebo_gap_max")] <- NA

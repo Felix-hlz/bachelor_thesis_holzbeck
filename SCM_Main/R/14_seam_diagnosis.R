@@ -24,18 +24,17 @@
 # 15.k) or the published "alte Bundeslaender ohne Berlin" column (r1b3 2.k),
 # and no index-formula difference enters the comparison.
 #
-# Classification (checked 2026-09-27): StaLa uses WZ 93, Revision 2005 WZ 2003.
-# The WZ 93 -> WZ 2003 conversion key moves only a few small activities
-# between the three broad branches (e.g. meter reading by utilities, computer
-# assembly, ordnance clearance on building sites); see project_context.md.
+# Classification: StaLa uses WZ 93, Revision 2005 WZ 2003. The WZ 93 -> WZ
+# 2003 conversion key moves only a few small activities between the three
+# broad branches (e.g. meter reading by utilities, computer assembly,
+# ordnance clearance on building sites).
 #
 # Seam statistics for interval t-1/t (g in percent):
 #   level_shift_pct      = 100 * (growth_factor_ratio - 1), with
 #   growth_factor_ratio  = (1 + g_StaLa) / (1 + g_VGRdL): the relative level
 #                          shift of the StaLa series against Revision 2005 in
 #                          that interval; it equals the change of the level
-#                          ratio StaLa/VGRdL from t-1 to t.
-#                          HEADLINE MEASURE:
+#                          ratio StaLa/VGRdL from t-1 to t. Headline measure;
 #                          defined for any sign of growth.
 #   shift_1990_1992_pct  = level shift from 1990 to 1992 (product of the factor
 #                          ratios of 1990/91 and 1991/92; same value in all
@@ -66,24 +65,21 @@
 #                         ratio. The comparison above is nominal new assets; the
 #                         headline is real GFCF, so the deflators and the ratio
 #                         show whether the steps between them break at the seam.
-#                         Since 2026-10-06 also nominal GDP and the
-#                         new-assets-minus-GFCF difference in both outcome
-#                         scales (index points; pp of GDP), since 2026-10-24
-#                         also in log points (the log-index scale);
+#                         Also nominal GDP and the new-assets-minus-GFCF
+#                         difference in both outcome scales (index points;
+#                         pp of GDP) and in log points;
 #   seam_concept_drift.csv  concept drift between new assets (arm-2 treated
 #                         series) and GFCF (what the donors report), West10
-#                         (`seam_concept_drift()`, user request 2026-10-06): per
+#                         (`seam_concept_drift()`): per
 #                         scale, the means over 1976-1988 and 1989-2002, the
 #                         shift of the mean after 1989, and its signed share of
 #                         the arm-2 total effect where the run's fit.csv exists
 #                         (negative: the drift pulls the estimate toward zero).
-#                         Since 2026-10-24 rows for index points and log
-#                         points; the index headline's effect is set against
-#                         the row of the active index scale (01_ `index_scale`);
-#   (Until 2026-11-15 also Figures/seam_<series>, seam_overview and
-#   concept_drift_index_rate (.pdf/.png); dropped, user decision: the thesis
-#   versions are 40_outputs.R's fig_seam_overlay, fig_seam_shifts and
-#   fig_concept_drift, drawn from the CSVs above.)
+#                         Rows for index points and log points; the index
+#                         headline's effect is set against the row of the
+#                         active index scale (01_ `index_scale`).
+# The figures are drawn from these CSVs by 40_outputs.R (fig_seam_overlay,
+# fig_seam_shifts, fig_concept_drift).
 #
 # Raw inputs are read only. Run from the repository root or from SCM_Main:
 #   Rscript SCM_Main/R/14_seam_diagnosis.R
@@ -97,8 +93,8 @@ if (!exists("build_stala_series") || !exists("normalize_index")) {
   stop("Source R/00_setup.R, 01_specifications.R and 10_data_treated.R before ",
        "R/14_seam_diagnosis.R.", call. = FALSE)
 }
-# The seam diagnosis concerns the StaLa delivery (since 2026-11-04: it belongs
-# to the default run; the Revision-2005 series has no seam at 1990/91).
+# The seam diagnosis concerns the StaLa delivery of the default run; the
+# Revision-2005 series has no seam at 1990/91.
 if (sys.nframe() == 0L && !identical(treated_vintage, "stala")) {
   stop("R/14_seam_diagnosis.R diagnoses the StaLa series; run it without SCM_TREATED_VINTAGE.",
        call. = FALSE)
@@ -398,7 +394,7 @@ seam_price_check <- function() {
   out$ratio_gfcf_new_assets_real <- out$gfcf_real_million_eur_1995 / out$new_assets_real_million_eur_1995
   out$ratio_gfcf_new_assets_nominal <- out$gfcf_nominal_million_eur / out$new_assets_nominal_million_eur
   out$ratio_real_change <- c(NA_real_, diff(out$ratio_gfcf_new_assets_real))
-  # The two concepts in the two outcome scales (since 2026-10-06): real
+  # The two concepts in the two outcome scales: real
   # indices with the panels' base 1976-1978 = 100, and nominal rates in % of
   # nominal GDP (same-vintage StaLa GDP, as in the `rate` panels).
   base <- out$year %in% 1976:1978
@@ -406,8 +402,8 @@ seam_price_check <- function() {
   out$gdp_nominal_million_eur <- gdp_n[[2L]]
   out$new_assets_minus_gfcf_index_points <- index_of(out$new_assets_real_million_eur_1995) -
     index_of(out$gfcf_real_million_eur_1995)
-  # The same on the log-index scale of the panels since 2026-10-24 (log
-  # points, 100 * ln(index / 100); 00_ `log_index()`).
+  # The same on the log-index scale (log points, 100 * ln(index / 100); 00_
+  # `log_index()`).
   out$new_assets_minus_gfcf_log_points <- log_index(index_of(out$new_assets_real_million_eur_1995)) -
     log_index(index_of(out$gfcf_real_million_eur_1995))
   out$new_assets_minus_gfcf_rate_pp <- 100 * (out$new_assets_nominal_million_eur -
@@ -419,8 +415,8 @@ seam_price_check <- function() {
   out
 }
 
-#' Concept drift between new fixed assets and GFCF, West10 (user request
-#' 2026-10-06; README §2.0, "Rate selection")
+#' Concept drift between new fixed assets and GFCF, West10 (README §2.0,
+#' "Rate selection")
 #'
 #' The arm-2 treated series is new fixed assets, the donors report GFCF. Per
 #' outcome scale, from `seam_price_check()`: the mean difference over the
@@ -440,7 +436,7 @@ seam_concept_drift <- function(price) {
     f <- file.path(scm_root, "Output", "new_assets_branch", run, "fit.csv")
     if (!file.exists(f)) return(NA_real_)
     # A run saved under another specification (e.g. another index scale)
-    # counts as missing (01_ `check_saved_specification()`, since 2026-11-01).
+    # counts as missing (01_ `check_saved_specification()`).
     current <- tryCatch({
       t <- run_targets(paste0("new_assets_branch:", run), allow_base = TRUE)
       check_saved_specification(variant_specification(
@@ -454,9 +450,8 @@ seam_concept_drift <- function(price) {
     x$mean_post_gap[x$outcome == "new_assets_total"]
   }
   runs <- tryCatch({
-    # The rate follows the index selection (since 2026-11-10; until then it
-    # had a selection of its own, whose winner could differ), so `rate_own`
-    # is the plain `rate` run and equals the row on the index estimator.
+    # The rate follows the index selection, so `rate_own` is the plain `rate`
+    # run and equals the row on the index estimator.
     list(index = selected_variants()[["new_assets_branch"]], rate_own = "rate")
   }, error = function(e) list(index = NA_character_, rate_own = NA_character_))
   row <- function(scale, unit, col, level_col, run, role) {
@@ -471,7 +466,7 @@ seam_concept_drift <- function(price) {
       value_1983 = d[price$year == 1983L], value_1988 = d[price$year == 1988L],
       value_1989 = d[price$year == 1989L], value_2002 = d[price$year == 2002L],
       effect_run = if (is.na(run)) NA_character_ else paste0("new_assets_branch/", run, " (", role, ")"),
-      # With sign (since 2026-10-07): negative when the drift and the effect
+      # With sign: negative when the drift and the effect
       # have opposite signs, i.e. the drift pulls the estimate toward zero.
       effect_mean_post_gap = gap, shift_share_of_effect = shift / gap
     )
@@ -480,7 +475,7 @@ seam_concept_drift <- function(price) {
     mean(price$new_assets_real_million_eur_1995[price$year %in% 1976:1978])
   na_rate <- 100 * price$new_assets_nominal_million_eur / price$gdp_nominal_million_eur
   # The index headline's gap is set against the drift on its own scale only
-  # (01_ `index_scale`; log points since 2026-10-24, index points until then).
+  # (01_ `index_scale`).
   index_run <- function(scale) if (identical(index_scale, scale)) runs$index else NA_character_
   out <- rbind(
     row("index", "index points (1976-1978 = 100)", "new_assets_minus_gfcf_index_points", na_index,

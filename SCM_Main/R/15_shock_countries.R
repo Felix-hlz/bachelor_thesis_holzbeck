@@ -21,12 +21,12 @@
 # (ADH 2015 fn. 14: CAN, FIN, SWE, IRL in the 1990s; ADH 2010: programmes
 # "in the 1989-2000 period"). A donor's post-treatment path must stand in
 # for the treated unit's counterfactual; a pre-treatment shock shows up in
-# the pre-treatment fit instead. See project_context.md.
+# the pre-treatment fit instead.
 #
 # Caveat: the source truncates crisis durations at 5 years (marker 5/), so a
-# truncated end year is a lower bound. Truncated crises ending in 1985-1988
-# (checked 2026-09-25): Chile 1981-85, Ecuador 1982-86, Mexico 1981-85,
-# Uruguay 1981-85. None is an ADH-16 or STAN-8 donor. The flag
+# truncated end year is a lower bound. Truncated crises ending in 1985-1988:
+# Chile 1981-85, Ecuador 1982-86, Mexico 1981-85, Uruguay 1981-85. None is an
+# ADH-16 or STAN-8 donor. The flag
 # `end_truncated_5y` keeps truncation visible in the output.
 #
 # Run from the repository root or from SCM_Main:
@@ -116,8 +116,8 @@ read_imf_crises <- function(path) {
 #'   start year that qualifies.
 #' @param loss_threshold Output-loss threshold in percent; crises strictly
 #'   above it qualify.
-#' @param subdir Folder below Data/Prepared for the output (since 2026-11-04:
-#'   the treated vintage's folder, e.g. "vintage_rev2005"; none by default).
+#' @param subdir Folder below Data/Prepared for the output (the treated
+#'   vintage's folder, e.g. "vintage_rev2005"; none by default).
 #'   With a folder, `shock_window.csv` records the window, which 01_
 #'   `shock_donors()` checks against the run's post-period.
 build_shock_countries <- function(min_end = 1988L, post_end = 2002L,
@@ -185,7 +185,7 @@ build_shock_countries <- function(min_end = 1988L, post_end = 2002L,
 }
 
 if (sys.nframe() == 0L) {
-  # Treated vintage (since 2026-11-04; 01_ `treated_vintage`): the default run
+  # Treated vintage (01_ `treated_vintage`): the default run
   # keeps its list in Data/Prepared/; another vintage applies the rule over its
   # own post-period and writes to its own folder, both taken from 01_.
   if (identical(Sys.getenv("SCM_TREATED_VINTAGE", unset = "stala"), "stala")) {

@@ -1,6 +1,6 @@
 # Prepare annual nominal long-term interest rates for the SCM donor pool.
 #
-# Read-only inputs (user-provided exports in Data/Raw/Bond Yields):
+# Read-only inputs (exports in Data/Raw/Bond Yields):
 #   OECD Economic Outlook 119, annual IRL, long-term government bond rate,
 #   15 ADH donors, exported 2026-10-04 (unit "Points");
 #   European Commission AMECO, annual ILN, nominal long-term interest rate,
@@ -17,8 +17,9 @@
 # observed years 1970-1988 only. Greece has no ILN values in 1970-1972.
 #
 # Output: Data/Prepared/long_term_interest_rates_annual_1970_1988.csv.
-# One row per observed unit-year. Nothing in the estimation pipeline reads it
-# yet. This standalone base-R script does not source or change existing code.
+# One row per observed unit-year, read by 12_data_covariates.R
+# (`read_long_term_rates()`). This standalone base-R script sources no other
+# module.
 # Run from the repository root or SCM_Main:
 #   Rscript SCM_Main/R/18_prepare_bond_yields.R
 

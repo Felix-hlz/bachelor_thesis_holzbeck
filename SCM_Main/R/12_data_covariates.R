@@ -34,15 +34,11 @@
 #      deflator_fred  US GDP deflator (USA rows only): BEA via FRED,
 #                series A191RD3A086NBEA.
 #
-# 2. (Until 2026-11-10: Tian et al.'s OECD extract, Data/External/Tian et al
-#    2026/, for the variants `mo_tian` and `mo_tian_1970`; both removed, user
-#    decision. The files are untouched.)
-#
 # The folder name "Abadie et al 2015" is kept as delivered.
 #
-# Abadie et al do not document whether "West Germany" includes 
-# West Berlin or not. The relevant variables should differ at most marginally 
-# between these geographies, however.
+# ADH do not document whether "West Germany" includes West Berlin. The
+# variables used here should differ at most marginally between the two
+# territories.
 # ADH covariates enter only as pre-treatment values, up to 1988 (README §9,
 # pitfall 12). The rows are mapped to `treated_unit` so that 13_build_panel.R
 # can join them to the StaLa series.
@@ -82,7 +78,7 @@ adh_variable_catalog <- data.frame(
   measure = c(
     "level, per capita; nominal, PPP, current international USD",
     "percent of GDP", "annual percent change", "percent of GDP",
-    # Units as stored in the ADH file (checked 2026-09-29): invest60/70 are
+    # Units as stored in the ADH file: invest60/70 are
     # shares (e.g. 0.33), invest80 is in percent (e.g. 27.0).
     "percent, observed every 5 years", rep("real investment / real GDP, share", 2L),
     "real investment / real GDP, percent",
@@ -103,7 +99,7 @@ adh_variable_catalog <- data.frame(
 #' Keeps the ADH variable names, which the Synth stages in 01_specifications.R
 #' refer to. `unit` is the project code, `adh_index` the ADH id. Checks the
 #' structure that the specifications rely on: gdp, trade and infrate complete
-#' 1970-1989 (Mult. Outcome auxiliary outcomes, README §9 pitfall 4), industry complete
+#' 1970-1989 (multiple-outcome auxiliary outcomes, README §9 pitfall 4), industry complete
 #' 1971-1989, schooling at 1965-1985, invest60/70/80 once per unit on the 1980
 #' row. Covariates are used before 1990 only.
 read_adh_covariates <- function(units = c(treated_unit, donor_pool_adh16),
@@ -141,35 +137,28 @@ read_adh_covariates <- function(units = c(treated_unit, donor_pool_adh16),
   out$adh_index <- as.integer(out$adh_index)
   out <- out[order(out$unit, out$year), ]
   rownames(out) <- NULL
-  # ensure there is complete coverage for the necessary unit-year combos
+  # Every unit-year of these windows must be present.
   assert_panel_coverage(out, units, years, "ADH covariates")
   out
 }
 
 # ---------------------------------------------------------------------------
-# Investment covariates (prepared inputs; user decision 2026-10-05, README §2)
+# Investment covariates (prepared inputs; README §2)
 # ---------------------------------------------------------------------------
 
-# 3. Long-term interest rates: Data/Prepared/long_term_interest_rates_annual_
+# 2. Long-term interest rates: Data/Prepared/long_term_interest_rates_annual_
 #    1970_1988.csv, written by 18_prepare_bond_yields.R from OECD Economic
 #    Outlook 119 (IRL, 15 donors) and AMECO (ILN, West Germany D_W and Greece);
 #    nominal, percent; Greece from 1973 (SOURCES.md §3.9). The real rate
 #    (nominal minus ADH `infrate`) is built in 13_build_panel.R.
-# 4. AMECO real GDP growth and unemployment (OVGD growth, ZUTN; SOURCES.md
-#    §3.10): prepared by 19_prepare_ameco_macro.R into Data/Prepared/
-#    ameco_macro_annual_1970_1988.csv from 2026-10-05; since later that day
-#    neither is used (real GDP: item 5; unemployment dropped, user decision).
-#    The script, its prepared file and the loader `read_ameco_macro()` were
-#    removed on 2026-10-06 (user decision); the raw AMECO files stay. The
-#    long-term rates of item 3 do not depend on them.
-# Item 3 maps West Germany (D_W) to the treated unit; territorial equivalence
-# to West10 is not established.
-# 5. Real GDP (user decision 2026-10-05; `read_real_gdp()`): donors from OECD
+#    West Germany (D_W) is mapped to the treated unit; territorial
+#    equivalence to West10 is not established.
+# 3. Real GDP (`read_real_gdp()`): donors from OECD
 #    SNA93 Table 1, B1_GE / V (constant prices, national base year), the table
 #    and vintage of the arm-1 donor outcome P51 / V (11_ `read_sna93_donors()`);
 #    West10 from StaLa, derived (10_ `build_stala_real_gdp()`), the vintage and
 #    territory of the treated outcome. SNA93 starts in 1970, so growth starts
-#    in 1971. Under SCM_TREATED_VINTAGE=rev2005 (since 2026-11-04) West10 comes
+#    in 1971. Under SCM_TREATED_VINTAGE=rev2005 West10 comes
 #    from VGRdL Revision 2005 (10_ `build_rev2005_real_gdp()`), again the
 #    vintage of the treated outcome.
 
@@ -204,14 +193,14 @@ read_long_term_rates <- function() {
 real_gdp_years <- 1970:1988
 
 #' Real GDP of West10 and the ADH-16 donors, one row per unit and year
-#' 1970-1988 (item 5 above)
+#' 1970-1988 (item 3 above)
 #'
 #' `real_gdp` in source units (West10: million EUR at 1995 prices, derived;
 #' donors: national currency, millions, constant prices of the national base
 #' year, constant within each donor) and `real_gdp_growth`, percent, from 1971.
 read_real_gdp <- function() {
-  # West10 of the active vintage (10_ `build_treated_real_gdp()`, since
-  # 2026-11-04): StaLa (derived, million EUR at 1995 prices) by default,
+  # West10 of the active vintage (10_ `build_treated_real_gdp()`): StaLa
+  # (derived, million EUR at 1995 prices) by default,
   # Revision 2005 (chain-linked index, 1991 = 100) under rev2005. Growth and
   # the normalized index do not depend on the unit.
   w <- build_treated_real_gdp()

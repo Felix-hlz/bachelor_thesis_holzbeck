@@ -1,15 +1,14 @@
 # Backdated fits for the thesis's combined in-time-placebo / backdating figure
-# (user decision 2026-10-28; README §4, "Backdating (48_)").
+# (README §4, "Backdating (48_)").
 #
 # Each design shown in the thesis is refitted with the first treated year moved
-# to `backdate_year()` (01_; 1984 for both start years since 2026-10-28, briefly 1985), with
-# the specification otherwise unchanged: 35_ `training_specification()`, which
+# to `backdate_year()` (01_; 1984 for both start years), with the
+# specification otherwise unchanged: 35_ `training_specification()`, which
 # also checks that no outcome, covariate or loss window reaches the new date.
 # Fit years: 1970-1983 (arm 1 and the 1970 MO designs, 14 years) or 1976-1983
 # (arm 2, 8 years): the training windows of the estimator selection's holdout
 # (35_ `selection_cutoff`), so backdating and holdout are one exercise. The
-# backdated fit is
-# carried through 2002, so one figure shows
+# backdated fit is carried through 2002, so one figure shows
 #   - the placebo window 1984-1988, before the actual treatment: the in-time
 #     placebo (ADH 2015, Fig. 4) - West10 and the backdated synthetic control
 #     should stay close;
@@ -19,9 +18,9 @@
 # The full fits are read from the run folders (run_headline.R), not refitted.
 #
 # Designs: in each arm the headline (the selected design, 01_
-# `selected_variants()`; `full_path` at present, in arm 2 one fit per series);
-# in arm 1 also the complement (the selection's runner-up, 01_
-# `complement_variant()`; `blocks3` at present); in arm 2 also the eight
+# `selected_variants()`; in arm 2 one fit per series); in arm 1 also the
+# complement (the selection's runner-up, 01_ `complement_variant()`); in arm
+# 2 also the eight
 # multiple-outcome designs with full checks (`mo_concat`, `mo_avg`,
 # `mo_combined`, their `_plus_gdp` versions, `mo_concat_1970`, `mo_avg_1970`).
 #
@@ -29,8 +28,7 @@
 # run_robustness.R (Output/summary/): pre-RMSPE, mean gap 1989-2002 and
 # weights; West10's series equals the full run's; no backdated window reaches
 # the backdate year (MO: no matched year). The complement has no robustness
-# table of its own since 2026-11-10 (no variants on a non-selected design), so
-# its backdated fit has no such cross-check.
+# table of its own, so its backdated fit has no such cross-check.
 #
 # Outputs (Output/diagnostics/backdate/):
 #   backdate_paths.csv    arm, design, outcome, year: treated, synthetic and gap

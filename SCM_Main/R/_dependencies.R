@@ -29,8 +29,7 @@ if (FALSE) {
 
   # Third-party replication code in External/ (gitignored, so the scan skips
   # it): ADH's rep_updated.r and Tian et al.'s Germany.R, used to check the
-  # project's implementation against the authors' (since 2026-10-06; both
-  # were recorded in renv.lock but reported as unused).
+  # project's implementation against the authors'.
   library(gtools)
   library(xtable)
 }

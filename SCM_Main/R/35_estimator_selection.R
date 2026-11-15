@@ -1,5 +1,4 @@
-# Estimator selection by a pre-treatment holdout (README §2; user decisions
-# 2026-10-01).
+# Estimator selection by a pre-treatment holdout (README §2).
 #
 # The "second-order" SCM estimator of Kaul, Klößner, Pfeifer and Schieler
 # (2022, §6): fit every candidate on the early pre-treatment years, predict
@@ -20,18 +19,15 @@
 #     moved to 1984 (`complete_specification()`), so every window ends in
 #     1983: fit 1970-1983 / 1976-1983, outcome blocks counted back from 1983
 #     (1979-1983, 1974-1978, 1970-1973), covariates averaged over the last 8 /
-#     6 years (1976-1983 / 1978-1983; since 2026-10-05 including the real
-#     long-term rate and real GDP growth), schooling 1975/1980. The
+#     6 years (1976-1983 / 1978-1983; including the real long-term rate and
+#     real GDP growth), schooling 1975/1980. The
 #     normalization base 1976-1978 lies inside every training window, so no
 #     validation year enters any unit's scale;
 #   - validation: 1984-1988, West10's own pre-treatment outcomes. Criterion:
 #     RMSPE over these five years. Candidates within `selection_tie_tolerance`
 #     (relative) of the smallest are tied; the tie goes to a candidate with
-#     direct weights (no V search, W unique), then to the first listed (user
-#     decision 2026-10-12, following the supervisor's advice: with a
-#     practically equal holdout fit, the full path is the main specification).
-#     From 2026-10-02 to 2026-10-12 the tie went to a candidate whose donor
-#     weights can respond to the covariates (not "direct"; README §2.0);
+#     direct weights (no V search, W unique), then to the first listed
+#     (README §2.0);
 #   - arm 2 selects on the total (`new_assets_total`); the selected estimator
 #     is applied to the three branches in run_headline.R;
 #   - refit: every candidate on the whole pre-period (1970-1988 / 1976-1988),
@@ -54,17 +50,13 @@
 #   selection_paths.csv     treated, synthetic and gap by year of every fit
 #   selection_fits.rds      every candidate's refit on the selection outcome,
 #                           with its specification; read by run_robustness.R
-#                           instead of fitting the same design again (since
-#                           2026-11-10)
+#                           instead of fitting the same design again
 #   input_manifest.csv, session_info.txt  run record (write_run_record())
-# (Until 2026-11-15 also Figures/selection_gaps.{pdf,png}; dropped, user
-# decision: thesis figures come from 40_outputs.R only.)
 #
 # The selection is made once per arm, on the volume index. Every robustness
 # variant, the investment rate included, is built on the selected candidate
 # (01_ `robustness_base()`). The runner-up is the arm-1 complement run (01_
-# `complement_variant()`). Until 2026-11-10 the rate had a selection of its
-# own (argument `rate`); removed (user decision).
+# `complement_variant()`).
 #
 # Runtime: about 10 minutes per `blocks` fit (multiple starts about 5.5,
 # genoud about 5), two fits (training and refit) per candidate.
@@ -137,7 +129,7 @@ run_selection_arm <- function(arm) {
     rf <- fits$refit
     # The refit is the candidate's main fit on the whole pre-period; it is
     # saved with its specification so that run_robustness.R reads it instead of
-    # fitting the same design again (since 2026-11-10; `selection_fit()`).
+    # fitting the same design again (`selection_fit()`).
     saved[[candidate]] <- list(arm = arm, candidate = candidate, outcome = outcome,
                                specification = full, fit = lean_fit(rf))
     held <- tr$path$year %in% validation_years
@@ -213,7 +205,7 @@ lean_fit <- function(fit) {
 #' The tie rule: smallest validation RMSPE; candidates within
 #' `selection_tie_tolerance` (relative) of it are tied; among them a candidate
 #' with direct weights (no V search, W unique) is preferred, then the first
-#' listed (user decision 2026-10-12, following the supervisor's advice).
+#' listed.
 #' Returns the winner's row and the tied rows.
 pick_candidate <- function(table) {
   best <- min(table$rmspe_validation)

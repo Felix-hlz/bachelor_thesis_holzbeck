@@ -1,26 +1,23 @@
-# Pre-treatment holdout of `spill_trade` against the headline (user request
-# 2026-10-06; README §4, §10).
+# Pre-treatment holdout of `spill_trade` against the headline (README §4,
+# §10).
 #
 # `spill_trade` drops the donors whose merchandise trade with West Germany
 # (exports plus imports) is at least 10% of their GDP, mean 1984-1988
 # (16_trade_exposure.R; arm 1 AUT, BEL, CHE, NLD; arm 2 AUT, BEL, NLD). The
-# user's criterion of 2026-09-30 for giving it more weight in the thesis:
-# better holdout performance than the headline, or similar holdout
-# performance with more confidence in the design. What counts as "similar"
-# was not fixed; this script reports the numbers, not a verdict.
+# script compares its holdout performance with the headline's and reports
+# the numbers, not a verdict.
 #
 # Holdout: the estimator selection's (35_; Kaul et al. 2022, §6). Each run is
 # refitted with the first treated year moved to `selection_cutoff` (1984), so
 # every window ends in 1983, and predicts West10's own outcomes over
 # 1984-1988 (`training_specification()` of 35_, `holdout_run()` of 42_). Runs
 # per arm: the headline (the selected candidate) and `spill_trade` on the
-# same candidate (01_ `robustness_base()`): arm 1 `blocks3` until 2026-10-12,
-# since then `full_path` in both arms. The headline's selection outcome must reproduce
-# Output/selection/selection_table.csv.
+# same candidate (01_ `robustness_base()`). The headline's selection outcome
+# must reproduce Output/selection/selection_table.csv.
 #
 # The validation years were already used for the estimator selection and in
-# model development, and the post-1989 `spill_trade` results have been known
-# since 2026-09-30, so this is comparative evidence, not a blind test.
+# model development, and the post-1989 `spill_trade` results were known
+# beforehand, so this is comparative evidence, not a blind test.
 #
 # Outputs (Output/diagnostics/holdout_spill_trade/):
 #   holdout_spill_trade_fits.csv     one row per arm, run and outcome

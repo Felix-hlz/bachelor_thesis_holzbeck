@@ -3,8 +3,7 @@
 # This script shows the route from specification to result for variants with
 # `checks = "full"` in the registry (README §2.1). By default it runs the
 # headline: the estimator selected for each arm by 35_estimator_selection.R
-# (`selected`; user decision 2026-10-01: full checks for the selected
-# candidate only). Other fully treated variants (`spill_trade`, `rate`, or a
+# (`selected`). Other fully treated variants (`spill_trade`, `rate`, or a
 # candidate by name) can be passed as arguments; a variant id runs in every
 # arm it is defined for. Per variant and arm:
 #   1. specification: outcome, treated unit, donors, years, predictors
@@ -18,14 +17,13 @@
 #      of every unit) and leave-one-out;
 #   6. results and the run record in Output/<arm>/<variant>/.
 # The in-space placebos are run by the package (Synth 1.2-0,
-# Synth::synth_placebos(); 2026-10-02) with the main fit's Synth::synth()
+# Synth::synth_placebos()) with the main fit's Synth::synth()
 # arguments (`fit$extra$synth_args`): every donor is swapped into the treated
 # slot and West10 takes its place among the donors, as in ADH (2015). The
 # placebo objects are saved as placebos_<outcome>.rds; the permutation test
 # (30_inference.R, Synth::synth_mspe_test()) reads them and paths.csv. The in-time
 # placebo and leave-one-out have no package function and call fit_synth().
-# One-stage V designs (the `blocks` candidates; user decisions 2026-10-12,
-# following the supervisor's advice, and 2026-11-08): every fit searches V with
+# One-stage V designs (the `blocks` candidates): every fit searches V with
 # multiple starts and, separately, genoud, and keeps the better V (20_
 # `multistart_synth()`); the in-space placebos run through 20_
 # `multistart_placebos()`, the package's placebo loop with the same search on
@@ -40,27 +38,25 @@
 # Output/selection/selection.csv. A few seconds per variant under direct
 # weights; about 10 minutes per fit for an arm-1 `blocks` design (multiple
 # starts about 5.5, genoud about 5), the in-space placebos in parallel. Run
-# from the repository root, with the
-# variant ids as arguments (default: `selected`):
+# from the repository root, with the variant ids as arguments (default:
+# `selected`):
 #   Rscript SCM_Main/run_headline.R
 #   Rscript SCM_Main/run_headline.R spill_trade rate
 # `spill_trade` and `rate` are built on the selected design (01_
-# `robustness_base()`). `complement` (since 2026-11-10) runs the selection's
+# `robustness_base()`). `complement` runs the selection's
 # runner-up in arm 1 (01_ `complement_variant()`), the second design reported
 # next to the headline; it gets its own full run and no variants:
 #   Rscript SCM_Main/run_headline.R complement
-# A variant on a candidate other than the selected one can still be named as
-# `<arm>:<variant>_on_<candidate>` (since 2026-10-12); no such run is part of
-# the pipeline since 2026-11-10 (run_all.R).
+# A variant on a candidate other than the selected one can be named as
+# `<arm>:<variant>_on_<candidate>`; the pipeline (run_all.R) runs none.
 #
-# Multiple-outcome variants (estimator "multiout", 21_est_mult_outcomes.R;
-# user request 2026-10-08: leave-one-out and basic inference for the arm-2
-# runs) get the same runs with fit_multiout() in place of Synth
+# Multiple-outcome variants (estimator "multiout", 21_est_mult_outcomes.R)
+# get the same runs with fit_multiout() in place of Synth
 # (`run_multiout_full()`): main fit, in-time placebo, in-space placebos with
 # West10 among each placebo's donors, and leave-one-out. The weights are
 # refitted in every run on the same series and matching years; they do not
 # depend on the reported outcome, so each run is fitted once and its weights
-# are reused for the other outcomes (since 2026-11-12). Sun et al.
+# are reused for the other outcomes. Sun et al.
 # (2025, §4.4) note that the ADH permutation "can be applied directly" with
 # multiple outcomes. There is no package placebo object, so no
 # placebos_<outcome>.rds; 30_inference.R computes the same test from
@@ -159,7 +155,7 @@ run_multiout_full <- function(spec) {
   fit_rows <- weight_rows <- balance_rows <- path_rows <- list()
   # The weights do not depend on the reported outcome: each run's fit is kept
   # in `fits` (by run) and its weights are reused for the next outcomes
-  # (fit_multiout(reuse = ), since 2026-11-12).
+  # (fit_multiout(reuse = )).
   fits <- list()
   for (o in spec$outcomes) {
     runs <- list()
@@ -249,7 +245,7 @@ for (k in seq_len(nrow(targets))) {
                                           excluded = excluded, path)
     }
     runs <- list()
-    # Record a run's multiple-start V search (one-stage V since 2026-10-12).
+    # Record a run's multiple-start V search (one-stage V designs).
     add_starts <- function(trace, run, treated_unit, excluded) {
       if (is.null(trace)) return(invisible())
       ms_rows[[length(ms_rows) + 1L]] <<- cbind(outcome = o, run = run, treated_unit = treated_unit,

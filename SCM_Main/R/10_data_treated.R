@@ -3,14 +3,15 @@
 # West10 = the ten old Laender excluding all Berlin, ESVG 1995 before
 #   Revision 2005, WZ 93, million EUR.
 #   Real (constant 1995 prices; volume-index outcomes):
-#   * total GFCF: historical sheet `BAI`, post-1991 table 2; (Bruttoanlageinvestitionen are the equivalent to GFCF)
+#   * total GFCF (Bruttoanlageinvestitionen): historical sheet `BAI`,
+#     post-1991 table 2;
 #   * new fixed assets: historical sheets `NeuAnl_*`, post-1991 tables 6.1-6.4.
 #   Nominal (current prices; numerators and denominator of the `rate` variant):
 #   * total GFCF: historical `BAI` (BAI_NAnl_jew.xls), post-1991 table 1;
 #   * new fixed assets: historical `NeuAnl_*`, post-1991 tables 3.1-3.4;
 #   * GDP: historical `BIP` (BIP_BWS_jew.xls), post-1991 R1B1 table 1.1.
 #   Real GDP 1970-1990 (derived; covariate `real_gdp_growth` and the series
-#   `real_gdp_index`, 2026-10-05): `build_stala_real_gdp()`, from nominal GDP
+#   `real_gdp_index`): `build_stala_real_gdp()`, from nominal GDP
 #   and GDP per resident at current and 1995 prices (BIP_jew_pro_Kopf.xls,
 #   BIP_kon_pro_Kopf.xls).
 #
@@ -24,7 +25,7 @@ if (!exists("input_files") || !exists("treated_unit")) {
        call. = FALSE)
 }
 
-# Set max. rounding tolerance to 0.05 mio. EUR
+# Tolerance for checks of sums of rounded published values (million EUR).
 source_rounding_tolerance <- 0.05
 
 # Sheets of the StaLa workbooks per outcome. Where the post-1991 workbook also
@@ -282,7 +283,7 @@ build_stala_series <- function(price_basis = c("real", "nominal"), catalog = NUL
 }
 
 # ---------------------------------------------------------------------------
-# West10 real GDP (derived; user decision 2026-10-05)
+# West10 real GDP (derived)
 # ---------------------------------------------------------------------------
 
 # The 1970-1990 GDP files hold GDP by Land at current prices and GDP per
@@ -355,7 +356,7 @@ build_stala_real_gdp <- function() {
 }
 
 # ---------------------------------------------------------------------------
-# Treated vintage "rev2005": VGRdL Revision 2005 (user request 2026-11-04)
+# Treated vintage "rev2005": VGRdL Revision 2005
 # ---------------------------------------------------------------------------
 #
 # West10 under VGRdL Revision 2005, used only by the additional run selected
@@ -378,14 +379,9 @@ build_stala_real_gdp <- function() {
 #     1.1; r1b1 1.1);
 #   - arm 1 (outcome id `gfcf_total`, kept for the pipeline): West10's total
 #     new fixed assets, real and nominal, i.e. the same series as
-#     `new_assets_total` (user decision 2026-11-05: "use the pure Neue Anlagen
-#     series for the 2005 revision"). Revision 2005 has no West10 GFCF before
-#     1991; until 2026-11-05 arm 1 used new fixed assets times StaLa's GFCF /
-#     new-assets ratio up to 1991 and r1b3 GFCF (tables 1, 5) from 1991. That
-#     construction is superseded; its two helpers were removed on 2026-11-11
-#     (`rev2005_gfcf_volume_post()`, `stala_gfcf_new_assets_ratio()`). The
-#     same series also feeds West10's `gfcf_share` covariate (13_) and the
-#     arm-1 rate numerator;
+#     `new_assets_total`, because Revision 2005 has no West10 GFCF before
+#     1991. The same series also feeds West10's `gfcf_share` covariate (13_)
+#     and the arm-1 rate numerator;
 #   - real GDP (covariate `real_gdp_growth`, series `real_gdp_index`;
 #     1970-1991): r3b1 5.1 chained with 1.1 weights.
 # The default run never calls these functions (`build_treated_series()`).
@@ -575,7 +571,7 @@ build_rev2005_series <- function(price_basis = c("real", "nominal")) {
     checks[[o]] <- r$checks
   }
   # Arm 1 (id `gfcf_total`): West10's total new fixed assets itself, no StaLa
-  # input (user decision 2026-11-05; header).
+  # input (see the section header).
   values$gfcf_total <- values$new_assets_total
   checks$gfcf_total <- checks$new_assets_total
   if (price_basis == "nominal") {
@@ -631,12 +627,12 @@ build_rev2005_real_gdp <- function() {
 }
 
 # ---------------------------------------------------------------------------
-# The treated series of the active vintage (since 2026-11-04)
+# The treated series of the active vintage
 # ---------------------------------------------------------------------------
 
 #' West10 series of the active vintage (01_ `treated_vintage`): outcome, year,
 #' value, level_unit. Default: the StaLa series of `build_stala_series()`, in
-#' the units 13_ has always recorded.
+#' the units 13_ records.
 build_treated_series <- function(price_basis = c("real", "nominal")) {
   price_basis <- match.arg(price_basis)
   if (treated_vintage == "rev2005") return(build_rev2005_series(price_basis))

@@ -2,16 +2,13 @@
 # Conformal inference of Chernozhukov, Wüthrich and Zhu (2021) with the
 # authors' package scinference (Wüthrich; GitHub kwuthrich/scinference, commit
 # 567c688, pinned in renv.lock) for the full-path design, with an in-time
-# diagnostic. (Until 2026-11-10 the Synth 1.2-0 prediction band of
-# 39_conformal_band.R was shown next to it; removed, user decision: that band
-# is not the CWZ procedure. Script and outputs are in
-# Archive/simplification_2026-11-10/.)
+# diagnostic.
 #
 # The procedure (CWZ 2021, Section 2; scinference::scinference()): impose a
 # null on the post-period effects, refit the SC estimator on all periods with
 # the post-period outcomes adjusted by the null, and compare the post-period
-# residuals with permutations of all residuals over time (user decision
-# 2026-10-04, at inference$conformal_alpha):
+# residuals with permutations of all residuals over time (at
+# inference$conformal_alpha):
 #   - joint test of no effect in any post year: moving-block permutations
 #     (the package default); iid permutations as a check (seeded);
 #   - per-year p-value of no effect in year t: the same test on the fit years
@@ -21,7 +18,7 @@
 # The package's SC estimator is simplex-constrained least squares of the
 # treated on the donor outcomes (limSolve::lsei), i.e. the full-path design.
 # The procedure needs an estimator defined on all periods; it is not applied
-# to blocks3, which is defined on the pre-period only (thesis notes A5).
+# to blocks3, which is defined on the pre-period only.
 # Solver: the package's `lsei_type = 2` (quadprog), not its default 1, which
 # fails at many null values without the package noticing
 # (inference$cwz_lsei_type in 01_specifications.R).
@@ -42,8 +39,6 @@
 #   cwz_summary.csv    one row per outcome and run: joint p-values, years
 #                      rejected, smallest attainable p, checks
 #   input_manifest.csv, session_info.txt        run record
-# (Until 2026-11-15 also Figures/cwz_conformal_<outcome>.{pdf,png}; dropped,
-# user decision: thesis figures come from 40_outputs.R only.)
 #
 # Run from the repository root (a few minutes; refits the main and in-time
 # fits), with variant ids as arguments (default: `selected`, the headline of
@@ -114,8 +109,8 @@ cwz_inference <- function(fit, spec, run) {
   # the outer bounds of the accepted set are the package's bounds, and the
   # number of separate pieces of the set. More than one piece is noted
   # (`cwz_accepted_pieces`, `years_not_one_interval`), not stopped; only the
-  # outer bounds are saved and drawn (2026-11-12: Revision-2005 agriculture,
-  # 2004, has two pieces).
+  # outer bounds are saved and drawn (e.g. Revision-2005 agriculture, 2004,
+  # has two pieces).
   sweep <- lapply(seq_len(T1), function(t) {
     rows <- c(seq_len(T0), T0 + t)
     p <- vapply(grid, function(theta) {

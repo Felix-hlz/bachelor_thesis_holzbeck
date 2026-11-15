@@ -15,7 +15,7 @@ options(stringsAsFactors = FALSE, scipen = 999)
 # Paths
 # ---------------------------------------------------------------------------
 
-# Find the correct folder
+# Locate SCM_Main from the running script's path or the working directory.
 locate_scm_main <- function() {
   args_file <- grep("^--file=", commandArgs(FALSE), value = TRUE)
   candidates <- character()
@@ -130,31 +130,23 @@ if (!nzchar(Sys.getenv("RENV_PROJECT"))) {
   rm(renv_lib)
 }
 
-# Core estimators: Synth (classic SCM), augsynth (conformal inference, multiple
-# outcomes). Readers: readxl (StaLa, VGRdL, IMF), foreign (ADH .dta). optimx and
-# kernlab are Synth's optimizers; rgenoud runs Synth's genoud search, part of
-# every one-stage V search (20_ `multistart_synth()`), so a missing package
-# stops here instead of every genoud run failing. These are checked when this
-# file is sourced.
+# Required packages, checked when this file is sourced. Estimators: Synth
+# (classic SCM), augsynth (conformal inference, multiple outcomes). Readers:
+# readxl (StaLa, VGRdL, IMF), foreign (ADH .dta). optimx, kernlab and rgenoud
+# are Synth's optimizers; rgenoud runs the genoud search of every one-stage V
+# search (`multistart_synth()` in 20_est_synth.R).
 required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kernlab", "rgenoud")
 
 # Optional packages, checked by the module that uses them, e.g.
 # `check_packages("scinference")` at the top of 41_conformal_cwz.R.
-# (synthdid was declared for the planned 23_est_sdid.R until 2026-11-10; the
-# `sdid` variant was removed, user decision.)
-# LowRankQP solves the exact outcome-path optimum, a diagnostic in
-# 20_est_synth.R (it was also planned for penalized SC, whose `psc` entry was
-# removed on 2026-11-11).
-# quadprog was the solver of Tian et al.'s multiple-outcome code in
-# 21_est_mult_outcomes.R until 2026-10-05 (now augsynth); it stays declared as
-# the solver behind scinference's lsei_type 2 (limSolve, 41_conformal_cwz.R).
-# haven reads the Stata 13+ TRADHIST file in the standalone 16_trade_exposure.R
-# (foreign reads only up to Stata 12).
-# scinference (Wüthrich; GitHub kwuthrich/scinference, commit 567c688, pinned
-# in renv.lock) runs the conformal inference of Chernozhukov, Wüthrich and Zhu
-# (2021) for the full-path design in 41_conformal_cwz.R.
-# ggplot2 draws the thesis figures in 40_outputs.R (user request 2026-10-26:
-# ggplot2 only; already in renv.lock as a dependency of augsynth).
+# - LowRankQP: exact outcome-path optimum (diagnostic in 20_est_synth.R).
+# - quadprog: solver behind scinference's lsei_type 2 (41_conformal_cwz.R).
+# - haven: reads the Stata 13+ TRADHIST file in 16_trade_exposure.R (foreign
+#   reads only up to Stata 12).
+# - scinference (Wüthrich; GitHub kwuthrich/scinference, commit 567c688,
+#   pinned in renv.lock): conformal inference of Chernozhukov, Wüthrich and
+#   Zhu (2021) for the full-path design in 41_conformal_cwz.R.
+# - ggplot2: thesis figures in 40_outputs.R.
 optional_packages <- c("LowRankQP", "quadprog", "haven", "scinference", "ggplot2")
 # Both lists are also declared in _dependencies.R so that renv detects them.
 
@@ -167,12 +159,10 @@ check_packages <- function(packages = required_packages) {
   invisible(TRUE)
 }
 check_packages()
-# Synth 1.2-0 (GitHub j-hai/Synth, pinned in renv.lock: commit b3e2eaa of
-# 2026-10-04; commit 7ad2c8f from 2026-10-02) provides Synth::synth_placebos()
-# and Synth::synth_mspe_test() for the in-space placebos (named
-# generate_placebos() and mspe_test() before b3e2eaa). synth(), dataprep() and
-# synth.tab() give results identical to the CRAN release 1.1-10 (checked
-# 2026-10-02) and to 7ad2c8f (checked 2026-10-04).
+# Synth 1.2-0 (GitHub j-hai/Synth, commit b3e2eaa, pinned in renv.lock)
+# provides Synth::synth_placebos() and Synth::synth_mspe_test() for the
+# in-space placebos. Its synth(), dataprep() and synth.tab() give the same
+# results as the CRAN release 1.1-10.
 if (utils::packageVersion("Synth") < "1.2.0" ||
     !"synth_placebos" %in% getNamespaceExports("Synth")) {
   stop("Synth 1.2-0 with synth_placebos() is needed (renv.lock: GitHub j-hai/Synth, ",
@@ -183,8 +173,8 @@ if (utils::packageVersion("Synth") < "1.2.0" ||
 # Seed
 # ---------------------------------------------------------------------------
 
-# One project seed. The RNG
-# kind is fixed explicitly so that results do not depend on R's defaults.
+# One project seed. The RNG kind is fixed explicitly so that results do not
+# depend on R's defaults.
 analysis_seed <- 2015L 
 RNGkind(kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
 set.seed(analysis_seed)
@@ -240,7 +230,7 @@ parallel_lapply <- function(X, FUN, export = character()) {
 # Assertions (README §8)
 # ---------------------------------------------------------------------------
 
-#check whether dataset contains all required columns
+# Stop if `x` lacks any of the `required` columns.
 require_columns <- function(x, required, label) {
   missing <- setdiff(required, names(x))
   if (length(missing)) {
@@ -249,8 +239,8 @@ require_columns <- function(x, required, label) {
   invisible(TRUE)
 }
 
-# Validate columns: check existence, then reject if any key values are missing or any keys are
-# duplicates
+# Stop if a key column is absent, a key value is missing or a key is
+# duplicated.
 assert_unique_keys <- function(x, keys, label) {
   require_columns(x, keys, label)
   if (anyNA(x[keys])) stop(label, " contains missing keys.", call. = FALSE)
@@ -262,13 +252,11 @@ assert_unique_keys <- function(x, keys, label) {
 #'
 #' Run after every import, join and reshape: it catches lost, added, renamed
 #' or duplicated units and years in one step.
-#' This function checks whether the panel is analysis-ready
 assert_panel_coverage <- function(x, units, years, label,
                                   unit_col = "unit", year_col = "year") {
   assert_unique_keys(x, c(unit_col, year_col), label)
-  # find units that shouldn't be there
+  # Units present but not expected, and expected but absent.
   extra_units <- setdiff(unique(x[[unit_col]]), units)
-  # check whether years are missing
   missing_units <- setdiff(units, x[[unit_col]])
   if (length(extra_units) || length(missing_units)) {
     stop(label, ": unexpected units [", paste(extra_units, collapse = ", "),
@@ -298,7 +286,7 @@ assert_no_missing <- function(x, cols, years, label, year_col = "year") {
          call. = FALSE)
   }
   rows <- x[[year_col]] %in% years
-  # count NAs
+  # Number of NAs per column within the window.
   bad <- vapply(cols, function(col) sum(is.na(x[[col]][rows])), integer(1L))
   if (any(bad > 0L)) {
     stop(label, ": missing values in ", format_year_set(years), ": ",
@@ -308,7 +296,6 @@ assert_no_missing <- function(x, cols, years, label, year_col = "year") {
   invisible(TRUE)
 }
 
-# Avoid silent mislabeling of weights to the wrong controls
 #' Control ids strictly ascending before `Synth::dataprep()`
 #'
 #' `synth::dataprep()` labels the columns of X0/Y0 by sorted id; unsorted
@@ -399,8 +386,8 @@ assert_outputs_writable <- function(targets = c("Output", file.path("Data", "Pre
 prepared_input_files <- function() {
   dir <- file.path(scm_root, "Data", "Prepared")
   rel <- list.files(dir, recursive = TRUE)
-
-  # run, so the default run's manifest lists exactly the files it did before.
+  # Leave out the prepared files of other data vintages (folders
+  # vintage_<name>/); keep those of the active vintage, if any.
   own <- if (exists("prepared_root", mode = "function")) prepared_root() else character()
   other <- grepl("^vintage_[^/]+/", rel)
   if (length(own)) other <- other & !startsWith(rel, paste0(own, "/"))
@@ -410,9 +397,8 @@ prepared_input_files <- function() {
 
 #' MD5 checksums of the raw inputs and the prepared files (README §8)
 #'
-#' Covers the core inputs and, since 2026-10-21, every file in Data/Prepared.
-#' (Until 2026-11-10 also the optional Tian et al. inputs present on disk.)
-#' Records: which datasets were used, whether files were changed
+#' Covers the core inputs and every file in Data/Prepared, so a run records
+#' which data it used and whether any file has changed.
 input_manifest <- function(files = c(input_files, prepared_input_files())) {
   present <- file.exists(files)
   data.frame(
@@ -442,13 +428,13 @@ write_run_record <- function(dir = out_path("summary")) {
 # Shared helpers
 # ---------------------------------------------------------------------------
 
-# Root Mean Square Prediction Error; Key metric for fit-evaluation
+# Root mean squared prediction error, the fit measure used throughout.
 rmspe <- function(x) sqrt(mean(x^2))
 
 #' Rescale a series so that its mean over `window` equals 100
-#' Make sure "window" refers to the pre-treatment period!
-#' The window is the part's pre-treatment period, so no treated-period
-#' information enters any unit's scale.
+#'
+#' Callers pass a pre-treatment window, so no treated-period information
+#' enters any unit's scale.
 normalize_index <- function(value, year, window) {
   if (length(value) != length(year)) {
     stop("`value` and `year` differ in length.", call. = FALSE)
@@ -466,8 +452,8 @@ normalize_index <- function(value, year, window) {
   100 * value / denominator
 }
 
-#' Log index (since 2026-10-24, user decision): 100 * ln(index / 100), in log
-#' points relative to the unit's base mean
+#' Log index: 100 * ln(index / 100), in log points relative to the unit's
+#' base mean
 #'
 #' The index keeps its arithmetic base mean of 100 (`normalize_index()`), as
 #' in Born et al. (2019), whose SCM code divides real GDP by its 1995 mean and

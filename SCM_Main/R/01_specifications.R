@@ -11,15 +11,15 @@
 #     placebo, panel id, output folder). A delta may not set them, so a
 #     changed choice can never leave stale windows behind.
 #
-# Design (README §2; the history of each decision is in project_context.md):
-#   - first treated year 1989 (supervisor's decision), so the pre-period and
-#     every predictor window end in 1988;
+# Design (README §2):
+#   - first treated year 1989, so the pre-period and every predictor window
+#     end in 1988;
 #   - the estimator is chosen among candidates by a pre-treatment holdout
-#     (Kaul, Klößner, Pfeifer and Schieler 2022, §6; user decision
-#     2026-10-01; 35_estimator_selection.R): each candidate is fitted on the
-#     years before `selection_cutoff` (1984), the one with the smallest RMSPE
-#     over 1984-1988 is selected and refitted on the whole pre-period;
-#   - candidate `full_path` (id `baseline` until 2026-10-04), form `full_path`: every pre-period year of the
+#     (Kaul, Klößner, Pfeifer and Schieler 2022, §6; 35_estimator_selection.R):
+#     each candidate is fitted on the years before `selection_cutoff` (1984),
+#     the one with the smallest RMSPE over 1984-1988 is selected and refitted
+#     on the whole pre-period;
+#   - candidate `full_path`, form `full_path`: every pre-period year of the
 #     outcome, no V search: W minimizes the pre-period outcome MSPE directly
 #     (`v_selection = "direct"`). With the full path the nested Synth problem
 #     reaches the same W whatever the covariates (Kaul et al. 2022, §3.1), so
@@ -28,41 +28,32 @@
 #     five-year outcome averages before the cutoff (`outcome_block_windows()`)
 #     plus the covariates, V by Synth's one-stage search on the whole
 #     pre-period outcome fit (ADH 2010; ADH 2015 fn. 17), searched with
-#     optimx "All" (`optimizer`). Arm 2 has `blocks1` only: its second training block would be
-#     1976-1978, the normalization base (constant 100; under the log scale
-#     since 2026-10-24 about 0, see `outcome_block_windows()`);
-#   - superseded on 2026-10-01: `adh_cv` (ADH 2015 cross-validation; Klößner
-#     et al. 2018), removed on 2026-11-11 with its two-stage code, and `two_avg` (two outcome
-#     averages, Synth's default search), removed on 2026-10-06 (user decision:
-#     the estimator selection made it unnecessary).
+#     optimx "All" (`optimizer`). Arm 2 has `blocks1` only: its second
+#     training block would be 1976-1978, the normalization base (about 0 on
+#     the log scale, see `outcome_block_windows()`).
 # Every variant is a delta against the base specification, applied after the
 # form's own delta. Robustness variants (`on_candidate` in the registry:
 # `no_shock`, `donors_stan76`, `timing_1990`, `backdate`, `spill_trade`,
 # `rate`) are deltas of a selection candidate instead: by default the arm's
-# selected candidate (`robustness_base()`; user decision 2026-10-06), any other
-# candidate on request (`variant_specification(..., base = )`). Until
-# 2026-10-06 they were deltas of `base_specification(arm)` (the full path).
+# selected candidate (`robustness_base()`), any other candidate on request
+# (`variant_specification(..., base = )`).
 #
 # Covariates (all designs): gdp, trade, infrate, industry and schooling from
 # the ADH (2015) data, plus the nominal GFCF share of GDP (`gfcf_share`, built
 # in 13_build_panel.R from StaLa for West10 and OECD SNA93 for the donors),
-# which replaces ADH's invest60/70/80: ADH's 1980s ratio covers 1989, a
-# treated year. Since 2026-10-05 (user decision; set "investment", the
-# default) also the two core determinants of investment missing from ADH's
-# growth-predictor set: the real long-term interest rate (cost of capital)
-# and real GDP growth (accelerator), averaged over the same windows. ADH's
-# original set ("adh"; its switch retired on 2026-11-10) and the balance-only
-# "untargeted characteristics" it used were removed on 2026-11-11 (user
-# decision).
+# which replaces ADH's invest60/70/80 because ADH's 1980s ratio covers 1989, a
+# treated year. Two core determinants of investment missing from ADH's
+# growth-predictor set are added: the real long-term interest rate (cost of
+# capital) and real GDP growth (accelerator), averaged over the same windows.
 #
 # This file writes nothing. It reads only Data/Prepared/shock_countries.csv
 # (when the `no_shock` variant is built), Data/Prepared/trade_exposure_wdeu.csv
 # (when `spill_trade` is built) and Output/selection/selection.csv (when a
-# robustness variant is built on the selected candidate, the default; since
-# 2026-10-06). Under SCM_TREATED_VINTAGE=rev2005 (since 2026-11-04) the
-# shock-country list comes from Data/Prepared/vintage_rev2005/ and
-# selection.csv from Output/vintage_rev2005/selection/ (`prepared_root()`,
-# `output_root()`). Source R/00_setup.R first.
+# robustness variant is built on the selected candidate, the default). Under
+# SCM_TREATED_VINTAGE=rev2005 the shock-country list comes from
+# Data/Prepared/vintage_rev2005/ and selection.csv from
+# Output/vintage_rev2005/selection/ (`prepared_root()`, `output_root()`).
+# Source R/00_setup.R first.
 
 if (!exists("scm_root") || !exists("analysis_seed")) {
   stop("Source R/00_setup.R before R/01_specifications.R.", call. = FALSE)
@@ -82,19 +73,17 @@ donor_pool_adh16 <- c(
 # The ADH donors with complete STAN branch series from 1976 (arm 2).
 donor_pool_stan8 <- c("AUS", "AUT", "BEL", "ITA", "NLD", "NOR", "ESP", "USA")
 # The STAN-8 donors with complete STAN branch series from 1970: all but AUT,
-# which has none in 1970-1975 (audit 2026-10-05). Variants `mo_concat_1970`,
-# `mo_avg_1970` (user decision 2026-10-05: a longer arm-2 pre-period at the
-# cost of Austria).
+# which has none in 1970-1975. Used by `mo_concat_1970` and `mo_avg_1970`,
+# which trade Austria for a longer arm-2 pre-period.
 donor_pool_stan7 <- setdiff(donor_pool_stan8, "AUT")
 reunification_year <- 1990L
-# First treated year of every specification (supervisor's decision): 1989,
-# the year the Wall fell (in November). The pre-period therefore ends in 1988;
-# `timing_1990` keeps the ADH date.
+# First treated year of every specification: 1989, the year the Wall fell (in
+# November). The pre-period therefore ends in 1988; `timing_1990` keeps the
+# ADH date.
 first_treated_year <- 1989L
 
-# Treated vintage (user request 2026-11-04: an additional, complete run on
-# VGRdL Revision 2005 next to the StaLa delivery, which stays the default and
-# is never overwritten; README §1, "Treated vintage"):
+# Treated vintage (README §1, "Treated vintage"); each vintage is a complete
+# run with its own outputs:
 #   - "stala" (default): StaLa BW delivery, ESVG 1995 before Revision 2005,
 #     fixed 1995 prices, 1970-2002 (10_ `build_stala_series()`);
 #   - "rev2005": VGRdL Revision 2005, chain-linked volumes (r3b1, calculation
@@ -107,9 +96,9 @@ first_treated_year <- 1989L
 #   $env:SCM_TREATED_VINTAGE = "rev2005"; Rscript SCM_Main/R/13_build_panel.R
 # A "rev2005" run reads and writes only its own prepared files
 # (Data/Prepared/vintage_rev2005/, `prepared_root()`) and outputs
-# (Output/vintage_rev2005/, `output_root()`). One exception (2026-11-08):
-# 40_'s overview figure also reads the default run's arm-1 `full_path` and
-# `blocks3` outputs, read-only (40_ `stala_specification()`).
+# (Output/vintage_rev2005/, `output_root()`), except that 40_'s overview
+# figure also reads the default run's arm-1 `full_path` and `blocks3`
+# outputs, read-only (40_ `stala_specification()`).
 treated_vintages <- c("stala", "rev2005")
 treated_vintage <- Sys.getenv("SCM_TREATED_VINTAGE", unset = "stala")
 if (!treated_vintage %in% treated_vintages) {
@@ -117,18 +106,16 @@ if (!treated_vintage %in% treated_vintages) {
        call. = FALSE)
 }
 # Last post-treatment year of every specification: 2002 with StaLa, whose
-# series end there. Revision 2005 runs to 2008, but the analysis ends in 2006
-# (assessed 2026-11-04): Australia's STAN series end in 2006 and Italy's
+# series end there. Revision 2005 runs to 2008, but the analysis ends in 2006:
+# Australia's STAN series end in 2006 and Italy's
 # industry volumes (1041) in 2007, so arm 2 keeps its eight donors only
 # through 2006; and with 2007-2008 in the post-period the shock-country rule
 # (README §5; 15_) flags 12 of the 16 ADH donors (crises of 2007-2008), against
 # Japan alone through 2006. One end year for both arms keeps every table and
 # label of a run on one post-period.
 post_end_year <- if (treated_vintage == "rev2005") 2006L else 2002L
-# Shorter reporting window inside the post-period (user decision 2026-11-07:
-# "Use the full period until 2006 but implement such that I can also report
-# the results until 2002"). The Revision-2005 run estimates and reports
-# 1989-2006 as before; 40_ adds 1989-2002 versions of the main result tables
+# Shorter reporting window inside the post-period. The Revision-2005 run
+# estimates and reports 1989-2006; 40_ adds 1989-2002 versions of the main result tables
 # (mean gaps and permutation ranks recomputed from the saved paths, which the
 # post-period does not affect). 2002 is the default run's end year, so both
 # runs can be compared over the same window, and 1989-2002 has the 14 post
@@ -136,8 +123,7 @@ post_end_year <- if (treated_vintage == "rev2005") 2006L else 2002L
 # already ends in 2002.
 report_sub_end_year <- if (treated_vintage == "rev2005") 2002L else NA_integer_
 # West10's arm-1 series (outcome id `gfcf_total` in both vintages): StaLa GFCF
-# by default; under Revision 2005 total new fixed assets (user decision
-# 2026-11-05: "use the pure Neue Anlagen series for the 2005 revision"; 10_
+# by default; under Revision 2005 total new fixed assets (10_
 # `build_rev2005_series()`), since Revision 2005 has no West10 GFCF before
 # 1991. The same series is West10's numerator of the arm-1 rate and of the
 # covariate `gfcf_share`. Used in labels and notes.
@@ -145,16 +131,11 @@ arm1_treated_concept <- if (treated_vintage == "rev2005") "new fixed assets" els
 # First panel year of the covariates (ADH schooling is observed from 1960).
 panel_start_year <- 1965L
 
-# Treatment date of the `backdate` variant (Abadie 2021), by start year.
-# Until 2026-10-28: chosen to leave six / three pseudo-post years before 1989,
-# 1983 for a 1970 start (arm 1), 1986 for a 1976 start (arm 2 and the arm-1
-# robustness `donors_stan76`). Earlier on 2026-10-28 (user decision): 1985
-# for both starts, 15 fit years (1970-1984) as in ADH's (2015) in-time
-# placebo. Later on 2026-10-28 (user decision): 1984 for both starts, the
-# first validation year of the estimator selection's holdout (35_
-# `selection_cutoff`), so the backdating and the holdout are one exercise:
-# fit 1970-1983 (14 years) or 1976-1983 (8). The backdated fits are also the
-# thesis's combined in-time-placebo/backdating figure (48_backdate.R,
+# Treatment date of the `backdate` variant (Abadie 2021), by start year: 1984
+# for both starts, the first validation year of the estimator selection's
+# holdout (35_ `selection_cutoff`), so the backdating and the holdout are one
+# exercise: fit 1970-1983 (14 years) or 1976-1983 (8). The backdated fits also
+# give the combined in-time-placebo/backdating figure (48_backdate.R,
 # 40_outputs.R).
 backdate_years <- c("1970" = 1984L, "1976" = 1984L)
 
@@ -205,18 +186,16 @@ arm_definition <- function(arm) {
 
 outcome_measures <- c("volume_index", "nominal_rate")
 
-# Scale of the volume index (user decision 2026-10-24; README §1):
-#   - "log" (since 2026-10-24): L = 100 * ln(I / 100), where I is the index
+# Scale of the volume index (README §1):
+#   - "log" (default): L = 100 * ln(I / 100), where I is the index
 #     with each unit's mean over `normalization_years` = 100 (00_ `log_index()`),
 #     as in Born et al. (2019), who normalize real GDP to its own 1995 mean and
 #     take logs in their SCM code (`SCM_Main.m`, l. 29). Gaps are in log
 #     points; the gap in % of the synthetic control is 100 * (exp(gap / 100) - 1)
 #     (`relative_gap_percent()`). Back-transformed, the synthetic control is a
 #     weighted geometric mean of the donors' indices;
-#   - "level" (until 2026-10-24): the index I itself; gaps in index points.
-# To switch back to the index in levels, set "level" and rerun from
-# 13_build_panel.R (the level panels are kept in Data/Prepared; code and
-# outputs of the last level run: Archive/level_index_2026-10-24/).
+#   - "level": the index I itself; gaps in index points.
+# A change of scale takes effect from 13_build_panel.R onwards.
 # The panel columns keep their names under both scales (`investment_index`,
 # `real_gdp_index`, `total_gfcf`); the scale is recorded in the panel id
 # ("logindex" / "index"), the panel metadata, `outcome_definition()$scale`
@@ -275,8 +254,7 @@ outcome_definition <- function(arm, measure) {
            },
            treated_source = if (treated_vintage == "rev2005") {
              paste("VGRdL Revision 2005, total new fixed assets, chain-linked (r3b1 16.1",
-                   "1970-1991, r1b3 6.1 from 1992; 10_ build_rev2005_series(); user decision",
-                   "2026-11-05)")
+                   "1970-1991, r1b3 6.1 from 1992; 10_ build_rev2005_series())")
            } else {
              "StaLa BW delivery, ESVG 1995 before Revision 2005, 1995 prices"
            },
@@ -350,8 +328,6 @@ gap_unit <- function(spec) {
 #     the window shifts with the treatment date (`backdate`, in-time placebo,
 #     holdout);
 #   - the in-time placebo date (fit 1970-1979 / 1976-1982).
-# (Until 2026-11-11 also the training window and first validation year of
-# the ADH cross-validation of `adh_cv`; removed with that variant.)
 # `industry` starts in 1971 for the donors; schooling is observed every five
 # years.
 window_blocks <- list(
@@ -378,30 +354,23 @@ format_special <- function(x) {
   paste0(x[[1L]], " [", format_year_set(x[[2L]]), "; ", x[[3L]], "]")
 }
 
-# Covariate sets (user decision 2026-10-05):
-#   - "investment" (default): ADH's set (below) plus `real_long_rate` (nominal
-#     long-term interest rate minus ADH CPI inflation, ex post) and
-#     `real_gdp_growth` (total GDP; donors OECD SNA93 B1_GE / V, West10 StaLa,
-#     derived; AMECO until 2026-10-05), the cost of capital and the
-#     accelerator;
+# Covariate sets:
+#   - "investment" (default): ADH's set (gdp, trade, infrate, gfcf_share,
+#     industry, schooling) plus `real_long_rate` (nominal long-term interest
+#     rate minus ADH CPI inflation, ex post) and `real_gdp_growth` (total GDP;
+#     donors OECD SNA93 B1_GE / V, West10 StaLa, derived), the cost of capital
+#     and the accelerator;
 #   - "investment_without_invest" drops `gfcf_share` (variant `rate`, whose
 #     outcome it would equal); "none" has no covariates.
-# Until 2026-11-10 the environment variable SCM_COVARIATES could select ADH's
-# original set "adh" (gdp, trade, infrate, gfcf_share, industry, schooling),
-# with outputs under Output/covariates_adh/ (now in
-# Archive/simplification_2026-11-10/). The set itself, and the balance-only
-# "untargeted characteristics" (under "adh" the two investment covariates),
-# were removed on 2026-11-11 (user decision).
 covariate_base_set <- "investment"
 covariate_sets <- c(covariate_base_set, paste0(covariate_base_set, "_without_invest"), "none")
 investment_covariates <- c("real_long_rate", "real_gdp_growth")
 
 # Years in which a covariate of the investment set is observed for every unit
-# (13_build_panel.R): the prepared
-# inputs end in 1988; Greece's long-term rate starts in 1973 and real GDP
-# growth in 1971 (SNA93 levels start in 1970). No window uses 1970 or 1971.
-# A stage's window is
-# clipped to these years, so the arm-1 in-time placebo (window 1972-1979)
+# (13_build_panel.R): the prepared inputs end in 1988; Greece's long-term rate
+# starts in 1973 and real GDP growth in 1971 (SNA93 levels start in 1970). No
+# window uses 1970 or 1971. A stage's window is clipped to these years, so the
+# arm-1 in-time placebo (window 1972-1979)
 # averages the real rate over 1973-1979 for every unit and `timing_1990`
 # (1982-1989) stops at 1988. The windows of the main fits (1981-1988 /
 # 1983-1988) and of the selection training (1976-1983 / 1978-1983) are not
@@ -424,8 +393,8 @@ clipped_special <- function(variable, years) {
 #'
 #' Regular predictors are averaged over the window by `dataprep()`: ADH gdp,
 #' trade and infrate and the nominal GFCF share of GDP (`gfcf_share`, which
-#' replaces ADH invest60/70/80). industry is averaged
-#' over the window from 1971, schooling taken at `schooling_points()`; the
+#' replaces ADH invest60/70/80). industry is averaged over the window from
+#' 1971, schooling taken at `schooling_points()`; the
 #' real long-term rate and real GDP growth are averaged over the window
 #' clipped to their available years (`covariate_available_years`).
 #' The rate variant drops the investment-share covariate (README §2.2).
@@ -447,8 +416,8 @@ output_root <- function() {
 
 #' Folder of the vintage's own prepared files, relative to Data/Prepared/ (none
 #' for the default): the panels and the shock-country list. The other prepared
-#' inputs (trade shares, interest rates, Tian et al.'s outcomes) do not depend
-#' on the treated series and are shared.
+#' inputs (trade shares, interest rates) do not depend on the treated series
+#' and are shared.
 prepared_root <- function() {
   if (treated_vintage == "stala") character() else paste0("vintage_", treated_vintage)
 }
@@ -477,7 +446,7 @@ sub_period_years <- function() {
 sub_period_label <- function(sep = "-") paste0(first_treated_year, sep, report_sub_end_year)
 
 #' Relative path of an output folder that belongs to no single specification
-#' (Output/selection, Output/summary), under the covariate set's root
+#' (Output/selection, Output/summary), under the run's root (`output_root()`)
 output_rel <- function(...) do.call(file.path, as.list(c("Output", output_root(), ...)))
 
 # Length of the outcome blocks of the `blocks` form (years).
@@ -493,14 +462,12 @@ outcome_block_length <- 5L
 #' (it still enters the outcome fit that chooses V). The in-time placebo
 #' truncates in the same way (arm 1, fit to 1979: 1975-1979, 1970-1974).
 #' A block that equals the normalization base (`normalization_years`) is
-#' dropped (since 2026-10-06): it is 100 for every unit, so it cannot affect W,
-#' and Synth cannot scale a constant predictor. Under the log scale (since
-#' 2026-10-24) the block's mean is 100 x mean(ln(I / 100)), which is about 0
-#' (at most 0, by Jensen's inequality) and differs across units only by the
-#' curvature of the log within the base years; the rule is kept: such a block
-#' carries no pre-treatment information about the paths. This happens only on a 1976
-#' start with k = 3 (1976-1978; `donors_stan76` on `blocks3`) and changes no
-#' design that ran before.
+#' dropped: it carries no pre-treatment information about the paths. On the
+#' level scale it is 100 for every unit (a constant predictor Synth cannot
+#' scale); on the log scale its mean is 100 x mean(ln(I / 100)), about 0 (at
+#' most 0, by Jensen's inequality) and differing across units only by the
+#' curvature of the log within the base years. This happens only on a 1976
+#' start with k = 3 (1976-1978; `donors_stan76` on `blocks3`).
 outcome_block_windows <- function(fit_years, k, block_length = outcome_block_length,
                                   normalization_years = integer()) {
   last <- max(fit_years)
@@ -522,8 +489,7 @@ outcome_block_windows <- function(fit_years, k, block_length = outcome_block_len
 #' V is chosen by the outcome fit over the whole fit window (`one_stage`) or
 #' not at all (`direct`). The outcome enters as one special predictor per fit
 #' year ("path") or the blocks of `outcome_block_windows()` ("blocks"), ahead
-#' of the covariates. (The ADH 2015 training stage and the outcome average of
-#' the removed `adh_cv` were deleted on 2026-11-11.)
+#' of the covariates.
 synth_stages <- function(spec, w) {
   outcome <- outcome_definition(spec$arm, spec$outcome_measure)$variable
   make_stage <- function(predictor_years, optimize_years, v) {
@@ -556,7 +522,6 @@ synth_stages <- function(spec, w) {
 # ---------------------------------------------------------------------------
 
 estimators <- c("synth", "multiout")
-# ("psc" removed 2026-11-11 with its registry entry, user decision.)
 # Objectives of the multiple-outcome SCM (21_est_mult_outcomes.R; Sun et al.
 # 2025): concatenated, averaged and combined weights.
 multiout_combine_methods <- c("concat", "avg", "avg_concat")
@@ -564,13 +529,11 @@ forms <- c("full_path", "blocks", "none")
 outcome_predictor_types <- c("path", "blocks", "none")
 # "direct": no V; W minimizes the pre-period outcome MSPE of the full path
 # (`full_path`). "one_stage": Synth's numerical minimization of the pre-period
-# outcome MSPE over V (`blocks`). Removed on 2026-11-11 with their variants:
-# "cross_validation" (ADH 2015 training/main stages, form "averaged" with
-# outcome predictor "average"; `adh_cv`) and "identity" (penalized SC, `psc`).
+# outcome MSPE over V (`blocks`). "none": estimators without V (`multiout`).
 v_selection_methods <- c("direct", "one_stage", "none")
 
-# Estimator selection (Kaul et al. 2022, §6; user decisions 2026-10-01;
-# 35_estimator_selection.R): candidates fitted with the first treated year
+# Estimator selection (Kaul et al. 2022, §6; 35_estimator_selection.R):
+# candidates fitted with the first treated year
 # moved to `selection_cutoff`, so every window ends in 1983; the validation
 # years are `selection_cutoff` to the last pre-treatment year (1984-1988).
 selection_cutoff <- 1984L
@@ -579,10 +542,7 @@ selection_candidates <- list(
   new_assets_branch = c("full_path", "blocks1")
 )
 # One selection per arm, on the volume index. The variant `rate` follows it
-# (`robustness_base()`), as every other robustness variant does. Until
-# 2026-11-10 the rate had a selection of its own (35_ with the argument
-# `rate`, Output/selection/rate/); removed (user decision), last outputs in
-# Archive/simplification_2026-11-10/.
+# (`robustness_base()`), as every other robustness variant does.
 
 #' Selection candidates of an arm
 candidates_of <- function(arm) selection_candidates[[arm]]
@@ -592,26 +552,16 @@ selection_rel <- function(...) output_rel("selection", ...)
 
 # Arms with a complement: one extra full run (run_headline.R, 30_, 48_) on the
 # selection's runner-up, the best candidate that was not selected
-# (`complement_variant()`; user decision 2026-11-10, following the
-# supervisor's advice of 2026-10-12 to report a second design next to the
-# headline). Arm 2 has none.
+# (`complement_variant()`), reported as a second design next to the headline.
+# Arm 2 has none.
 complement_arms <- "gfcf_total"
 # Arm 2 selects on its total; the selected estimator is applied to the branches.
 selection_outcome <- c(gfcf_total = "gfcf_total", new_assets_branch = "new_assets_total")
-# Ties (user decision 2026-10-02; README §2.0): candidates whose validation
-# RMSPE is within this relative tolerance of the smallest are tied; the
-# tolerance was the one 30_inference.R allowed between Synth's and the exact
-# (LowRankQP) solution until 2026-10-02.
-# Among tied candidates the tie is broken on economic grounds: a candidate
-# whose donor weights can respond to the covariates (any V selection other
-# than "direct") is preferred, then the first listed. First run: arm 1
-# `blocks3` reached the full path's training weights exactly (validation
-# RMSPE 14.3429 for both, relative difference 1.5e-7), so `blocks3` is
-# selected by this rule.
-# Since 2026-10-05 (user decision): 1%. A candidate within 1% of the smallest
-# validation RMSPE is tied, because a difference that small over five
-# validation years is not evidence; economic reasoning (the tie-break above)
-# should then decide. Until then 1e-4, a solver-precision tolerance.
+# Ties (README §2.0): candidates whose validation RMSPE is within 1% of the
+# smallest are tied, because a difference that small over five validation
+# years is not evidence. Among tied candidates one with direct weights (no V
+# search, W unique) is preferred, then the first listed (35_
+# `pick_candidate()`).
 selection_tie_tolerance <- 0.01
 # Statuses say whether and when a variant is built; `checks` says which
 # checks it gets ("full" or "fit_only"); see `variant_entry()`.
@@ -657,41 +607,31 @@ base_specification <- function(arm) {
     post_end = post_end_year,
     # Normalization base of the volume index: each unit's mean over these
     # years = 100. A common anchor for both arms inside every fit window,
-    # including the in-time placebos' and the 1985 holdout's. (The option
-    # "pre_period", the whole fit window, lost its only variant
-    # `norm_preperiod` on 2026-09-30 and was removed on 2026-11-11, user
-    # decision; README §2.5.)
+    # including the in-time placebos' and the holdout's (README §2.5).
     normalization_base = 1976:1978,
     outcome_predictor = "path",
     # Number of outcome blocks of the `blocks` form (unused otherwise).
     outcome_blocks = NA_integer_,
     # With the full path the covariates only enter the balance table
     # (`v_selection = "direct"`).
-    # Covariate set (user decision 2026-10-05): "investment".
     covariates = covariate_base_set,
     v_selection = "direct",
     # Optimizer arguments of every Synth::synth() call and of the in-space
-    # placebos (Synth::synth_placebos()), identical everywhere (user
-    # decisions 2026-10-02):
-    #   - the ipop settings of ADH's rep_updated.r for W. Synth's defaults
-    #     (Margin 5e-4, Sigf 5, Bound 10) solved the direct weights up to 2.4%
-    #     above the exact optimum and changed the arm-2 estimator selection;
-    #     these settings stay within 0.014%;
+    # placebos (Synth::synth_placebos()), identical everywhere:
+    #   - the ipop settings of ADH's rep_updated.r for W, which solve the
+    #     direct weights to within 0.014% of the exact optimum (Synth's
+    #     defaults Margin 5e-4, Sigf 5, Bound 10: up to 2.4% above it);
     #   - optimx "All" for the V search, which runs every optimx method from
     #     Synth's two starting values, a superset of the default Nelder-Mead
-    #     and BFGS (the default alone stopped above it in 8 of 23 runs).
+    #     and BFGS.
     optimizer = list(Margin.ipop = 0.005, Sigf.ipop = 7, Bound.ipop = 6, optimxmethod = "All"),
-    # The one-stage V search (20_ `multistart_synth()`; user decisions
-    # 2026-10-12, following the supervisor's advice to try several starting
-    # values and keep the best solution by pre-period MSPE, and 2026-11-08):
-    # two independent searches, the lower pre-period MSPE kept.
+    # The one-stage V search (20_ `multistart_synth()`): two independent
+    # searches from several starting values, the lower pre-period MSPE kept.
     #   - Multiple starts: Synth's own search (its two starting values), then
     #     `starts` restarts of the same optimx search from log-normal
     #     perturbations of Synth's V, sizes cycling over `log_sd`, in `rounds`
     #     round(s) (each round centred on the best V so far). A wide spread
-    #     lets some restarts leave Synth's local optimum (scratch test
-    #     2026-11-08: log-sd 1/2/3 reached 2.7565 in the Revision-2005
-    #     `blocks3`, log-sd 0.5/1/2 only 3.0688; Synth's own search 3.1250).
+    #     lets some restarts leave Synth's local optimum.
     #   - `genoud`: Synth's two-step genoud search (a global genetic search,
     #     polished by optimx), under its own seed.
     # Used by every fit with `v_selection = "one_stage"` (main fits, placebos,
@@ -705,18 +645,14 @@ base_specification <- function(arm) {
       plot_filter_pre_mspe_multiple = 5,
       # A donor counts as relevant if its weight exceeds this value: it then
       # gets a leave-one-out run, and a shock-country donor above it triggers
-      # the Japan rule (run_robustness.R). 1% since 2026-10-21 (user decision);
-      # until then 0.001, named `loo_weight_tolerance`. Tables still print
-      # weights from 0.001.
+      # the Japan rule (run_robustness.R). Tables print weights from 0.001.
       relevant_weight = 0.01,
       conformal = TRUE,
-      # Level of the conformal inference (user decision 2026-10-04): 90%.
-      # (Set for the Synth 1.2-0 prediction band of 39_conformal_band.R,
-      # removed 2026-11-10: with 13 pre-period years a 95% band is infinite.)
+      # Level of the conformal inference: 90%.
       conformal_alpha = 0.10,
       # Conformal inference of Chernozhukov, Wüthrich and Zhu (2021) with
-      # scinference, full-path design only (41_conformal_cwz.R; user decision
-      # 2026-10-04), at conformal_alpha. Joint test of no effect in all post
+      # scinference, full-path design only (41_conformal_cwz.R), at
+      # conformal_alpha. Joint test of no effect in all post
       # years with moving-block permutations (the package default); iid
       # permutations (n_perm draws, seeded) as a check. Per-year intervals by
       # test inversion on a grid of effects: step in outcome units, reaching
@@ -729,8 +665,8 @@ base_specification <- function(arm) {
       # limSolve::lsei via quadprog::solve.QP. The default 1 (Fortran lsei)
       # fails at many null values (IsError, negative weights down to -18),
       # which the package does not check; the failed fits split the accepted
-      # sets into spurious pieces far from the gap. Type 2: no failure in
-      # 42,070 grid fits of the five outcomes (2026-10-04).
+      # sets into spurious pieces far from the gap. Type 2 does not fail on
+      # these grids.
       cwz_lsei_type = 2L
     ),
     multiout = list(),
@@ -803,7 +739,7 @@ complete_specification <- function(spec) {
   # designs without a V search.
   spec$v_search <- if (spec$v_selection == "one_stage") m
   # Multiple-outcome runs may also report the arm's unfitted series
-  # (`multiout_reported_series`, 2026-10-08).
+  # (`multiout_reported_series`).
   reported_extra <- if (identical(spec$estimator, "multiout")) multiout_reported_series[[spec$arm]]
   if (!length(spec$outcomes) || !all(spec$outcomes %in% c(a$outcomes, reported_extra))) {
     stop(spec$variant_id, ": outcomes must be a subset of the arm's outcomes",
@@ -922,8 +858,7 @@ complete_specification <- function(spec) {
 #'
 #' `normalization_base` holds consecutive years (base specification
 #' 1976-1978). The base must lie inside the fit window, so no post-treatment
-#' value enters any unit's scale. The nominal rate is not indexed. (The option
-#' "pre_period", the whole fit window, was removed on 2026-11-11.)
+#' value enters any unit's scale. The nominal rate is not indexed.
 normalization_years <- function(spec, fit_years) {
   if (spec$outcome_measure != "volume_index") return(integer())
   base <- suppressWarnings(as.integer(spec$normalization_base))
@@ -941,8 +876,7 @@ normalization_years <- function(spec, fit_years) {
 #' An outcome predictor averaged exactly over the base is 100 for every unit
 #' and so constant (under the log scale about 0 and nearly constant; treated
 #' the same way); this covers a one-year base with the full path and a block
-#' that equals the base. (The extra conditions for the training stage of
-#' cross-validated V were removed with `adh_cv` on 2026-11-11.)
+#' that equals the base.
 normalization_base_problem <- function(spec, stages, base) {
   if (spec$outcome_measure != "volume_index") return(NULL)
   outcome <- spec$outcome_definition$variable
@@ -963,8 +897,8 @@ normalization_base_problem <- function(spec, stages, base) {
 #'
 #' An index panel exists once per scale and normalization window, e.g.
 #' "gfcf_total_logindex_1976-1978" for the arm-1 base specification under the
-#' log scale ("gfcf_total_index_1976-1978" under the level scale, the only
-#' scale until 2026-10-24). A specification that starts before its arm's
+#' log scale ("gfcf_total_index_1976-1978" under the level scale). A
+#' specification that starts before its arm's
 #' first data year has its own panel (its donor pool from its start year; 13_
 #' `panel_scope()`), marked "_from<year>", e.g.
 #' "new_assets_branch_logindex_1976-1978_from1970".
@@ -978,7 +912,7 @@ panel_id <- function(arm, outcome_measure, normalization_years,
       "rate"
     },
     if (start_year < arm_definition(arm)$start_year) paste0("from", start_year),
-    # The treated vintage (since 2026-11-04): none for StaLa, "rev2005" otherwise.
+    # The treated vintage: none for StaLa, "rev2005" otherwise.
     if (treated_vintage != "stala") treated_vintage
   ), collapse = "_")
 }
@@ -1050,11 +984,10 @@ complement_variant <- function(arm) {
 #'
 #' A variant id runs in every arm it is defined for, "arm:variant" in that arm
 #' only; "selected" (the default) stands for the selected candidate of each
-#' arm (`selected_variants()`). "complement" (since 2026-11-10) stands for the
-#' selection's runner-up in the arms that have a complement run
-#' (`complement_variant()`).
-#' "<arm>:<variant>_on_<candidate>" (since 2026-10-12) builds a variant on a
-#' candidate (`on_candidate`) on that candidate, e.g.
+#' arm (`selected_variants()`). "complement" stands for the selection's
+#' runner-up in the arms that have a complement run (`complement_variant()`).
+#' "<arm>:<variant>_on_<candidate>" builds a variant on a candidate
+#' (`on_candidate`) on that candidate, e.g.
 #' "gfcf_total:spill_trade_on_blocks3" (the id and output folder of
 #' `variant_specification(base = )`); `base` holds the candidate. Only scripts
 #' that pass `base` on may accept it (`allow_base`).
@@ -1064,11 +997,10 @@ run_targets <- function(args, allow_base = FALSE) {
   for (v in args) {
     if (grepl(":", v, fixed = TRUE)) {
       parts <- strsplit(v, ":", fixed = TRUE)[[1L]]
-      # "<arm>:<variant>_on_<candidate>" (since 2026-10-12): a variant on a
-      # candidate other than the selected one, e.g.
-      # gfcf_total:spill_trade_on_blocks3. The candidate is validated by
-      # variant_specification(). No such run is part of the pipeline since
-      # 2026-11-10 (user decision: no variants on a non-selected design).
+      # "<arm>:<variant>_on_<candidate>": a variant on a candidate other than
+      # the selected one, e.g. gfcf_total:spill_trade_on_blocks3. The candidate
+      # is validated by variant_specification(). The pipeline scripts run no
+      # such target.
       on <-if (length(parts) == 2L) regmatches(parts[2L], regexec("^(.+)_on_(.+)$", parts[2L]))[[1L]]
       base <- NA_character_
       if (length(on) == 3L && isTRUE(variant_registry[[on[2L]]]$on_candidate)) {
@@ -1108,8 +1040,8 @@ run_targets <- function(args, allow_base = FALSE) {
 #' reaching the post-treatment period 1989-2002 with output loss above 10%). The resolved codes enter the
 #' specification, so a changed list changes the specification hash.
 shock_donors <- function(pool) {
-  # The vintage's own list (since 2026-11-04): the rule depends on the
-  # post-period, which ends in 2006 in the Revision-2005 run.
+  # The vintage's own list: the rule depends on the post-period, which ends
+  # in 2006 in the Revision-2005 run.
   path <- prepared_file("shock_countries.csv")
   if (!file.exists(path)) {
     stop("Missing ", path, ". Run R/15_shock_countries.R first",
@@ -1153,33 +1085,27 @@ trade_exposed_donors <- function(pool) {
   intersect(pool, exposure$donor[exposure$trade_exposed])
 }
 
-# (Until 2026-11-10 Tian, Lee and Panchenko's (2026) nine matching outcomes of
-# their German application were defined here, `tian_outcome_variables`, for the
-# variants `mo_tian` and `mo_tian_1970`; removed with them, user decision.)
-
 # Series that the multiple-outcome runs of an arm report but never fit, beyond
-# the arm's outcomes (user decision 2026-10-08: "total GFCF along with total
-# Neue Anlagen should both be displayed as reported but unfitted outcomes").
-# Arm 2: `total_gfcf`, a column of the arm-2 volume-index panels (13_):
-# West10's StaLa real GFCF (the arm-1 treated series) against the donors'
-# STAN total GFCF, the donor series of `new_assets_total`. The concept-matched
-# counterpart of the Neue Anlagen total (README §2.0, concept drift).
-# Not in the Revision-2005 run (user decision 2026-11-05): its West10 arm-1
-# series is total new fixed assets, so `total_gfcf` would repeat the total.
+# the arm's outcomes. Arm 2: `total_gfcf`, a column of the arm-2 volume-index
+# panels (13_): West10's StaLa real GFCF (the arm-1 treated series) against
+# the donors' STAN total GFCF, the donor series of `new_assets_total`. The
+# concept-matched counterpart of the Neue Anlagen total (README §2.0, concept
+# drift). Not in the Revision-2005 run: its West10 arm-1 series is total new
+# fixed assets, so `total_gfcf` would repeat the total.
 multiout_reported_series <- list(gfcf_total = character(),
                                  new_assets_branch = if (treated_vintage == "rev2005") character() else "total_gfcf")
 
 #' Multiple-outcome SCM delta (Tian, Lee and Panchenko 2026; Sun, Ben-Michael
 #' and Feller 2025; 21_est_mult_outcomes.R; README §3, §9)
 #'
-#' `outcomes` are the reported outcomes (every outcome of the arm and, since
-#' 2026-10-08, the arm's `multiout_reported_series`); the weights
-#' are fitted on `fitted_outcomes` and `auxiliary_outcomes`, each in the fit
-#' years in which every unit has it. Fitted: GFCF (arm 1) or the three branches
-#' (arm 2; the total is their sum, reported with the branch weights, not
-#' fitted). Auxiliary: `auxiliary` if given (`mo_concat_gdp`), otherwise ADH
-#' gdp, infrate and trade in arm 1 (superseded 2026-10-05) and none in arm 2. `start_year`/
-#' `donor_pool` for the 1970 designs.
+#' `outcomes` are the reported outcomes (every outcome of the arm and the
+#' arm's `multiout_reported_series`); the weights are fitted on
+#' `fitted_outcomes` and `auxiliary_outcomes`, each in the fit years in which
+#' every unit has it. Fitted: GFCF (arm 1) or the three branches (arm 2; the
+#' total is their sum, reported with the branch weights, not fitted).
+#' Auxiliary: `auxiliary` if given (`mo_concat_gdp`), otherwise ADH gdp,
+#' infrate and trade in arm 1 (status "superseded") and none in arm 2.
+#' `start_year`/`donor_pool` for the 1970 designs.
 multiout_delta <- function(combine_method, start_year = NULL, donor_pool = NULL, auxiliary = NULL) {
   aux_given <- auxiliary
   function(a) {
@@ -1201,8 +1127,7 @@ multiout_delta <- function(combine_method, start_year = NULL, donor_pool = NULL,
         fitted_outcomes = fitted,
         auxiliary_outcomes = auxiliary,
         # De-meaned estimators: Sun et al. eq. (1); Tian et al. Online
-        # Appendix B.1 and their Sweden application (pitfall 2). (Only the
-        # removed `mo_tian` variants matched levels.)
+        # Appendix B.1 and their Sweden application (pitfall 2).
         fixedeff = TRUE
       )
     ), if (!is.null(start_year)) list(start_year = start_year),
@@ -1213,12 +1138,12 @@ multiout_delta <- function(combine_method, start_year = NULL, donor_pool = NULL,
 #' One registry entry
 #'
 #' `section` and `status` may be named by arm. Status: "ready" (fully
-#' specified), "open" (a design choice awaits the user), "optional" (only if
+#' specified), "open" (a design choice is still open), "optional" (only if
 #' time and space allow), "conditional" (runs only if its trigger holds),
 #' "reference" (fitted and documented only; not used for results),
-#' "superseded" (replaced by the estimator selection of 2026-10-01; buildable
-#' for the diagnostics and the archive, not run), "todo" (cannot be built
-#' yet). `checks` (README §2.1): "full"
+#' "superseded" (replaced by the estimator selection; buildable for the
+#' diagnostics, not run), "todo" (cannot be built yet). `checks` (README
+#' §2.1): "full"
 #' = fit, ADH Tables 1-2, in-space placebos with the permutation test
 #' (30_inference.R), in-time placebo and leave-one-out; "fit_only" = the main
 #' fit, reported in the robustness table. `delta(a)` receives the arm definition.
@@ -1239,14 +1164,13 @@ both_arms <- names(arms)
 
 #' The selection candidate the robustness variants of an arm are built on by
 #' default: the arm's selected candidate (`selected_variants()`, from
-#' Output/selection/selection.csv; user decision 2026-10-06), so the variants
-#' follow the headline when the selection changes. Currently arm 1 `blocks3`,
-#' arm 2 `full_path`. Until 2026-10-06 always `full_path`.
+#' Output/selection/selection.csv), so the variants follow the headline when
+#' the selection changes.
 robustness_base <- function(arm) selected_variants()[[arm]]
 
 #' Registry entry of an arm-2 multiple-outcome variant without the
-#' trade-exposed donors (`spill_trade` rule, README §5; user request
-#' 2026-10-08): the base variant's delta plus `excluded_donors`
+#' trade-exposed donors (`spill_trade` rule, README §5): the base variant's
+#' delta plus `excluded_donors`
 mo_spill_variant <- function(base_delta, base_id) {
   variant_entry(
     "new_assets_branch", "appendix", "none",
@@ -1254,7 +1178,7 @@ mo_spill_variant <- function(base_delta, base_id) {
            "excluded; 5 donors left)"),
     delta = function(a) c(base_delta(a), list(excluded_donors = trade_exposed_donors(a$donor_pool))),
     note = paste("limited decisive power: the rule removes the donors that carry most of the MO",
-                 "weight and leaves 5 donors (user 2026-10-08)")
+                 "weight and leaves 5 donors")
   )
 }
 
@@ -1267,7 +1191,7 @@ blocks_variant <- function(k, arms) {
            "pre-period (optimx 'All' search)"),
     delta = function(a) list(outcome_blocks = as.integer(k)),
     checks = "full",
-    note = "full checks are run for the selected candidate only (user decision 2026-10-01)"
+    note = "full checks are run for the selected candidate only"
   )
 }
 
@@ -1285,19 +1209,9 @@ variant_registry <- list(
   ),
   blocks1 = blocks_variant(1L, both_arms),
   # Arm 1 only: arm 2's second training block (1976-1978) equals the
-  # normalization base and is constant (100; about 0 under the log scale
-  # since 2026-10-24). (Until 2026-11-10 arm 2 had it with status
-  # "rate_only", as a candidate of the rate's own selection.)
+  # normalization base and is constant (100; about 0 under the log scale).
   blocks2 = blocks_variant(2L, "gfcf_total"),
   blocks3 = blocks_variant(3L, "gfcf_total"),
-  # `two_avg` (superseded Alternative 2: two outcome averages 1976-1984 and
-  # 1985-1988 plus the covariates, Synth's default V search) was removed on
-  # 2026-10-06 (user decision): the estimator selection, whose `blocks`
-  # candidates are its systematic successor, made it unnecessary.
-  # (`adh_cv`, superseded Alternative 1 (ADH 2015 cross-validation with one
-  # outcome average, dropped 2026-10-01), was removed from the registry on
-  # 2026-11-11, user decision, together with its two-stage cross-validation
-  # code (form "averaged", v_selection "cross_validation").)
   no_shock = variant_entry(
     both_arms, "main", "candidate",
     "shock-country donors excluded (README §5)",
@@ -1325,8 +1239,7 @@ variant_registry <- list(
   ),
   backdate = variant_entry(
     both_arms, "main", "candidate",
-    # Built from `backdate_years`, so it cannot go stale again (it said
-    # 1983/1986 until 2026-11-01, after the date had moved to 1985, then 1984).
+    # Built from `backdate_years`, so the description always matches the date.
     paste("treatment date moved back (Abadie 2021):",
           paste(backdate_years, "with start", names(backdate_years), collapse = ", ")),
     delta = function(a) list(treatment_year = backdate_year(a$start_year)),
@@ -1356,17 +1269,13 @@ variant_registry <- list(
     on_candidate = TRUE
   ),
   # 21_est_mult_outcomes.R: weights from augsynth::augsynth_multiout() (Sun et
-  # al.'s package; user decision 2026-10-05), plain SCM. Since 2026-10-08
-  # (user request: leave-one-out and basic inference) the three arm-2
-  # estimators `mo_concat`, `mo_avg`, `mo_combined` get the full checks
-  # (run_headline.R `run_multiout_full()`, 30_inference.R); the arm-1 entries
-  # of `mo_concat`/`mo_avg` stay superseded and are not run. Arm 2 fits the three
-  # branches; the total is reported with the branch weights, not fitted.
-  # Arm 1 (GFCF + ADH gdp, infrate, trade) superseded on 2026-10-05 (user
-  # decision): not requested; inflation shares little of GFCF's factor
-  # structure, and `mo_avg` averaged GFCF with inflation; arm 1 kept
-  # `mo_tian` until 2026-11-10. (ADH's nominal gdp is mostly a common trend; real GDP does
-  # share GFCF's structure, README §2.2.)
+  # al.'s package), plain SCM. The three arm-2 estimators `mo_concat`,
+  # `mo_avg`, `mo_combined` get the full checks (run_headline.R
+  # `run_multiout_full()`, 30_inference.R). Arm 2 fits the three branches; the
+  # total is reported with the branch weights, not fitted. The arm-1 entries
+  # of `mo_concat`/`mo_avg` (GFCF + ADH gdp, infrate, trade) are superseded
+  # and not run: inflation shares little of GFCF's factor structure, and ADH's
+  # nominal gdp is mostly a common trend (README §2.2).
   mo_concat = variant_entry(
     both_arms, c(gfcf_total = "appendix", new_assets_branch = "main"), "none",
     paste("multiple-outcome SCM, concatenated weights (Sun et al. 2025; = Tian et al. 2026",
@@ -1385,25 +1294,22 @@ variant_registry <- list(
     note = "arm 2: the total is reported with the branch weights, not fitted"
   ),
   # Arm-1 multiple-outcome run with a related outcome that shares GFCF's
-  # factor structure (user decision 2026-10-05; README §2.2): real GDP,
-  # measured like the outcome (`real_gdp_index`, 13_); inflation excluded (no
+  # factor structure (README §2.2): real GDP, measured like the outcome
+  # (`real_gdp_index`, 13_); inflation and ADH trade openness are excluded (no
   # shared structure). Concatenated: GFCF is the only target and GDP a helper
   # series, so GFCF keeps its own part of the objective (averaging matches
-  # only the mean of the standardized series). Until 2026-11-12 also ADH trade
-  # openness; dropped (user decision): its country-specific movements are
-  # unrelated to GFCF's (correlation -0.30) and its 1984-1988 holdout gain
-  # was not reproduced by any economically related series (README §4).
+  # only the mean of the standardized series).
   mo_concat_gdp = variant_entry(
     "gfcf_total", "appendix", "none",
     paste("multiple-outcome SCM, concatenated weights, de-meaned: GFCF plus real GDP",
           "(index; SNA93 donors, West10 of the treated vintage), 1970-1988"),
     delta = multiout_delta("concat", auxiliary = "real_gdp_index"),
-    note = paste("replaces the superseded arm-1 mo_concat / mo_avg (GFCF + ADH gdp, infrate,",
-                 "trade); trade openness dropped 2026-11-12")
+    note = paste("arm-1 multiple-outcome design in place of mo_concat / mo_avg (GFCF + ADH gdp,",
+                 "infrate, trade); no trade openness")
   ),
   # Sun et al.'s (2025, §4.5) combined-weights sensitivity for the main arm-2
-  # design (user decision 2026-10-05): nu by their heuristic (21_; since
-  # 2026-10-08 as printed, sqrt(q_avg / q_cat), on their unsquared objective).
+  # design: nu by their heuristic as printed, sqrt(q_avg / q_cat), on their
+  # unsquared objective (21_).
   mo_combined = variant_entry(
     "new_assets_branch", "main", "none",
     paste("multiple-outcome SCM, combined weights (Sun et al. 2025, §4.5: argmin",
@@ -1414,28 +1320,26 @@ variant_registry <- list(
     note = "sensitivity of mo_concat / mo_avg"
   ),
   # Arm-2 multiple-outcome runs with total real GDP as an additional matched
-  # series (user decisions 2026-10-08): matched only, i.e. GDP enters the
-  # weights over the fit years and its post-1988 path is not reported; total
-  # real GDP as an index (`real_gdp_index`, 1976-1978 = 100 like the outcomes,
-  # so levels play no role; SNA93 B1_GE/V donors, StaLa West10); no trade; new
-  # variants beside the branch-only `mo_concat`/`mo_avg`/`mo_combined`; no
-  # inclusion rule fixed. Averaging is admissible under Sun et al.'s
-  # Assumption 4 (GDP and investment both procyclical); agriculture's common
-  # component runs against GDP's (README §4).
+  # series: matched only, i.e. GDP enters the weights over the fit years and
+  # its post-1988 path is not reported; total real GDP as an index
+  # (`real_gdp_index`, 1976-1978 = 100 like the outcomes, so levels play no
+  # role; SNA93 B1_GE/V donors, StaLa West10). Averaging is admissible under
+  # Sun et al.'s Assumption 4 (GDP and investment both procyclical);
+  # agriculture's common component runs against GDP's (README §4).
   mo_concat_plus_gdp = variant_entry(
     "new_assets_branch", "main", "none",
     paste("as mo_concat plus total real GDP (index; SNA93 donors, StaLa West10) as a matched",
           "series, concatenated, de-meaned, STAN-8, 1976-1988"),
     delta = multiout_delta("concat", auxiliary = "real_gdp_index"),
     checks = "full",
-    note = "GDP matched only, not reported; role open (no inclusion rule, user 2026-10-08)"
+    note = "GDP matched only, not reported; role open (no inclusion rule)"
   ),
   mo_avg_plus_gdp = variant_entry(
     "new_assets_branch", "main", "none",
     "as mo_avg plus total real GDP (index) as a matched series, averaged, de-meaned",
     delta = multiout_delta("avg", auxiliary = "real_gdp_index"),
     checks = "full",
-    note = "GDP matched only, not reported; role open (no inclusion rule, user 2026-10-08)"
+    note = "GDP matched only, not reported; role open (no inclusion rule)"
   ),
   mo_combined_plus_gdp = variant_entry(
     "new_assets_branch", "main", "none",
@@ -1443,10 +1347,10 @@ variant_registry <- list(
           "(Sun et al.'s heuristic), de-meaned"),
     delta = multiout_delta("avg_concat", auxiliary = "real_gdp_index"),
     checks = "full",
-    note = "GDP matched only, not reported; role open (no inclusion rule, user 2026-10-08)"
+    note = "GDP matched only, not reported; role open (no inclusion rule)"
   ),
   # The six arm-2 MO estimators without the trade-exposed donors (`spill_trade`
-  # rule, README §5; user request 2026-10-08). Limited decisive power: the rule
+  # rule, README §5). Limited decisive power: the rule
   # removes AUT, BEL and NLD, which carry most of the MO weight, and leaves 5
   # donors. Fit only.
   mo_concat_spill = mo_spill_variant(multiout_delta("concat"), "mo_concat"),
@@ -1458,11 +1362,10 @@ variant_registry <- list(
     multiout_delta("avg", auxiliary = "real_gdp_index"), "mo_avg_plus_gdp"),
   mo_combined_plus_gdp_spill = mo_spill_variant(
     multiout_delta("avg_concat", auxiliary = "real_gdp_index"), "mo_combined_plus_gdp"),
-  # Longer arm-2 pre-period without Austria (user decision 2026-10-05): STAN-7
-  # from 1970, own panel (`panel_id()`). `mo_concat_noaut` separates the effect
-  # of dropping AUT from that of the six added years. Full checks (placebos,
-  # leave-one-out, permutation test; 8 units, smallest p 1/8) since 2026-10-25
-  # (user request: they are main-section variants); fit only until then.
+  # Longer arm-2 pre-period without Austria: STAN-7 from 1970, own panel
+  # (`panel_id()`). `mo_concat_noaut` separates the effect of dropping AUT
+  # from that of the six added years. Full checks (placebos, leave-one-out,
+  # permutation test; 8 units, smallest p 1/8).
   mo_concat_1970 = variant_entry(
     "new_assets_branch", "main", "none",
     "as mo_concat, STAN-7 (AUT dropped: no STAN data 1970-1975), 1970-1988",
@@ -1483,8 +1386,8 @@ variant_registry <- list(
     delta = function(a) c(multiout_delta("concat")(a), list(excluded_donors = "AUT")),
     status = "reference"
   ),
-  # The investment rate with the concatenated multiple-outcome SCM (user
-  # decision 2026-11-10): the three branch rates (nominal branch investment /
+  # The investment rate with the concatenated multiple-outcome SCM: the three
+  # branch rates (nominal branch investment /
   # nominal total GDP) fitted jointly, de-meaned; the total rate is reported
   # with the branch weights, not fitted. Fit only: rows of the robustness
   # table (run_robustness.R), no run folder. The rate panel has no total GFCF,
@@ -1496,17 +1399,6 @@ variant_registry <- list(
                                    list(outcome_measure = "nominal_rate", outcomes = a$outcomes)),
     note = "the three branch rates share one denominator (total GDP); fit only"
   )
-  # (`mo_tian` and `mo_tian_1970`, the multiple-outcome SCM on Tian et al.'s
-  # nine outcomes of their German application plus the investment series, were
-  # removed on 2026-11-10, user decision.)
-  # Appendix entries (README §2.2):
-  # (`psc`, penalized SC after Abadie and L'Hour 2021, status "todo", never
-  # implemented, was removed from the registry on 2026-11-11, user decision.)
-  # (`sdid`, synthetic DiD with synthdid, status "todo", never implemented, was
-  # removed from the registry on 2026-11-10, user decision.)
-  # (`outcome_only`, the full path without covariates, superseded since
-  # 2026-10-01 because the full path is itself outcome-only (direct W), was
-  # removed on 2026-11-11, user decision. `full_path` is unaffected.)
 )
 
 # ---------------------------------------------------------------------------
@@ -1658,23 +1550,22 @@ saved_specification_fields <- c(
   "variant_id", "arm", "estimator", "v_selection", "multiout", "outcome_measure", "panel_id",
   "treated_unit", "donors", "fit_years", "post_years", "plot_years", "treatment_year",
   "normalization_years",
-  # The V search of one-stage designs (since 2026-11-08); NULL, and so
-  # unchanged, for designs without a V search.
+  # The V search of one-stage designs; NULL, and so unchanged, for designs
+  # without a V search.
   "v_search"
 )
 
 #' Stop unless a run's saved outputs belong to `spec`
 #'
-#' The readers of saved runs (30_, 40_, 14_; 46_ until 2026-11-15) rebuild the specification
-#' from the current settings. Since 2026-11-01 (external code review) they
-#' compare it with the snapshot that run_headline.R saves next to the outputs
-#' (`specification.rds`), so that results are not read under other settings,
-#' e.g. log-index gaps under `index_scale = "level"`. The fields
-#' `saved_specification_fields` and the index scale must be identical; the
-#' outcomes of `spec` must be among the saved ones (40_ `plot_view()` narrows
-#' them for the figures). Snapshots written before 2026-10-24 carry no
-#' `outcome_definition$scale` and are on the level scale; the nominal rate
-#' always is (the five rate snapshots of 2026-10-13 to 2026-10-24).
+#' The readers of saved runs (30_, 40_, 14_) rebuild the specification from
+#' the current settings and compare it with the snapshot that run_headline.R
+#' saves next to the outputs (`specification.rds`), so that results are not
+#' read under other settings, e.g. log-index gaps under
+#' `index_scale = "level"`. The fields `saved_specification_fields` and the
+#' index scale must be identical; the outcomes of `spec` must be among the
+#' saved ones (40_ `plot_view()` narrows them for the figures). A snapshot
+#' without `outcome_definition$scale` is read as the level scale, which the
+#' nominal rate always has.
 check_saved_specification <- function(spec) {
   dir <- file.path("Output", spec$output_dir)
   file <- file.path(scm_root, dir, "specification.rds")

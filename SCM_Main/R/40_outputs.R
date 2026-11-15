@@ -1,57 +1,47 @@
 ##########################################################################
-# Thesis figures and tables (README §7, "Outputs"; user request 2026-10-26).
+# Thesis figures and tables (README §7, "Outputs").
 #
 # Rebuilds, from saved outputs only, every figure and table the thesis may
-# use; nothing is estimated here. Which item goes into the main text and
-# which into the appendix is decided while writing (user, 2026-10-26); the
-# catalogue records the current proposal.
+# use; nothing is estimated here. The catalogue records the proposed place
+# (main text or appendix) of each item.
 #
 # 1. The standard set of Abadie, Diamond and Hainmueller for both headlines
 #    (arm 1 `full_path`: West10 GFCF; arm 2 `full_path`: total new fixed
 #    assets and the three branches):
 #      fig_path_*          West10, its synthetic control and the unweighted
-#                          mean of the donors (ADH 2015 Figs. 1 and 2, merged
-#                          into one figure, user request 2026-10-27; until
-#                          then fig_trends_* held the donor mean)
-#      (fig_gap_*, the gap alone (ADH 2015 Fig. 3), dropped 2026-11-15 (user
-#      decision): the placebo figures show West10's gap in black)
+#                          mean of the donors (ADH 2015 Figs. 1 and 2 in one
+#                          figure)
 #      fig_placebo_gaps_*  in-space placebo gaps of all units (ADH 2010
 #                          Figs. 4 and 6), in log points and divided by each
-#                          unit's pre-period RMSPE (user decision 2026-10-31,
-#                          after Born et al. 2019; until then the right panel
-#                          held the units with a pre-period MSPE of at most
-#                          5 times West10's)
+#                          unit's pre-period RMSPE (after Born et al. 2019);
+#                          West10's gap in black (ADH 2015 Fig. 3)
 #      fig_ratios_*        post/pre RMSPE ratios (ADH 2015 Fig. 5; 2010 Fig. 8)
 #      fig_backdate_*      in-time placebo (ADH 2015 Fig. 4) combined with the
 #                          backdating of Abadie (2021) and a holdout of the full
-#                          fit (user decision 2026-10-28; fits from 48_; it
-#                          replaced fig_in_time_*, the in-time placebo to 1988)
+#                          fit (fits from 48_)
 #      fig_loo_*           leave-one-out (ADH 2015 Fig. 6)
 #      tab_weights         donor weights (ADH 2015 Table 1, synthetic weights
 #                          only; ADH 2010 Table 2)
-#      tab_balance_*       predictor balance (ADH 2015 Table 2; 2010 Table 1);
-#                          since 2026-10-27 with the fitted outcome (block
-#                          means, pre-treatment RMSPE) next to the covariates
-#    Not reproduced (user, 2026-10-26): ADH's regression weights (undefined
-#    for the full path, dropped 2026-09-30) and their sparse synthetic
-#    controls (Tables 3-4, Fig. 7; the headlines already use 4 and 3 donors).
+#      tab_balance_*       predictor balance (ADH 2015 Table 2; 2010 Table 1),
+#                          with the fitted outcome (block means, pre-treatment
+#                          RMSPE) next to the covariates
+#    Not reproduced: ADH's regression weights (undefined for the full path)
+#    and their sparse synthetic controls (Tables 3-4, Fig. 7; the headlines
+#    already use few donors).
 # 2. Extensions: estimator selection, arm-2 estimator comparison, robustness
 #    summaries and the full robustness table, the simple conformal table
-#    (user decision 2026-10-26: appendix only, main setups only), the
-#    estimator selection and V search of `blocks3`, the arm-1 rate, the concept drift, the
-#    1990/91 seam (the common-weights figure of Born et al. 2019 until
-#    2026-11-10; 43_common_weights.R archived, user decision). The spillover
-#    check (user request 2026-11-01): `fig_spill_a1`, `fig_spill_a2`, the
-#    path figure of `spill_trade` (trade-exposed donors excluded) with the
-#    headline's synthetic control as a grey reference.
-# 3. Multiple-outcome estimators of arm 2 (user request 2026-10-26):
+#    (main setups only), the estimator selection and V search of `blocks3`,
+#    the arm-1 rate, the concept drift, the 1990/91 seam. The spillover
+#    check: `fig_spill_a1`, `fig_spill_a2`, the path figure of `spill_trade`
+#    (trade-exposed donors excluded) with the headline's synthetic control as
+#    a grey reference.
+# 3. Multiple-outcome estimators of arm 2:
 #      fig_arm2_estimators_gaps      gaps of the headline and the three
 #                                    branch-only designs, by series
 #      fig_arm2_estimators_gaps_all  the same for all eight designs, one
 #                                    column per design group
 #      fig_ratios_a2_estimators      post/pre RMSPE ratios and West10's rank
 #                                    of the four designs of the first figure
-#                                    (user request 2026-11-15)
 #      fig_*_a2_mo                   the ADH set (without trends) for the
 #                                    concatenated design, `mo_concat`
 #      tab_weights_mo                donor weights of the eight designs
@@ -59,18 +49,17 @@
 #                                    diagnostic from 45_, recomputed from the
 #                                    saved paths for the branch-only designs
 #      fig_backdate_mo, _mo_gdp, _mo_1970  backdating of the designs, one
-#                                    figure per design group (2026-10-28)
-# 4. The arm-1 3-block design (user request 2026-10-27; appendix): the ADH
+#                                    figure per design group
+# 4. The arm-1 3-block design (appendix): the ADH
 #    set (`fig_*_a1_blocks3`, the path with the headline's synthetic control
 #    as a grey reference), `tab_weights_a1_blocks3` (next to the headline's
 #    weights) and `tab_balance_a1_blocks3` (with the V weights).
 #    Multiple-outcome synthetic paths are Y0 w shifted by the pre-period mean
 #    gap (de-meaned weights); the check uses that form. Solver weights of
-#    order -1e-9 are rounding errors and set to zero (user decision
-#    2026-10-26); a weight below -1e-6 stops the script.
-# 5. The shorter reporting window (user decision 2026-11-07: "Use the full
-#    period until 2006 but implement such that I can also report the results
-#    until 2002"; Revision-2005 run only, 01_ `report_sub_end_year`):
+#    order -1e-9 are rounding errors and set to zero; a weight below -1e-6
+#    stops the script.
+# 5. The shorter reporting window (Revision-2005 run only, 01_
+#    `report_sub_end_year`):
 #      tab_windows                    headline results over 1989-2006,
 #                                     1989-2002 and 2003-2006, with the
 #                                     permutation p-value of each window
@@ -79,11 +68,9 @@
 #    permutation_ratios() recomputes ratios, ranks and mean gaps; over the
 #    full post-period the route must reproduce every saved test it uses
 #    (`check_window_route()`). Nothing changes in the default run, whose
-#    post-period ends in 2002. Until 2026-11-15 the tables of 2. and 3. were
-#    also written over 1989-2002 (`*_1989_2002`); dropped (user decision),
-#    files in Archive/output_trim_2026-11-15/.
-# 6. Overview of the main designs (user request 2026-11-08; Revision-2005 run
-#    only): West10 in black, the synthetic controls in shades of red.
+#    post-period ends in 2002.
+# 6. Overview of the main designs (Revision-2005 run only): West10 in black,
+#    the synthetic controls in shades of red.
 #      fig_overview_a1  arm 1, full outcome path and 3-block design on both
 #                       vintages (the earlier one from the default run's
 #                       Output/gfcf_total/, checked against its own
@@ -91,12 +78,12 @@
 #      fig_overview_a2  arm 2, one panel per branch: separate fits and the
 #                       three branch-only multiple-outcome designs
 #
-# Style (user request 2026-10-26): ggplot2 only, minimal, black and grey with
+# Style: ggplot2 only, minimal, black and grey with
 # one muted accent colour for synthetic controls. Every figure is 14.5 cm
 # wide, the text width of the thesis template (A4, margins 2.5 + 4.0 cm), so
 # LaTeX includes it at its natural size; text in a Times-like serif at 8-9 pt
-# next to the template's 10 pt captions (Bonn thesis guidelines of
-# 2026-07-23: captions 10 pt, notes 9 pt; they set no rules for graphs).
+# next to the template's 10 pt captions (Bonn thesis guidelines: captions
+# 10 pt, notes 9 pt; they set no rules for graphs).
 # PDF through cairo_pdf (fonts embedded), PNG at 300 dpi for previews.
 # Tables: bodies of the template's tabularray `booktabs` environment (rules
 # and width come from thesis_preamble.tex); caption and notes go into
@@ -112,7 +99,7 @@
 # Output/new_assets_branch/<multiple-outcome runs>/.
 #
 # Checks: every run folder's saved specification matches the current one
-# (01_ `check_saved_specification()`, in `read_run()`, since 2026-11-01);
+# (01_ `check_saved_specification()`, in `read_run()`);
 # weights sum to one and reproduce the synthetic path from the donors'
 # own series; gaps equal treated - synthetic; the permutation ratios, ranks
 # and p-values are recomputed (30_ functions) and must equal the saved ones;
@@ -154,7 +141,7 @@ if (!exists("permutation_ratios")) source_module("30_inference.R")
 thesis_rel <- output_rel("thesis")
 thesis_dir <- file.path(scm_root, thesis_rel)
 
-# Post-period and treated vintage of the run (01_; since 2026-11-04). The
+# Post-period and treated vintage of the run (01_). The
 # captions, notes and table texts below are written for the default run's
 # post-period 1989-2002; `period_text()` puts the run's last year into them
 # when it differs (the Revision-2005 run: 2006) and returns every text
@@ -167,8 +154,8 @@ period_text <- function(x) {
   gsub("through 2002", paste("through", post_end_year), x, fixed = TRUE)
 }
 gap_col <- mean_gap_column()
-# Shorter reporting window (01_ `report_sub_end_year`; user decision
-# 2026-11-07): in the Revision-2005 run `tab_windows` compares the
+# Shorter reporting window (01_ `report_sub_end_year`): in the Revision-2005
+# run `tab_windows` compares the
 # post-period 1989-2006 with the shorter window 1989-2002 (column suffix
 # `sub_suffix`). Texts are written with the default run's "1989-2002", which
 # `period_text()` turns into the run's post-period; the shorter window's own
@@ -195,8 +182,8 @@ treated_note_source <- if (treated_vintage == "rev2005") {
 }
 stala_items <- treated_vintage == "stala"
 # Arm-1 wording (01_ `arm1_treated_concept`): the Revision-2005 run measures
-# West10's arm 1 by total new fixed assets, the donors by GFCF (user decision
-# 2026-11-05); its arm-2 multiple-outcome runs report no total GFCF.
+# West10's arm 1 by total new fixed assets, the donors by GFCF; its arm-2
+# multiple-outcome runs report no total GFCF.
 # `a1_text(default, rev2005)` returns the default run's text unchanged.
 a1_text <- function(default, rev2005) if (treated_vintage == "rev2005") rev2005 else default
 
@@ -311,9 +298,9 @@ check <- function(ok, ...) if (!isTRUE(ok)) stop(..., call. = FALSE)
 path_cols <- c("outcome", "run", "treated_unit", "excluded", "year", "treated", "synthetic",
                "gap", "period")
 
-#' Weights with the solver's tiny negative values set to zero (user decision
-#' 2026-10-26: values of order -1e-9 from augsynth are rounding errors). A
-#' negative weight below -1e-6 is an error.
+#' Weights with the solver's tiny negative values set to zero (values of
+#' order -1e-9 from augsynth are rounding errors). A negative weight below
+#' -1e-6 is an error.
 clean_weights <- function(w, label) {
   check(all(w$weight > -1e-6), label, ": negative weights below -1e-6.")
   w$weight[w$weight < 0] <- 0
@@ -326,7 +313,7 @@ clean_weights <- function(w, label) {
 load_run <- function(arm, variant, conformal = FALSE, spec = variant_specification(arm, variant)) {
   paths <- read_run(spec, "paths.csv", required = path_cols)
   paths$excluded[is.na(paths$excluded)] <- ""
-  # The weights as saved (since 2026-11-05): check_run() reproduces the paths
+  # The weights as saved: check_run() reproduces the paths
   # with them; tables and figures use the cleaned weights.
   saved <- read_run(spec, "weights.csv", required = c("outcome", "unit", "weight"))
   h <- list(
@@ -373,7 +360,7 @@ plot_view <- function(h) {
 }
 
 # ---------------------------------------------------------------------------
-# Shorter reporting window (since 2026-11-07; `has_sub_window`)
+# Shorter reporting window (`has_sub_window`)
 # ---------------------------------------------------------------------------
 # The donor weights of every fit, placebo and leave-one-out run depend on the
 # fit years only, so the results over a shorter window inside the post-period
@@ -469,7 +456,7 @@ check_run <- function(h) {
     check(setequal(w$unit, spec$donors) && !anyDuplicated(w$unit), lab, " [", o, "]: weight units.")
     check(abs(sum(w$weight) - 1) < 1e-6, lab, " [", o, "]: weights do not sum to one.")
     y0 <- donor_matrix(x, spec)
-    # The path is reproduced with the weights as saved (since 2026-11-05):
+    # The path is reproduced with the weights as saved:
     # setting a solver weight of -1e-8 to zero moves a log-index path by about
     # 1e-6 (Revision-2005 run, mo_avg), the check's tolerance.
     ws <- h$weights_saved[h$weights_saved$outcome == o, ]
@@ -612,7 +599,7 @@ series_scales <- function(styles) {
 style <- function(colour, linetype = "solid", linewidth = line_main) {
   list(colour = colour, linetype = linetype, linewidth = linewidth)
 }
-# Line rule (user, 2026-10-28): synthetic-control paths are dashed, every
+# Line rule: synthetic-control paths are dashed, every
 # other line is solid (West10 black; data comparisons and the donor mean
 # grey). The gap-comparison figures of several estimators (fig_estimator_gaps)
 # use line types to tell the estimators apart.
@@ -622,7 +609,7 @@ styles_path <- list("West10" = style(ink), "Synthetic West10" = style(accent, "2
 # in the path figures, a measure of pre-treatment fit as in Born et al. (2019,
 # Figs. 2 and 7; SD over the fit years with divisor n, as `std(x, 1)` in their
 # SCM_Main.m). On by default; SCM_SD_BAND=FALSE (run_all.R `sd_band`) turns it
-# off (user decision 2026-11-15). `m`: main rows with the facet column.
+# off. `m`: main rows with the facet column.
 sd_band <- !identical(toupper(Sys.getenv("SCM_SD_BAND", "TRUE")), "FALSE")
 band_layer <- function(m, fit_years) {
   if (!sd_band) return(NULL)
@@ -668,8 +655,8 @@ main_rows <- function(h) {
 }
 
 #' West10 and its synthetic control (ADH 2015 Fig. 2). `donor_mean`: also the
-#' unweighted mean of the donors' own series (ADH 2015 Fig. 1; merged into
-#' one figure, user request 2026-10-27). `reference`: a checked headline run
+#' unweighted mean of the donors' own series (ADH 2015 Fig. 1, in the same
+#' figure). `reference`: a checked headline run
 #' whose synthetic control is drawn in grey, for the alternative designs.
 fig_path <- function(h, donor_mean = FALSE, reference = NULL) {
   spec <- h$spec
@@ -706,9 +693,9 @@ fig_path <- function(h, donor_mean = FALSE, reference = NULL) {
 }
 
 #' In-space placebo gaps (ADH 2010 Figs. 4 and 6), all units in both panels.
-#' Left: the gaps in log points. Right (user decision 2026-10-31, replacing
-#' ADH's panel of the units whose pre-period MSPE is at most 5 times West10's):
-#' every gap divided by its unit's own pre-period RMSPE, without centring.
+#' Left: the gaps in log points. Right (in place of ADH's panel of the units
+#' whose pre-period MSPE is at most 5 times West10's): every gap divided by
+#' its unit's own pre-period RMSPE, without centring.
 #' Born et al. (2019, Fig. 3) divide by the pre-period standard deviation and
 #' centre the gaps on the last pre-treatment year; the RMSPE without centring
 #' makes the root mean square of each scaled line over the post-period equal
@@ -798,9 +785,8 @@ fig_ratios <- function(h) {
 }
 
 # ---------------------------------------------------------------------------
-# Backdating (user decision 2026-10-28; 48_backdate.R): one figure that
-# combines the in-time placebo and the holdout, replacing the in-time placebo
-# figures. West10, the design's synthetic control fitted before the backdate
+# Backdating (48_backdate.R): one figure that combines the in-time placebo
+# and the holdout. West10, the design's synthetic control fitted before the backdate
 # year and carried through 2002, and, in light red, the design's synthetic
 # control fitted on the full pre-period. Grey lines: the backdate year
 # (dashed) and the first treated year 1989 (dotted).
@@ -917,8 +903,8 @@ fig_loo <- function(h) {
 # ---------------------------------------------------------------------------
 
 #' Rate run of an arm, checked. The variant `rate` is built on the arm's
-#' selected design (01_ `robustness_base()`; since 2026-11-10 the rate has no
-#' selection of its own).
+#' selected design (01_ `robustness_base()`); the rate has no selection of
+#' its own.
 load_rate <- function(arm) {
   base <- unname(selected_variants()[[arm]])
   spec <- variant_specification(arm, "rate")
@@ -976,8 +962,8 @@ fig_concept_drift <- function(h1, h2, rate1, rate2) {
     n <- series[[s]]$new[series[[s]]$new$year %in% years, ]
     check(identical(g$year, n$year), "concept drift: years differ.")
     diff <- n$treated - g$treated
-    # The rate has two identical rows (own winner and index estimator, both
-    # full_path since 2026-10-14).
+    # The rate has two identical rows (own winner and index estimator), as it
+    # follows the index selection.
     ref <- unique(drift[drift$scale == c(index = "log_index", rate = "rate")[[s]],
                         c("mean_1976_1988", "mean_1989_2002")])
     check(close_to(mean(diff[n$year <= 1988]), one(ref$mean_1976_1988, "drift mean"), 1e-6) &&
@@ -1056,7 +1042,7 @@ fig_seam_shifts <- function() {
 }
 
 # ---------------------------------------------------------------------------
-# Multiple-outcome figures (user request 2026-10-26)
+# Multiple-outcome figures
 # ---------------------------------------------------------------------------
 
 # The arm-2 estimators compared (README §3; Sun et al. 2025): separate fits
@@ -1113,7 +1099,7 @@ fig_estimator_gaps <- function(runs, groups = NULL) {
 }
 
 #' Post/pre RMSPE ratios of the arm-2 estimators (ADH 2015 Fig. 5 across
-#' designs; user request 2026-11-15): one row per design, every unit's ratio
+#' designs): one row per design, every unit's ratio
 #' (donors hollow, West10 filled) and West10's rank. The ratios are those of
 #' the runs' permutation tests (checked in check_run()); nothing is
 #' recomputed.
@@ -1208,7 +1194,7 @@ fig_mo_singular_values <- function(mo) {
                         value = 100 * sv$cumulative_share))
   d$panel <- factor(d$panel, levels = panels)
   d$design <- factor(d$design, levels = designs)
-  # Solid lines (dashes mark synthetic controls, user rule 2026-10-28); the
+  # Solid lines (dashes mark synthetic controls, see the line rule); the
   # designs differ by grey and point shape.
   styles <- stats::setNames(list(style(ink), style(grey_dark), style(grey_light)), designs)
   ggplot2::ggplot(d, ggplot2::aes(component, value, colour = design, linetype = design,
@@ -1227,11 +1213,11 @@ fig_mo_singular_values <- function(mo) {
 }
 
 # ---------------------------------------------------------------------------
-# Overview of the main designs (user request 2026-11-08; Revision-2005 run)
+# Overview of the main designs (Revision-2005 run)
 # ---------------------------------------------------------------------------
-# User request: "a two-window plot that shows the trajectory (i.e. the main
-# SCM plot) for all of the major specifications", West10 in black, the
-# synthetic controls in shades of red, a dotted line at 1989 and a legend.
+# The main path figure for all major specifications in two figures: West10 in
+# black, the synthetic controls in shades of red, a dotted line at 1989 and a
+# legend.
 #   fig_overview_a1  arm 1: the full outcome path and the 3-block design on
 #                    both vintages, Revision 2005 (this run) and the earlier
 #                    StaLa vintage (the default run, Output/gfcf_total/)
@@ -1241,7 +1227,7 @@ fig_mo_singular_values <- function(mo) {
 #                    multiple-outcome designs
 # Colour separates West10 from the synthetic controls here, so in arm 1 the
 # line type marks the vintage (solid Revision 2005, dashed earlier vintage)
-# instead of the synthetic controls (rule of 2026-10-28). Not drawn in the
+# instead of the synthetic controls (the line rule above). Not drawn in the
 # default run, which has no Revision-2005 outputs to compare with.
 overview_items <- treated_vintage == "rev2005"
 overview_reds <- c("#5A1309", "#A3311E", "#E06A4F", "#F2AE9F")  # dark to light, evenly spaced
@@ -1482,7 +1468,7 @@ tab_weights_mo <- function(mo) {
 }
 
 #' Donor weights of the arm-1 headline and the 3-block design side by side
-#' (user request 2026-10-27: the 3-block design reported in the appendix)
+#' (appendix)
 tab_weights_blocks3 <- function(h1, b3) {
   donors <- donor_pool_adh16
   get_w <- function(h) {
@@ -1500,8 +1486,8 @@ tab_weights_blocks3 <- function(h1, b3) {
                          blocks3 = c(value[, 2], rmspe_row[2])))
 }
 
-#' Weights of the backdated fits next to the full fits (user request
-#' 2026-10-28: to see which donors the backdated synthetic control relies on)
+#' Weights of the backdated fits next to the full fits, to show which donors
+#' the backdated synthetic control relies on
 bd_weights <- function(bd, arm, design, outcome, donors, which) {
   w <- bd$weights[bd$weights$arm == arm & bd$weights$design == design & bd$weights$outcome == outcome, ]
   check(nrow(w) > 0L, "backdate weights missing for ", arm, " / ", design, " / ", outcome, ".")
@@ -1624,9 +1610,8 @@ outcome_blocks <- function(years) {
 }
 year_label <- function(years) gsub("-", "–", format_year_set(years))
 
-#' Predictor balance (ADH 2015 Table 2). Covariates as before; since
-#' 2026-10-27 (user request) also the fitted outcome, the log investment
-#' index, whose path the weights match:
+#' Predictor balance (ADH 2015 Table 2): the covariates and the fitted
+#' outcome, the log investment index, whose path the weights match:
 #'   - single series, full path: means over pre-period blocks and the
 #'     pre-period RMSPE against West10, for the synthetic control and the
 #'     population-weighted donor average, from the yearly outcome rows of
@@ -1841,8 +1826,7 @@ tab_arm2_fit <- function(res) {
     c(pre, holdout_total = val[[1]], holdout_branches = sqrt(mean(val[-1]^2)))
   }))
   # Every run must agree with 42_'s summary, which pools the branch gaps
-  # directly (since 2026-11-15; until then the check ran against the copy in
-  # 46_'s holdout.csv, seven runs; 46_ retired, user decision).
+  # directly.
   ref <- read_out("diagnostics", "holdout_mo", "holdout_mo_summary.csv",
                   required = c("arm", "run", "main_outcome", "rmspe_validation_main",
                                "rmspe_validation_branches_pooled"))
@@ -2028,7 +2012,7 @@ tab_robustness_all <- function(robust) {
 }
 
 #' The headline results over the post-period, the shorter window and the
-#' years after it (since 2026-11-07; the Revision-2005 run only)
+#' years after it (the Revision-2005 run only)
 #'
 #' `runs`: list of list(group, label, full, sub), each a run object
 #' (`load_run()`, `load_rate()`) over the post-period and its windowed copy
@@ -2186,7 +2170,7 @@ note_b3_data <- paste0(
   "Table \\ref{tab:blocks3}); the supervisor's requested complement to the headline. Log index, ",
   "$100\\ln(\\text{index}/100)$, index 1976\\textendash 1978 = 100.")
 note_b3 <- paste(note_b3_data, line_note)
-#' Note on the scaled panel of the placebo figures (user decision 2026-10-31)
+#' Note on the scaled panel of the placebo figures
 placebo_scaled_note <- function(where) {
   paste0(where, ": each gap divided by its unit's own pre-treatment RMSPE, without centring, in place ",
          "of ADH's exclusion of units with a poor pre-treatment fit (Born et al. 2019, Fig. 3, divide by ",
@@ -2240,8 +2224,8 @@ donor_mean_rmspe <- function(h, o) {
   rmspe(m$treated[pre] - rowMeans(y0)[pre])
 }
 
-#' Note of a backdating figure: what it shows and how to read it (user,
-#' 2026-10-28: it combines the in-time placebo and the holdout)
+#' Note of a backdating figure: what it shows and how to read it (it
+#' combines the in-time placebo and the holdout)
 backdate_note <- function(bd, h, design) {
   f <- bd$fits[bd$fits$arm == h$arm & bd$fits$design == h$variant, ]
   year <- unique(f$treatment_year)
@@ -2281,8 +2265,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
        paste(note_a1, "Grey: unweighted mean of the 16 donors' log indices (as in ADH's",
              "Figure 1); its pre-treatment RMSPE is", num(donor_mean_rmspe(h1, "gfcf_total"), 2),
              "log points, against", num(h1$fit$rmspe_pre, 2), "for the synthetic control.")),
-    # The gap figures (ADH 2015 Fig. 3) were dropped on 2026-11-15 (user
-    # decision); their mean gaps moved into the placebo notes.
+    # The mean gaps (ADH 2015 Fig. 3) are stated in the placebo notes.
     mk("fig_placebo_gaps_a1", "figure", "ADH 2010 Figs. 4 and 6; ADH 2015 Fig. 3", "main",
        "Placebo gaps: each donor treated in turn",
        paste(note_a1, "Black: West10's gap; mean gap 1989\\textendash 2002:", num(t1$mean_post_gap, 2),
@@ -2420,7 +2403,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
                      "(%s). Mean gap 1989\\textendash 2002: %s percentage points (rank %d of %d, p = %s)."),
                tolower(label_of(rate1$base)), num(rate1$fit$mean_post_gap, 2), rate1$test$ratio_rank,
                rate1$test$units, num(rate1$test$p_value, 3))),
-    # StaLa-only items (since 2026-11-04 not in the Revision-2005 run).
+    # StaLa-only items (not in the Revision-2005 run).
     if (stala_items) mk("fig_concept_drift", "figure", "extension (data)", "appendix",
        "West10 gross fixed capital formation and new fixed assets",
        paste0("The arm-1 treated series (GFCF, what the donors report) and the arm-2 treated series ",
@@ -2436,7 +2419,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
        paste0("Dot: level shift 1990/91 of the StaLa series against VGRdL Revision 2005; ticks: the ",
               "ordinary intervals 1970/71\\textendash 1989/90 and 1991/92\\textendash 2001/02; bar: their ",
               "mean $\\pm$ 2 standard deviations.")),
-    # The spillover check (user request 2026-11-01).
+    # The spillover check.
     mk("fig_spill_a1", "figure", "extension (spillovers; ADH 2015 Fig. 2 form)", "appendix",
        a1_text("Trade-exposed donors excluded: real gross fixed capital formation, West10 and synthetic West10",
                "Trade-exposed donors excluded: real new fixed assets, West10 and synthetic West10"),
@@ -2444,7 +2427,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
     mk("fig_spill_a2", "figure", "extension (spillovers; ADH 2015 Fig. 2 form)", "appendix",
        "Trade-exposed donors excluded: new fixed assets by branch, West10 and synthetic West10",
        spill_note(sp$a2, h2, "Arm 2, one full outcome path SCM per series")),
-    # Multiple-outcome estimators (user request 2026-10-26).
+    # Multiple-outcome estimators.
     mk("fig_arm2_estimators_gaps", "figure", "extension (Sun et al. 2025; Tian et al. 2026)", "main",
        "Arm 2: gaps under separate and multiple-outcome weights",
        paste0("Gap between West10 and its synthetic control, log points. Separate fits: the headline, ",
@@ -2501,7 +2484,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
               "its standard deviation over the donors and the square root of its number of years, as in ",
               "the concatenated objective. Sun et al. read a few dominant components as support for a ",
               "low-rank structure shared across the series.")),
-    # Backdating of the multiple-outcome designs (user decisions 2026-10-27/28).
+    # Backdating of the multiple-outcome designs.
     mk("fig_backdate_mo", "figure", "ADH 2015 Fig. 4 with backdating (multiple outcomes)", "appendix",
        "Backdating of the multiple-outcome designs: branches",
        backdate_note(bd, mo$mo_concat, paste("Arm 2, the three branch-only multiple-outcome designs",
@@ -2541,7 +2524,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
        "Backdating of the multiple-outcome designs: fit, placebo window and comparison with the full fit",
        paste0("As Table \\ref{tab:backdate}, for the eight multiple-outcome designs (pre-RMSPE of the ",
               "de-meaned fit).")),
-    # The 3-block design (user request 2026-10-27: reported in the appendix).
+    # The 3-block design (appendix).
     mk("fig_path_a1_blocks3", "figure", "ADH 2015 Fig. 2 (3-block design)", "appendix",
        a1_text("3-block design: real gross fixed capital formation, West10 and synthetic West10",
                "3-block design: real new fixed assets, West10 and synthetic West10"),
@@ -2580,8 +2563,8 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
 #' Preview document with every item, using the thesis preamble
 write_catalogue_tex <- function(cat) {
   # The preamble's path relative to the catalogue's folder and that folder's
-  # name in the text follow `thesis_rel` (since 2026-11-04, for
-  # Output/vintage_rev2005/thesis/; the default run's text is unchanged).
+  # name in the text follow `thesis_rel` (e.g. Output/vintage_rev2005/thesis/
+  # in the Revision-2005 run).
   to_repo <- paste(rep("..", length(strsplit(thesis_rel, "/", fixed = TRUE)[[1]]) + 1L), collapse = "/")
   shown <- gsub("_", "\\_", thesis_rel, fixed = TRUE)
   head <- c(
@@ -2649,18 +2632,17 @@ if (sys.nframe() == 0L) {
     }
   }
 
-  # The arm-2 multiple-outcome runs with full checks (user request 2026-10-26).
+  # The arm-2 multiple-outcome runs with full checks.
   mo <- lapply(stats::setNames(nm = unlist(mo_groups, use.names = FALSE)),
                function(v) load_run("new_assets_branch", v))
 
-  # The arm-1 3-block design with full checks (user request 2026-10-27: to be
-  # reported in the appendix). It is run as the complement, the selection's
-  # runner-up (01_ `complement_variant()`, since 2026-11-10); this script's
-  # texts are written for the 3-block design.
+  # The arm-1 3-block design with full checks (appendix). It is run as the
+  # complement, the selection's runner-up (01_ `complement_variant()`); this
+  # script's texts are written for the 3-block design.
   check(identical(complement_variant("gfcf_total"), "blocks3"),
         "the arm-1 complement (the selection's runner-up) is not blocks3; update 40_outputs.R.")
   b3 <- load_run("gfcf_total", "blocks3")
-  # Backdated fits of every design (48_backdate.R; user decision 2026-10-28).
+  # Backdated fits of every design (48_backdate.R).
   bd <- load_backdate(c(list(h1, h2, b3), mo))
   # The robustness table's `backdate` rows must use the current backdate year.
   for (a in names(arms)) {
@@ -2673,7 +2655,7 @@ if (sys.nframe() == 0L) {
   # ADH set for both headlines and, in the appendix, for the concatenated
   # multiple-outcome estimator (best arm-2 holdout; Sun et al.'s and Tian et
   # al.'s main form) and the 3-block design. The headlines' path figures also
-  # show the donor mean (ADH Figs. 1 and 2 merged, user request 2026-10-27);
+  # show the donor mean (ADH Figs. 1 and 2 in one figure);
   # the alternative designs show the headline's synthetic control instead.
   sets <- list(a1 = h1, a2 = h2, a2_mo = mo$mo_concat, a1_blocks3 = b3)
   refs <- list(a1 = NULL, a2 = NULL, a2_mo = plot_view(h2), a1_blocks3 = plot_view(h1))
@@ -2685,7 +2667,7 @@ if (sys.nframe() == 0L) {
     save_figure(fig_placebo_gaps(h), paste0("fig_placebo_gaps_", sfx),
                 if (length(oc) > 1L) 19 else 7)
     save_figure(fig_ratios(h), paste0("fig_ratios_", sfx), panel_height(oc, single = 8, grid = 13))
-    # Backdating in place of the in-time placebo (user decision 2026-10-28).
+    # Backdating, combined with the in-time placebo.
     save_figure(fig_backdate(h, bd), paste0("fig_backdate_", sfx), panel_height(oc))
     save_figure(fig_loo(h), paste0("fig_loo_", sfx), panel_height(oc))
   }
@@ -2708,11 +2690,9 @@ if (sys.nframe() == 0L) {
   tab_robustness_all(robust)
   tab_conformal(h1, h2)
   tab_blocks3()
-  # The shorter reporting window (user decision 2026-11-07; the Revision-2005
-  # run only): `tab_windows`, which compares the windows (the five tables
-  # repeated over 1989-2002 were dropped on 2026-11-15, user decision). The
-  # window route must first reproduce the saved tests over the full
-  # post-period.
+  # The shorter reporting window (the Revision-2005 run only): `tab_windows`,
+  # which compares the windows. The window route must first reproduce the
+  # saved tests over the full post-period.
   if (has_sub_window) {
     win <- sub_period_years()
     for (h in list(h1, h2, b3)) check_window_route(h)
@@ -2741,7 +2721,7 @@ if (sys.nframe() == 0L) {
     save_figure(fig_seam_overlay(), "fig_seam_overlay", 11)
     save_figure(fig_seam_shifts(), "fig_seam_shifts", 5)
   }
-  # The spillover check (user request 2026-11-01): `spill_trade` against its
+  # The spillover check: `spill_trade` against its
   # headline, loaded with the same checks.
   sp <- list(a1 = load_run("gfcf_total", "spill_trade"),
              a2 = load_run("new_assets_branch", "spill_trade"))
@@ -2756,11 +2736,11 @@ if (sys.nframe() == 0L) {
               "fig_arm2_estimators_gaps", 11.5)
   save_figure(fig_estimator_gaps(c(list(full_path = h2), mo), groups = mo_groups),
               "fig_arm2_estimators_gaps_all", 19)
-  # Permutation ratios of the same four designs (user request 2026-11-15).
+  # Permutation ratios of the same four designs.
   save_figure(fig_ratios_estimators(c(list(full_path = h2), mo[mo_groups[[1]]])),
               "fig_ratios_a2_estimators", 9)
-  # Overview of the main designs (user request 2026-11-08; Revision-2005 run
-  # only): this run's designs and, in arm 1, the earlier vintage's (default
+  # Overview of the main designs (Revision-2005 run only): this run's designs
+  # and, in arm 1, the earlier vintage's (default
   # run), each loaded with the full checks of load_run().
   if (overview_items) {
     ov <- list(rev = list(fp = h1, b3 = b3),
@@ -2773,7 +2753,7 @@ if (sys.nframe() == 0L) {
   tab_weights_mo(mo)
   save_figure(fig_mo_singular_values(mo), "fig_mo_singular_values", 6.5)
   # Backdating of the multiple-outcome designs, one figure per design group,
-  # and the backdating tables (user decisions 2026-10-27/28).
+  # and the backdating tables.
   for (g in seq_along(mo_groups)) {
     save_figure(fig_backdate_designs(bd, mo_groups[[g]]), c("fig_backdate_mo", "fig_backdate_mo_gdp",
                                                           "fig_backdate_mo_1970")[g], 17)
@@ -2798,7 +2778,7 @@ if (sys.nframe() == 0L) {
   })))
 
   cat_entries <- catalogue_entries(h1, h2, rate1, mo, b3, bd, sp)
-  # `tab_windows` (since 2026-11-07), after the full robustness table.
+  # `tab_windows`, after the full robustness table.
   if (has_sub_window) {
     late <- seq.int(report_sub_end_year + 1L, post_end_year)
     windows_entry <- data.frame(
@@ -2819,7 +2799,7 @@ if (sys.nframe() == 0L) {
     at <- match("tab_robustness_all", cat_entries$id)
     cat_entries <- rbind(cat_entries[seq_len(at), ], windows_entry, cat_entries[-seq_len(at), ])
   }
-  # The overview figures first (since 2026-11-08; Revision-2005 run only).
+  # The overview figures first (Revision-2005 run only).
   if (overview_items) cat_entries <- rbind(overview_entries(ov, h2, mo), cat_entries)
   # The run's post-period in captions and notes, then the shorter window's
   # tokens (both no-ops in the default run).

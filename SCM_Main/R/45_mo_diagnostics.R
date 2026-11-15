@@ -1,5 +1,5 @@
-# Balance and low-rank diagnostics of the multiple-outcome runs (user request
-# 2026-10-08; README §3, §4).
+# Balance and low-rank diagnostics of the multiple-outcome runs (README §3,
+# §4).
 #
 # 21_est_mult_outcomes.R computes a balance table per multiple-outcome variant
 # (`fit_multiout()$extra$balance`, the analogue of Tian et al.'s Table 2) and
@@ -15,14 +15,12 @@
 #     `mo_avg_1970` and `mo_combined` fit the series of a concatenated
 #     variant): the share of the squared singular values of the stacked,
 #     standardized pre-treatment matrix, and each series' held-out fit. The
-#     held-out fit uses the concatenated weights of the other series and,
-#     since 2026-10-08, also the combined weights with nu = 0.5, as in Sun et
-#     al.'s Online Appendix Fig. E.1. Both are read, as Sun et al. read them,
-#     as MSPE relative to uniform donor weights;
-#   - since 2026-10-08 (user request to document the shared structure
-#     precisely; explanatory, not one of Sun et al.'s checks; wording in
-#     terms of factors, user correction the same day), for the de-meaned
-#     concatenated variants: each series split along Sun et al.'s factor
+#     held-out fit uses the concatenated weights of the other series and the
+#     combined weights with nu = 0.5, as in Sun et al.'s Online Appendix
+#     Fig. E.1. Both are read, as Sun et al. read them, as MSPE relative to
+#     uniform donor weights;
+#   - for the de-meaned concatenated variants (explanatory, not one of Sun et
+#     al.'s checks): each series split along Sun et al.'s factor
 #     model (eq. 4: component phi_i' mu_tk, loadings phi_i, factors mu_tk).
 #       * Common component: the cross-unit mean per year of the de-meaned,
 #         standardized series. It estimates the factors weighted by the

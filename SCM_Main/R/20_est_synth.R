@@ -12,25 +12,24 @@
 # headers of the form "## ADH: ..." mark the parts of rep_updated.r each block
 # follows. Changes against rep_updated.r (README §2, §7, §9):
 #   - the ADH steps run inside `fit_synth(panel, specification, treated,
-#     donors)`, the shared estimator interface of README §7, so inference
-#     (30_), falsification (31_) and spillover runs (32_) call the same code
-#     for any treated unit and donor set;
+#     donors)`, the shared estimator interface of README §7, so the headline,
+#     the placebo and leave-one-out runs and the robustness variants call the
+#     same code for any treated unit and donor set;
 #   - data, windows and predictors come from the prepared panel (13_) and the
 #     specification (01_: `specification$stages`) instead of hard-coded values;
 #     every predictor window ends in the last pre-treatment year (1988 in the
 #     base specification; first treated year 1989), not 1990 (README §1);
 #   - every design is one Synth::synth() call with the arguments
-#     `synth_arguments()` (2026-10-02), so the in-space placebos can be run by
-#     the package's Synth::synth_placebos() with the same arguments:
-#     `specification$optimizer` (Synth's default ipop settings, optimx
+#     `synth_arguments()`, so the in-space placebos can be run by the
+#     package's Synth::synth_placebos() with the same arguments:
+#     `specification$optimizer` (the ipop settings of rep_updated.r, optimx
 #     "All"), plus `custom.v` where V is not searched;
-#   - the one-stage V search (`multistart_synth()`; user decisions 2026-10-12,
-#     supervisor's advice, and 2026-11-08) runs two independent searches and
+#   - the one-stage V search (`multistart_synth()`) runs two independent searches and
 #     keeps the V with the lower pre-period MSPE: Synth's own search plus
 #     perturbed restarts of the same optimx search, and Synth's two-step
 #     genoud search; its placebos run through `multistart_placebos()`, the
 #     package's placebo loop with that search, on parallel R processes;
-#   - V (README §2; estimator selection of 2026-10-01): the full path
+#   - V (README §2; estimator selection): the full path
 #     (`full_path`) uses `v_selection = "direct"`: no V search, W minimizes the
 #     pre-period outcome MSPE directly, the optimum the nested Synth problem
 #     attains whatever the covariates (Kaul et al. 2022, §3.1). It is
@@ -38,8 +37,7 @@
 #     Synth's predictor scaling on the outcome-year rows and gives the
 #     covariates zero weight. The `blocks` candidates use `"one_stage"`,
 #     Synth's numerical V search on the whole pre-period outcome fit (ADH
-#     2015, fn. 17). (The training/main scheme of ADH 2015's cross-validation,
-#     `"cross_validation"`, was removed with `adh_cv` on 2026-11-11);
+#     2015, fn. 17);
 #   - the ADH tables of a single fit (Table 1: synthetic weights, without
 #     ADH's regression-weight column; Table 2: predictor balance) are returned
 #     as data, not written;
@@ -153,7 +151,7 @@ synth_arguments <- function(specification, dataprep, dependent) {
 #' MSPE, W given V) attains the direct minimum of ||Z1 - Z0 w||^2 over the
 #' simplex (Kaul, Klößner, Pfeifer and Schieler 2022): V on the outcome
 #' predictors alone reproduces it. The minimum is solved exactly with
-#' LowRankQP (the solver of the Abadie-L'Hour code, 22_est_psc.R), to show
+#' LowRankQP (the solver of Abadie and L'Hour's replication code), to show
 #' how close Synth's ipop solution comes. Returns list(rmspe, w) with the
 #' donor weights in the column order of `Z0`, or NULL if the stage does not
 #' contain the full outcome path or LowRankQP is not installed.
@@ -185,11 +183,11 @@ quietly <- function(expr, quiet = TRUE) {
 }
 
 # ---------------------------------------------------------------------------
-# The one-stage V search (user decisions 2026-10-12 and 2026-11-08; README §4)
+# The one-stage V search (README §4)
 # ---------------------------------------------------------------------------
 #
-# The supervisor's advice for the one-stage V designs: try several starting
-# values and keep the best solution found by the pre-period MSPE.
+# The one-stage V designs try several starting values and keep the best
+# solution found by the pre-period MSPE.
 # `multistart_synth()` runs two independent searches of Synth's outer
 # objective (`fn.V`: the pre-period outcome MSPE of the W that solves the
 # inner problem for V, with the same ipop settings) and keeps the lower loss:
@@ -202,9 +200,9 @@ quietly <- function(expr, quiet = TRUE) {
 #      become positive, normalized to sum to one. The draws come from the
 #      caller's seed (`with_seed()`), so every fit of a specification,
 #      including each in-space placebo, gets the same perturbations of its own
-#      V. Perturbations of Synth's solution beat random starts on the simplex
-#      (scratch comparison 2026-10-12); a wide spread of sizes lets some leave
-#      Synth's local optimum (2026-11-08; 01_ `v_multistart`).
+#      V. Perturbations of Synth's solution are used rather than random starts
+#      on the simplex; a wide spread of sizes lets some leave Synth's local
+#      optimum (01_ `v_multistart`).
 #   2. Genoud (`v_multistart$genoud`): Synth::synth(genoud = TRUE), Synth's
 #      two-step search (a global genetic search whose solution optimx
 #      polishes), under its own seed, so it does not depend on the restarts. If
@@ -213,8 +211,8 @@ quietly <- function(expr, quiet = TRUE) {
 # A winning restart's V is passed back to Synth::synth() as `custom.v`, and a
 # winning genoud fit is Synth's own object, so W, the losses and every
 # downstream object are Synth's. Synth's refit with a restart's V is not
-# compared with the search value (user decision 2026-11-09); the two agree up
-# to the inner solver's precision, except in rare near-singular problems.
+# compared with the search value; the two agree up to the inner solver's
+# precision, except in rare near-singular problems.
 #
 # Synth::synth() exposes neither `fn.V` nor its donor swap for placebos, so
 # internal functions of the pinned Synth 1.2.0 (renv.lock, GitHub commit
@@ -469,7 +467,7 @@ fit_synth <- function(panel, specification,
   assert_ascending_controls(control_ids)
 
   fits <- with_seed(seed = spec$seed, {
-    # data prep for main model
+    # Synth::dataprep() for the main stage.
     dataprep.out <- synth_dataprep(d, spec$stages$main, spec, dependent,
                                    treated_id, control_ids)
     ## Main model: one Synth::synth() call. One-stage V (ADH 2015, fn. 17;
@@ -529,8 +527,6 @@ fit_synth <- function(panel, specification,
     weight = w
   )
 
-  # (Balance-only "untargeted" rows, used by ADH's covariate set "adh", were
-  # removed with that set on 2026-11-11; `role` is always "predictor".)
   rownames(balance) <- NULL
   attr(balance, "pop_year") <- pop_year
 

@@ -4,7 +4,7 @@
 # The test of Abadie, Diamond and Hainmueller (2010, JASA, §3.3, Figures 4-8)
 # as applied to West Germany in ADH (2015, AJPS, p. 507 and Figure 5;
 # `rep_updated.r`, block "Figure 5"), computed by the package (Synth 1.2-0,
-# Synth::synth_mspe_test(); 2026-10-02):
+# Synth::synth_mspe_test()):
 #   - every donor in turn is treated, with the other donors and West10 as its
 #     donor pool (ADH include West Germany among the placebo donors); the fits
 #     are run by Synth::synth_placebos() in run_headline.R and saved in
@@ -23,13 +23,9 @@
 #     must equal the package's;
 #   - `in_plot_filter` marks the units whose pre-period MSPE is at most
 #     `inference$plot_filter_pre_mspe_multiple` (5) times West10's (ADH 2010,
-#     Figure 6). It enters no p-value. Until 2026-11-15 this script drew the
-#     ADH placebo-gap and ratio figures with and without it; the figures are
-#     now drawn by 40_outputs.R only (user decision), and the column is kept
-#     so the saved tables stay unchanged.
+#     Figure 6). It is reported in the tables and enters no p-value.
 #
-# Multiple-outcome runs (estimator "multiout"; since 2026-10-08, user request:
-# basic inference for the arm-2 runs) have no package placebo object.
+# Multiple-outcome runs (estimator "multiout") have no package placebo object.
 # run_headline.R refits their placebos with fit_multiout(), and the same
 # statistic and p-value are computed from paths.csv. Sun et al. (2025, §4.4):
 # the permutation "can be applied directly" with multiple outcomes. Tian et
@@ -37,9 +33,8 @@
 # the two-sided statistic of the headline, so the runs are comparable.
 #
 # Applied by default to the estimator selected for each arm
-# (35_estimator_selection.R; `selected`; user decision 2026-10-01: inference
-# for the selected estimator only); other variants with `checks = "full"`
-# can be named.
+# (35_estimator_selection.R; `selected`); other variants with
+# `checks = "full"` can be named.
 #
 # Inputs of a run folder: placebos_<outcome>.rds (class synth_placebos) and
 # the long path table paths.csv (columns outcome, run, treated_unit,
@@ -79,7 +74,7 @@ if (!exists("scm_root") || !exists("base_specification")) {
 #' treated unit once as "main" and every donor once as "in_space", each over
 #' the plot years; the period labels of the specification; no missing gaps in
 #' the pre- and post-period. First, the run's saved specification must match
-#' `spec` (01_ `check_saved_specification()`, since 2026-11-01).
+#' `spec` (01_ `check_saved_specification()`).
 read_run_paths <- function(spec) {
   file <- file.path(scm_root, "Output", spec$output_dir, "paths.csv")
   if (!file.exists(file)) {
@@ -182,7 +177,7 @@ permutation_ratios <- function(paths, spec) {
 #'
 #' The p-value is Synth::synth_mspe_test()'s. The package's MSPE ratios must equal
 #' the squared RMSPE ratios recomputed from paths.csv, and its p-value the
-#' recomputed rank / N. Multiple-outcome runs (since 2026-10-08) have no
+#' recomputed rank / N. Multiple-outcome runs have no
 #' package placebo object: the same statistic and p-value (rank / N) are
 #' computed from paths.csv only.
 permutation_test <- function(ratios, spec) {

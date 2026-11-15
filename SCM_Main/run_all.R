@@ -1,4 +1,4 @@
-# The whole analysis in one command (since 2026-11-10; README, "Run order").
+# The whole analysis in one command (README, "Run order").
 #
 # Runs every step of the pipeline in order, for one data vintage or for both,
 # stops at the first step that fails, and records the time of every step.
@@ -6,7 +6,7 @@
 #   Rscript SCM_Main/run_all.R stala      # the StaLa delivery only (code default)
 #   Rscript SCM_Main/run_all.R rev2005    # VGRdL Revision 2005 only (thesis main run)
 #   Rscript SCM_Main/run_all.R --from-prepared [stala|rev2005]
-#                                         # without the raw data (since 2026-11-14)
+#                                         # without the raw data
 # --from-prepared skips the steps that read Data/Raw or Data/External (15_, 16_,
 # 18_, 13_ and the seam diagnosis 14_) and starts from the prepared files
 # tracked in Data/Prepared; 40_ then reads the saved outputs of 14_ in Output/.
@@ -24,11 +24,10 @@
 #               complement, and the eight arm-2 multiple-outcome designs
 #   checks      14_ seam diagnosis (StaLa only), 41_ conformal inference,
 #               42_, 44_, 45_ holdouts and multiple-outcome diagnostics,
-#               run_robustness.R, 48_ backdated fits (46_, the arm-2
-#               comparison tables, retired 2026-11-15: 40_ writes them)
+#               run_robustness.R, 48_ backdated fits
 #   outputs     40_ figures and tables for the thesis
-# No variant is run on a design that the selection did not pick (user decision
-# 2026-11-10); the complement gets its own full run only.
+# No variant is run on a design that the selection did not pick; the
+# complement gets its own full run only.
 #
 # Parallel placebos of the V-search designs: environment variable SCM_WORKERS
 # (00_ `parallel_lapply()`, default 6).
@@ -36,7 +35,7 @@
 # Output/vintage_rev2005/run_all_times.csv, one row per step.
 
 # +-1 SD band of the pre-treatment gap in the path figures of 40_ (Born et
-# al. 2019); set to FALSE to draw the figures without it (2026-11-15).
+# al. 2019); set to FALSE to draw the figures without it.
 sd_band <- TRUE
 Sys.setenv(SCM_SD_BAND = sd_band)
 

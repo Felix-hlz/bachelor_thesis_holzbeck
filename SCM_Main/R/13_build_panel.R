@@ -10,7 +10,7 @@
 #   - the years `panel_start_year`-`post_end_year` (1965-2002): outcomes from the
 #     arm's first data year (1970 / 1976), covariates from 1965 (the in-time
 #     placebo uses schooling 1965).
-# Exception (`panel_scope()`, 2026-10-05): a specification that starts before
+# Exception (`panel_scope()`): a specification that starts before
 # its arm's first data year (`mo_concat_1970`, `mo_avg_1970`: arm 2 from 1970,
 # STAN-7) gets its own panel, `panel_id()` "_from<year>", with its own donor
 # pool and outcomes from its start year.
@@ -20,8 +20,8 @@
 # see 20_est_synth.R), the investment covariate `gfcf_share` and, by outcome
 # measure (README §2.2):
 #   - volume_index: level_real (source units) and investment_index (real
-#     volume index, own normalization window = 100; since 2026-10-24 on the
-#     log scale of 01_ `index_scale`: 100 * ln(index / 100), log points, panel
+#     volume index, own normalization window = 100; on the log scale of 01_
+#     `index_scale`: 100 * ln(index / 100), log points, panel
 #     id "..._logindex_..."; `scale_index()`). real_gdp_index and total_gfcf
 #     below are on the same scale. The column names are kept under both scales;
 #     the panel attribute `panel_info$index_scale` records the scale;
@@ -29,8 +29,8 @@
 #     investment_rate = 100 * investment_nominal / gdp_nominal (percent of
 #     nominal total GDP; branches also over total GDP), not indexed.
 #
-# Investment covariates (user decision 2026-10-05; README §2, SOURCES.md
-# §3.9-§3.10), 1970-1988 only, NA in all other panel years:
+# Investment covariates (README §2, SOURCES.md §3.9-§3.10), 1970-1988 only,
+# NA in all other panel years:
 #   - long_term_rate: nominal long-term interest rate (18_prepare_bond_yields.R;
 #     OECD EO 119 IRL for 15 donors, AMECO ILN for West Germany and Greece;
 #     Greece from 1973);
@@ -38,17 +38,15 @@
 #     year): an ex-post real rate, complete 1973-1988 (1970-1988 except Greece);
 #   - real_gdp_growth: real GDP growth, percent, complete 1971-1988
 #     (12_ `read_real_gdp()`: donors OECD SNA93 B1_GE / V, West10 StaLa,
-#     derived; until 2026-10-05 AMECO OVGD, 1970-1988);
+#     derived);
 #   - real_gdp_index: real GDP, each unit's mean over the panel's
 #     normalization window = 100, on the same index scale as the volume-index
-#     outcome (log since 2026-10-24); complete
-#     1970-1988 in volume-index panels, NA in rate panels; an auxiliary series
-#     of the arm-1 multiple-outcome run `mo_concat_gdp` (2026-10-05);
-#   - unemployment_rate (AMECO, balance only): dropped later on 2026-10-05
-#     (user decision); no longer in the panels.
-# Arm 2, volume-index panels only (since 2026-10-08, user decision):
+#     outcome; complete 1970-1988 in volume-index panels, NA in rate panels;
+#     an auxiliary series of the multiple-outcome runs with GDP
+#     (`mo_concat_gdp`, `mo_*_plus_gdp`).
+# Arm 2, volume-index panels only:
 #   - total_gfcf: total GFCF, each unit's normalization window = 100, on the
-#     outcome's index scale (log since 2026-10-24). West10:
+#     outcome's index scale. West10:
 #     StaLa real GFCF, the arm-1 treated series; donors: their STAN total GFCF,
 #     the levels of `new_assets_total`. Complete from the panel's first outcome
 #     year to 2002. A reported, unfitted series of the multiple-outcome runs
@@ -87,16 +85,14 @@
 # arm-1 rate outcome and is complete 1970-2002 (NA before 1970). A regular
 # predictor, averaged over each stage's window (01_specifications.R). Unlike
 # ADH's Barro-Lee ratio it is nominal and covers GFCF only (levels lower;
-# correlation with invest80 across the arm-1 units 0.84). Revision-2005 run
-# (since 2026-11-05): West10's numerator is total new fixed assets (01_
+# correlation with invest80 across the arm-1 units 0.84). Revision-2005 run:
+# West10's numerator is total new fixed assets (01_
 # `arm1_treated_concept`), the donors' still GFCF.
 #
 # Use:
 #   build_panels()        every panel of the registry -> Data/Prepared/<panel_id>.rds
 #   load_panel(spec)      read and check the panel of one specification
 # or run as a script: Rscript SCM_Main/R/13_build_panel.R
-# (Until 2026-11-10 it also wrote Tian et al.'s outcomes,
-# Data/Prepared/tian_outcomes_1985-1988.csv, for the removed `mo_tian`.)
 
 if (sys.nframe() == 0L && !exists("scm_root")) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
@@ -112,12 +108,11 @@ if (!exists("build_treated_series") || !exists("read_sna93_donors") ||
        call. = FALSE)
 }
 
-# Treated vintage (01_ `treated_vintage`, since 2026-11-04). Under "rev2005"
+# Treated vintage (01_ `treated_vintage`). Under "rev2005"
 # every West10 series of the panels comes from VGRdL Revision 2005 (10_
 # `build_treated_series()`, `build_treated_real_gdp()`), the panels run to
 # `post_end_year` (2006) and are written to Data/Prepared/vintage_rev2005/
-# with ids ending in "_rev2005" (01_ `panel_id()`, `prepared_root()`). The
-# default ("stala") panels are built exactly as before.
+# with ids ending in "_rev2005" (01_ `panel_id()`, `prepared_root()`).
 # Last year of ADH covariates in the panels: 2002, the default panels' last
 # year. The ADH file ends in 2003, so the Revision-2005 panels (to 2006) carry
 # no ADH values after 2002; covariates are used before 1989 only.
@@ -125,7 +120,7 @@ adh_covariate_end_year <- 2002L
 treated_label <- if (treated_vintage == "rev2005") "VGRdL Revision 2005" else "StaLa"
 
 # ADH predictor columns carried in the panel. invest60/70/80 are carried as
-# published but no longer used by the Synth stages (01_specifications.R).
+# published but not used by the Synth stages (01_specifications.R).
 adh_predictors <- c("gdp", "trade", "infrate", "industry", "schooling",
                     "invest60", "invest70", "invest80")
 # Further ADH columns carried in the panel but never used as predictors:
@@ -167,7 +162,7 @@ panel_scope <- function(spec) {
 arm_levels <- function(arm, measure = "volume_index",
                        start_year = arm_definition(arm)$start_year,
                        donor_pool = arm_definition(arm)$donor_pool) {
-  a <- arm_definition(arm) # determine arm's outcomes, door pool, and time window
+  a <- arm_definition(arm) # the arm's outcomes, donor pool and first year
   a$start_year <- start_year
   a$donor_pool <- donor_pool
   years <- a$start_year:post_end_year
@@ -175,7 +170,7 @@ arm_levels <- function(arm, measure = "volume_index",
   nominal <- measure == "nominal_rate"
 
   # West10 of the active vintage (10_ `build_treated_series()`; StaLa by
-  # default, with the units recorded since 2026-09-26).
+  # default).
   s <- build_treated_series(if (nominal) "nominal" else "real")
   keep <- s$outcome %in% a$outcomes & s$year %in% years
   if (nominal) {
@@ -239,7 +234,7 @@ arm_levels <- function(arm, measure = "volume_index",
 #' West10 real GFCF, the arm-1 treated series, for the arm-2 column
 #' `total_gfcf`: StaLa (million EUR at 1995 prices, 1970-2002). Under rev2005
 #' it returns total new fixed assets (10_ `build_rev2005_series()`), but no
-#' panel uses it there since 2026-11-05 (`has_total_gfcf` in build_panel())
+#' panel uses it there (`has_total_gfcf` in build_panel())
 west10_real_gfcf <- function() {
   s <- build_treated_series("real")
   s <- s[s$outcome == "gfcf_total", ]
@@ -247,8 +242,8 @@ west10_real_gfcf <- function() {
 }
 
 #' A volume index on the project's index scale (01_ `index_scale`): the index
-#' itself ("level") or 100 * ln(index / 100) ("log", since 2026-10-24;
-#' 00_ `log_index()`, which stops on a non-positive value)
+#' itself ("level") or 100 * ln(index / 100) ("log"; 00_ `log_index()`,
+#' which stops on a non-positive value)
 scale_index <- function(index) {
   if (index_scale == "log") log_index(index) else index
 }
@@ -268,15 +263,14 @@ build_panel <- function(spec, levels = NULL,
   years <- spec$panel_years
   label <- paste("panel", spec$panel_id)
 
-  # Full grid; expand.grid varies year fastest, so rows are already ordered by
-  # outcome, unit and year.
-  # expand.grid creates every combination of year, unit, and outcome
+  # Full grid of outcome x unit x year; expand.grid varies year fastest, so
+  # rows are already ordered by outcome, unit and year.
   panel <- expand.grid(year = years, unit = units, outcome = a$outcomes,
                        stringsAsFactors = FALSE)[c("outcome", "unit", "year")]
   panel$unit_id <- match(panel$unit, units)
 
   # Outcome levels and the outcome variable.
-  # match() finds the corresponding levels row for each grid row using outcome, unit, and year
+  # match() finds the levels row of each grid row by outcome, unit and year.
   m <- match(paste(panel$outcome, panel$unit, panel$year),
              paste(levels$outcome, levels$unit, levels$year))
   if (sum(!is.na(m)) != nrow(levels)) {
@@ -302,8 +296,8 @@ build_panel <- function(spec, levels = NULL,
 
   # ADH covariates as published. The treated unit's values from 1990 on are
   # unreliable (territory, treatment; see header) and should not be used.
-  # Since 2026-11-04 only up to `adh_covariate_end_year` (the default panels'
-  # last year, so they are unchanged); later Revision-2005 panel years stay NA.
+  # Only up to `adh_covariate_end_year` (the default panels' last year); later
+  # Revision-2005 panel years stay NA.
   cov_years <- years[years <= adh_covariate_end_year]
   cov <- read_adh_covariates(units = units, years = cov_years)
   m <- match(paste(panel$unit, panel$year), paste(cov$unit, cov$year))
@@ -343,8 +337,8 @@ build_panel <- function(spec, levels = NULL,
                     paste(label, "real_long_rate"))
   assert_no_missing(panel, "real_gdp_growth", 1971L:1988L, paste(label, "real_gdp_growth"))
 
-  # Arm-2 total GFCF (header; 2026-10-08): West10 StaLa GFCF, donors' STAN total.
-  # Not in the Revision-2005 run (01_ `multiout_reported_series`, 2026-11-05).
+  # Arm-2 total GFCF (header): West10 StaLa GFCF, donors' STAN total.
+  # Not in the Revision-2005 run (01_ `multiout_reported_series`).
   has_total_gfcf <- spec$arm == "new_assets_branch" && spec$outcome_measure == "volume_index" &&
     "total_gfcf" %in% multiout_reported_series$new_assets_branch
   if (has_total_gfcf) {
@@ -366,7 +360,7 @@ build_panel <- function(spec, levels = NULL,
   }
 
   # Structure: every outcome x unit x year once, outcomes complete over the
-  # arm's data years. Validate these results:
+  # arm's data years.
   rownames(panel) <- NULL
   assert_unique_keys(panel, c("outcome", "unit", "year"), label)
   for (o in a$outcomes) {
@@ -379,9 +373,8 @@ build_panel <- function(spec, levels = NULL,
     arm = spec$arm,
     outcome_definition = spec$outcome_definition,
     normalization_years = spec$normalization_years,
-    # Scale of investment_index, real_gdp_index and total_gfcf (since
-    # 2026-10-24): "log" = 100 * ln(index / 100), "level" = the index; NA in
-    # rate panels.
+    # Scale of investment_index, real_gdp_index and total_gfcf: "log" =
+    # 100 * ln(index / 100), "level" = the index; NA in rate panels.
     index_scale = if (spec$outcome_measure == "volume_index") index_scale else NA_character_,
     outcome_years = a$start_year:post_end_year,
     covariates = paste("ADH (2015) replication data as published; treated-unit values",
@@ -390,7 +383,7 @@ build_panel <- function(spec, levels = NULL,
                        if (treated_vintage == "rev2005") {
                          paste0("gfcf_share: 100 * nominal investment / nominal GDP; West10: ",
                                 "total new fixed assets from ", treated_label,
-                                " (no West10 GFCF before 1991; 2026-11-05),")
+                                " (no West10 GFCF before 1991),")
                        } else {
                          paste0("gfcf_share: 100 * nominal GFCF / nominal GDP, West10 from ",
                                 treated_label, ",")
@@ -418,7 +411,7 @@ build_panel <- function(spec, levels = NULL,
         "West10 StaLa real GFCF (1995 prices),"
       },
       "donors STAN08BIS total GFCF (GFCK, industry 0199); reported, not fitted, by the",
-      "multiple-outcome runs (2026-10-08)")
+      "multiple-outcome runs")
   }
   panel
 }
@@ -426,18 +419,17 @@ build_panel <- function(spec, levels = NULL,
 #' Stop unless the panel covers every window a specification uses
 #'
 #' Checks every outcome x unit x year once over the years the specification
-#' uses (since 2026-11-01), the outcome over the plot years, every Synth
-#' predictor over its window and the multiple-outcome auxiliary series over
-#' the fit years (the last check existed only in this description until
-#' 2026-11-01), for the specification's treated unit, donors and outcomes.
+#' uses, the outcome over the plot years, every Synth predictor over its
+#' window and the multiple-outcome auxiliary series over the fit years, for
+#' the specification's treated unit, donors and outcomes.
 check_panel <- function(panel, spec) {
   if (!identical(attr(panel, "panel_id"), spec$panel_id)) {
     stop(spec$variant_id, ": panel is ", attr(panel, "panel_id"), ", expected ",
          spec$panel_id, ".", call. = FALSE)
   }
   label <- paste(spec$variant_id, "on", spec$panel_id)
-  # The panel's index scale must be the specification's (panels written before
-  # 2026-10-24 carry no `index_scale` and are on the level scale).
+  # The panel's index scale must be the specification's (a panel without
+  # `index_scale` is on the level scale).
   if (spec$outcome_measure == "volume_index") {
     panel_scale <- attr(panel, "panel_info")$index_scale
     if (is.null(panel_scale)) panel_scale <- "level"
@@ -447,8 +439,8 @@ check_panel <- function(panel, spec) {
     }
   }
   units <- c(spec$treated_unit, spec$donors)
-  # Grid (since 2026-11-01, external code review): build_panel() asserts it
-  # before writing; checked again on load because assert_no_missing() does not
+  # Grid: build_panel() asserts it before writing; checked again on load
+  # because assert_no_missing() does not
   # see an absent unit-year, and 21_ `series_match_years()` would silently drop
   # such a year from a multiple-outcome fit.
   used_years <- sort(unique(c(spec$plot_years, unlist(lapply(spec$stages, function(s) {
@@ -461,7 +453,7 @@ check_panel <- function(panel, spec) {
     assert_panel_coverage(grid[grid$outcome == o, ], units, used_years, paste(label, o))
   }
   x <- panel[panel$outcome %in% spec$outcomes & panel$unit %in% units, ]
-    #Check the outcome is not missing
+  # The outcome is complete over the plot years.
   assert_no_missing(x, spec$outcome_definition$variable, spec$plot_years, label)
   # Reported multiple-outcome series that are panel columns (`total_gfcf`).
   extra <- setdiff(spec$outcomes, unique(panel$outcome))
@@ -483,8 +475,8 @@ check_panel <- function(panel, spec) {
       assert_no_missing(y, aux, spec$fit_years, label)
     }
   }
-  # check all regular predictors are available for predictor years, and all special predictors
-  # are available in their specific time windows
+  # Regular predictors are complete over the predictor years, special
+  # predictors over their own windows.
   for (s in spec$stages) {
     if (length(s$regular)) assert_no_missing(x, s$regular, s$predictor_years, label)
     for (sp in s$special) assert_no_missing(x, sp[[1L]], sp[[2L]], label)
@@ -512,7 +504,6 @@ build_panels <- function(specs = NULL) {
   }
   # Each specification also needs the panel of its in-time placebo (the same
   # panel under the fixed base).
-  # (Only the removed cross-validation design `adh_cv` had none.)
   has_in_time <- vapply(specs, function(s) !is.null(s$in_time), logical(1L))
   runs <- c(specs, lapply(specs[has_in_time], in_time_specification))
   ids <- vapply(runs, `[[`, "", "panel_id")
@@ -545,7 +536,7 @@ build_panels <- function(specs = NULL) {
       levels[[key]] <<- arm_levels(first$arm, first$outcome_measure, scope$start_year,
                                    scope$donor_pool)
     }
-    # The panel depends only on its id, so any user can build it.
+    # The panel depends only on its id, so any run that uses it can build it.
     panel <- build_panel(first, levels[[key]], share, rates, gdp, gfcf_west10)
     # Check it against every run that will read it (outcomes, predictor
     # windows, donors), so nothing is written that some run cannot use.

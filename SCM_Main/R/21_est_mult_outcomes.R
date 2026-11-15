@@ -9,31 +9,26 @@
 #   Tian, W., Lee, S. and Panchenko, V. (2026) "Synthetic controls with
 #   multiple outcomes", The Econometrics Journal, 29(3), 343-359,
 #   doi:10.1093/ectj/utag005: the concatenated estimator (eq. 2.6; Sun et al.
-#   §4.1: the same weights). (Until 2026-11-10 the variants `mo_tian` and
-#   `mo_tian_1970` also matched the nine outcomes of their German
-#   application; removed, user decision.)
+#   §4.1: the same weights).
 #
 # Weights come from Sun et al.'s package augsynth (Ben-Michael, GitHub
-# ebenmichael/augsynth 0.2.0, commit 7e70072 in renv.lock; user decision
-# 2026-10-05, README §3): augsynth_multiout(progfunc = "None", scm = TRUE),
-# plain SCM without the ridge augmentation. Until 2026-10-05 this file copied
-# Tian et al.'s solver (fn_W() from Germany.R, quadprog); the package gives
-# the same weights for the same objective (README §3).
+# ebenmichael/augsynth 0.2.0, commit 7e70072 in renv.lock; README §3):
+# augsynth_multiout(progfunc = "None", scm = TRUE), plain SCM without the
+# ridge augmentation. For the same objective the package gives the same
+# weights as Tian et al.'s solver (fn_W() from Germany.R, quadprog).
 #
 # Objectives (`multiout$combine_method`), in the package's scaling:
 #   "concat"     every series in each of its matching years, each series
 #                scaled by 1 / (sqrt(#years) * its SD over the donors);
 #   "avg"        the yearly mean of the series, each divided by its SD over
 #                the donors;
-#   "avg_concat" Sun et al.'s combined weights (§4.5, p. 18; user decision
-#                2026-10-08): argmin nu * q_avg + (1 - nu) * q_cat with
+#   "avg_concat" Sun et al.'s combined weights (§4.5, p. 18):
+#                argmin nu * q_avg + (1 - nu) * q_cat with
 #                nu = sqrt(q_avg / q_cat) at the concatenated weights, q the
 #                RMS imbalances of p. 11; nu on the averaged objective, as in
 #                the paper's formula (its prose states the reverse). The
 #                package minimizes the squared imbalances instead, so its own
 #                nu is set where both optima coincide (`combined_weights()`).
-#                Until 2026-10-08: the package's objective with
-#                nu = q_avg / q_cat.
 # De-meaned (`fixedeff = TRUE`): every series in deviations from each unit's
 # mean over its matching years; synthetic = the unit's mean + the weighted
 # donor deviations (Sun et al. eq. 1). `fixedeff = FALSE` matches levels.
@@ -76,10 +71,10 @@ if (!exists("scm_root") || !exists("complete_specification") || !exists("load_pa
 #' Units x years matrix of one series
 #'
 #' A series is an outcome of the panel (rows `outcome == series`, column
-#' `investment_index`) or an auxiliary unit-year column of the panel (ADH gdp, infrate, trade;
-#' `real_gdp_index`). These columns are identical in every outcome's rows, so
-#' they are read from the rows of the arm's first outcome. Stops on any missing value unless
-#' `allow_missing`.
+#' `investment_index`) or an auxiliary unit-year column of the panel (ADH
+#' gdp, infrate, trade; `real_gdp_index`). These columns are identical in
+#' every outcome's rows, so they are read from the rows of the arm's first
+#' outcome. Stops on any missing value unless `allow_missing`.
 series_matrix <- function(panel, spec, series, units, years, allow_missing = FALSE) {
   if (series %in% panel$outcome) {
     x <- panel[panel$outcome == series, c("unit", "year", spec$outcome_definition$variable)]
@@ -261,7 +256,7 @@ multiout_path <- function(Y, W, spec, centre_years) {
 #' @param reuse An earlier fit_multiout() result of the same run (same
 #'   specification, treated unit and donors), usually for another reported
 #'   outcome. Its weights (and nu) are taken over instead of fitted again:
-#'   same estimates, fewer solver calls (since 2026-11-12, run_headline.R
+#'   same estimates, fewer solver calls (run_headline.R
 #'   `run_multiout_full()`). Stops if it belongs to another run.
 #' @return The shared estimator interface of fit_synth() (README §7):
 #'   `weights`, `path` (year, treated, synthetic, gap, period), `gap`,
@@ -270,11 +265,11 @@ multiout_path <- function(Y, W, spec, centre_years) {
 #'   package's nu with the same optimum; `balance`: per fitted series its
 #'   matching years, treated, synthetic and unweighted donor means over them
 #'   (the analogue of Tian et al.'s Table 2) and pre-treatment RMSPE of the
-#'   synthetic control and the donor mean; since 2026-10-08 also the reported
-#'   outcomes that are not fitted (`fitted_as` "reported, not fitted"; arm 2:
-#'   the Neue Anlagen total and total GFCF), over their matching years; `rmspe_matched`, the reported
-#'   outcome's RMSPE over its matching years; `outcome_path_optimum` NULL, as
-#'   for designs without an exact optimum).
+#'   synthetic control and the donor mean; also the reported outcomes that
+#'   are not fitted (`fitted_as` "reported, not fitted"; arm 2: the Neue
+#'   Anlagen total and total GFCF), over their matching years;
+#'   `rmspe_matched`, the reported outcome's RMSPE over its matching years;
+#'   `outcome_path_optimum` NULL, as for designs without an exact optimum).
 fit_multiout <- function(panel, specification,
                          treated = specification$treated_unit,
                          donors = specification$donors,
@@ -429,11 +424,9 @@ fit_multiout <- function(panel, specification,
 #'     series, against its own separate weights. Sun et al. read the level of
 #'     the held-out fit. The ratio is inflated whenever a series is fitted
 #'     almost exactly by its own weights: a series dominated by a common trend
-#'     (ADH's nominal gdp: own 0.016, held-out 0.117, ratio 7.5) or one with few
-#'     matching years. Read the held-out RMSPE
-#'     itself, not the ratio alone.
-#'   - since 2026-10-08 (user request to document the check precisely), as Sun
-#'     et al. read it (Online Appendix Fig. E.1: MSPE relative to uniform
+#'     (e.g. ADH's nominal gdp) or one with few matching years. Read the
+#'     held-out RMSPE itself, not the ratio alone.
+#'   - as Sun et al. read it (Online Appendix Fig. E.1: MSPE relative to uniform
 #'     weights): the RMSPE under uniform donor weights, the held-out MSPE
 #'     relative to it (< 1: the other series' weights beat uniform weights),
 #'     and the held-out fit under the combined weights of the other series with

@@ -21,11 +21,9 @@
 # the same territory. The script stops if any LUX-WDEU flow appears in the
 # window, since the joint reporting would then no longer hold.
 #
-# Caveats: merchandise goods only (no services). The shares were computed once
-# before the threshold was fixed; DNK lies just below it (mean about 9.9
-# percent), which the full ranking in the output shows. (A `borderline` flag
-# for donors within 1 point of the threshold was removed on 2026-10-21, user
-# decision: reporting only, and the ranking carries the same information.)
+# Caveats: merchandise goods only (no services). DNK lies just below the
+# threshold (mean about 9.9 percent), which the full ranking in the output
+# shows.
 #
 # Run from the repository root or from SCM_Main:
 #   Rscript SCM_Main/R/16_trade_exposure.R
