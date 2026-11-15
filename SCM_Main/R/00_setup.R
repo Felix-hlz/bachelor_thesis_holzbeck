@@ -7,8 +7,7 @@
 # Source it from the repository root, from SCM_Main or from a script inside
 # SCM_Main (e.g. `Rscript SCM_Main/run_all.R`):
 #   source("SCM_Main/R/00_setup.R")
-#
-# See README.md §7 (code structure) and §8 (validation).
+
 
 options(stringsAsFactors = FALSE, scipen = 999)
 
@@ -16,6 +15,7 @@ options(stringsAsFactors = FALSE, scipen = 999)
 # Paths
 # ---------------------------------------------------------------------------
 
+# Find the correct folder
 locate_scm_main <- function() {
   args_file <- grep("^--file=", commandArgs(FALSE), value = TRUE)
   candidates <- character()
@@ -69,7 +69,7 @@ source_module <- function(file) {
 }
 
 # ---------------------------------------------------------------------------
-# Input registry (read-only; README §6)
+# Input registry 
 # ---------------------------------------------------------------------------
 
 # Core inputs of the main design. The registry only records the paths; nothing
@@ -93,20 +93,12 @@ input_files <- c(
   imf_banking_crises = raw_path("IMF", "SYSTEMIC_BANKING_CRISES_DATABASE_2026.xlsx", check = FALSE),
   cepii_tradhist = raw_path("CEPII", "TRADHIST_v4.dta", check = FALSE),
   adh_covariates = external_path("Abadie et al 2015", "repgermany_updated.dta", check = FALSE),
-  # Investment covariate: long-term interest rates (user decision 2026-10-05;
-  # SOURCES.md §3.9), read by 18_prepare_bond_yields.R. The AMECO real GDP
-  # (AMECO6.CSV) and unemployment (AMECO1.CSV) inputs of 19_prepare_ameco_macro.R
-  # were unregistered when that script was removed (2026-10-06, user decision).
+  # Investment covariate: long-term interest rates, read by 18_prepare_bond_yields.R.
   oecd_eo119_long_term_rates = raw_path("Bond Yields",
                                         "OECD.ECO.MAD,DSD_EO@DF_EO,1.5,filtered,2026-10-04 15-59-02.csv",
                                         check = FALSE),
   ameco_long_term_rates = raw_path("Bond Yields", "ameco0_csv", "AMECO13.CSV", check = FALSE)
   )
-
-# Until 2026-11-10 Tian et al.'s data (Data/External/Tian et al 2026/) were
-# optional inputs, used only for the outcomes of the variants `mo_tian` and
-# `mo_tian_1970`; both were removed (user decision), and with them
-# `optional_input_files` and `optional_input()`. The files stay where they are.
 
 #' Path of a core input; stops if the name is unknown or the file is missing
 input_file <- function(name) {
@@ -403,14 +395,11 @@ assert_outputs_writable <- function(targets = c("Output", file.path("Data", "Pre
 }
 
 #' The prepared inputs in Data/Prepared (panels, prepared CSVs), named
-#' "prepared:<file>". Fingerprinted in every run record since 2026-10-21
-#' (static code review): the estimation reads these files, not the raw ones,
-#' so two runs on different prepared panels must not share a manifest.
+#' "prepared:<file>".
 prepared_input_files <- function() {
   dir <- file.path(scm_root, "Data", "Prepared")
   rel <- list.files(dir, recursive = TRUE)
-  # Since 2026-11-04: the prepared files of another treated vintage
-  # (Data/Prepared/vintage_<v>/, 01_ `prepared_root()`) are not inputs of this
+
   # run, so the default run's manifest lists exactly the files it did before.
   own <- if (exists("prepared_root", mode = "function")) prepared_root() else character()
   other <- grepl("^vintage_[^/]+/", rel)

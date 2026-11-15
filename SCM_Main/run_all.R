@@ -5,6 +5,11 @@
 #   Rscript SCM_Main/run_all.R            # both vintages: StaLa, then Revision 2005
 #   Rscript SCM_Main/run_all.R stala      # the StaLa delivery only (code default)
 #   Rscript SCM_Main/run_all.R rev2005    # VGRdL Revision 2005 only (thesis main run)
+#   Rscript SCM_Main/run_all.R --from-prepared [stala|rev2005]
+#                                         # without the raw data (since 2026-11-14)
+# --from-prepared skips the steps that read Data/Raw or Data/External (15_, 16_,
+# 18_, 13_ and the seam diagnosis 14_) and starts from the prepared files
+# tracked in Data/Prepared; 40_ then reads the saved outputs of 14_ in Output/.
 # The Revision-2005 run needs the StaLa run first: it shares the trade shares
 # and interest rates prepared by 16_ and 18_, and its overview figure shows
 # the StaLa fits of arm 1 (40_).
@@ -29,10 +34,17 @@
 # Times: Output/run_all_times.csv (StaLa) and
 # Output/vintage_rev2005/run_all_times.csv, one row per step.
 
+# +-1 SD band of the pre-treatment gap in the path figures of 40_ (Born et
+# al. 2019); set to FALSE to draw the figures without it (2026-11-15).
+sd_band <- TRUE
+Sys.setenv(SCM_SD_BAND = sd_band)
+
 args <- commandArgs(trailingOnly = TRUE)
+from_prepared <- "--from-prepared" %in% args
+args <- setdiff(args, "--from-prepared")
 vintages <- if (length(args)) args else c("stala", "rev2005")
 if (length(args) > 1L || !all(vintages %in% c("stala", "rev2005"))) {
-  stop("Usage: Rscript SCM_Main/run_all.R [stala|rev2005]", call. = FALSE)
+  stop("Usage: Rscript SCM_Main/run_all.R [--from-prepared] [stala|rev2005]", call. = FALSE)
 }
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 scm_main <- dirname(normalizePath(script))
@@ -48,15 +60,16 @@ full_runs <- c("selected", "spill_trade", "rate", "complement", multiple_outcome
 #' The steps of one vintage: script (relative to SCM_Main) and its arguments
 steps_of <- function(vintage) {
   stala <- vintage == "stala"
+  raw <- !from_prepared
   Filter(Negate(is.null), list(
-    list("R/15_shock_countries.R"),
-    if (stala) list("R/16_trade_exposure.R"),
-    if (stala) list("R/18_prepare_bond_yields.R"),
-    list("R/13_build_panel.R"),
+    if (raw) list("R/15_shock_countries.R"),
+    if (raw && stala) list("R/16_trade_exposure.R"),
+    if (raw && stala) list("R/18_prepare_bond_yields.R"),
+    if (raw) list("R/13_build_panel.R"),
     list("R/35_estimator_selection.R"),
     list("run_headline.R", full_runs),
     list("R/30_inference.R", full_runs),
-    if (stala) list("R/14_seam_diagnosis.R"),
+    if (raw && stala) list("R/14_seam_diagnosis.R"),
     list("R/41_conformal_cwz.R"),
     list("R/42_mo_holdout.R"),
     list("R/44_spill_trade_holdout.R"),

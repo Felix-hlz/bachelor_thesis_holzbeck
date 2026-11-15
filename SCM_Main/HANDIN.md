@@ -43,8 +43,15 @@ run, VGRdL total new fixed assets in the Revision-2005 run (`R/10_data_treated.R
 
 - R 4.4.3 with the package versions in `../renv.lock`: open the project
   (`Bachelor_Thesis_Holzbeck.Rproj`) and run `renv::restore()`.
-- The input data in `Data/Raw/` and `Data/External/` (read-only; never changed
-  by the code). Derived panels are written to `Data/Prepared/`.
+- For the full run: the input data in `Data/Raw/` and `Data/External/`
+  (read-only; never changed by the code; not in the repository). Derived
+  panels are written to `Data/Prepared/`.
+- Without the raw data: nothing beyond the repository. The prepared files in
+  `Data/Prepared/` are tracked, and `run_all.R --from-prepared` starts from
+  them (next section).
+- On Windows, clone into a short path or enable long paths
+  (`git clone -c core.longpaths=true ...`): some archived output paths in the
+  repository are up to 159 characters long.
 
 ## Run everything
 
@@ -56,7 +63,17 @@ Rscript SCM_Main/run_all.R
 
 This runs both vintages, StaLa first (the Revision-2005 run reuses two inputs
 that the StaLa run prepares). One vintage only: `Rscript SCM_Main/run_all.R stala`
-or `... rev2005` (run `stala` first at least once). The script stops at the first
+or `... rev2005` (run `stala` first at least once). Without the raw data:
+
+```bash
+Rscript SCM_Main/run_all.R --from-prepared
+```
+
+This skips the data steps that read `Data/Raw/` and `Data/External/` (`15_`,
+`16_`, `18_`, `13_`) and the seam diagnosis of the StaLa series (`14_`; the
+thesis outputs read its saved results in `Output/`), and runs every estimation
+step from the tracked prepared files. It combines with a vintage, e.g.
+`run_all.R --from-prepared rev2005`. The script stops at the first
 failing step and writes the time of every step to `Output/run_all_times.csv`
 and `Output/vintage_rev2005/run_all_times.csv`.
 
@@ -65,6 +82,11 @@ Run time on a laptop with 6 parallel workers (environment variable
 about one hour less since the robustness table reuses the selection's fits
 (not yet measured end to end). Every stochastic step uses the seed 2015
 (`R/00_setup.R`).
+
+The path figures show a grey band of ±1 SD of the pre-treatment gap around
+the synthetic control (Born et al. 2019, Fig. 2). Set `sd_band <- FALSE` at
+the top of `run_all.R` (or the environment variable `SCM_SD_BAND=FALSE` for
+`R/40_outputs.R` alone) to draw them without it.
 
 ## Where the results are
 

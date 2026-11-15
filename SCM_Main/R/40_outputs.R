@@ -13,7 +13,8 @@
 #                          mean of the donors (ADH 2015 Figs. 1 and 2, merged
 #                          into one figure, user request 2026-10-27; until
 #                          then fig_trends_* held the donor mean)
-#      fig_gap_*           gap West10 - synthetic (Fig. 3)
+#      (fig_gap_*, the gap alone (ADH 2015 Fig. 3), dropped 2026-11-15 (user
+#      decision): the placebo figures show West10's gap in black)
 #      fig_placebo_gaps_*  in-space placebo gaps of all units (ADH 2010
 #                          Figs. 4 and 6), in log points and divided by each
 #                          unit's pre-period RMSPE (user decision 2026-10-31,
@@ -48,6 +49,9 @@
 #                                    branch-only designs, by series
 #      fig_arm2_estimators_gaps_all  the same for all eight designs, one
 #                                    column per design group
+#      fig_ratios_a2_estimators      post/pre RMSPE ratios and West10's rank
+#                                    of the four designs of the first figure
+#                                    (user request 2026-11-15)
 #      fig_*_a2_mo                   the ADH set (without trends) for the
 #                                    concatenated design, `mo_concat`
 #      tab_weights_mo                donor weights of the eight designs
@@ -70,16 +74,14 @@
 #      tab_windows                    headline results over 1989-2006,
 #                                     1989-2002 and 2003-2006, with the
 #                                     permutation p-value of each window
-#      tab_arm2_estimators_1989_2002, tab_arm2_estimators_all_1989_2002,
-#      tab_robustness_a1_1989_2002, tab_robustness_a2_1989_2002,
-#      tab_robustness_all_1989_2002   the tables of 2. and 3. over 1989-2002
 #    The window results come from the saved paths (donor weights depend on
 #    the fit years only): post years after 2002 are relabelled and 30_'s
 #    permutation_ratios() recomputes ratios, ranks and mean gaps; over the
 #    full post-period the route must reproduce every saved test it uses
-#    (`check_window_route()`), and the robustness paths must reproduce the
-#    robustness table's column (`window_robust()`). Nothing changes in the
-#    default run, whose post-period ends in 2002.
+#    (`check_window_route()`). Nothing changes in the default run, whose
+#    post-period ends in 2002. Until 2026-11-15 the tables of 2. and 3. were
+#    also written over 1989-2002 (`*_1989_2002`); dropped (user decision),
+#    files in Archive/output_trim_2026-11-15/.
 # 6. Overview of the main designs (user request 2026-11-08; Revision-2005 run
 #    only): West10 in black, the synthetic controls in shades of red.
 #      fig_overview_a1  arm 1, full outcome path and 3-block design on both
@@ -116,8 +118,7 @@
 # and p-values are recomputed (30_ functions) and must equal the saved ones;
 # leave-one-out runs drop exactly the donors with weight above 1%; mean gaps
 # equal fit.csv and robustness_table.csv; the concept-drift series reproduce
-# 14_'s seam_concept_drift.csv; the common-weights total reproduces the
-# headline.
+# 14_'s seam_concept_drift.csv.
 #
 # Outputs (Output/thesis/):
 #   figures/<id>.pdf, figures/<id>.png
@@ -167,30 +168,22 @@ period_text <- function(x) {
 }
 gap_col <- mean_gap_column()
 # Shorter reporting window (01_ `report_sub_end_year`; user decision
-# 2026-11-07): in the Revision-2005 run the main result tables are written
-# twice, over 1989-2006 and over 1989-2002 (ids with the suffix
-# `sub_suffix`), plus `tab_windows`, which compares the windows. Their texts
-# are written with the default run's "1989-2002", which `period_text()` turns
-# into the run's post-period; the shorter window's own labels are therefore
-# written as the tokens below (`to_sub()`) and filled in last (`sub_text()`).
-# Both are no-ops in the default run, which has no shorter window.
+# 2026-11-07): in the Revision-2005 run `tab_windows` compares the
+# post-period 1989-2006 with the shorter window 1989-2002 (column suffix
+# `sub_suffix`). Texts are written with the default run's "1989-2002", which
+# `period_text()` turns into the run's post-period; the shorter window's own
+# labels are therefore written as the tokens below and filled in last
+# (`sub_text()`). Both are no-ops in the default run, which has no shorter
+# window.
 has_sub_window <- length(sub_period_years()) > 0L
 sub_suffix <- if (has_sub_window) paste0("_", sub_period_label("_")) else ""
 sub_tex_token <- "@SUBPERIODTEX@"
 sub_utf_token <- "@SUBPERIODUTF@"
-sub_end_token <- "@SUBEND@"
 sub_text <- function(x) {
   if (!has_sub_window) return(x)
   x <- gsub(sub_tex_token, paste0(first_treated_year, "\\textendash ", report_sub_end_year), x,
             fixed = TRUE)
-  x <- gsub(sub_utf_token, paste0(first_treated_year, "–", report_sub_end_year), x, fixed = TRUE)
-  gsub(sub_end_token, report_sub_end_year, x, fixed = TRUE)
-}
-#' A text written for the post-period, relabelled for the shorter window
-to_sub <- function(x) {
-  x <- gsub("1989\\textendash 2002", sub_tex_token, x, fixed = TRUE)
-  x <- gsub("1989–2002", sub_utf_token, x, fixed = TRUE)
-  gsub("through 2002", paste("through", sub_end_token), x, fixed = TRUE)
+  gsub(sub_utf_token, paste0(first_treated_year, "–", report_sub_end_year), x, fixed = TRUE)
 }
 # The source named in the arm notes: the StaLa delivery (default) or VGRdL
 # Revision 2005. The StaLa-only items (seam figures, concept drift; 14_) are
@@ -455,43 +448,6 @@ check_window_route <- function(h) {
   invisible(TRUE)
 }
 
-#' The robustness table over the post years `years`
-#'
-#' Every row's mean gap over `years` from Output/summary/robustness_paths.csv
-#' (the same calendar years for every variant, whatever its treatment date,
-#' as the post-period column) and its position in the range of the base
-#' run's placebo mean gaps over `years` (`bases`: the windowed base runs by
-#' arm, from `window_view()`). Over the full post-period the paths reproduce
-#' the table's own column (checked).
-window_robust <- function(robust, years, bases) {
-  rp <- read_out("summary", "robustness_paths.csv",
-                 required = c("arm", "variant", "outcome", "year", "gap"))
-  key <- function(x) paste(x$arm, x$variant, x$outcome)
-  mean_over <- function(yrs) {
-    x <- rp[rp$year %in% yrs, ]
-    g <- tapply(x$gap, key(x), mean)
-    n <- tapply(x$gap, key(x), length)
-    k <- key(robust)
-    check(!anyNA(g[k]) && all(n[k] == length(yrs)),
-          "robustness_paths.csv: rows or years missing for ", paste(k[is.na(g[k])], collapse = ", "), ".")
-    unname(g[k])
-  }
-  full <- mean_over(seq.int(first_treated_year, post_end_year))
-  check(close_to(full, robust[[gap_col]]), "robustness_paths.csv does not reproduce ", gap_col, ".")
-  w <- robust
-  w[[gap_col]] <- mean_over(years)
-  for (a in names(bases)) {
-    r <- bases[[a]]$ratios
-    for (o in unique(r$outcome)) {
-      pl <- r$mean_post_gap[r$outcome == o & !r$is_treated]
-      rows <- w$arm == a & w$outcome == o & !is.na(robust$within_headline_placebo_range)
-      w$within_headline_placebo_range[rows] <- w[[gap_col]][rows] >= min(pl) &
-        w[[gap_col]][rows] <= max(pl)
-    }
-  }
-  w
-}
-
 #' Consistency of a run's saved outputs (see the header)
 check_run <- function(h) {
   spec <- h$spec
@@ -662,6 +618,21 @@ style <- function(colour, linetype = "solid", linewidth = line_main) {
 # use line types to tell the estimators apart.
 styles_path <- list("West10" = style(ink), "Synthetic West10" = style(accent, "22"))
 
+# Shaded band of +-1 SD of the pre-treatment gap around the synthetic control
+# in the path figures, a measure of pre-treatment fit as in Born et al. (2019,
+# Figs. 2 and 7; SD over the fit years with divisor n, as `std(x, 1)` in their
+# SCM_Main.m). On by default; SCM_SD_BAND=FALSE (run_all.R `sd_band`) turns it
+# off (user decision 2026-11-15). `m`: main rows with the facet column.
+sd_band <- !identical(toupper(Sys.getenv("SCM_SD_BAND", "TRUE")), "FALSE")
+band_layer <- function(m, fit_years) {
+  if (!sd_band) return(NULL)
+  pre <- m[m$year %in% fit_years, ]
+  s <- tapply(pre$gap, pre$outcome, function(g) sqrt(mean((g - mean(g))^2)))[m$outcome]
+  ggplot2::geom_ribbon(data = transform(m, lo = synthetic - s, hi = synthetic + s),
+                       ggplot2::aes(x = year, ymin = lo, ymax = hi), inherit.aes = FALSE,
+                       fill = grey_light, colour = NA)
+}
+
 #' Facets by series for arm 2; nothing for a single series
 series_facets <- function(outcomes, scales = "free_y") {
   if (length(outcomes) > 1L) ggplot2::facet_wrap(~series, ncol = 2, scales = scales) else NULL
@@ -728,20 +699,10 @@ fig_path <- function(h, donor_mean = FALSE, reference = NULL) {
   # Grey lines first, West10 on top.
   d$line <- factor(d$line, levels = rev(names(styles)))
   ggplot2::ggplot(d, ggplot2::aes(year, value, colour = line, linetype = line, linewidth = line)) +
-    treatment_line(spec$treatment_year) +
+    band_layer(main_rows(h), spec$fit_years) + treatment_line(spec$treatment_year) +
     ggplot2::geom_line() +
     series_scales(styles) + year_scale(spec$plot_years) +
     ggplot2::labs(y = index_axis) + series_facets(spec$outcomes) + theme_thesis()
-}
-
-fig_gap <- function(h) {
-  spec <- h$spec
-  m <- main_rows(h)
-  ggplot2::ggplot(m, ggplot2::aes(year, gap)) +
-    zero_line() + treatment_line(spec$treatment_year) +
-    ggplot2::geom_line(colour = ink, linewidth = line_main) +
-    year_scale(spec$plot_years) +
-    ggplot2::labs(y = gap_axis) + series_facets(spec$outcomes) + theme_thesis()
 }
 
 #' In-space placebo gaps (ADH 2010 Figs. 4 and 6), all units in both panels.
@@ -988,6 +949,7 @@ fig_rate <- function(rate) {
   ggplot2::ggplot(d, ggplot2::aes(year, value, colour = line, linetype = line, linewidth = line)) +
     ggplot2::geom_hline(data = zero, ggplot2::aes(yintercept = y), colour = grey_light,
                         linewidth = line_thin) +
+    band_layer(transform(m, panel = factor(panels[1], levels = panels)), spec$fit_years) +
     treatment_line(spec$treatment_year) +
     ggplot2::geom_line() +
     series_scales(styles_path) + year_scale(spec$plot_years) +
@@ -1148,6 +1110,56 @@ fig_estimator_gaps <- function(runs, groups = NULL) {
     # Three narrow columns: a label every 10 years.
     series_scales(styles) + year_scale(range(d$year), by = if (is.null(groups)) 5 else 10) +
     ggplot2::labs(y = gap_axis) + facet + theme_thesis()
+}
+
+#' Post/pre RMSPE ratios of the arm-2 estimators (ADH 2015 Fig. 5 across
+#' designs; user request 2026-11-15): one row per design, every unit's ratio
+#' (donors hollow, West10 filled) and West10's rank. The ratios are those of
+#' the runs' permutation tests (checked in check_run()); nothing is
+#' recomputed.
+fig_ratios_estimators <- function(runs) {
+  outcomes <- arms$new_assets_branch$outcomes
+  d <- do.call(rbind, lapply(names(runs), function(v) {
+    h <- plot_view(runs[[v]])
+    r <- h$ratios[h$ratios$outcome %in% outcomes, ]
+    data.frame(variant = v, outcome = r$outcome, unit = r$unit, is_treated = r$is_treated,
+               ratio = r$post_pre_ratio, rank = r$ratio_rank)
+  }))
+  ranks <- do.call(rbind, lapply(names(runs), function(v) {
+    do.call(rbind, lapply(outcomes, function(o) {
+      x <- d[d$variant == v & d$outcome == o, ]
+      t <- runs[[v]]$test[runs[[v]]$test$outcome == o, ]
+      check(nrow(t) == 1L && sum(x$is_treated) == 1L && nrow(x) == t$units &&
+              x$rank[x$is_treated] == t$ratio_rank,
+            "fig_ratios_estimators: ", v, " [", o, "]: ratios differ from permutation_test.csv.")
+      data.frame(variant = v, outcome = o, label = sprintf("rank %d/%d", t$ratio_rank, t$units))
+    }))
+  }))
+  # Rank labels right of the points, at the same x in every row of a panel.
+  xmax <- tapply(d$ratio, d$outcome, max)
+  ranks$x <- 1.35 * xmax[ranks$outcome]
+  designs <- unname(estimator_line[names(runs)])
+  with_labels <- function(z) {
+    z$series <- series_factor(z$outcome, outcomes)
+    # The headline on top.
+    z$design <- factor(unname(estimator_line[z$variant]), levels = rev(designs))
+    z
+  }
+  d <- with_labels(d)
+  ranks <- with_labels(ranks)
+  ggplot2::ggplot(d, ggplot2::aes(ratio, design)) +
+    ggplot2::geom_point(data = d[!d$is_treated, ], shape = 21, size = 1.5, colour = grey_dark,
+                        fill = "white", stroke = 0.35) +
+    ggplot2::geom_point(data = d[d$is_treated, ], shape = 21, size = 1.7, colour = ink, fill = ink,
+                        stroke = 0.35) +
+    ggplot2::geom_text(data = ranks, ggplot2::aes(x = x, y = design, label = label), hjust = 1,
+                       size = (base_size - 1) / 2.845, family = font_family, colour = grey_dark) +
+    ggplot2::scale_x_continuous(limits = c(0, NA), expand = ggplot2::expansion(mult = c(0, 0.02))) +
+    ggplot2::facet_wrap(~series, ncol = 2, scales = "free_x") +
+    ggplot2::labs(x = "Ratio of post- to pre-treatment RMSPE", y = NULL) +
+    theme_thesis() +
+    ggplot2::theme(axis.title.x = ggplot2::element_text(size = base_size),
+                   axis.ticks.y = ggplot2::element_blank())
 }
 
 #' Sun et al.'s (2025, §4.5) low-rank diagnostic from 45_; the branch-only
@@ -1778,20 +1790,12 @@ arm2_short <- c(full_path = "One fit per series", mo_concat = "Concatenated", mo
 
 #' Mean gap 1989-2002, rank and units of every arm-2 run and series, checked
 #' against robustness_table.csv
-#'
-#' With `window` (the shorter reporting window, since 2026-11-07) every test
-#' is recomputed over those post years (`window_permutation()`) and checked
-#' against the windowed robustness table (`window_robust()`).
-arm2_results <- function(robust, window = NULL) {
+arm2_results <- function(robust) {
   runs <- unlist(arm2_runs, use.names = FALSE)
   out <- do.call(rbind, lapply(runs, function(r) {
     spec <- variant_specification("new_assets_branch", r)
-    test <- if (is.null(window)) {
-      read_run(spec, "inference", "permutation_test.csv",
-               required = c("outcome", "mean_post_gap", "ratio_rank", "units", "p_value"))
-    } else {
-      window_permutation(spec, window)$test
-    }
+    test <- read_run(spec, "inference", "permutation_test.csv",
+                     required = c("outcome", "mean_post_gap", "ratio_rank", "units", "p_value"))
     series <- unique(c(spec$outcomes, intersect("total_gfcf", test$outcome)))
     do.call(rbind, lapply(series, function(o) {
       t <- test[test$outcome == o, ]
@@ -1822,10 +1826,8 @@ tab_arm2_estimators <- function(res, runs, id) {
 }
 
 tab_arm2_fit <- function(res) {
-  hold <- unique(rbind(
-    read_out("diagnostics", "holdout_mo", "holdout_mo_fits.csv",
-             required = c("arm", "run", "outcome", "rmspe_validation"))[c("arm", "run", "outcome", "rmspe_validation")]
-  ))
+  hold <- read_out("diagnostics", "holdout_mo", "holdout_mo_fits.csv",
+                   required = c("arm", "run", "outcome", "rmspe_validation"))
   hold <- hold[hold$arm == "new_assets_branch", ]
   rr <- unlist(arm2_runs, use.names = FALSE)
   branches <- c("agriculture", "producing_industry", "services")
@@ -1925,10 +1927,8 @@ loo_range <- function(h, o) {
        donor_max = names(g)[which.max(g)])
 }
 
-#' Arm-1 robustness table; with `window` (since 2026-11-07) the version over
-#' the shorter window: `robust`, `h1` and `rate1` are then the windowed
-#' objects, and the p-values of the full-check variants are recomputed
-tab_robustness_a1 <- function(robust, h1, rate1, id = "tab_robustness_a1", window = NULL) {
+#' Arm-1 robustness table
+tab_robustness_a1 <- function(robust, h1, rate1) {
   rb <- robust[robust$arm == "gfcf_total" & robust$outcome == "gfcf_total", ]
   variants <- c("full_path", "blocks3", "spill_trade", "timing_1990", "backdate", "donors_stan76")
   get <- function(v, col) one(rb[[col]][rb$variant == v], paste(v, col))
@@ -1936,7 +1936,6 @@ tab_robustness_a1 <- function(robust, h1, rate1, id = "tab_robustness_a1", windo
     if (v == "full_path") return(h1$test$p_value)
     spec <- variant_specification("gfcf_total", v)
     if (!identical(spec$checks, "full")) return(NA_real_)
-    if (!is.null(window)) return(one(window_permutation(spec, window)$test$p_value, paste(v, "p")))
     one(read_run(spec, "inference", "permutation_test.csv", required = "p_value")$p_value, paste(v, "p"))
   }
   vals <- data.frame(
@@ -1956,14 +1955,13 @@ tab_robustness_a1 <- function(robust, h1, rate1, id = "tab_robustness_a1", windo
   cells[loo_row, 2] <- sprintf("%s to %s", num(lr$min, 2), num(lr$max, 2))
   vals$gap_loo_min <- ifelse(seq_len(nrow(vals)) == loo_row, lr$min, NA_real_)
   vals$gap_loo_max <- ifelse(seq_len(nrow(vals)) == loo_row, lr$max, NA_real_)
-  tex <- tblr_body(c("Pre-\nRMSPE", if (is.null(window)) "Mean gap\n1989–2002" else
-                       paste0("Mean gap\n", sub_utf_token), "Within placebo\nrange",
+  tex <- tblr_body(c("Pre-\nRMSPE", "Mean gap\n1989–2002", "Within placebo\nrange",
                      "Permutation\np-value"),
                    vals$row, cells, "X[l] *{4}{r}")
-  write_table(id, tex, vals)
+  write_table("tab_robustness_a1", tex, vals)
 }
 
-tab_robustness_a2 <- function(robust, h2, id = "tab_robustness_a2") {
+tab_robustness_a2 <- function(robust, h2) {
   rb <- robust[robust$arm == "new_assets_branch", ]
   variants <- c("full_path", "spill_trade", "timing_1990", "backdate", "mo_concat")
   outcomes <- h2$spec$outcomes
@@ -1982,14 +1980,11 @@ tab_robustness_a2 <- function(robust, h2, id = "tab_robustness_a2") {
                    stub, cells, "l *{4}{X[r]}")
   csv <- rb[rb$variant %in% variants, c("variant", "outcome", "rmspe_pre", gap_col,
                                         "within_headline_placebo_range")]
-  if (id != "tab_robustness_a2") names(csv)[names(csv) == gap_col] <- paste0("mean_gap", sub_suffix)
-  write_table(id, tex, csv)
+  write_table("tab_robustness_a2", tex, csv)
 }
 
-#' The complete robustness longtable; `window = TRUE` (since 2026-11-07):
-#' the version over the shorter window, from the windowed `robust`
-tab_robustness_all <- function(robust, window = FALSE) {
-  id <- if (window) paste0("tab_robustness_all", sub_suffix) else "tab_robustness_all"
+#' The complete robustness longtable
+tab_robustness_all <- function(robust) {
   rb <- robust
   rb$arm_label <- ifelse(rb$arm == "gfcf_total",
                          a1_text("Arm 1: GFCF, 16 OECD donors", "Arm 1: new fixed assets, 16 OECD donors (GFCF)"),
@@ -2006,10 +2001,8 @@ tab_robustness_all <- function(robust, window = FALSE) {
   first <- !duplicated(paste(rb$arm, rb$variant))
   stub[!first] <- ""
   outer <- paste0(
-    if (window) paste0("caption = {Robustness table: all registered fits, ", sub_tex_token,
-                       "}, label = {tab:robustness-all", gsub("_", "-", sub_suffix), "},\n") else
-      "caption = {Robustness table: all registered fits}, label = {tab:robustness-all},\n",
-    "  remark{Note} = {Mean gap ", if (window) sub_tex_token else "1989\\textendash 2002",
+    "caption = {Robustness table: all registered fits}, label = {tab:robustness-all},\n",
+    "  remark{Note} = {Mean gap 1989\\textendash 2002",
     " in log points (investment-rate rows: ",
     "percentage points of nominal GDP). Checks: full = placebos, permutation test, in-time ",
     "placebo and leave-one-out; fit = one fit. Within placebo range: the mean gap lies inside ",
@@ -2024,11 +2017,9 @@ tab_robustness_all <- function(robust, window = FALSE) {
                                    "  hline{2} = {\\lightrulewidth},",
                                    "  column{1} = {leftsep = 0pt}, column{Z} = {rightsep = 0pt},",
                                    "  width = \\textwidth,"))
-  # A variant label stub must not be indented twice on continuation rows.
   csv <- rb[c("arm", "variant", "outcome", "checks", "rmspe_pre", gap_col,
               "within_headline_placebo_range")]
-  if (window) names(csv)[names(csv) == gap_col] <- paste0("mean_gap", sub_suffix)
-  write_table(id, tex, csv)
+  write_table("tab_robustness_all", tex, csv)
 }
 
 #' The headline results over the post-period, the shorter window and the
@@ -2269,6 +2260,10 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
     check(identical(as.integer(s), c(1980L, 1985L)), h$arm, ": schooling points changed; update the notes.")
   }
   mk <- function(id, kind, adh, place, caption, note) {
+    if (sd_band && grepl("^fig_(path|rate|spill)_", id)) {
+      note <- paste(note, "Shaded: synthetic West10 $\\pm$ one standard deviation of the pre-treatment",
+                    "gap, a measure of pre-treatment fit as in Born et al. (2019), not a confidence band.")
+    }
     data.frame(id = id, kind = kind,
                file = file.path(if (kind == "figure") "figures" else "tables",
                                 paste0(id, if (kind == "figure") ".pdf" else ".tex")),
@@ -2281,13 +2276,12 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
        paste(note_a1, "Grey: unweighted mean of the 16 donors' log indices (as in ADH's",
              "Figure 1); its pre-treatment RMSPE is", num(donor_mean_rmspe(h1, "gfcf_total"), 2),
              "log points, against", num(h1$fit$rmspe_pre, 2), "for the synthetic control.")),
-    mk("fig_gap_a1", "figure", "ADH 2015 Fig. 3; ADH 2010 Fig. 3", "main",
-       a1_text("Gap in real gross fixed capital formation between West10 and synthetic West10",
-               "Gap in real new fixed assets between West10 and synthetic West10"),
-       sprintf("%s Mean gap 1989\\textendash 2002: %s log points.", note_a1, num(t1$mean_post_gap, 2))),
-    mk("fig_placebo_gaps_a1", "figure", "ADH 2010 Figs. 4 and 6", "main",
+    # The gap figures (ADH 2015 Fig. 3) were dropped on 2026-11-15 (user
+    # decision); their mean gaps moved into the placebo notes.
+    mk("fig_placebo_gaps_a1", "figure", "ADH 2010 Figs. 4 and 6; ADH 2015 Fig. 3", "main",
        "Placebo gaps: each donor treated in turn",
-       paste(note_a1, "Grey: every donor in turn treated as if reunified, with West10 among its donors.",
+       paste(note_a1, "Black: West10's gap; mean gap 1989\\textendash 2002:", num(t1$mean_post_gap, 2),
+             "log points. Grey: every donor in turn treated as if reunified, with West10 among its donors.",
              placebo_scaled_note("Right panel"))),
     mk("fig_ratios_a1", "figure", "ADH 2015 Fig. 5; ADH 2010 Fig. 8", "main",
        "Ratio of post- to pre-treatment RMSPE: West10 and the donors",
@@ -2306,9 +2300,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
        "New fixed assets by branch: West10, synthetic West10 and the donor mean",
        paste(note_a2, "Grey: unweighted mean of the 8 donors' log indices (as in ADH's",
              "Figure 1).")),
-    mk("fig_gap_a2", "figure", "ADH 2015 Fig. 3", "main",
-       "Gaps in new fixed assets by branch between West10 and synthetic West10", note_a2),
-    mk("fig_placebo_gaps_a2", "figure", "ADH 2010 Figs. 4 and 6", "main",
+    mk("fig_placebo_gaps_a2", "figure", "ADH 2010 Figs. 4 and 6; ADH 2015 Fig. 3", "main",
        "Placebo gaps by branch: each donor treated in turn",
        paste(note_a2, "Grey: every donor in turn treated as if reunified, with West10 among its donors.",
              placebo_scaled_note("Right column"))),
@@ -2461,11 +2453,17 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
               "plus total real GDP (index) as an additional matched series; the branches over ",
               "1970\\textendash 1988 with the 7 STAN donors other than Austria (no combined objective). ",
               "The headline (separate fits) is repeated in every column for reference.")),
+    mk("fig_ratios_a2_estimators", "figure", "ADH 2015 Fig. 5 across estimators", "appendix",
+       "Arm 2: ratio of post- to pre-treatment RMSPE under separate and multiple-outcome weights",
+       paste0("Post/pre RMSPE ratio of every unit, post-period 1989\\textendash 2002, for the designs of ",
+              "Figure \\ref{fig:arm2-estimators-gaps}: filled, West10; hollow, the 8 donors, each treated ",
+              "in turn and refitted with the same estimator. Rank: West10's rank among the 9 units, the ",
+              "permutation test's statistic (p = rank/9; smallest attainable p = 0.111). Multiple ",
+              "outcomes: ratios of the de-meaned fits; the total is reported with the branch weights, ",
+              "not fitted.")),
     mk("fig_path_a2_mo", "figure", "ADH 2015 Fig. 2 (multiple outcomes)", "appendix",
        "Multiple-outcome SCM (concatenated): West10 and synthetic West10 by branch",
        paste(note_mo, "Thin grey dashed: the headline's synthetic control (separate fits), for reference.")),
-    mk("fig_gap_a2_mo", "figure", "ADH 2015 Fig. 3 (multiple outcomes)", "appendix",
-       "Multiple-outcome SCM (concatenated): gaps by branch", note_mo),
     mk("fig_placebo_gaps_a2_mo", "figure", "ADH 2010 Figs. 4 and 6 (multiple outcomes)", "appendix",
        "Multiple-outcome SCM (concatenated): placebo gaps by branch",
        paste(note_mo, "Grey: every donor in turn treated as if reunified and refitted with the same",
@@ -2543,13 +2541,10 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
        a1_text("3-block design: real gross fixed capital formation, West10 and synthetic West10",
                "3-block design: real new fixed assets, West10 and synthetic West10"),
        paste(note_b3, "Thin grey dashed: the headline's synthetic control (full outcome path), for reference.")),
-    mk("fig_gap_a1_blocks3", "figure", "ADH 2015 Fig. 3 (3-block design)", "appendix",
-       "3-block design: gap between West10 and synthetic West10",
-       sprintf("%s Mean gap 1989\\textendash 2002: %s log points.", note_b3,
-               num(b3$fit$mean_post_gap, 2))),
     mk("fig_placebo_gaps_a1_blocks3", "figure", "ADH 2010 Figs. 4 and 6 (3-block design)", "appendix",
        "3-block design: placebo gaps",
-       paste(note_b3, "Grey: every donor in turn treated as if reunified and refitted with the same",
+       paste(note_b3, "Black: West10's gap; mean gap 1989\\textendash 2002:", num(b3$fit$mean_post_gap, 2),
+             "log points. Grey: every donor in turn treated as if reunified and refitted with the same",
              "design and V search, West10 among its donors.", placebo_scaled_note("Right panel"))),
     mk("fig_ratios_a1_blocks3", "figure", "ADH 2015 Fig. 5 (3-block design)", "appendix",
        "3-block design: ratio of post- to pre-treatment RMSPE",
@@ -2610,7 +2605,7 @@ write_catalogue_tex <- function(cat) {
                 sprintf("\\caption{%s%s}\\label{%s}", e$caption, tag, label),
                 if (nzchar(e$note)) c("\\begin{figurenotes}", e$note, "\\end{figurenotes}"),
                 "\\end{figure}", "\\clearpage")
-    } else if (e$id %in% c("tab_robustness_all", paste0("tab_robustness_all", sub_suffix))) {
+    } else if (e$id == "tab_robustness_all") {
       body <- c(body, sprintf("\\input{%s}", e$file), "\\clearpage")
     } else {
       body <- c(body, "\\begin{table}[!htbp]",
@@ -2682,7 +2677,6 @@ if (sys.nframe() == 0L) {
     oc <- h$spec$outcomes
     save_figure(fig_path(h, donor_mean = sfx %in% c("a1", "a2"), reference = refs[[sfx]]),
                 paste0("fig_path_", sfx), panel_height(oc))
-    save_figure(fig_gap(h), paste0("fig_gap_", sfx), panel_height(oc, single = 6.5, grid = 11))
     save_figure(fig_placebo_gaps(h), paste0("fig_placebo_gaps_", sfx),
                 if (length(oc) > 1L) 19 else 7)
     save_figure(fig_ratios(h), paste0("fig_ratios_", sfx), panel_height(oc, single = 8, grid = 13))
@@ -2710,23 +2704,17 @@ if (sys.nframe() == 0L) {
   tab_conformal(h1, h2)
   tab_blocks3()
   # The shorter reporting window (user decision 2026-11-07; the Revision-2005
-  # run only): the main result tables again over 1989-2002 (ids with
-  # `sub_suffix`), and `tab_windows`, which compares the windows. The window
-  # route must first reproduce the saved tests over the full post-period.
+  # run only): `tab_windows`, which compares the windows (the five tables
+  # repeated over 1989-2002 were dropped on 2026-11-15, user decision). The
+  # window route must first reproduce the saved tests over the full
+  # post-period.
   if (has_sub_window) {
     win <- sub_period_years()
-    for (h in c(list(h1, h2, b3), mo)) check_window_route(h)
+    for (h in list(h1, h2, b3)) check_window_route(h)
     h1w <- window_view(h1, win)
     h2w <- window_view(h2, win)
     b3w <- window_view(b3, win)
     rate1w <- window_rate(rate1, win)
-    robust_w <- window_robust(robust, win, list(gfcf_total = h1w, new_assets_branch = h2w))
-    res2w <- arm2_results(robust_w, window = win)
-    tab_arm2_estimators(res2w, arm2_runs[1:2], paste0("tab_arm2_estimators", sub_suffix))
-    tab_arm2_estimators(res2w, arm2_runs, paste0("tab_arm2_estimators_all", sub_suffix))
-    tab_robustness_a1(robust_w, h1w, rate1w, paste0("tab_robustness_a1", sub_suffix), window = win)
-    tab_robustness_a2(robust_w, h2w, paste0("tab_robustness_a2", sub_suffix))
-    tab_robustness_all(robust_w, window = TRUE)
     a1_group <- a1_text("Arm 1: GFCF", "Arm 1: new fixed assets")
     rate_label <- sprintf("Investment rate (pp of GDP), %s", sub(" \\+ covariates$", "", label_of(rate1$base)))
     tab_windows(c(
@@ -2763,6 +2751,9 @@ if (sys.nframe() == 0L) {
               "fig_arm2_estimators_gaps", 11.5)
   save_figure(fig_estimator_gaps(c(list(full_path = h2), mo), groups = mo_groups),
               "fig_arm2_estimators_gaps_all", 19)
+  # Permutation ratios of the same four designs (user request 2026-11-15).
+  save_figure(fig_ratios_estimators(c(list(full_path = h2), mo[mo_groups[[1]]])),
+              "fig_ratios_a2_estimators", 9)
   # Overview of the main designs (user request 2026-11-08; Revision-2005 run
   # only): this run's designs and, in arm 1, the earlier vintage's (default
   # run), each loaded with the full checks of load_run().
@@ -2802,22 +2793,8 @@ if (sys.nframe() == 0L) {
   })))
 
   cat_entries <- catalogue_entries(h1, h2, rate1, mo, b3, bd, sp)
-  # The shorter window's tables (since 2026-11-07): the same entries built
-  # from the windowed objects, relabelled, after the full-period robustness
-  # table; and `tab_windows`.
+  # `tab_windows` (since 2026-11-07), after the full robustness table.
   if (has_sub_window) {
-    twin_ids <- c("tab_arm2_estimators", "tab_arm2_estimators_all", "tab_robustness_a1",
-                  "tab_robustness_a2", "tab_robustness_all")
-    tw <- catalogue_entries(h1w, h2w, rate1w, mo, b3w, bd, sp)
-    tw <- tw[match(twin_ids, tw$id), ]
-    tw$id <- paste0(tw$id, sub_suffix)
-    tw$file <- file.path("tables", paste0(tw$id, ".tex"))
-    tw$proposed_place <- "appendix"
-    tw$caption <- ifelse(nzchar(tw$caption), paste0(to_sub(tw$caption), ", ", sub_tex_token), "")
-    tw$note <- to_sub(tw$note)
-    tw$note <- gsub("\\ref{tab:arm2-estimators}",
-                    paste0("\\ref{tab:arm2-estimators", gsub("_", "-", sub_suffix), "}"), tw$note,
-                    fixed = TRUE)
     late <- seq.int(report_sub_end_year + 1L, post_end_year)
     windows_entry <- data.frame(
       id = "tab_windows", kind = "table", file = file.path("tables", "tab_windows.tex"),
@@ -2835,8 +2812,7 @@ if (sys.nframe() == 0L) {
         "ADH (2015, 1990\\textendash 2003) and is the post-period of the analysis on the earlier ",
         "vintage."))
     at <- match("tab_robustness_all", cat_entries$id)
-    cat_entries <- rbind(cat_entries[seq_len(at), ], windows_entry, tw,
-                         cat_entries[-seq_len(at), ])
+    cat_entries <- rbind(cat_entries[seq_len(at), ], windows_entry, cat_entries[-seq_len(at), ])
   }
   # The overview figures first (since 2026-11-08; Revision-2005 run only).
   if (overview_items) cat_entries <- rbind(overview_entries(ov, h2, mo), cat_entries)
