@@ -2223,6 +2223,23 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
   - `run_all.R` parses.
   - No estimation ran; the pre-1989 holdout fit is unchanged.
 
+
+### Non-thesis figures removed from the pipeline (2026-11-15)
+
+*User: "At the moment, a bunch of other scripts still generate figures and tables that are not thought for the thesis ... what is the point?", then "Yes, remove them".*
+
+- **Why:** `14_`, `30_`, `35_` and `41_` still drew base-R quick-look figures from before `40_` existed: 452 tracked PNG/PDF files in both vintages, read by nothing. Some disagreed with the thesis versions: the `30_` placebo panels used ADH's 5x pre-MSPE filter, and the CWZ agriculture figure drew one line across a two-piece set. No `.tex` tables were written outside `40_` any more.
+- **Change:**
+  - Drawing code removed, about 390 lines: `30_` `draw_ratio_dotchart()`, `draw_placebo_gaps()`, `write_figure()` and the title helpers; `41_` `draw_cwz()`, so `41_` no longer sources `30_`; `35_` `draw_selection_gaps()`; `14_` `draw_seam_figure()`, `draw_seam_overview()`, `draw_concept_drift()`, `save_seam_figure()`.
+  - The scripts write the same CSVs as before. `in_plot_filter` stays in `permutation_ratios.csv`, where `40_` checks it.
+  - The 33 `Figures/` folders moved with `git mv` to `Archive/diagnostic_figures_2026-11-15/` (README there). Committed as `53a9c1a`.
+- **Checks [verified, 2026-11-15]:**
+  - Reruns all exited 0: `30_` for the twelve full runs of `run_all.R`, `41_` and `35_` in both vintages; `14_` for StaLa. The 73 result CSVs of `30_`, `41_` and `14_` are byte-identical to a snapshot taken before.
+  - `35_`: `selection_table.csv`, `selection_paths.csv`, `selection_weights.csv`, `selection_balance.csv` and `selection_fits.rds` are byte-identical. `selection.csv` differs only in its rule text, which now ends "then of the first listed" (the wording in the code since 2026-11-12). Selected designs, runners-up and validation RMSPEs are unchanged.
+  - `40_` in both vintages: every PNG, table and catalogue file is identical. The PDFs differ only by creation date and were restored.
+  - Run records (`input_manifest.csv`) no longer list the Tian et al. inputs, which were removed on 2026-11-10.
+  - The pre-1989 holdout fit is unchanged.
+
 ---
 
 ## 5. Donor exclusion rules
