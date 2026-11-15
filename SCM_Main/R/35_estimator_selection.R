@@ -56,8 +56,9 @@
 #                           with its specification; read by run_robustness.R
 #                           instead of fitting the same design again (since
 #                           2026-11-10)
-#   Figures/selection_gaps.{pdf,png}  training-fit gaps of all candidates
 #   input_manifest.csv, session_info.txt  run record (write_run_record())
+# (Until 2026-11-15 also Figures/selection_gaps.{pdf,png}; dropped, user
+# decision: thesis figures come from 40_outputs.R only.)
 #
 # The selection is made once per arm, on the volume index. Every robustness
 # variant, the investment rate included, is built on the selected candidate
@@ -221,38 +222,6 @@ pick_candidate <- function(table) {
   list(winner = if (length(preferred)) preferred[1L] else tied[1L], tied = tied)
 }
 
-#' Gaps of every candidate's training fit, one panel per arm; validation years
-#' right of the dotted line
-draw_selection_gaps <- function(paths, table) {
-  x <- paths[paths$sample == "training" & paths$year < first_treated_year, ]
-  arms_run <- unique(x$arm)
-  old <- graphics::par(mfrow = c(1L, length(arms_run)), mar = c(4, 4, 3, 1), oma = c(0, 0, 2, 0))
-  on.exit(graphics::par(old))
-  for (a in arms_run) {
-    g <- x[x$arm == a, ]
-    cands <- unique(g$candidate)
-    graphics::plot(NA, xlim = range(g$year), ylim = range(g$gap), xlab = "",
-                   ylab = paste0("gap (", table$gap_unit[table$arm == a][1L], ")"),
-                   main = paste(a, unique(g$outcome)), cex.main = 0.9)
-    graphics::abline(h = 0, col = "grey60")
-    graphics::abline(v = selection_cutoff - 0.5, lty = 3)
-    for (i in seq_along(cands)) {
-      y <- g[g$candidate == cands[i], ]
-      sel <- table$selected[table$arm == a & table$candidate == cands[i]]
-      graphics::lines(y$year, y$gap, lty = i, lwd = if (sel) 2.5 else 1.2)
-    }
-    labels <- vapply(cands, function(cn) {
-      r <- table[table$arm == a & table$candidate == cn, ]
-      sprintf("%s: validation RMSPE %.2f%s", cn, r$rmspe_validation, if (r$selected) " (selected)" else "")
-    }, "")
-    graphics::legend("bottomleft", legend = labels, lty = seq_along(cands),
-                     lwd = ifelse(grepl("selected", labels), 2.5, 1.2), cex = 0.7, bg = "white")
-  }
-  graphics::mtext(sprintf("Fit to %d, validation %d-%d (right of the dotted line)",
-                          selection_cutoff - 1L, selection_cutoff, first_treated_year - 1L),
-                  outer = TRUE, cex = 0.8)
-}
-
 if (sys.nframe() == 0L) {
   if (length(commandArgs(trailingOnly = TRUE))) stop("This script takes no arguments.", call. = FALSE)
   rel <- selection_rel()
@@ -290,14 +259,6 @@ if (sys.nframe() == 0L) {
   fits_file <- file.path(dir, "selection_fits.rds")
   assert_writable_target(fits_file)
   saveRDS(unlist(lapply(res, `[[`, "fits"), recursive = FALSE), fits_file)
-  files <- file.path(dir, "Figures", paste0("selection_gaps", c(".png", ".pdf")))
-  for (f in files) assert_writable_target(f)
-  dir.create(file.path(dir, "Figures"), recursive = TRUE, showWarnings = FALSE)
-  paths <- bind("paths")
-  grDevices::png(files[1], width = 12, height = 4.8, units = "in", res = 200)
-  tryCatch(draw_selection_gaps(paths, table), finally = grDevices::dev.off())
-  grDevices::pdf(files[2], width = 12, height = 4.8)
-  tryCatch(draw_selection_gaps(paths, table), finally = grDevices::dev.off())
   # Input manifest (MD5s) and sessionInfo() of this run.
   write_run_record(dir)
   print(table[c("arm", "candidate", "outcome_predictors_training", "rmspe_training",

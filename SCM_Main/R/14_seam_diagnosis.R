@@ -59,10 +59,6 @@
 #                         (seam), 1991/92, with the ordinary-year benchmark;
 #   seam_level_shift_1990_1991.csv  reporting table: one row per series with
 #                         the 1990/91 growth rates and level shift;
-#   Figures/seam_<series>.{pdf,png}  per series: index overlay 1970-2002, with
-#                         the 1990/91 level shift in the subtitle;
-#   Figures/seam_overview.{pdf,png}  seam level shift of every series against
-#                         its ordinary intervals;
 #   seam_price_check.csv  price-basis check of the headline
 #                         (`seam_price_check()`): StaLa GFCF and new
 #                         assets 1970-2002, real and nominal, implicit
@@ -84,10 +80,10 @@
 #                         Since 2026-10-24 rows for index points and log
 #                         points; the index headline's effect is set against
 #                         the row of the active index scale (01_ `index_scale`);
-#   Figures/concept_drift_index_rate.{pdf,png}  GFCF and new fixed assets,
-#                         West10 1970-2002, side by side as real indices
-#                         (1976-1978 = 100) and as rates (% of nominal GDP);
-#                         for the thesis appendix (user plan 2026-10-07).
+#   (Until 2026-11-15 also Figures/seam_<series>, seam_overview and
+#   concept_drift_index_rate (.pdf/.png); dropped, user decision: the thesis
+#   versions are 40_outputs.R's fig_seam_overlay, fig_seam_shifts and
+#   fig_concept_drift, drawn from the CSVs above.)
 #
 # Raw inputs are read only. Run from the repository root or from SCM_Main:
 #   Rscript SCM_Main/R/14_seam_diagnosis.R
@@ -342,46 +338,6 @@ seam_summary <- function(comparison) {
   out
 }
 
-# ---------------------------------------------------------------------------
-# Figures
-# ---------------------------------------------------------------------------
-
-seam_viz <- list(stala = "#2a78d6", vgrdl = "#eb6834", ink = "#1f1f1e",
-                 ink_secondary = "#5f5e5a", grid = "#ecebe7", seam = "#f1efe8",
-                 bar = "#b4b2a9", bar_seam = "#1f1f1e")
-
-seam_par <- function(mar = c(3.2, 4.2, 3.6, 1)) {
-  graphics::par(mar = mar, las = 1, cex.axis = 0.85, font.main = 1,
-                col.axis = seam_viz$ink_secondary, fg = seam_viz$ink_secondary)
-}
-
-#' Figure for one series: index overlay 1970-2002, 1990/91 level shift in the subtitle
-draw_seam_figure <- function(d, s, label) {
-  s <- s[s$is_seam, ]
-  seam_par()
-  yl <- range(c(d$stala_index, d$vgrdl_index))
-  yl[2] <- yl[2] + 0.25 * diff(yl)  # headroom for the legend
-  graphics::plot(NA, xlim = range(d$year), ylim = yl, xlab = "",
-                 ylab = "Index (1970-1989 mean = 100)", main = "", cex.lab = 0.85)
-  graphics::rect(seam_years[["from"]], yl[1] - 1e3, seam_years[["to"]], yl[2] + 1e3,
-                 col = seam_viz$seam, border = NA)
-  graphics::abline(h = pretty(yl), col = seam_viz$grid)
-  graphics::abline(h = 100, col = seam_viz$bar, lty = 3)
-  graphics::lines(d$year, d$vgrdl_index, col = seam_viz$vgrdl, lwd = 2, lty = 2)
-  graphics::lines(d$year, d$stala_index, col = seam_viz$stala, lwd = 2)
-  graphics::box(bty = "l")
-  graphics::mtext(paste0(label, ": West10 new fixed assets, nominal"), side = 3,
-                  line = 2.1, adj = 0, cex = 0.85, col = seam_viz$ink)
-  graphics::mtext(sprintf(paste0("current prices on both sides; shaded: seam 1990/91; ",
-                                 "level shift 1990/91 StaLa vs VGRdL: %+.2f%%"),
-                          s$level_shift_pct),
-                  side = 3, line = 0.5, adj = 0, cex = 0.7, col = seam_viz$ink_secondary)
-  graphics::legend("topleft", bty = "n", cex = 0.8, lwd = 2, lty = c(1, 2),
-                   col = c(seam_viz$stala, seam_viz$vgrdl), text.col = seam_viz$ink,
-                   legend = c("StaLa (backcast 2001 to 1990, BS2004 from 1991)",
-                              "VGRdL Revision 2005 (one vintage across 1990/91)"))
-}
-
 #' Reporting table: the 1990/91 level shift per series (one row each)
 seam_report_table <- function(summary) {
   s <- summary[summary$is_seam, ]
@@ -394,54 +350,6 @@ seam_report_table <- function(summary) {
     level_shift_1990_1991_pct = s$level_shift_pct,
     growth_factor_ratio_1990_1991 = s$growth_factor_ratio
   )
-}
-
-#' Overview: seam level shift of every series against its ordinary intervals
-draw_seam_overview <- function(comparison, summary) {
-  outcomes <- seam_outcomes$outcome
-  n <- length(outcomes)
-  ypos <- rev(seq_len(n))
-  shifts <- comparison$level_shift_pct[!is.na(comparison$level_shift_pct)]
-  xl <- range(c(shifts, 0))
-  seam_par(mar = c(4.2, 15, 4.2, 1))
-  graphics::plot(NA, xlim = xl, ylim = c(0.5, n + 0.5), yaxt = "n", xlab = "", ylab = "",
-                 main = "")
-  graphics::abline(v = pretty(xl), col = seam_viz$grid)
-  graphics::abline(v = 0, col = seam_viz$ink_secondary)
-  for (i in seq_len(n)) {
-    d <- comparison[comparison$outcome == outcomes[i], ]
-    s <- summary[summary$outcome == outcomes[i] & summary$is_seam, ]
-    band <- s$ordinary_mean_shift_pct + c(-2, 2) * s$ordinary_sd_shift_pct
-    graphics::segments(band[1], ypos[i], band[2], ypos[i], col = seam_viz$bar, lwd = 6,
-                       lend = 1)
-    ordinary <- d$level_shift_pct[d$interval %in% "ordinary"]
-    graphics::points(ordinary, rep(ypos[i], length(ordinary)), pch = "|",
-                     col = seam_viz$ink_secondary, cex = 0.8)
-    graphics::points(s$level_shift_pct, ypos[i], pch = 21, bg = seam_viz$bar_seam,
-                     col = "white", cex = 1.6, lwd = 1.5)
-  }
-  graphics::axis(2, at = ypos, labels = seam_outcomes$label, tick = FALSE, cex.axis = 0.8,
-                 col.axis = seam_viz$ink)
-  graphics::box(bty = "l")
-  graphics::mtext("Level shift StaLa vs VGRdL Revision 2005 (%), nominal", side = 1,
-                  line = 2.6, cex = 0.8, col = seam_viz$ink)
-  graphics::mtext("Seam 1990/91 against ordinary intervals, West10 new fixed assets",
-                  side = 3, line = 2.4, adj = 0, cex = 0.9, col = seam_viz$ink)
-  graphics::mtext(paste0("dot: 1990/91; ticks: ordinary intervals 1970/71-1989/90 and ",
-                         "1991/92-2001/02; grey band: ordinary mean +/- 2 SD"),
-                  side = 3, line = 0.8, adj = 0, cex = 0.7, col = seam_viz$ink_secondary)
-}
-
-save_seam_figure <- function(dir, name, draw, width = 11, height = 4.2) {
-  png_file <- file.path(dir, "Figures", paste0(name, ".png"))
-  pdf_file <- file.path(dir, "Figures", paste0(name, ".pdf"))
-  for (f in c(png_file, pdf_file)) assert_writable_target(f)
-  dir.create(dirname(png_file), recursive = TRUE, showWarnings = FALSE)
-  grDevices::png(png_file, width = width, height = height, units = "in", res = 200)
-  tryCatch(draw(), finally = grDevices::dev.off())
-  grDevices::pdf(pdf_file, width = width, height = height)
-  tryCatch(draw(), finally = grDevices::dev.off())
-  invisible(c(png_file, pdf_file))
 }
 
 # ---------------------------------------------------------------------------
@@ -592,54 +500,6 @@ seam_concept_drift <- function(price) {
   out
 }
 
-#' GFCF and new fixed assets, West10 1970-2002: real indices (1976-1978 =
-#' 100, the panels' normalization) and rates (% of nominal GDP), side by side
-#' (user plan 2026-10-07: appendix figure). Subtitles give the mean
-#' difference new assets minus GFCF before and after 1989 (`seam_concept_drift()`).
-draw_concept_drift <- function(price, drift) {
-  base <- price$year %in% 1976:1978
-  index_of <- function(x) 100 * x / mean(x[base])
-  panels <- list(
-    list(gfcf = index_of(price$gfcf_real_million_eur_1995),
-         na = index_of(price$new_assets_real_million_eur_1995),
-         ylab = "Index (real, 1976-1978 = 100)", title = "Index (real, 1995 prices)",
-         d = drift[drift$scale == "index", ][1L, ], unit = "index points"),
-    list(gfcf = 100 * price$gfcf_nominal_million_eur / price$gdp_nominal_million_eur,
-         na = 100 * price$new_assets_nominal_million_eur / price$gdp_nominal_million_eur,
-         ylab = "% of nominal GDP", title = "Rate (nominal investment / nominal GDP)",
-         d = drift[drift$scale == "rate", ][1L, ], unit = "pp of GDP")
-  )
-  old <- graphics::par(mfrow = c(1L, 2L), oma = c(0, 0, 1.6, 0))
-  on.exit(graphics::par(old))
-  for (k in seq_along(panels)) {
-    x <- panels[[k]]
-    seam_par(mar = c(3.2, 4.4, 3.6, 1))
-    yl <- range(c(x$gfcf, x$na))
-    yl[2] <- yl[2] + 0.18 * diff(yl)  # headroom for the legend
-    graphics::plot(NA, xlim = range(price$year), ylim = yl, xlab = "", ylab = x$ylab,
-                   main = "", cex.lab = 0.85)
-    if (k == 1L) {
-      graphics::rect(1975.5, yl[1] - 1e3, 1978.5, yl[2] + 1e3, col = seam_viz$seam, border = NA)
-    }
-    graphics::abline(h = pretty(yl), col = seam_viz$grid)
-    graphics::abline(v = first_treated_year - 0.5, col = seam_viz$bar, lty = 3)
-    graphics::lines(price$year, x$gfcf, col = seam_viz$stala, lwd = 2)
-    graphics::lines(price$year, x$na, col = seam_viz$vgrdl, lwd = 2, lty = 2)
-    graphics::box(bty = "l")
-    graphics::mtext(x$title, side = 3, line = 2.1, adj = 0, cex = 0.85, col = seam_viz$ink)
-    graphics::mtext(sprintf("new assets minus GFCF: mean %.2f (1976-1988), %.2f (1989-2002) %s",
-                            x$d$mean_1976_1988, x$d$mean_1989_2002, x$unit),
-                    side = 3, line = 0.5, adj = 0, cex = 0.7, col = seam_viz$ink_secondary)
-    graphics::legend("topleft", bty = "n", cex = 0.8, lwd = 2, lty = c(1, 2),
-                     col = c(seam_viz$stala, seam_viz$vgrdl), text.col = seam_viz$ink,
-                     legend = c("GFCF (arm 1; what the donors report)",
-                                "New fixed assets (arm-2 treated series)"))
-  }
-  graphics::mtext(paste("West10, StaLa (ESVG 1995 before Revision 2005); dotted line: first treated year 1989;",
-                        "shaded: index base 1976-1978"),
-                  side = 3, outer = TRUE, line = 0.3, adj = 0, cex = 0.7, col = seam_viz$ink_secondary)
-}
-
 #' Run the seam diagnosis for all series and write the outputs to Output/diagnostics/seam
 run_seam_diagnosis <- function(outcomes = seam_outcomes) {
   assert_outputs_writable(file.path("Output", "diagnostics", "seam"))
@@ -675,21 +535,10 @@ run_seam_diagnosis <- function(outcomes = seam_outcomes) {
   write_csv_file(summary, file.path(dir, "seam_summary.csv"))
   report <- seam_report_table(summary)
   write_csv_file(report, file.path(dir, "seam_level_shift_1990_1991.csv"))
-  for (i in seq_len(nrow(outcomes))) {
-    o <- outcomes$outcome[i]
-    save_seam_figure(dir, paste0("seam_", o), function() {
-      draw_seam_figure(comparison[comparison$outcome == o, ], summary[summary$outcome == o, ],
-                       outcomes$label[i])
-    }, width = 7.5, height = 4.8)
-  }
-  save_seam_figure(dir, "seam_overview", function() draw_seam_overview(comparison, summary),
-                   width = 10, height = 4.2)
   price <- seam_price_check()
   write_csv_file(price, file.path(dir, "seam_price_check.csv"))
   drift <- seam_concept_drift(price)
   write_csv_file(drift, file.path(dir, "seam_concept_drift.csv"))
-  save_seam_figure(dir, "concept_drift_index_rate", function() draw_concept_drift(price, drift),
-                   width = 11, height = 4.6)
 
   message(sprintf("VGRdL checks: Land sums max. %.3g / %.3g, 1991 overlap max. |%.4f| million EUR.",
                   max(checks$hist_land_sum), max(checks$post_land_sum),

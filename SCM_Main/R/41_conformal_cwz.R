@@ -41,8 +41,9 @@
 #                      treated, synthetic, gap, per-year p-value, interval
 #   cwz_summary.csv    one row per outcome and run: joint p-values, years
 #                      rejected, smallest attainable p, checks
-#   Figures/cwz_conformal_<outcome>.{pdf,png}  main fit and in-time placebo
 #   input_manifest.csv, session_info.txt        run record
+# (Until 2026-11-15 also Figures/cwz_conformal_<outcome>.{pdf,png}; dropped,
+# user decision: thesis figures come from 40_outputs.R only.)
 #
 # Run from the repository root (a few minutes; refits the main and in-time
 # fits), with variant ids as arguments (default: `selected`, the headline of
@@ -54,13 +55,13 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
   source(file.path(dirname(script), "00_setup.R"))
   for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
-              "12_data_covariates.R", "13_build_panel.R", "20_est_synth.R", "30_inference.R")) {
+              "12_data_covariates.R", "13_build_panel.R", "20_est_synth.R")) {
     source_module(f)
   }
 }
-if (!exists("fit_synth") || !exists("write_figure")) {
-  stop("Source R/00_setup.R, 01_, 13_, 20_est_synth.R and 30_inference.R before ",
-       "R/41_conformal_cwz.R.", call. = FALSE)
+if (!exists("fit_synth")) {
+  stop("Source R/00_setup.R, 01_, 13_ and 20_est_synth.R before R/41_conformal_cwz.R.",
+       call. = FALSE)
 }
 check_packages("scinference")
 
@@ -180,42 +181,6 @@ cwz_inference <- function(fit, spec, run) {
   list(rows = rows, summary = summary)
 }
 
-#' Figure: effect with CWZ intervals, main fit (left) and in-time placebo
-#' (right)
-draw_cwz <- function(rows, summary, spec, outcome) {
-  old <- graphics::par(mfrow = c(1L, 2L), mar = c(4, 4, 3, 1), oma = c(2, 0, 2, 0))
-  on.exit(graphics::par(old))
-  for (run in c("main", "in_time")) {
-    r <- rows[rows$run == run, ]
-    s <- summary[summary$run == run, ]
-    p <- r$period == "post"
-    finite_cwz <- all(is.finite(r$cwz_lower[p]))
-    ylim <- range(c(0, r$gap, if (finite_cwz) c(r$cwz_lower[p], r$cwz_upper[p])))
-    graphics::plot(NA, xlim = range(r$year), ylim = ylim, xlab = "",
-                   ylab = paste("gap,", gap_unit(spec)),
-                   main = sprintf("%s: joint p (moving block) %.3f\nCWZ %s",
-                                  if (run == "main") "Main fit" else "In-time placebo", s$p_joint_mb,
-                                  if (finite_cwz) sprintf("%d of %d years rejected", s$years_rejected, s$T1)
-                                  else sprintf("intervals infinite (T0 = %d)", s$T0)),
-                   cex.main = 0.8)
-    graphics::abline(h = 0, col = "grey50")
-    graphics::abline(v = s$first_treated_year - 0.5, lty = 3)
-    graphics::lines(r$year, r$gap, lwd = 2)
-    if (finite_cwz) {
-      graphics::arrows(r$year[p], r$cwz_lower[p], r$year[p], r$cwz_upper[p], angle = 90, code = 3,
-                       length = 0.03, col = "firebrick")
-    }
-  }
-  graphics::par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
-  graphics::plot(0, 0, type = "n", bty = "n", xaxt = "n", yaxt = "n")
-  graphics::legend("bottom", c("gap (West10 - synthetic)", "CWZ interval (scinference)"),
-                   lty = c(1, 1), lwd = c(2, 1), col = c("black", "firebrick"), horiz = TRUE,
-                   bty = "n", cex = 0.75)
-  graphics::mtext(sprintf("Arm %d | %s | %s | %d%% level", arms[[spec$arm]]$number, outcome,
-                          spec$variant_id, round(100 * (1 - spec$inference$conformal_alpha))),
-                  side = 3, line = -1.5, cex = 0.8)
-}
-
 if (sys.nframe() == 0L) {
   args <- commandArgs(trailingOnly = TRUE)
   targets <- run_targets(if (length(args)) args else "selected")
@@ -255,17 +220,11 @@ if (sys.nframe() == 0L) {
     dir <- file.path(scm_root, rel)
     # Only this script's files: the folder also holds the outputs of 30_.
     assert_outputs_writable(file.path(rel, c(
-      "cwz_conformal.csv", "cwz_summary.csv", "input_manifest.csv", "session_info.txt",
-      file.path("Figures", paste0("cwz_conformal_", rep(spec$outcomes, each = 2L), c(".png", ".pdf")))
+      "cwz_conformal.csv", "cwz_summary.csv", "input_manifest.csv", "session_info.txt"
     )))
     both <- list(rows = bind("rows"), summary = bind("summary"))
     write_csv_file(both$rows, file.path(dir, "cwz_conformal.csv"))
     write_csv_file(both$summary, file.path(dir, "cwz_summary.csv"))
-    for (o in spec$outcomes) {
-      write_figure(function() draw_cwz(both$rows[both$rows$outcome == o, ],
-                                       both$summary[both$summary$outcome == o, ], spec, o),
-                   file.path(dir, "Figures", paste0("cwz_conformal_", o)), width = 11, height = 5)
-    }
     write_run_record(dir)
     out[[spec$output_dir]] <- cbind(arm = arm, both$summary)
   }

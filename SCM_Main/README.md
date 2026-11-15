@@ -2451,7 +2451,7 @@ SCM_Main/
 └── Output/
     ├── gfcf_total/<variant>/ # run_headline.R (full_path, blocks3, spill_trade, rate; two_avg removed 2026-10-06): fit.csv, weights.csv (ADH Table 1), balance.csv (ADH Table 2),
     │                         #   v.csv, paths.csv (main, in-time, in-space, LOO; default and optimum path),
-    │                         #   specification.rds, run record; inference/ (30_: permutation tables, figures)
+    │                         #   specification.rds, run record; inference/ (30_: permutation tables; base-R figures until 2026-11-15, archived)
     ├── new_assets_branch/<variant>/  # the same, one block per outcome
     ├── diagnostics/          # seam diagnosis, holdout_mo (42_), holdout_spill_trade (44_); optimizer and holdout outputs archived 2026-10-06; mo (45_), log_index (47_, archived script), backdate (48_), vintage (49_)
     ├── selection/            # 35_: selection_table.csv, selection.csv (selected candidate and runner-up), selection_fits.rds (full-period fits of every candidate, read by run_robustness.R; 2026-11-10); search_check.csv archived 2026-11-08, rate/ archived 2026-11-10
