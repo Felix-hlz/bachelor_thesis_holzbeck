@@ -2207,6 +2207,22 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
   - Both `catalogue.pdf` recompiled with latexmk: 0 errors, 0 undefined references. The 6 overfull boxes in the Revision-2005 balance-table headers were already there before.
   - No estimation ran, so the pre-1989 holdout fit is unchanged.
 
+### `46_` retired (2026-11-15)
+
+*User: "Now retire 46_ and move its holdout check".*
+
+- **Why:** `46_arm2_comparison_tables.R` was a second writer of final tables next to `40_`. Its six arm-2 tables (plain tabular, effects in % of the synthetic control) overlap `40_`'s `tab_arm2_*` tables (log points, thesis style). `40_` used only its `holdout.csv`, as a cross-check.
+- **Moved check:** `40_` `tab_arm2_fit()` now compares, for all nine arm-2 runs, the total holdout RMSPE and the RMSPE pooled over the branches (root mean of the squared branch RMSPEs from `holdout_mo_fits.csv`) with `42_`'s `holdout_mo_summary.csv` (`rmspe_validation_main`, `rmspe_validation_branches_pooled`, `main_outcome` = total). This is `46_`'s own check (pooled vs `42_` summary) without the intermediate copy. It now covers nine runs instead of seven.
+  - Before the change, `46_`'s `holdout.csv` equalled the `42_` summary for its seven runs in both vintages (checked to 1e-9).
+  - `46_`'s second check (main gaps in `paths.csv` vs the robustness table) is already covered: `40_` checks the mean gaps against `fit.csv` and `robustness_table.csv`.
+- **Moved to `Archive/output_trim_2026-11-15/`** with `git mv`, nothing deleted: the script and `Output/tables/arm2_estimator_comparison/` of both vintages. The emptied `Output/tables/` folders are still there locally.
+- **Removed from the run:** `run_all.R` no longer runs `46_`. Also updated: `HANDIN.md` (script table), the code-structure tree (§7) and the `01_` comment on the readers of saved runs.
+- **Checks [verified, 2026-11-15]:**
+  - `40_` rerun in both vintages, exit 0, all checks pass; StaLa 33 figures and 22 tables, Revision 2005 32 and 23.
+  - Every PNG, table and catalogue file is byte-identical to commit `71762e1`. The figure PDFs differ only in their creation date and the resulting xref offsets (decompressed streams compared) and were restored from git.
+  - `run_all.R` parses.
+  - No estimation ran; the pre-1989 holdout fit is unchanged.
+
 ---
 
 ## 5. Donor exclusion rules
@@ -2422,7 +2438,7 @@ SCM_Main/
 │   ├── (43_common_weights.R) # arm-2 branches with the total's weights, Born et al. 2019 (done 2026-10-06); archived 2026-11-10 to Archive/simplification_2026-11-10/
 │   ├── 44_spill_trade_holdout.R # spill_trade and headline fitted to 1983, held out 1984-1988 (done 2026-10-06)
 │   ├── 45_mo_diagnostics.R   # MO balance tables and Sun et al. low-rank diagnostics to Output/diagnostics/mo/ (done 2026-10-08)
-│   ├── 46_arm2_comparison_tables.R # appendix tables of the arm-2 estimator comparison (.csv/.tex) to Output/tables/arm2_estimator_comparison/ (done 2026-10-08)
+│   ├── (46_arm2_comparison_tables.R) # appendix tables of the arm-2 estimator comparison (.csv/.tex) to Output/tables/arm2_estimator_comparison/ (done 2026-10-08); retired 2026-11-15 to Archive/output_trim_2026-11-15/ with its outputs (40_'s tab_arm2_* replace it)
 │   ├── (47_log_index_check.R) # headlines refitted on a log index, compared with the index (done 2026-10-09); moved to Archive/level_index_2026-10-24/R/ on 2026-10-24 (user request; level-index code only), outputs kept in Output/diagnostics/log_index/
 │   ├── 48_backdate.R         # backdated fits (placebo date 1984) carried through 2002, for the combined in-time/backdating figures (done 2026-10-28) -> Output/diagnostics/backdate/
 │   ├── (49_vintage_check.R)  # headlines refitted with West10 from VGRdL Revision 2005; OECD's German series against both vintages (done 2026-11-04); archived 2026-11-10 with Output/diagnostics/vintage/
@@ -2439,7 +2455,7 @@ SCM_Main/
     ├── new_assets_branch/<variant>/  # the same, one block per outcome
     ├── diagnostics/          # seam diagnosis, holdout_mo (42_), holdout_spill_trade (44_); optimizer and holdout outputs archived 2026-10-06; mo (45_), log_index (47_, archived script), backdate (48_), vintage (49_)
     ├── selection/            # 35_: selection_table.csv, selection.csv (selected candidate and runner-up), selection_fits.rds (full-period fits of every candidate, read by run_robustness.R; 2026-11-10); search_check.csv archived 2026-11-08, rate/ archived 2026-11-10
-    ├── tables/               # 46_: arm2_estimator_comparison/ (.csv/.tex)
+    ├── (tables/)             # 46_: arm2_estimator_comparison/ (.csv/.tex); archived 2026-11-15 with 46_
     ├── (covariates_adh/)     # runs with SCM_COVARIATES=adh; switch retired and folder archived 2026-11-10
     ├── vintage_rev2005/      # the same structure for the Revision-2005 run (SCM_TREATED_VINTAGE=rev2005, since 2026-11-04)
     ├── summary/              # run_robustness.R: robustness_table.csv, robustness_weights.csv, robustness_paths.csv, run record; robustness_<arm>-<candidate>_.../ for a non-selected base (§2.1)

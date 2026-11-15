@@ -1840,13 +1840,18 @@ tab_arm2_fit <- function(res) {
     }, 0)
     c(pre, holdout_total = val[[1]], holdout_branches = sqrt(mean(val[-1]^2)))
   }))
-  # The seven runs of 46_ must agree with its holdout table.
-  ref <- read_out("tables", "arm2_estimator_comparison", "holdout.csv",
-                  required = c("run", "new_assets_total", "branches_pooled"))
-  common <- intersect(rr, ref$run)
-  check(close_to(value[common, "holdout_total"], ref$new_assets_total[match(common, ref$run)]) &&
-          close_to(value[common, "holdout_branches"], ref$branches_pooled[match(common, ref$run)]),
-        "arm-2 holdout differs from 46_'s holdout.csv.")
+  # Every run must agree with 42_'s summary, which pools the branch gaps
+  # directly (since 2026-11-15; until then the check ran against the copy in
+  # 46_'s holdout.csv, seven runs; 46_ retired, user decision).
+  ref <- read_out("diagnostics", "holdout_mo", "holdout_mo_summary.csv",
+                  required = c("arm", "run", "main_outcome", "rmspe_validation_main",
+                               "rmspe_validation_branches_pooled"))
+  ref <- ref[ref$arm == "new_assets_branch", ]
+  i <- match(rr, ref$run)
+  check(!anyNA(i) && all(ref$main_outcome[i] == "new_assets_total") &&
+          close_to(value[, "holdout_total"], ref$rmspe_validation_main[i]) &&
+          close_to(value[, "holdout_branches"], ref$rmspe_validation_branches_pooled[i]),
+        "arm-2 holdout differs from 42_'s holdout_mo_summary.csv.")
   cells <- apply(value, 2, num, digits = 2)
   cells <- matrix(cells, nrow = length(rr))
   tex <- tblr_body(c("Pre-RMSPE\ntotal", "Pre-RMSPE\nagric.", "Pre-RMSPE\nprod. ind.",

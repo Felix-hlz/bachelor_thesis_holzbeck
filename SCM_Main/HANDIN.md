@@ -115,7 +115,7 @@ the top of `run_all.R` (or the environment variable `SCM_SD_BAND=FALSE` for
 | Conformal inference | `R/41_conformal_cwz.R` |
 | Holdouts and multiple-outcome diagnostics | `R/42_`, `R/44_`, `R/45_` |
 | Robustness table | `run_robustness.R` |
-| Arm-2 comparison tables, backdated fits | `R/46_`, `R/48_` |
+| Backdated fits | `R/48_` |
 | Thesis figures and tables | `R/40_outputs.R` |
 
 Shared code: `R/00_setup.R` (paths, packages, seed, helpers),

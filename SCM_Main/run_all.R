@@ -24,7 +24,8 @@
 #               complement, and the eight arm-2 multiple-outcome designs
 #   checks      14_ seam diagnosis (StaLa only), 41_ conformal inference,
 #               42_, 44_, 45_ holdouts and multiple-outcome diagnostics,
-#               run_robustness.R, 46_ arm-2 tables, 48_ backdated fits
+#               run_robustness.R, 48_ backdated fits (46_, the arm-2
+#               comparison tables, retired 2026-11-15: 40_ writes them)
 #   outputs     40_ figures and tables for the thesis
 # No variant is run on a design that the selection did not pick (user decision
 # 2026-11-10); the complement gets its own full run only.
@@ -75,7 +76,6 @@ steps_of <- function(vintage) {
     list("R/44_spill_trade_holdout.R"),
     list("R/45_mo_diagnostics.R"),
     list("run_robustness.R"),
-    list("R/46_arm2_comparison_tables.R"),
     list("R/48_backdate.R"),
     list("R/40_outputs.R")
   ))

@@ -1665,7 +1665,7 @@ saved_specification_fields <- c(
 
 #' Stop unless a run's saved outputs belong to `spec`
 #'
-#' The readers of saved runs (30_, 40_, 46_, 14_) rebuild the specification
+#' The readers of saved runs (30_, 40_, 14_; 46_ until 2026-11-15) rebuild the specification
 #' from the current settings. Since 2026-11-01 (external code review) they
 #' compare it with the snapshot that run_headline.R saves next to the outputs
 #' (`specification.rds`), so that results are not read under other settings,
