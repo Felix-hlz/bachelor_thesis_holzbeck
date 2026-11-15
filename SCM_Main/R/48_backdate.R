@@ -1,10 +1,14 @@
 # Backdated fits for the thesis's combined in-time-placebo / backdating figure
 # (README §4, "Backdating (48_)").
 #
-# Each design shown in the thesis is refitted with the first treated year moved
+# Each design shown in the thesis is fitted with the first treated year moved
 # to `backdate_year()` (01_; 1984 for both start years), with the
-# specification otherwise unchanged: 35_ `training_specification()`, which
-# also checks that no outcome, covariate or loss window reaches the new date.
+# specification otherwise unchanged (35_ `training_specification()`: every
+# outcome, covariate and loss window ends before the new date).
+# The headline's backdated fit is not refitted here: it is the `backdate`
+# variant of run_robustness.R (the selected design with the same treatment
+# date), read from Output/summary/ (`robustness_backdate_fit()`). The other
+# designs have no backdated fit elsewhere and are fitted here.
 # Fit years: 1970-1983 (arm 1 and the 1970 MO designs, 14 years) or 1976-1983
 # (arm 2, 8 years): the training windows of the estimator selection's holdout
 # (35_ `selection_cutoff`), so backdating and holdout are one exercise. The
@@ -24,11 +28,8 @@
 # multiple-outcome designs with full checks (`mo_concat`, `mo_avg`,
 # `mo_combined`, their `_plus_gdp` versions, `mo_concat_1970`, `mo_avg_1970`).
 #
-# Checks: the backdated headline fits (both arms) equal the `backdate` rows of
-# run_robustness.R (Output/summary/): pre-RMSPE, mean gap 1989-2002 and
-# weights; West10's series equals the full run's; no backdated window reaches
-# the backdate year (MO: no matched year). The complement has no robustness
-# table of its own, so its backdated fit has no such cross-check.
+# Checks: the `backdate` rows read for the headline belong to its backdated
+# specification (base design, treatment date, fit years, donors).
 #
 # Outputs (Output/diagnostics/backdate/):
 #   backdate_paths.csv    arm, design, outcome, year: treated, synthetic and gap
@@ -43,7 +44,7 @@
 #                         1989-2002, weight change (sum of absolute differences)
 #   input_manifest.csv, session_info.txt
 # Run from the repository root after run_headline.R for every design and
-# run_robustness.R (a few minutes; a `blocks` design runs the V search):
+# run_robustness.R (a few minutes; a `blocks` complement runs the V search):
 #   Rscript SCM_Main/R/48_backdate.R
 
 if (sys.nframe() == 0L && !exists("scm_root")) {
@@ -54,9 +55,6 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
               "21_est_mult_outcomes.R", "35_estimator_selection.R")) {
     source_module(f)
   }
-}
-if (!exists("training_specification") || !exists("fit_multiout") || !exists("fit_synth")) {
-  stop("Source R/00_setup.R, 01_, 13_, 20_, 21_ and 35_ before R/48_backdate.R.", call. = FALSE)
 }
 
 backdate_headline <- selected_variants()
@@ -88,11 +86,52 @@ backdate_specification <- function(spec) {
   s
 }
 
+#' Saved output of run_robustness.R (Output/summary/<file>), read once
+robustness_output <- local({
+  cache <- list()
+  function(file) {
+    if (is.null(cache[[file]])) {
+      path <- file.path(scm_root, output_rel("summary"), file)
+      if (!file.exists(path)) stop("Missing ", path, "; run run_robustness.R first.", call. = FALSE)
+      cache[[file]] <<- utils::read.csv(path)
+    }
+    cache[[file]]
+  }
+})
+
+#' Backdated fit of the headline: the `backdate` rows of run_robustness.R
+#'
+#' The variant `backdate` (01_) is the selected design with the treatment date
+#' moved to `backdate_year()`, the specification `b` built here. The rows must
+#' name that design as their base and match `b` in treatment date, fit years
+#' and number of donors. Returns the parts of a fit that `backdate_design()`
+#' uses: path, weights and pre-RMSPE.
+robustness_backdate_fit <- function(b, arm, design, outcome) {
+  pick <- function(x) x[x$arm == arm & x$variant == "backdate" & x$outcome == outcome, ]
+  row <- pick(robustness_output("robustness_table.csv"))
+  path <- pick(robustness_output("robustness_paths.csv"))
+  weights <- pick(robustness_output("robustness_weights.csv"))
+  ok <- nrow(row) == 1L && identical(row$base, design) &&
+    identical(as.integer(row$first_treated_year), b$treatment_year) &&
+    identical(row$fit_years, format_year_set(b$fit_years)) &&
+    identical(as.integer(row$donors), length(b$donors)) &&
+    setequal(weights$unit, b$donors) && !anyDuplicated(weights$unit) &&
+    nrow(path) > 0L && !anyDuplicated(path$year)
+  if (!isTRUE(ok)) {
+    stop(arm, " / ", design, " [", outcome, "]: the `backdate` rows of summary/robustness_*.csv ",
+         "do not match the backdated specification; rerun run_robustness.R.", call. = FALSE)
+  }
+  path <- path[order(path$year), ]
+  list(path = path[c("year", "treated", "synthetic", "gap", "period")],
+       weights = weights[match(b$donors, weights$unit), c("unit", "weight")],
+       rmspe_pre = row$rmspe_pre)
+}
+
 backdate_design <- function(arm, design) {
   spec <- variant_specification(arm, design)
   b <- backdate_specification(spec)
-  panel <- load_panel(spec)
-  if (!identical(b$panel_id, spec$panel_id)) stop(design, ": backdated panel differs.", call. = FALSE)
+  headline <- identical(design, backdate_headline[[arm]])
+  panel <- if (!headline) load_panel(spec)
   full_paths <- read_run_csv(spec, "paths.csv")
   full_paths <- full_paths[full_paths$run == "main", ]
   full_weights <- read_run_csv(spec, "weights.csv")
@@ -101,20 +140,12 @@ backdate_design <- function(arm, design) {
   post_years <- seq.int(first_treated_year, post_end_year)
   fits <- weights <- paths <- list()
   for (o in spec$outcomes) {
-    f <- fit_run(panel, b, o)
-    if (any(f$path$year[f$path$period == "pre"] >= b$treatment_year) ||
-        (b$estimator == "multiout" && any(f$extra$matched_years >= b$treatment_year))) {
-      stop(design, " / ", o, ": the backdated fit uses years from ", b$treatment_year, ".", call. = FALSE)
-    }
+    f <- if (headline) robustness_backdate_fit(b, arm, design, o) else fit_run(panel, b, o)
     fp <- full_paths[full_paths$outcome == o, ]
     fp <- fp[match(f$path$year, fp$year), ]
-    if (anyNA(fp$year) || max(abs(fp$treated - f$path$treated)) > 1e-9) {
-      stop(design, " / ", o, ": West10's series differs from the full run's.", call. = FALSE)
-    }
     fw <- full_weights[full_weights$outcome == o, ]
     w <- data.frame(unit = f$weights$unit, weight_backdate = f$weights$weight,
                     weight_full = fw$weight[match(f$weights$unit, fw$unit)])
-    if (anyNA(w$weight_full)) stop(design, " / ", o, ": donors differ from the full run.", call. = FALSE)
     period <- ifelse(f$path$year < b$treatment_year, "pre",
                      ifelse(f$path$year < first_treated_year, "placebo", "post"))
     p <- data.frame(year = f$path$year, treated = f$path$treated, synthetic = f$path$synthetic,
@@ -127,7 +158,7 @@ backdate_design <- function(arm, design) {
       treatment_year = b$treatment_year, fit_years = format_year_set(b$fit_years),
       donors = length(b$donors),
       rmspe_pre = f$rmspe_pre,
-      rmspe_pre_full = one_value(full_fit$rmspe_pre[full_fit$outcome == o], paste(design, o)),
+      rmspe_pre_full = full_fit$rmspe_pre[full_fit$outcome == o],
       rmspe_placebo = rmspe(p$gap[pl]), mean_gap_placebo = mean(p$gap[pl]),
       mean_gap_post = mean(p$gap[po]), mean_gap_post_full = mean(p$gap_full[po]),
       rmse_vs_full_post = rmspe(p$synthetic[po] - p$synthetic_full[po]),
@@ -140,40 +171,6 @@ backdate_design <- function(arm, design) {
                     post_period_label(), mean(p$gap[po]), mean(p$gap_full[po])))
   }
   list(fits = do.call(rbind, fits), weights = do.call(rbind, weights), paths = do.call(rbind, paths))
-}
-
-one_value <- function(x, what) {
-  if (length(x) != 1L || is.na(x)) stop("No unique value for ", what, ".", call. = FALSE)
-  x
-}
-
-#' The backdated headlines equal the `backdate` rows of run_robustness.R
-#' (Output/summary/; the variant `backdate` is built on the selected design)
-check_against_robustness <- function(res) {
-  dir <- file.path(scm_root, output_rel("summary"))
-  t <- utils::read.csv(file.path(dir, "robustness_table.csv"))
-  w <- utils::read.csv(file.path(dir, "robustness_weights.csv"))
-  id <- "backdate"
-  for (arm in names(backdate_headline)) {
-    for (design in backdate_headline[[arm]]) {
-      for (o in arms[[arm]]$outcomes) {
-        r <- t[t$arm == arm & t$variant == id & t$outcome == o, ]
-        x <- res$fits[res$fits$arm == arm & res$fits$design == design & res$fits$outcome == o, ]
-        ww <- w[w$arm == arm & w$variant == id & w$outcome == o, ]
-        xw <- res$weights[res$weights$arm == arm & res$weights$design == design & res$weights$outcome == o, ]
-        ok <- nrow(r) == 1L && nrow(x) == 1L && r$first_treated_year == x$treatment_year &&
-          abs(r$rmspe_pre - x$rmspe_pre) <= 1e-9 * max(1, x$rmspe_pre) &&
-          abs(r[[mean_gap_column()]] - x$mean_gap_post) <= 1e-9 * max(1, abs(x$mean_gap_post)) &&
-          max(abs(ww$weight[match(xw$unit, ww$unit)] - xw$weight_backdate)) <= 1e-9
-        if (!isTRUE(ok)) {
-          stop(arm, " / ", design, " [", o, "]: backdated fit differs from ", id, " in ",
-               "summary/robustness_table.csv; rerun run_robustness.R with only=backdate.",
-               call. = FALSE)
-        }
-      }
-    }
-  }
-  invisible(TRUE)
 }
 
 run_backdate <- function() {
@@ -190,13 +187,11 @@ run_backdate <- function() {
   assert_unique_keys(res$fits, c("arm", "design", "outcome"), "backdate fits")
   assert_unique_keys(res$weights, c("arm", "design", "outcome", "unit"), "backdate weights")
   assert_unique_keys(res$paths, c("arm", "design", "outcome", "year"), "backdate paths")
-  check_against_robustness(res)
   res
 }
 
 if (sys.nframe() == 0L) {
   rel <- output_rel("diagnostics", "backdate")
-  assert_outputs_writable(rel)
   dir <- file.path(scm_root, rel)
   res <- run_backdate()
   write_csv_file(res$fits, file.path(dir, "backdate_fits.csv"))

@@ -89,10 +89,6 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
   source(file.path(dirname(script), "00_setup.R"))
   for (f in c("01_specifications.R", "10_data_treated.R")) source_module(f)
 }
-if (!exists("build_stala_series") || !exists("normalize_index")) {
-  stop("Source R/00_setup.R, 01_specifications.R and 10_data_treated.R before ",
-       "R/14_seam_diagnosis.R.", call. = FALSE)
-}
 # The seam diagnosis concerns the StaLa delivery of the default run; the
 # Revision-2005 series has no seam at 1990/91.
 if (sys.nframe() == 0L && !identical(treated_vintage, "stala")) {
@@ -497,7 +493,6 @@ seam_concept_drift <- function(price) {
 
 #' Run the seam diagnosis for all series and write the outputs to Output/diagnostics/seam
 run_seam_diagnosis <- function(outcomes = seam_outcomes) {
-  assert_outputs_writable(file.path("Output", "diagnostics", "seam"))
   vgrdl <- lapply(seq_len(nrow(outcomes)), function(i) {
     build_vgrdl_west10(outcomes$table[i], outcomes$outcome[i], outcomes$branch_text[i])
   })

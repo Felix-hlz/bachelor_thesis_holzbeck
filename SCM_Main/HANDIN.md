@@ -42,7 +42,16 @@ run, VGRdL total new fixed assets in the Revision-2005 run (`R/10_data_treated.R
 ## Requirements
 
 - R 4.4.3 with the package versions in `../renv.lock`: open the project
-  (`Bachelor_Thesis_Holzbeck.Rproj`) and run `renv::restore()`.
+  (`Bachelor_Thesis_Holzbeck.Rproj`) and run `renv::restore()`. This installs
+  the packages into a project library; packages installed elsewhere on the
+  machine are neither used nor changed.
+- Three packages come from GitHub, so the restore needs access to GitHub:
+  `Synth` 1.2-0 (`j-hai/Synth`, commit `b3e2eaa`), `augsynth` and
+  `scinference`. Synth must be 1.2-0, not the CRAN release 1.1-10: its
+  `synth()` gives the same results, but only 1.2-0 has `synth_placebos()` and
+  `synth_mspe_test()`, which run the permutation test. `R/00_setup.R` stops
+  with a message if an older Synth is loaded. If `scinference` fails to
+  install, see README §3 ("Installing `scinference`").
 - For the full run: the input data in `Data/Raw/` and `Data/External/`
   (read-only; never changed by the code; not in the repository). Derived
   panels are written to `Data/Prepared/`.

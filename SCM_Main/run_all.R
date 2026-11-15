@@ -52,7 +52,7 @@ scm_main <- dirname(normalizePath(script))
 setwd(dirname(scm_main))
 rscript <- file.path(R.home("bin"), "Rscript")
 
-multiple_outcome <- c("new_assets_branch:mo_concat", "new_assets_branch:mo_avg", "mo_combined",
+multiple_outcome <- c("mo_concat", "mo_avg", "mo_combined",
                       "mo_concat_plus_gdp", "mo_avg_plus_gdp", "mo_combined_plus_gdp",
                       "mo_concat_1970", "mo_avg_1970")
 full_runs <- c("selected", "spill_trade", "rate", "complement", multiple_outcome)

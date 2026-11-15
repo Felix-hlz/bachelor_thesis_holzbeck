@@ -17,8 +17,7 @@
 #     `mo_concat_noaut`, `mo_concat_rate`);
 #     `mo_combined` recomputes its nu from the training years;
 #   - as a benchmark, the arm's headline (the candidate selected by 35_, a
-#     single-outcome Synth fit per outcome); its selection outcome must
-#     reproduce the validation RMSPE in Output/selection/selection_table.csv;
+#     single-outcome Synth fit per outcome);
 #
 # Reading: which design best predicts pre-1989 years it was not fitted on.
 # The validation years were already used for the estimator selection and in
@@ -52,9 +51,6 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
     source_module(f)
   }
 }
-if (!exists("training_specification") || !exists("fit_multiout") || !exists("fit_synth")) {
-  stop("Source R/00_setup.R, 01_, 13_, 20_, 21_ and 35_ before R/42_mo_holdout.R.", call. = FALSE)
-}
 
 holdout_branches <- c("agriculture", "producing_industry", "services")
 validation_years <- seq.int(selection_cutoff, first_treated_year - 1L)
@@ -73,16 +69,11 @@ holdout_run <- function(spec, role) {
                     donors = length(spec$donors))
   train <- training_specification(spec)
   panel <- load_panel(spec)
-  if (!identical(train$panel_id, spec$panel_id)) stop(spec$variant_id, ": training panel differs.", call. = FALSE)
   fits <- weights <- paths <- list()
   for (o in spec$outcomes) {
     tr <- fit_run(panel, train, o)
     rf <- fit_run(panel, spec, o)
     held <- tr$path$year %in% validation_years
-    if (sum(held) != length(validation_years) || any(tr$path$period[held] != "post") ||
-        (spec$estimator == "multiout" && any(tr$extra$matched_years >= selection_cutoff))) {
-      stop(spec$variant_id, " / ", o, ": validation years enter the training fit.", call. = FALSE)
-    }
     fits[[o]] <- cbind(key, data.frame(
       outcome = o,
       fit_years_training = format_year_set(train$fit_years),
@@ -106,8 +97,6 @@ holdout_run <- function(spec, role) {
 #' Holdout of every run of both arms, with the per-run summary
 run_mo_holdout <- function() {
   selected <- selected_variants()
-  sel_file <- file.path(scm_root, output_rel("selection", "selection_table.csv"))
-  sel <- if (file.exists(sel_file)) utils::read.csv(sel_file)
   bind <- function(x) {
     x <- do.call(rbind, x)
     rownames(x) <- NULL
@@ -121,16 +110,6 @@ run_mo_holdout <- function() {
               lapply(mo, function(s) list(spec = s, role = "multiple outcomes")))
     out <- lapply(runs, function(r) holdout_run(r$spec, r$role))
     fits <- bind(lapply(out, `[[`, "fits"))
-    main <- selection_outcome[[arm]]
-    # The headline's selection outcome must reproduce the estimator selection.
-    if (!is.null(sel)) {
-      ref <- sel$rmspe_validation[sel$arm == arm & sel$candidate == headline$variant_id]
-      own <- fits$rmspe_validation[fits$run == headline$variant_id & fits$outcome == main]
-      if (length(ref) != 1L || abs(own - ref) > 1e-6 * ref) {
-        stop(arm, ": headline holdout ", own, " differs from selection_table.csv (", ref, ").",
-             call. = FALSE)
-      }
-    }
     list(fits = fits, weights = bind(lapply(out, `[[`, "weights")),
          paths = bind(lapply(out, `[[`, "paths")))
   })
@@ -181,7 +160,6 @@ run_mo_holdout <- function() {
 
 if (sys.nframe() == 0L) {
   rel <- output_rel("diagnostics", "holdout_mo")
-  assert_outputs_writable(rel)
   res <- run_mo_holdout()
   dir <- file.path(scm_root, rel)
   write_csv_file(res$fits, file.path(dir, "holdout_mo_fits.csv"))

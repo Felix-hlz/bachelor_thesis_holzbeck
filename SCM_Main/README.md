@@ -20,6 +20,52 @@ previous version of this README, with the dated planning history up to
 The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 `SCM_Main/Archive/`) stays untouched as the reference for Milestone 1 (§8).
 
+## How to run
+
+**1. Set up the package environment (once).** The project uses `renv`: the
+root `.Rprofile` activates a project library, so the packages used here are
+kept apart from those installed elsewhere on the machine. In R, started in the
+repository root (or by opening `Bachelor_Thesis_Holzbeck.Rproj`):
+
+```r
+renv::restore()
+```
+
+This installs the 77 packages recorded in the root `renv.lock` (R 4.4.3; CRAN
+packages from Posit Package Manager) into the project library. Notes:
+
+- **Synth comes from GitHub, not CRAN.** `renv.lock` pins Synth 1.2-0 from
+  `j-hai/Synth`, commit `b3e2eaa`. Its `synth()`, `dataprep()` and
+  `synth.tab()` give the same results as the CRAN release 1.1-10, but only
+  1.2-0 has `synth_placebos()` and `synth_mspe_test()`, which run the
+  permutation test (§4). An older Synth installed in the user library is not
+  used and not changed. If the scripts are run outside the project library,
+  `R/00_setup.R` stops with a message asking for `renv::restore()`.
+- **Two more GitHub packages:** `augsynth` (`ebenmichael/augsynth`, commit
+  `7e70072`) and `scinference` (`kwuthrich/scinference`, commit `567c688`).
+  The restore therefore needs access to GitHub. The three GitHub packages
+  contain no compiled code; Rtools is needed only if a CRAN package has to be
+  built from source (for example under an R version other than 4.4.3).
+- **If `scinference` fails to install** (renv 1.2.4 reported "install failed"
+  without output for it), install it from the archive renv downloaded, as
+  described in §3 ("Installing `scinference`").
+- `renv::status()` should then report that the project is in a consistent
+  state.
+
+**2. Run the analysis.** From the repository root, in a shell:
+
+```bash
+Rscript SCM_Main/run_all.R                  # both vintages: StaLa, then Revision 2005
+Rscript SCM_Main/run_all.R rev2005          # Revision 2005 only (run stala once first)
+Rscript SCM_Main/run_all.R --from-prepared  # without Data/Raw and Data/External
+```
+
+`Rscript` must be started in the repository root so that `.Rprofile`
+activates the project library. The full run takes about 6 h 45 for both
+vintages with 6 parallel workers (`SCM_WORKERS`, default 6; measured
+2026-11-10). Outputs, run order and the `--from-prepared` mode are described in
+[`HANDIN.md`](HANDIN.md); the individual scripts are listed in §7.
+
 ## Current status
 
 **State on 2026-10-29 (summary; details in the dated entries below and in §10):**
@@ -38,6 +84,8 @@ The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 - **Added 2026-11-12 (user decision: "Switch to GDP only"):** arm-1 `mo_concat_gdp` matches GFCF and real GDP only; trade openness dropped (§4, "Arm-1 multiple outcomes without trade openness"). Mean gap −5.47 (StaLa, 1989–2002) / −4.84 (Revision 2005, 1989–2006), before −6.34 / −6.25; no other result changed.
 - **Added 2026-11-14 (user request: share code and prepared data):** `run_all.R --from-prepared [stala|rev2005]` runs the pipeline without `Data/Raw/` and `Data/External/`: it skips `15_`, `16_`, `18_`, `13_` and `14_` and starts from the tracked files in `Data/Prepared/` (`40_` reads the saved `14_` outputs). Without the flag nothing changes. Usage in `HANDIN.md`; test in a fresh clone without raw data: see the root `project_context.md`, change log 2026-11-14.
 - **Added 2026-11-15 (user decision):** the path figures of `40_` show a grey band of ±1 SD of the pre-treatment gap around the synthetic control, as in Born et al. (2019, Figs. 2 and 7); `sd_band <- FALSE` in `run_all.R` (environment variable `SCM_SD_BAND`) switches it off (§4, "±1 SD band of the pre-treatment gap in the path figures"). No estimate changed.
+- **Added later on 2026-11-15 (user decision: "Both co-equal"):** arm 2 has **two co-equal main specifications**: the separate full outcome path fits (`full_path`) and the concatenated multiple-outcome SCM (`mo_concat`, best arm-2 holdout: validation RMSPE 7.63 vs 8.71 for the total, Revision 2005, `Output/vintage_rev2005/diagnostics/holdout_mo/holdout_mo_summary.csv`). This supersedes, for arm 2, "main specification `full_path` in both arms" in the status line above, in §2 and in §2.1; those entries are kept as history. Arm 1 keeps `full_path` as its single main specification; `mo_concat_gdp` (better arm-1 holdout, fit only) is mentioned briefly in the text. The estimator selection (`35_`) is unchanged; it still compares the single-outcome candidates only. Output labels in `40_` still call arm-2 `full_path` "headline" (change pending).
+  - *Later on 2026-11-15 (user: "I would prefer descriptive names"; scope "Output text only"):* `40_` no longer writes "headline" into any table, figure, caption or catalogue note. Arm 1: "Full outcome path"; arm 2: "Full outcome path (separate fits)" next to "Concatenated", "Averaged", "Combined"; notes refer to "the full outcome path's placebo range" etc. Internal ids (`full_path`, `mo_concat`), function and script names (`load_headline()`, `run_headline.R`) and the CSV column `within_headline_placebo_range` are unchanged. Both vintages rerun: every table value identical, only label cells and notes changed; 7 (StaLa) / 8 (Revision 2005) figures changed in their legends or labels only.
 
 | Step | Script | Status |
 |---|---|---|
@@ -72,7 +120,7 @@ The predecessor implementation (`SCM_Analysis_GCFC/StaLa_Baseline/`, copy in
 | Full run on VGRdL Revision 2005 (additional) | every step from `15_` to `40_` with `SCM_TREATED_VINTAGE=rev2005` | done 2026-11-05 (user request; §1, "Treated vintage"; §4, "Full Revision-2005 run"): post-period 1989–2006, same run set and checks as the default run, outputs in `Output/vintage_rev2005/`, panels and shock list in `Data/Prepared/vintage_rev2005/`; default outputs unchanged. *2026-11-06 (user: "Yes, switch it"): arm 1 on Revision 2005's total new fixed assets; rerun from `15_` to `40_`; default outputs again unchanged (§4, "Revision-2005 run with pure new fixed assets")* |
 | The whole pipeline in one command | `run_all.R [stala\|rev2005]` | done 2026-11-10 (user decision; §4, "Simplification for the hand-in run"): every step in order for one vintage or for both (StaLa first), stops at the first failure, step times in `Output/run_all_times.csv` and `Output/vintage_rev2005/run_all_times.csv` |
 
-**Run order since 2026-11-10 (one command; §4, "Simplification for the hand-in run"):** `Rscript SCM_Main/run_all.R` runs both vintages, StaLa first; `run_all.R stala` or `run_all.R rev2005` runs one. Per vintage: `15` → `16`, `18` (StaLa call only) → `13` → `35` → `run_headline.R` and `30_` for `selected spill_trade rate complement` and the eight arm-2 multiple-outcome designs → `14` (StaLa only) → `41` → `42` → `44` → `45` → `run_robustness.R` → `46` → `48` → `40`. No longer part of the run: the rate's own selection and `selected_rate`, every `<variant>_on_<candidate>` run, `run_robustness.R gfcf_total:blocks3`, `39_`, `49_`, and since later on 2026-11-10 `43_`. The paragraph below is the order used until 2026-11-09.
+**Run order since 2026-11-10 (one command; §4, "Simplification for the hand-in run"):** `Rscript SCM_Main/run_all.R` runs both vintages, StaLa first; `run_all.R stala` or `run_all.R rev2005` runs one. Per vintage: `15` → `16`, `18` (StaLa call only) → `13` → `35` → `run_headline.R` and `30_` for `selected spill_trade rate complement` and the eight arm-2 multiple-outcome designs → `14` (StaLa only) → `41` → `42` → `44` → `45` → `run_robustness.R` → `46` → `48` → `40`. No longer part of the run: the rate's own selection and `selected_rate`, every `<variant>_on_<candidate>` run, `run_robustness.R gfcf_total:blocks3`, `39_`, `49_`, and since later on 2026-11-10 `43_`. The paragraph below is the order used until 2026-11-09. *Correction 2026-11-15: `46_` was retired in commit `6fad8ab` and `run_all.R` no longer runs it; after `run_robustness.R` the order is `48` → `40` (§7).*
 
 Run order from the repository root: `15` → `16` → `18` → `13` (then `14`, `20`, `21`; `34` archived 2026-10-06) → `35_estimator_selection.R` → `run_headline.R` (selected estimator) and `run_headline.R spill_trade rate` → `30_inference.R` (the same targets) → since 2026-10-06 `35_estimator_selection.R rate` → `run_headline.R selected_rate` → `30_inference.R selected_rate` → `39_conformal_band.R` (`36_`–`38_` archived 2026-11-08) → `41_conformal_cwz.R` → `42_mo_holdout.R` (after `35_`; 2026-10-05) → `43_common_weights.R`, `44_spill_trade_holdout.R` (2026-10-06) → `run_robustness.R` (on the selected candidates since 2026-10-06, §2.0) → `46_arm2_comparison_tables.R` → `48_backdate.R` (since 2026-10-28) → `49_vintage_check.R` (since 2026-11-04; after `48_`, whose holdout rows it reproduces) → `40_outputs.R` (thesis figures and tables, last; since 2026-10-26). *Until 2026-10-06 `19` ran after `18`; removed (user decision). After a change of specification, data or tolerance, rerun from `35_` on: `spill_trade`, `rate` and the robustness variants follow the selected candidate, and `run_robustness.R` stops if its fits no longer match `Output/selection/search_check.csv` or the base candidate's placebo files.*
 Until 2026-10-01: `run_headline.R baseline two_avg spill_trade rate` → `30` → `run_robustness.R`.
@@ -213,6 +261,10 @@ Principle: **one headline per arm, two design alternatives, and robustness
 variants of the headline that change one dimension at a time.** There is no
 full cross-product of all choices. Every variant is fixed before its results
 are seen.
+
+*Update 2026-11-15 (user decision: "Both co-equal"):* arm 2 has two co-equal
+main specifications, `full_path` and `mo_concat` (status summary at the top,
+"Added later on 2026-11-15"). Arm 1 keeps one, `full_path`.
 
 ### 2.0 Estimator selection (user decisions 2026-10-01)
 
@@ -762,7 +814,7 @@ with the ADH donor pool of the arm and the covariates below:
 | `baseline` | 1, 2 | headline: full outcome path plus covariates; V by Synth's one-stage search on the pre-treatment outcome fit. *Superseded: since 2026-10-01 the estimator selection's candidates replace this row (§2.0). Renamed `full_path` on 2026-10-04 and fitted with direct weights; `full_path` is the main specification of both arms since 2026-10-12, with `blocks3` as the arm-1 complement (full checks).* |
 | `two_avg` | 1, 2 | Alternative 2: two outcome averages (1976–1984, 1985–1988) plus covariates; V by the same search. *Removed 2026-10-06 (user decision; §2.0).* |
 | `adh_cv` | 1, 2 | Alternative 1: ADH (2015) cross-validation, one outcome average; fit only. *Status `superseded` since 2026-10-01; not built and not in the robustness table.* *Removed from the registry 2026-11-11 (user decision).* |
-| `no_shock` | 1, 2 | donors in `shock_countries` excluded (§5). Currently JPN in arm 1; no STAN-8 donor qualifies, so in arm 2 the variant equals the baseline. **Conditional** (user decision 2026-09-30): run only if a reported arm-1 West10 fit gives JPN a weight above 0.001 (the leave-one-out tolerance); see the Japan rule below. |
+| `no_shock` | 1, 2 | donors in `shock_countries` excluded (§5). Currently JPN in arm 1; no STAN-8 donor qualifies, so in arm 2 the variant equals the baseline. **Conditional** (user decision 2026-09-30): run only if a reported arm-1 West10 fit gives JPN a weight above 0.001 (the leave-one-out tolerance); see the Japan rule below. *Removed 2026-11-15 (user decision): the variant and the automatic Japan rule are gone; the shock-donor weight is reported only (§4, "Simplifications of 2026-11-15").* |
 | `donors_stan76` | 1 | GFCF against the STAN-8 donors from 1976: bridge between the arms (same concept, other donors). *Since 2026-10-06 on `blocks3` (§2.0): two blocks, 1984–1988 and 1979–1983 (the third, 1976–1978, is the normalization base and dropped)* |
 | `timing_1990` | 1, 2 | ADH timing: first treated year 1990, pre-period to 1989 |
 | `backdate` | 1, 2 | treatment date moved back (Abadie 2021): to **1983** when the pre-period starts in 1970 (arm 1), to **1986** when it starts in 1976 (arm 2 and `donors_stan76`); six / three pseudo-post years before 1989. *Since 2026-10-28 (user decision): **1985** for both start years (fit 1970–1984: 15 years, as before ADH's 2015 in-time placebo; arm 2: 1976–1984); the robustness rows refreshed with `run_robustness.R only=backdate`; the same backdated fits, carried through 2002, are the combined in-time-placebo/backdating figures (`48_backdate.R`, `40_`; §4, "Backdating (`48_`)"). *Later on 2026-10-28 (user decision): **1984**, the selection holdout's cutoff (fit 1970–1983 / 1976–1983).* |
@@ -855,6 +907,8 @@ Abadie 2021):
   `mo_avg` are `ready` since 2026-09-30 (`21_est_mult_outcomes.R`); in arm 1
   they are `superseded` since 2026-10-05 (§2.2).
 
+*Superseded 2026-11-15 (user decision): the automatic rule below was removed from `run_robustness.R`; every fit still reports `shock_donor_weight` (§4, "Simplifications of 2026-11-15").*
+
 **Japan rule** (user decision 2026-09-30). ADH's shock-country rule (§5)
 excludes JPN in arm 1. As long as no reported arm-1 West10 fit gives JPN a
 weight above 0.001, the thesis names Japan's banking crisis (1997–2001, output
@@ -911,7 +965,7 @@ changes.
 | Variant id | Arm | Content |
 |---|---|---|
 | `psc` | 1 (2) | penalized SC (Abadie and L'Hour 2021) against non-unique weights, using the authors' code (§3). Full-path form only; V = identity on predictors standardized by their SD across all units; λ by leave-one-out over the donors (§9, pitfall 11). *Not implemented (user, 2026-10-21: no further estimators).* *Removed from the registry 2026-11-11 (user decision); never implemented.* |
-| `mo_concat`, `mo_avg` | 1 | the GFCF path plus ADH annual **GDP per capita (`gdp`), inflation (`infrate`) and trade openness (`trade`)** over the fit years 1970–1988, `21_est_mult_outcomes.R` (§3); the auxiliary series are fitted only, never reported as effects. **Superseded 2026-10-05** (user decision; status `superseded`, still buildable): not requested; GDP and inflation share little of GFCF's factor structure (held-out ratios 7.5 and 5.1, 2026-09-30); `mo_avg` averaged GFCF with inflation. Arm 1 keeps `mo_tian`. *Correction, later on 2026-10-05:* the factor-structure reason holds for inflation only.
+| `mo_concat`, `mo_avg` | 1 | the GFCF path plus ADH annual **GDP per capita (`gdp`), inflation (`infrate`) and trade openness (`trade`)** over the fit years 1970–1988, `21_est_mult_outcomes.R` (§3); the auxiliary series are fitted only, never reported as effects. **Superseded 2026-10-05** (user decision; status `superseded`, still buildable): not requested; GDP and inflation share little of GFCF's factor structure (held-out ratios 7.5 and 5.1, 2026-09-30); `mo_avg` averaged GFCF with inflation. Arm 1 keeps `mo_tian`. *Correction, later on 2026-10-05:* the factor-structure reason holds for inflation only. *2026-11-15 (user decision): the superseded arm-1 registry entries were removed; `mo_concat`/`mo_avg` are arm-2 only (§4, "Simplifications of 2026-11-15").*
   - **Inflation:** weights fitted on it alone fit GFCF no better than the donor mean (0.56 against 0.58 SD).
   - **GDP:** its ratio of 7.5 comes from a near-perfect own fit (0.016 SD) of ADH's nominal current-PPP series, about 95% a common trend after de-meaning; its held-out fit is good (0.117 SD). As a real volume index (AMECO real growth cumulated, 1976–1978 = 100), GDP's ratio is 2.4, similar to GFCF's 2.2, and it predicts GFCF well (0.37 against 0.58).
   - A GFCF + real GDP (+ trade) design is not implemented (open). *Implemented later on 2026-10-05 as `mo_concat_gdp`.*
@@ -2037,6 +2091,7 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
   - **Variants on `blocks3` (`Output/vintage_rev2005/summary/robustness_gfcf_total-blocks3_new_assets_branch-full_path/`):** unchanged to 1e-4 except `timing_1990_on_blocks3`, whose fit got worse: pre-RMSPE 2.683 → 2.897, mean gap −0.83 → −0.80. The order chosen for the 1989 fit is not the best for this variant (the ascending search found the better optimum). Not changed: choosing the best order per variant would be a further design decision (open, user). `spill_trade_on_blocks3` 4.595, +0.35, rank 11 of 13, p 0.846; `rate_on_blocks3` 0.775, −0.70 pp, rank 10 of 17, p 0.588.
   - **Default robustness table (`Output/vintage_rev2005/summary/`):** 104 rows as before; only the `blocks3` row changed. The genoud row (2.7517, −0.71) reproduces `search_check.csv`. Japan rule not triggered in either table.
   - **1989–2002 window (`tab_windows`):** mean gap and p over 1989–2006 / 1989–2002, and the 2003–2006 mean gap: arm-1 headline −4.04 (0.412) / −0.54 (0.647) / −16.29; `blocks3` −0.67 (0.588) / +2.37 (0.765) / −11.29; rate −0.70 (0.588) / −0.48 (0.588) / −1.48; arm-2 total −2.30 (0.778) / −0.38 (0.889) / −9.04; agriculture −20.00 (0.111) / −16.83 (0.111) / −31.08; producing industry −21.60 (0.111) / −16.45 (0.111) / −39.64; services +4.26 (0.667) / +5.91 (0.667) / −1.53. Over 1989–2002 the backdated producing-industry fit (−29.2) and the concatenated multiple-outcome fit (−24.3) lie outside the headline's placebo range (`tab_robustness_a2_1989_2002`).
+    - *Added 2026-11-15 (user: "Keep 2002, add mo_concat"):* `tab_windows` also reports the concatenated multiple-outcome design (`mo_concat`, group "Arm 2: multiple outcomes, concatenated"; its total is reported with the branch weights, not fitted). 1989–2006 (p) / 1989–2002 (p) / 2003–2006: total −8.58 (0.444) / −6.21 (0.556) / −16.88; agriculture −9.17 (0.444) / −5.42 (0.444) / −22.27; producing industry −27.37 (0.111) / −24.30 (0.111) / −38.14; services −4.62 (0.889) / −2.20 (0.889) / −13.09. The window route reproduces `mo_concat`'s saved `permutation_test.csv` over 1989–2006 (ranks equal, gaps within 4e-14). The short window stays 1989–2002 (14 post years, as ADH's 1990–2003). The existing rows are unchanged.
   - **Unchanged [verified, `git status`]:** `Output/vintage_rev2005/selection/` (selection, holdout, `search_check.csv`), so the pre-1989 holdout fit is unchanged; every StaLa output under `Output/` outside `vintage_rev2005/`.
   - **Overview figures (added 2026-11-08; user request: "a two-window plot that shows the trajectory (i.e. the main SCM plot) for all of the major specifications I use", West10 in black, the synthetic controls in shades of red, a dotted line at 1989, a legend) [verified]:** `40_` writes, in the Revision-2005 run only (`overview_items`), `fig_overview_a1` (arm 1: `full_path` and `blocks3` on both vintages; solid Revision 2005, dashed the earlier vintage, whose series end in 2002) and `fig_overview_a2` (arm 2, one panel per branch, since producing industry and services overlap: the separate fits and `mo_concat`, `mo_avg`, `mo_combined`; three panels confirmed by the user on 2026-11-08: "Keep three panels"). They lead the catalogue (proposed place: main text). Here colour separates West10 from the synthetic controls, so the line type marks the vintage instead of the synthetic controls (rule of 2026-10-28). The earlier vintage's runs are loaded with every check of `load_run()` against their own specification (`stala_specification()` sources 01_ into a separate environment with `SCM_TREATED_VINTAGE` unset); `load_run()` gained an optional `spec` argument. Checks: West10 is identical across the designs of each vintage and across the arm-2 designs per branch; the default `40_` with the new code, run in a scratch copy, reproduces `Output/thesis/` (83 tables, PNGs and catalogue files byte-identical, the 37 figure PDFs identical in content, no overview figure). Catalogue recompiled: 70 pages, 36 figures, 28 tables, no undefined references. Pre-treatment RMSPE (log points) in the notes: arm 1 `full_path` 2.48 (earlier vintage 3.03), `blocks3` 2.75 (3.31); arm 2 single-outcome 2.80 / 2.24 / 2.67, concatenated 4.73 / 3.14 / 3.49, averaged 9.38 / 4.19 / 7.66, combined 5.96 / 3.69 / 5.25 (agriculture, producing industry, services).
   - **Catalogue warnings:** three floats a few points too tall and duplicate caption anchors in the two multi-page robustness tables (`tab_robustness_all`, its 1989–2002 twin); no undefined references. In `tab_blocks3.csv` the row label "mean gap 1989–2002" is literal (`period_text()` rewrites the `.tex` and CSV column names only; also so before this change); the `.tex` reads 1989–2006.
@@ -2240,9 +2295,56 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
   - Run records (`input_manifest.csv`) no longer list the Tian et al. inputs, which were removed on 2026-11-10.
   - The pre-1989 holdout fit is unchanged.
 
+### Simplifications of 2026-11-15
+
+*User decisions: "the duplicated backdated headline should be consolidated such that it is not done twice"; remove the automated `no_shock` switch and keep only the list of shock-affected donors ("agree"); remove the superseded arm-1 `mo_concat`/`mo_avg` ("remove"); keep `mo_concat_noaut` and `mo_concat_gdp`.*
+
+- **Backdated headline fitted once:** `48_backdate.R` no longer refits the headline. It reads the headline's backdated fit from the `backdate` rows of `run_robustness.R` (`Output/summary/robustness_{table,weights,paths}.csv`; new `robustness_backdate_fit()`), after checking that the rows name the headline as their base and match its backdated specification (treatment date, fit years, donors). The complement and the eight MO designs are still fitted in `48_`, which has no other source for them. The old cross-check `check_against_robustness()` is removed, since both now use one fit. `run_robustness.R` must run before `48_` (as in `run_all.R`).
+- **Shock-country screen reported only:** the registry entry `no_shock` (status `conditional`, never built) and the automatic Japan rule in `run_robustness.R` (refit without shock donors above 1% weight, `<variant>_without_shock` rows, `japan_rule_triggered` column) are removed. `15_shock_countries.R` still writes the list, and every robustness row still reports `shock_donor_weight`; the run prints the largest such weight (0.000 in both vintages). Status `conditional` dropped from `13_`'s panel check and the registry documentation.
+- **Arm-1 `mo_concat`/`mo_avg` removed:** both entries are arm-2 only now; `multiout_delta()` no longer has the arm-1 default auxiliary series (ADH gdp, infrate, trade), so auxiliary series are only those named (the real GDP index). `run_all.R` and `run_headline.R` name `mo_concat`/`mo_avg` without the arm prefix.
+- **Checks [verified, 2026-11-15]:**
+  - All 32 built specifications per vintage are identical to those of the committed code (every field except the `note` of `mo_concat_gdp`, which was reworded); the `run_all.R` targets resolve to the same 15 full runs.
+  - Reruns of `run_robustness.R`, `48_` and `40_` in both vintages exited 0 (`13_` not rerun: only a comment and a status list without members changed).
+  - `robustness_{table,weights,paths}.csv`: every cell identical; only the `japan_rule_triggered` column is gone. `backdate_weights.csv`, `backdate_paths.csv`: identical; `backdate_fits.csv`: 6 (StaLa) and 10 (Revision 2005) cells differ by at most 1e-13 (the headline fit is now read back from CSV). Thesis tables: every `.tex` identical, `tab_backdate.csv` differs in the same last digits; PNGs and catalogues identical; the 65 regenerated PDFs differed only by creation date and were restored.
+  - The pre-1989 holdout fit is unchanged.
+  - Estimated effect: runtime of `48_` a few seconds shorter per vintage (the headline is a direct-weight fit); `run_robustness.R` unchanged (the Japan rule never triggered).
+- **Conformal step slimmed (later on 2026-11-15; user: "do the table change ... Also drop our own second grid pass"):**
+  - `41_conformal_cwz.R`: the second per-year pass over the whole grid of effects is removed. The per-year p-value of no effect is now one direct test per year (CWZ's pointwise test, null 0); the intervals remain the package's test inversion (CWZ Algorithm 1). Lost with the pass: the count of accepted sets in more than one piece (`cwz_accepted_pieces`, `years_not_one_interval`; Revision-2005 agriculture 2004 had two pieces, now reported by its outer bounds only).
+  - `40_outputs.R` `tab_conformal`: the in-time column is dropped (arm 2 could not reject any year with 7 fit years); the table shows mean gap, permutation p, CWZ joint p and CWZ years rejected. The catalogue note is shortened accordingly. `41_` still runs the in-time fit (in `cwz_summary.csv`, not reported).
+  - **Checks [verified]:** `41_` and `40_` rerun in both vintages, exit 0; `41_` from 2.3/2.6 to 1.0/1.1 minutes. Every value in `cwz_summary.csv`, `cwz_conformal.csv` and `tab_conformal.csv` is identical to a snapshot taken before; only the removed columns and the two-piece note differ. The 65 regenerated PDFs differed only by creation date and were restored.
+
+### Non-essential checks removed (2026-11-15)
+
+*User: "Remove all checks that are deemed redundant, low, or useful. (Essential checks should stay)", after an inventory of the checks.*
+
+- **Rule:** a check stays if, without it, a wrong number, design, panel or table entry could pass silently; it goes if the error would surface anyway (an R error later on) or cannot occur in the current pipeline.
+- **Removed (about 345 lines; 32 comment and code lines rewritten):**
+  - Redundant (the same quantity computed twice in one run): the `Y0 %*% w` recheck in `20_` `fit_synth()`; `assert_unique_keys()` directly before `assert_panel_coverage()` in `12_` (real GDP) and `13_` (total GFCF); `30_` `check_against_fit()` and the comparison of `Synth::synth_mspe_test()` with the ratios from `paths.csv` (the p-value is still the package's); `40_` recomputed permutation ratios in `check_run()` and `check_window_route()`; the headline-holdout comparisons with `selection_table.csv` in `42_` and `44_`; `run_robustness.R` `check_against_full_run()`; the comparison of the package's CWZ intervals with a per-year re-inversion in `41_` (the pass itself was removed later, see above).
+  - Low: the "source X before Y" guards of 16 scripts; `assert_outputs_writable()` (open-file probe) and its 12 calls; registry guards for options no entry uses (`variant_entry()` argument checks, `todo` status, reserved delta fields, unknown form, form/base misuse, `check_levels`, `identity_fields`); the optimum-RMSPE recheck and the path-length check in `fit_synth()`; "gap = treated − synthetic" in `40_`; the missing-file and missing-row guards of the `only=` refresh.
+  - Useful: `check_packages()`; the estimator/outcome/donor argument guards of `fit_synth()` and `fit_multiout()` (the panel-id check stays); the label lookups `unit_name()`/`label_of()` in `40_`; the missing-file messages for the shock-country and trade-exposure lists; the repeated saved-specification check in `30_` `read_placebos()` (once per run folder in `read_run_paths()`).
+- **Kept after re-checking (reclassified essential):** `40_` `check_run()`'s reproduction of the synthetic path from the saved weights (the only guard against mislabelled multiple-outcome weights in the tables); the placebo-range check of `run_robustness.R` (stale inference files); the content checks of the shock-country and trade-exposure lists; `40_` `one()`; "variant not defined for arm", "base must be a selection candidate", "unknown variant" and the base-candidate restriction in `01_`; the column check of the `only=` refresh. `40_` `read_run()` still calls `check_saved_specification()` for every file (consolidating it would add code at about ten call sites).
+- **Checks [verified, 2026-11-15]:**
+  - All 24 scripts parse. Reruns in both vintages exited 0: `13_` (panels), `14_` (StaLa), `30_` for the twelve full runs, `41_`, `42_`, `44_`, `45_`, `run_robustness.R only=timing_1990`, `48_`, `40_`. `35_` and `run_headline.R` were not rerun (only guard lines removed; their functions are sourced by the other steps).
+  - Output hashes before and after: the prepared panels have identical data (only two metadata strings changed, the dated notes removed from the code by `405deaa`); `holdout_spill_trade_*.csv` gain the `outcome_measure` column the committed code already writes, all other values identical; `robustness_weights.csv` differs in one value per vintage by a dropped trailing zero (read and rewritten by the `only=` refresh); `input_manifest.csv` files follow the panel fingerprints. Every other result CSV, table and PNG is identical. The CWZ p-values printed by `41_` equal the committed ones; its outputs, `tab_conformal` and the catalogues were rewritten afterwards by the conformal change above.
+  - The pre-1989 holdout fit is unchanged.
+  - Estimated effect: under 10 seconds per vintage (the removed work is cheap); no output file added or removed.
+- **Second pass (later on 2026-11-15; user: "That rule should also take into account whether a wrong number, design, panel, or table entry is plausible as an input ... If however, a step builds directly on output that is entirely dependent on some code in another script from the same project, it is probably okay to take this as true", then "Yes, remove them"):**
+  - **Rule:** checks stay for raw and external data, external package behaviour (Synth, augsynth, scinference), settings and command-line targets typed by a person, stale saved outputs after partial reruns (`check_saved_specification()`, the placebo-range check of `run_robustness.R`, 48_'s check of the robustness `backdate` rows, the vintage check of the shock-country list), and the key and coverage checks after transformations. Checks of output produced entirely by project code go.
+  - **Removed (231 lines; 63 added, mostly comments and the split of `check_panel()`):** `40_` `check_run()` (paths vs fit.csv, weight units and sum, path reproduction from the saved weights, leave-one-out donors, in-time years, MO weights equal across series, test vs ratios) and `one()` (its calls now use the value directly); `30_` content checks in `read_run_paths()` (outcomes, units, coverage, period labels, missing gaps) and `read_placebos()` (class, failed refits, donors); the panel-id checks in `fit_synth()`/`fit_multiout()` and the coverage asserts in `fit_synth()`; the grid re-check when a panel is loaded (`13_`: `load_panel()` now calls the new `check_panel_id()`, panel id and index scale; the full `check_panel()` still runs at build time for every specification); 48_'s checks that no backdated window reaches the backdate year and that West10's series and the donors equal the full run's; the content checks of the shock-country and trade-exposure lists (`01_`); `35_` `training_specification()`'s window rechecks (the windows come from `complete_specification()`, whose `check_stage_windows()` stays); `41_` period-order and donor-matrix checks.
+  - Of this list, the reproduction of the synthetic path from the saved weights had been kept as essential in the first pass; it guards against a labelling bug in project code, and augsynth's unit order is checked in `21_`.
+  - **Checks [verified, 2026-11-15]:** all 24 scripts parse. Reruns in both vintages exited 0 (`13_`, `14_` StaLa, `30_` for the twelve full runs, `41_`, `42_`, `44_`, `45_`, `run_robustness.R only=timing_1990`, `48_`, `40_`). Output hashes against a snapshot taken just before: every CSV, table, catalogue, RDS and PNG identical. One StaLa PNG (`fig_placebo_gaps_a1.png`, same lines, slightly different layout) differed after the first run and matched again after a rerun of `40_` (rendering, not code). The 65 regenerated PDFs differed only in their creation date (and the resulting cross-reference offsets) and were restored. The pre-1989 holdout fit is unchanged.
+  - Estimated effect: a few seconds per vintage; no output file added, changed or removed.
+  - Not itemized yet: about 40 further `check()` calls in `40_` (mostly cross-checks between saved outputs, e.g. robustness table vs fit.csv, concept drift vs 14_'s CSV) and a few elsewhere (`42_` training panel and validation years, `48_` backdated panel, `35_` validation years in the training path, `21_` `reuse`). *Itemized and handled in the third pass below.*
+- **Third pass (later on 2026-11-15; user: "Yes, remove them", after the remaining checks were itemized):**
+  - **Removed (161 lines; 20 added, comments):** in `40_`, 28 `check()` calls on own output or on files already guarded by `check_saved_specification()`: donor series complete (`donor_matrix()`); West10 equal across runs or designs (`fig_path()` reference, `fig_overview_a1/a2`); the placebo-gap rescaling against the saved ratios (`fig_placebo_gaps()`); one backdate year (`fig_backdate_designs()`, `tab_backdate_summary`, `backdate_note()`); `load_rate()` paths vs fit.csv; `fig_ratios_estimators()` ranks vs the test; the singular-value shares and their recomputation from the saved paths (`fig_mo_singular_values()` no longer takes the runs); `stala_specification()`'s vintage checks; the balance-table checks in `tab_balance()`; the arm-2 holdout against 42_'s summary (`tab_arm2_fit()`, which no longer reads `holdout_mo_summary.csv`); `tab_windows` rows; the two `tab_conformal` checks; the three `tab_blocks3` checks; `spill_note()`'s design check; the catalogue file check. Elsewhere: `35_` validation years in the training path; `42_` training panel and validation years; `48_` backdated panel and `one_value()`; `21_` missing values in `series_matrix()` (its `allow_missing` argument is gone), no matching year in `series_match_years()`, and the `reuse` check; the unknown-estimator fallback in `run_robustness.R` `fit_estimator()`.
+  - **Kept in `40_` (19):** external package output (augsynth negative weights, Synth V weights); results the text assumes (selected design `full_path`, complement `blocks3`); hand-typed lists or notes against other scripts' outputs (seam series, singular-value designs, overview design groups, shorter window of the earlier vintage, MO run order, backdate rows present, schooling years); cross-script files without a specification check (backdate outputs vs the headline, concept drift vs 14_ incl. its years, robustness table vs the permutation test and fit.csv, the backdate year). Elsewhere `01_` `selected_variants()`'s candidate check and `21_`'s same-matching-years condition stay.
+  - **Checks [verified, 2026-11-15]:** all 24 scripts parse; the same steps as in the second pass rerun in both vintages, exit 0; every CSV, table, catalogue, RDS and PNG identical to a snapshot taken before; the 65 regenerated figure PDFs differed only by creation date and were restored. The pre-1989 holdout fit is unchanged. Estimated effect: a few seconds per vintage; no output file added, changed or removed.
+
 ---
 
 ## 5. Donor exclusion rules
+
+*2026-11-15 (user decision): the shock-country list of `15_` is reported only (each fit's `shock_donor_weight` in the robustness table); the `no_shock` variant and the automatic Japan rule were removed (§4, "Simplifications of 2026-11-15").*
 
 **Shock countries (`no_shock`).** ADH (2015, pp. 500–501) exclude donors that
 "may have suffered large idiosyncratic shocks to the outcome of interest during
@@ -2426,7 +2528,7 @@ SCM_Main/
 ├── README.md                 # this file
 ├── run_all.R                 # the whole pipeline in one command, per vintage or both, with step times (2026-11-10)
 ├── run_headline.R            # full-treatment variants step by step: fit, ADH Tables 1-2, placebos, LOO (done); MO variants via run_multiout_full() (2026-10-08)
-├── run_robustness.R          # main fit of every variant -> robustness table; Japan rule (done); variants on the selected candidate, or `<arm>:<candidate>` for another (§2.1, since 2026-10-06)
+├── run_robustness.R          # main fit of every variant -> robustness table with each fit's shock-donor weight; variants on the selected candidate, or `<arm>:<candidate>` for another (§2.1, since 2026-10-06)
 ├── R/
 │   ├── 00_setup.R            # paths, packages, seed, assert_*/write helpers (done)
 │   ├── 01_specifications.R   # base_specification(arm), variant registry (modifyList deltas) (done)
@@ -2480,6 +2582,15 @@ SCM_Main/
 ```
 
 Code folder and file names are English.
+
+**Numbering scheme.** A script's number prefix gives its role, not its place in the run order:
+- `00`–`01`: setup and the specification registry.
+- `1x`: data. Loaders (`10`–`12`, functions only), panel building (`13`), the seam diagnosis (`14`) and the inputs of the donor exclusion rules and covariates (`15`, `16`, `18`).
+- `2x`: estimators (`20`, `21`; functions only, sourced by `run_headline.R` and `run_robustness.R`).
+- `3x`: inference and estimator selection (`30`, `35`).
+- `4x`: thesis outputs and post-estimation checks. `40_outputs.R` was reserved for the thesis figures and tables before the checks `41`–`48` were added, so it has the lowest number of the block but runs last.
+
+The run order follows the dependencies and is set in `run_all.R` (see "Current status" for the run order). For example, `13_` runs after `15_`, `16_` and `18_` because it reads their outputs. Gaps in the numbering belong to scripts that were archived, removed or never created (in parentheses in the listing above). Numbers are not reassigned, so that dated entries in this README and in the root `project_context.md` keep pointing to the right script.
 
 **Design principles.**
 1. **The specification is the single source of truth.** Each specification is a plain list. Variants are `modifyList(base_specification(arm), delta)`; `complete_specification()` derives every window from the choices. Each result folder holds its `specification.rds`.

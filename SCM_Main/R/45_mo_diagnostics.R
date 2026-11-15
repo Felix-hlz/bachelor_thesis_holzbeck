@@ -64,9 +64,6 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
     source_module(f)
   }
 }
-if (!exists("fit_multiout") || !exists("multiout_diagnostics")) {
-  stop("Source R/00_setup.R, 01_, 13_ and 21_ before R/45_mo_diagnostics.R.", call. = FALSE)
-}
 
 #' Common and unit-specific components of the fitted series (header)
 factor_components <- function(panel, spec) {
@@ -141,7 +138,6 @@ run_mo_diagnostics <- function() {
 
 if (sys.nframe() == 0L) {
   rel <- output_rel("diagnostics", "mo")
-  assert_outputs_writable(rel)
   res <- run_mo_diagnostics()
   dir <- file.path(scm_root, rel)
   write_csv_file(res$balance, file.path(dir, "mo_balance.csv"))

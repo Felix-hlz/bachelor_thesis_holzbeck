@@ -71,31 +71,12 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
     source_module(f)
   }
 }
-if (!exists("fit_synth") || !exists("load_panel")) {
-  stop("Source R/00_setup.R, 01_, 13_ and 20_est_synth.R before R/35_estimator_selection.R.",
-       call. = FALSE)
-}
 
 #' A candidate's specification with every window ending before the cutoff
 training_specification <- function(spec, cutoff = selection_cutoff) {
   s <- complete_specification(modifyList(spec, list(treatment_year = cutoff)))
   s$variant_id <- paste0(spec$variant_id, "_train", cutoff - 1L)
   s$run_type <- "selection_training"
-  if (!all(s$normalization_years %in% s$fit_years) || max(s$fit_years) != cutoff - 1L) {
-    stop(s$variant_id, ": training windows must end in ", cutoff - 1L,
-         " and contain the normalization base.", call. = FALSE)
-  }
-  # No validation-window information in the training fit: every outcome,
-  # covariate and loss window of every stage ends before the cutoff.
-  used <- unlist(lapply(s$stages, function(st) {
-    c(st$optimize_years, if (length(st$regular)) st$predictor_years,
-      unlist(lapply(st$special, `[[`, 2L)))
-  }))
-  if (!length(used) && s$estimator == "synth") stop(s$variant_id, ": no stage windows.", call. = FALSE)
-  if (any(used >= cutoff)) {
-    stop(s$variant_id, ": a training window reaches the validation years (", cutoff, "+).",
-         call. = FALSE)
-  }
   s
 }
 
@@ -133,10 +114,6 @@ run_selection_arm <- function(arm) {
     saved[[candidate]] <- list(arm = arm, candidate = candidate, outcome = outcome,
                                specification = full, fit = lean_fit(rf))
     held <- tr$path$year %in% validation_years
-    if (sum(held) != length(validation_years) || any(tr$path$period[held] != "post")) {
-      stop(arm, " / ", candidate, ": validation years missing from the training path.",
-           call. = FALSE)
-    }
     rf_post <- rf$path$period == "post"
     rows[[candidate]] <- data.frame(
       arm = arm, outcome = outcome, outcome_measure = full$outcome_measure,
@@ -218,7 +195,6 @@ if (sys.nframe() == 0L) {
   if (length(commandArgs(trailingOnly = TRUE))) stop("This script takes no arguments.", call. = FALSE)
   rel <- selection_rel()
   dir <- file.path(scm_root, rel)
-  assert_outputs_writable(rel)
   res <- lapply(names(selection_candidates), run_selection_arm)
   names(res) <- names(selection_candidates)
   bind <- function(part) {

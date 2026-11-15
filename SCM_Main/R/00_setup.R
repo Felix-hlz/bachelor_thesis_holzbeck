@@ -130,15 +130,14 @@ if (!nzchar(Sys.getenv("RENV_PROJECT"))) {
   rm(renv_lib)
 }
 
-# Required packages, checked when this file is sourced. Estimators: Synth
+# Required packages. Estimators: Synth
 # (classic SCM), augsynth (conformal inference, multiple outcomes). Readers:
 # readxl (StaLa, VGRdL, IMF), foreign (ADH .dta). optimx, kernlab and rgenoud
 # are Synth's optimizers; rgenoud runs the genoud search of every one-stage V
 # search (`multistart_synth()` in 20_est_synth.R).
 required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kernlab", "rgenoud")
 
-# Optional packages, checked by the module that uses them, e.g.
-# `check_packages("scinference")` at the top of 41_conformal_cwz.R.
+# Optional packages, used only by the module named:
 # - LowRankQP: exact outcome-path optimum (diagnostic in 20_est_synth.R).
 # - quadprog: solver behind scinference's lsei_type 2 (41_conformal_cwz.R).
 # - haven: reads the Stata 13+ TRADHIST file in 16_trade_exposure.R (foreign
@@ -150,15 +149,6 @@ required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kern
 optional_packages <- c("LowRankQP", "quadprog", "haven", "scinference", "ggplot2")
 # Both lists are also declared in _dependencies.R so that renv detects them.
 
-check_packages <- function(packages = required_packages) {
-  missing <- packages[!vapply(packages, requireNamespace, logical(1L), quietly = TRUE)]
-  if (length(missing)) {
-    stop("Missing installed package(s): ", paste(missing, collapse = ", "),
-         ". Restore the project renv environment before running.", call. = FALSE)
-  }
-  invisible(TRUE)
-}
-check_packages()
 # Synth 1.2-0 (GitHub j-hai/Synth, commit b3e2eaa, pinned in renv.lock)
 # provides Synth::synth_placebos() and Synth::synth_mspe_test() for the
 # in-space placebos. Its synth(), dataprep() and synth.tab() give the same
@@ -350,35 +340,6 @@ write_rds_file <- function(x, path) {
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   saveRDS(x, path)
   invisible(path)
-}
-
-#' Stop before writing anything if an existing output file is locked
-#'
-#' On Windows a file open in another program (typically a PDF in a viewer)
-#' cannot be overwritten. Checking first stops the run before it leaves outputs
-#' from two different runs side by side. The probe opens each file for update
-#' and closes it without writing. Targets are folders (checked recursively) or
-#' single files.
-assert_outputs_writable <- function(targets = c("Output", file.path("Data", "Prepared"))) {
-  targets <- file.path(scm_root, targets)
-  existing <- c(unlist(lapply(targets[dir.exists(targets)], list.files,
-                              recursive = TRUE, full.names = TRUE)),
-                targets[file.exists(targets) & !dir.exists(targets)])
-  writable <- vapply(existing, function(path) {
-    con <- tryCatch(suppressWarnings(file(path, open = "r+b")), error = function(e) NULL)
-    if (is.null(con)) return(FALSE)
-    close(con)
-    TRUE
-  }, logical(1L))
-  if (!all(writable)) {
-    message("Output files open in another program:\n  ",
-            paste(sub(paste0(scm_root, "/"), "", existing[!writable], fixed = TRUE),
-                  collapse = "\n  "))
-    stop(sum(!writable), " output file(s) are open in another program and cannot be ",
-         "overwritten (listed above). Close them and rerun; nothing has been written.",
-         call. = FALSE)
-  }
-  invisible(TRUE)
 }
 
 #' The prepared inputs in Data/Prepared (panels, prepared CSVs), named

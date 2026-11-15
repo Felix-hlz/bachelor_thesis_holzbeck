@@ -33,8 +33,8 @@
 #     the log scale, see `outcome_block_windows()`).
 # Every variant is a delta against the base specification, applied after the
 # form's own delta. Robustness variants (`on_candidate` in the registry:
-# `no_shock`, `donors_stan76`, `timing_1990`, `backdate`, `spill_trade`,
-# `rate`) are deltas of a selection candidate instead: by default the arm's
+# `donors_stan76`, `timing_1990`, `backdate`, `spill_trade`, `rate`) are
+# deltas of a selection candidate instead: by default the arm's
 # selected candidate (`robustness_base()`), any other candidate on request
 # (`variant_specification(..., base = )`).
 #
@@ -47,7 +47,7 @@
 # capital) and real GDP growth (accelerator), averaged over the same windows.
 #
 # This file writes nothing. It reads only Data/Prepared/shock_countries.csv
-# (when the `no_shock` variant is built), Data/Prepared/trade_exposure_wdeu.csv
+# (when `shock_donors()` is called), Data/Prepared/trade_exposure_wdeu.csv
 # (when `spill_trade` is built) and Output/selection/selection.csv (when a
 # robustness variant is built on the selected candidate, the default). Under
 # SCM_TREATED_VINTAGE=rev2005 the shock-country list comes from
@@ -55,9 +55,6 @@
 # Output/vintage_rev2005/selection/ (`prepared_root()`, `output_root()`).
 # Source R/00_setup.R first.
 
-if (!exists("scm_root") || !exists("analysis_seed")) {
-  stop("Source R/00_setup.R before R/01_specifications.R.", call. = FALSE)
-}
 
 # ---------------------------------------------------------------------------
 # Units and dates
@@ -563,9 +560,6 @@ selection_outcome <- c(gfcf_total = "gfcf_total", new_assets_branch = "new_asset
 # search, W unique) is preferred, then the first listed (35_
 # `pick_candidate()`).
 selection_tie_tolerance <- 0.01
-# Statuses say whether and when a variant is built; `checks` says which
-# checks it gets ("full" or "fit_only"); see `variant_entry()`.
-check_levels <- c("full", "fit_only")
 # Estimators that use Synth's predictor structure (and V).
 predictor_estimators <- "synth"
 
@@ -574,8 +568,6 @@ derived_fields <- c(
   "anticipation_years_reported", "plot_years", "panel_years", "outcome_definition",
   "stages", "in_time", "panel_id", "output_dir", "v_search"
 )
-identity_fields <- c("arm", "variant", "form", "variant_id", "section", "status",
-                     "checks", "description", "note", "base")
 
 #' The base specification of an arm, the full-path design (README §2), completed; a selection
 #' candidate and the base of every variant
@@ -644,8 +636,7 @@ base_specification <- function(arm) {
       # Pre-period MSPE filter (ADH 2010), used only for the spaghetti plots.
       plot_filter_pre_mspe_multiple = 5,
       # A donor counts as relevant if its weight exceeds this value: it then
-      # gets a leave-one-out run, and a shock-country donor above it triggers
-      # the Japan rule (run_robustness.R). Tables print weights from 0.001.
+      # gets a leave-one-out run. Tables print weights from 0.001.
       relevant_weight = 0.01,
       conformal = TRUE,
       # Level of the conformal inference: 90%.
@@ -1007,10 +998,6 @@ run_targets <- function(args, allow_base = FALSE) {
         parts[2L] <- on[2L]
         base <- on[3L]
       }
-      if (length(parts) != 2L || !parts[1L] %in% names(arms) ||
-          is.null(variant_registry[[parts[2L]]]) || !parts[1L] %in% variant_registry[[parts[2L]]]$arms) {
-        stop("Unknown arm:variant target: ", v, call. = FALSE)
-      }
       out[[length(out) + 1L]] <- data.frame(arm = parts[1L], variant = parts[2L], base = base)
     } else if (identical(v, "selected")) {
       s <- selected_variants()
@@ -1037,17 +1024,13 @@ run_targets <- function(args, allow_base = FALSE) {
 #' Donors of `pool` in the shock-country list (README §5)
 #'
 #' Reads the list written by R/15_shock_countries.R (IMF systemic crisis
-#' reaching the post-treatment period 1989-2002 with output loss above 10%). The resolved codes enter the
-#' specification, so a changed list changes the specification hash.
+#' reaching the post-treatment period with output loss above 10%). Used to
+#' report the weight of these donors in every fit (run_robustness.R); no
+#' specification excludes them.
 shock_donors <- function(pool) {
   # The vintage's own list: the rule depends on the post-period, which ends
   # in 2006 in the Revision-2005 run.
   path <- prepared_file("shock_countries.csv")
-  if (!file.exists(path)) {
-    stop("Missing ", path, ". Run R/15_shock_countries.R first",
-         if (treated_vintage != "stala") paste0(" with SCM_TREATED_VINTAGE=", treated_vintage), ".",
-         call. = FALSE)
-  }
   if (treated_vintage != "stala") {
     window <- utils::read.csv(prepared_file("shock_window.csv"))
     if (!identical(as.integer(window$post_end), post_end_year)) {
@@ -1056,12 +1039,7 @@ shock_donors <- function(pool) {
     }
   }
   shock <- utils::read.csv(path)
-  require_columns(shock, c("iso3_adh16", "adh16_donor"), "shock_countries.csv")
-  codes <- shock$iso3_adh16[shock$adh16_donor %in% TRUE]
-  if (anyNA(codes) || !all(codes %in% donor_pool_adh16)) {
-    stop("shock_countries.csv: invalid ADH-16 codes.", call. = FALSE)
-  }
-  intersect(pool, codes)
+  intersect(pool, shock$iso3_adh16[shock$adh16_donor %in% TRUE])
 }
 
 #' Donors of `pool` that are trade-exposed to West Germany (README §5)
@@ -1072,16 +1050,7 @@ shock_donors <- function(pool) {
 #' specification hash.
 trade_exposed_donors <- function(pool) {
   path <- file.path(scm_root, "Data", "Prepared", "trade_exposure_wdeu.csv")
-  if (!file.exists(path)) {
-    stop("Missing ", path, ". Run R/16_trade_exposure.R first.", call. = FALSE)
-  }
   exposure <- utils::read.csv(path)
-  require_columns(exposure, c("donor", "trade_exposed"), "trade_exposure_wdeu.csv")
-  if (!setequal(exposure$donor, donor_pool_adh16) || anyDuplicated(exposure$donor) ||
-      !is.logical(exposure$trade_exposed) || anyNA(exposure$trade_exposed)) {
-    stop("trade_exposure_wdeu.csv: expected one row per ADH-16 donor with a logical ",
-         "`trade_exposed` flag.", call. = FALSE)
-  }
   intersect(pool, exposure$donor[exposure$trade_exposed])
 }
 
@@ -1103,22 +1072,13 @@ multiout_reported_series <- list(gfcf_total = character(),
 #' `fitted_outcomes` and `auxiliary_outcomes`, each in the fit years in which
 #' every unit has it. Fitted: GFCF (arm 1) or the three branches (arm 2; the
 #' total is their sum, reported with the branch weights, not fitted).
-#' Auxiliary: `auxiliary` if given (`mo_concat_gdp`), otherwise ADH gdp,
-#' infrate and trade in arm 1 (status "superseded") and none in arm 2.
+#' Auxiliary: matched but not reported series, `auxiliary` (`mo_concat_gdp`,
+#' the `_plus_gdp` designs: the real GDP index); none by default.
 #' `start_year`/`donor_pool` for the 1970 designs.
-multiout_delta <- function(combine_method, start_year = NULL, donor_pool = NULL, auxiliary = NULL) {
-  aux_given <- auxiliary
+multiout_delta <- function(combine_method, start_year = NULL, donor_pool = NULL,
+                           auxiliary = character()) {
   function(a) {
     fitted <- if (a$arm == "gfcf_total") "gfcf_total" else c("agriculture", "producing_industry", "services")
-    auxiliary <- if (!is.null(aux_given)) {
-      aux_given
-    } else if (a$arm == "gfcf_total") {
-      # Annual ADH series over the fit years (1970-1988); fitted only, their
-      # treated values after 1988 are not effects (pitfall 5).
-      c("gdp", "infrate", "trade")
-    } else {
-      character()
-    }
     c(list(
       estimator = "multiout",
       outcomes = c(a$outcomes, multiout_reported_series[[a$arm]]),
@@ -1139,10 +1099,8 @@ multiout_delta <- function(combine_method, start_year = NULL, donor_pool = NULL,
 #'
 #' `section` and `status` may be named by arm. Status: "ready" (fully
 #' specified), "open" (a design choice is still open), "optional" (only if
-#' time and space allow), "conditional" (runs only if its trigger holds),
-#' "reference" (fitted and documented only; not used for results),
-#' "superseded" (replaced by the estimator selection; buildable for the
-#' diagnostics, not run), "todo" (cannot be built yet). `checks` (README
+#' time and space allow), "reference" (fitted and documented only; not used
+#' for results), "todo" (cannot be built yet). `checks` (README
 #' §2.1): "full"
 #' = fit, ADH Tables 1-2, in-space placebos with the permutation test
 #' (30_inference.R), in-time placebo and leave-one-out; "fit_only" = the main
@@ -1152,10 +1110,6 @@ multiout_delta <- function(combine_method, start_year = NULL, donor_pool = NULL,
 #' `forms` is then "candidate".
 variant_entry <- function(arms, section, forms, description, delta = function(a) list(),
                           status = "ready", checks = "fit_only", note = "", on_candidate = FALSE) {
-  if (!checks %in% check_levels) stop("Unknown checks: ", checks, call. = FALSE)
-  if (on_candidate && !identical(forms, "candidate")) {
-    stop("A variant on a candidate has forms = 'candidate'.", call. = FALSE)
-  }
   list(arms = arms, section = section, forms = forms, description = description,
        delta = delta, status = status, checks = checks, note = note, on_candidate = on_candidate)
 }
@@ -1212,17 +1166,6 @@ variant_registry <- list(
   # normalization base and is constant (100; about 0 under the log scale).
   blocks2 = blocks_variant(2L, "gfcf_total"),
   blocks3 = blocks_variant(3L, "gfcf_total"),
-  no_shock = variant_entry(
-    both_arms, "main", "candidate",
-    "shock-country donors excluded (README §5)",
-    delta = function(a) list(excluded_donors = shock_donors(a$donor_pool)),
-    # Japan rule (README §2.1): run only for a reported arm-1 West10 fit that
-    # gives JPN a weight above `inference$relevant_weight`; otherwise the
-    # thesis states JPN's zero weight.
-    status = "conditional",
-    note = "arm 1: JPN; arm 2: no STAN-8 donor qualifies, so the variant equals its base candidate",
-    on_candidate = TRUE
-  ),
   # On `blocks3` the third block (1976-1978) equals the normalization base
   # and is dropped (`outcome_block_windows()`), so two blocks remain.
   donors_stan76 = variant_entry(
@@ -1272,31 +1215,26 @@ variant_registry <- list(
   # al.'s package), plain SCM. The three arm-2 estimators `mo_concat`,
   # `mo_avg`, `mo_combined` get the full checks (run_headline.R
   # `run_multiout_full()`, 30_inference.R). Arm 2 fits the three branches; the
-  # total is reported with the branch weights, not fitted. The arm-1 entries
-  # of `mo_concat`/`mo_avg` (GFCF + ADH gdp, infrate, trade) are superseded
-  # and not run: inflation shares little of GFCF's factor structure, and ADH's
-  # nominal gdp is mostly a common trend (README §2.2).
+  # total is reported with the branch weights, not fitted.
   mo_concat = variant_entry(
-    both_arms, c(gfcf_total = "appendix", new_assets_branch = "main"), "none",
+    "new_assets_branch", "main", "none",
     paste("multiple-outcome SCM, concatenated weights (Sun et al. 2025; = Tian et al. 2026",
           "eq. 2.6), de-meaned; arm 2 the three branches, STAN-8, 1976-1988"),
     delta = multiout_delta("concat"),
-    status = c(gfcf_total = "superseded", new_assets_branch = "ready"),
     checks = "full",
     note = "arm 2: the total is reported with the branch weights, not fitted"
   ),
   mo_avg = variant_entry(
-    both_arms, c(gfcf_total = "appendix", new_assets_branch = "main"), "none",
+    "new_assets_branch", "main", "none",
     "multiple-outcome SCM, averaged weights (Sun et al. 2025), de-meaned; same series",
     delta = multiout_delta("avg"),
-    status = c(gfcf_total = "superseded", new_assets_branch = "ready"),
     checks = "full",
     note = "arm 2: the total is reported with the branch weights, not fitted"
   ),
   # Arm-1 multiple-outcome run with a related outcome that shares GFCF's
   # factor structure (README §2.2): real GDP, measured like the outcome
-  # (`real_gdp_index`, 13_); inflation and ADH trade openness are excluded (no
-  # shared structure). Concatenated: GFCF is the only target and GDP a helper
+  # (`real_gdp_index`, 13_); ADH inflation, nominal GDP per capita and trade
+  # openness are not used (little shared structure). Concatenated: GFCF is the only target and GDP a helper
   # series, so GFCF keeps its own part of the objective (averaging matches
   # only the mean of the standardized series).
   mo_concat_gdp = variant_entry(
@@ -1304,8 +1242,7 @@ variant_registry <- list(
     paste("multiple-outcome SCM, concatenated weights, de-meaned: GFCF plus real GDP",
           "(index; SNA93 donors, West10 of the treated vintage), 1970-1988"),
     delta = multiout_delta("concat", auxiliary = "real_gdp_index"),
-    note = paste("arm-1 multiple-outcome design in place of mo_concat / mo_avg (GFCF + ADH gdp,",
-                 "infrate, trade); no trade openness")
+    note = "the arm-1 multiple-outcome design; GDP matched only, not reported"
   ),
   # Sun et al.'s (2025, §4.5) combined-weights sensitivity for the main arm-2
   # design: nu by their heuristic as printed, sqrt(q_avg / q_cat), on their
@@ -1416,7 +1353,7 @@ variant_id <- function(variant, form) {
 
 #' Completed specification of one variant in one form
 #'
-#' `form` defaults to the variant's first form. A "todo" variant stops.
+#' `form` defaults to the variant's first form.
 #' A variant on a candidate (`on_candidate`) is its delta applied to the
 #' selection candidate `base` and takes the candidate's form; `base` defaults
 #' to `robustness_base(arm)`, the selected candidate. Given explicitly, the
@@ -1425,25 +1362,12 @@ variant_id <- function(variant, form) {
 variant_specification <- function(arm, variant, form = NULL, base = NULL) {
   a <- arm_definition(arm)
   entry <- variant_registry[[variant]]
-  if (is.null(entry)) stop("Unknown variant: ", variant, call. = FALSE)
   if (!a$arm %in% entry$arms) stop(variant, " is not defined for arm ", a$arm, ".", call. = FALSE)
   on_candidate <- isTRUE(entry$on_candidate)
-  if (on_candidate && !is.null(form)) {
-    stop(variant, " takes the form of its base candidate; pass `base`.", call. = FALSE)
-  }
-  if (!on_candidate && !is.null(base)) stop(variant, " is not built on a candidate.", call. = FALSE)
-  if (!on_candidate) {
-    if (is.null(form)) form <- entry$forms[[1L]]
-    if (!form %in% entry$forms) stop(variant, " has no form '", form, "'.", call. = FALSE)
-  }
+  if (!on_candidate && is.null(form)) form <- entry$forms[[1L]]
   status <- per_arm(entry$status, a$arm)
-  if (status == "todo") stop(variant, " cannot be built yet (status todo).", call. = FALSE)
 
   delta <- entry$delta(a)
-  reserved <- intersect(names(delta), c(derived_fields, identity_fields))
-  if (length(reserved)) {
-    stop(variant, ": a delta may not set ", paste(reserved, collapse = ", "), ".", call. = FALSE)
-  }
   if (on_candidate) {
     candidate <- if (is.null(base)) robustness_base(a$arm) else base
     allowed <- candidates_of(a$arm)

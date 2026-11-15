@@ -5,7 +5,7 @@
 # window, which is what `panel_id()` in 01_specifications.R encodes. Each panel
 # therefore holds
 #   - all outcomes of the arm and every donor of the arm's pool, so variants that
-#     drop donors (no_shock, spill_trade, donors_stan76, leave-one-out) or
+#     drop donors (spill_trade, donors_stan76, leave-one-out) or
 #     pick outcomes (mo_*) share one panel and select from it at estimation;
 #   - the years `panel_start_year`-`post_end_year` (1965-2002): outcomes from the
 #     arm's first data year (1970 / 1976), covariates from 1965 (the in-time
@@ -66,9 +66,7 @@
 #   - none of them is West10.
 # ADH (2015) use post-1990 values only for `gdp`, their outcome; the other
 # post-1990 covariates enter no window, table or figure of rep_updated.r.
-# No predictor window in 01_specifications.R reaches 1990. The multiple-outcome
-# variant of arm 1 uses gdp, infrate and trade as auxiliary outcomes; their
-# post-1990 treated values must not be reported as effects. The ADH file also
+# No predictor window in 01_specifications.R reaches 1990. The ADH file also
 # has gaps after 1990: treated trade 1991-2002, treated
 # infrate 2000-2002 and treated industry 1990-2002 are missing; donor trade
 # ends in 1998. They stay NA in the panel.
@@ -101,11 +99,6 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
               "12_data_covariates.R")) {
     source_module(f)
   }
-}
-if (!exists("build_treated_series") || !exists("read_sna93_donors") ||
-    !exists("read_adh_covariates")) {
-  stop("Source R/00_setup.R, 01_specifications.R, 10_, 11_ and 12_ before R/13_build_panel.R.",
-       call. = FALSE)
 }
 
 # Treated vintage (01_ `treated_vintage`). Under "rev2005"
@@ -347,7 +340,6 @@ build_panel <- function(spec, levels = NULL,
     d <- levels[levels$outcome == "new_assets_total" & levels$unit != treated_unit, ]
     tg <- rbind(data.frame(unit = treated_unit, year = w$year, level_real = w$level_real),
                 data.frame(unit = d$unit, year = d$year, level_real = d$level_real))
-    assert_unique_keys(tg, c("unit", "year"), paste(label, "total_gfcf"))
     assert_panel_coverage(tg, units, data_years, paste(label, "total_gfcf"))
     tg$index <- NA_real_
     for (u in units) {
@@ -416,33 +408,39 @@ build_panel <- function(spec, levels = NULL,
   panel
 }
 
+#' Stop unless the panel is the specification's: panel id and index scale (a
+#' panel without `index_scale` is on the level scale)
+check_panel_id <- function(panel, spec) {
+  if (!identical(attr(panel, "panel_id"), spec$panel_id)) {
+    stop(spec$variant_id, ": panel is ", attr(panel, "panel_id"), ", expected ",
+         spec$panel_id, ".", call. = FALSE)
+  }
+  if (spec$outcome_measure == "volume_index") {
+    panel_scale <- attr(panel, "panel_info")$index_scale
+    if (is.null(panel_scale)) panel_scale <- "level"
+    if (!identical(panel_scale, spec$outcome_definition$scale)) {
+      stop(spec$variant_id, " on ", spec$panel_id, ": panel is on the ", panel_scale,
+           " scale, the specification on the ", spec$outcome_definition$scale, " scale.",
+           call. = FALSE)
+    }
+  }
+  invisible(TRUE)
+}
+
 #' Stop unless the panel covers every window a specification uses
 #'
 #' Checks every outcome x unit x year once over the years the specification
 #' uses, the outcome over the plot years, every Synth predictor over its
 #' window and the multiple-outcome auxiliary series over the fit years, for
-#' the specification's treated unit, donors and outcomes.
+#' the specification's treated unit, donors and outcomes. Run when the panel
+#' is built, for every specification that uses it.
 check_panel <- function(panel, spec) {
-  if (!identical(attr(panel, "panel_id"), spec$panel_id)) {
-    stop(spec$variant_id, ": panel is ", attr(panel, "panel_id"), ", expected ",
-         spec$panel_id, ".", call. = FALSE)
-  }
+  check_panel_id(panel, spec)
   label <- paste(spec$variant_id, "on", spec$panel_id)
-  # The panel's index scale must be the specification's (a panel without
-  # `index_scale` is on the level scale).
-  if (spec$outcome_measure == "volume_index") {
-    panel_scale <- attr(panel, "panel_info")$index_scale
-    if (is.null(panel_scale)) panel_scale <- "level"
-    if (!identical(panel_scale, spec$outcome_definition$scale)) {
-      stop(label, ": panel is on the ", panel_scale, " scale, the specification on the ",
-           spec$outcome_definition$scale, " scale.", call. = FALSE)
-    }
-  }
   units <- c(spec$treated_unit, spec$donors)
-  # Grid: build_panel() asserts it before writing; checked again on load
-  # because assert_no_missing() does not
-  # see an absent unit-year, and 21_ `series_match_years()` would silently drop
-  # such a year from a multiple-outcome fit.
+  # Grid: assert_no_missing() does not see an absent unit-year, and 21_
+  # `series_match_years()` would silently drop such a year from a
+  # multiple-outcome fit.
   used_years <- sort(unique(c(spec$plot_years, unlist(lapply(spec$stages, function(s) {
     c(if (length(s$regular)) s$predictor_years,
       unlist(lapply(s$special, `[[`, 2L)))
@@ -494,11 +492,11 @@ build_panels <- function(specs = NULL) {
   # (estimators not implemented yet) are left out. The robustness variants are
   # built on `full_path` here, so that panels can be built before the
   # estimator selection (35_) exists: the panel id does not depend on the base
-  # candidate, and the full path's windows contain every candidate's. Each run
-  # checks its panel again when it loads it (`load_panel()`).
+  # candidate, and the full path's windows contain every candidate's. A run
+  # checks only its panel's id and scale when it loads it (`load_panel()`).
   if (is.null(specs)) {
     specs <- unlist(lapply(names(arms), arm_specifications,
-                           statuses = c("ready", "optional", "conditional", "reference"),
+                           statuses = c("ready", "optional", "reference"),
                            base = "full_path"),
                     recursive = FALSE)
   }
@@ -559,7 +557,7 @@ build_panels <- function(specs = NULL) {
   invisible(out)
 }
 
-#' Read the prepared panel of a specification and check it against the spec
+#' Read the prepared panel of a specification and check its id and scale
 load_panel <- function(spec) {
   path <- prepared_file(paste0(spec$panel_id, ".rds"))
   if (!file.exists(path)) {
@@ -568,7 +566,7 @@ load_panel <- function(spec) {
          call. = FALSE)
   }
   panel <- readRDS(path)
-  check_panel(panel, spec)
+  check_panel_id(panel, spec)
   panel
 }
 

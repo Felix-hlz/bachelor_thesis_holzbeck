@@ -20,10 +20,6 @@
 # run on failure; nothing is dropped or coerced silently.
 # Source R/00_setup.R and R/01_specifications.R first.
 
-if (!exists("input_files") || !exists("treated_unit")) {
-  stop("Source R/00_setup.R and R/01_specifications.R before R/10_data_treated.R.",
-       call. = FALSE)
-}
 
 # Tolerance for checks of sums of rounded published values (million EUR).
 source_rounding_tolerance <- 0.05

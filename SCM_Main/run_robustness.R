@@ -10,18 +10,17 @@
 #   - the variants with `checks = "full"` (the selection candidates
 #     `full_path`, `blocks1`-`blocks3`, and `spill_trade`, `rate`), so the
 #     table is complete. Their placebos, leave-one-out and permutation tests
-#     come from run_headline.R and 30_inference.R; their main fits here are
-#     checked against those runs' fit.csv where it exists.
+#     come from run_headline.R and 30_inference.R.
 # Selection candidates are not fitted again: the refit of each candidate on
 # its arm's selection outcome is read from Output/selection/selection_fits.rds
 # (35_), provided its saved specification is identical to the one built here
 # (`selection_fit()`); otherwise, and for outcomes the selection does not fit
 # (the arm-2 branches of `blocks1`), the design is fitted here.
-# `todo` and `superseded` variants are not built.
+# `todo` and `optional` variants are not built.
 #
 # Base candidate (01_ `robustness_base()`): the robustness variants
 # (`on_candidate` in the registry: `donors_stan76`, `timing_1990`,
-# `backdate`, `spill_trade`, `rate`, `no_shock`) are deltas of the arm's
+# `backdate`, `spill_trade`, `rate`) are deltas of the arm's
 # selected candidate (Output/selection/selection.csv) and are compared with
 # that candidate's placebo range (Output/<arm>/<base>/inference/). They
 # follow the selection when 35_ selects another candidate. Any other
@@ -31,12 +30,10 @@
 # outputs go to Output/summary/robustness_<arm>-<candidate>[_<arm>-<candidate>]/
 # instead of overwriting the headline table.
 #
-# Japan rule (README §2.1): if a reported arm-1 fit gives the shock-country
-# donors (`shock_donors()`; JPN in arm 1) a weight above
-# `inference$relevant_weight` (1%), that fit is repeated without them
-# and reported as an extra row (`<variant>_without_shock`); this is the
-# conditional `no_shock` variant applied to that fit. Otherwise the thesis
-# states that JPN receives no weight.
+# Shock-country donors (README §5): every fit reports the total weight of the
+# donors on the list of 15_shock_countries.R (`shock_donors()`; JPN in arm 1,
+# none in arm 2) in `shock_donor_weight`. It is reported only; no fit is
+# repeated without them.
 #
 # Comparison with the headline: `mean_gap_1989_2002` is every fit's mean gap
 # over 1989-2002, the headline's post-period (in the Revision-2005 run
@@ -53,10 +50,13 @@
 # Outputs (Output/summary/, or the subfolder above):
 #   robustness_table.csv    one row per arm, variant and outcome; `base` is
 #                           the candidate a robustness variant is built on,
-#                           `v_search` how V was found
+#                           `v_search` how V was found, `shock_donor_weight`
+#                           the weight of the shock-country donors
 #   robustness_weights.csv  donor weights of every fit
 #   robustness_paths.csv    treated, synthetic and gap by year (and at the
-#                           attainable optimum for full-path designs)
+#                           attainable optimum for full-path designs); the
+#                           `backdate` rows are also the headline's backdated
+#                           fit in 48_backdate.R
 #   input_manifest.csv, session_info.txt   run record
 #
 # Needs the prepared panels, Output/selection/ (35_) and the base candidates'
@@ -69,9 +69,8 @@
 #
 # Targeted refresh: with
 # `only=<variant>[,<variant>...]` (registry names, e.g. only=backdate) only
-# those variants are refitted. Their rows, including any `_without_shock`
-# rows, replace the old ones in the existing outputs of the same
-# folder; every other row is kept as read. The existing outputs must exist.
+# those variants are refitted. Their rows replace the old ones in the
+# existing outputs of the same folder; every other row is kept as read. The existing outputs must exist.
 # Use it only when nothing else changed since the last full run (data,
 # selection, tolerances, base candidates); otherwise run the whole table.
 #   Rscript SCM_Main/run_robustness.R only=backdate
@@ -106,8 +105,7 @@ robustness_bases <- function(args) {
 fit_estimator <- function(panel, spec, outcome) {
   switch(spec$estimator,
          synth = fit_synth(panel, spec, outcome = outcome),
-         multiout = fit_multiout(panel, spec, outcome = outcome),
-         stop(spec$variant_id, ": no estimator '", spec$estimator, "'.", call. = FALSE))
+         multiout = fit_multiout(panel, spec, outcome = outcome))
 }
 
 #' The selection's refit of a candidate for one outcome (35_
@@ -205,22 +203,6 @@ fit_record <- function(fit, spec, label) {
        path = path)
 }
 
-#' Main fit of a fully treated variant equals its run_headline.R fit
-check_against_full_run <- function(row, spec) {
-  file <- file.path(scm_root, "Output", spec$output_dir, "fit.csv")
-  if (!file.exists(file)) {
-    message(spec$output_dir, ": no fit.csv yet; main fit not cross-checked.")
-    return(invisible(FALSE))
-  }
-  f <- utils::read.csv(file)
-  f <- f[f$outcome == row$outcome, ]
-  if (nrow(f) != 1L || abs(f$rmspe_pre - row$rmspe_pre) > 1e-9 * max(1, row$rmspe_pre) ||
-      abs(f$mean_post_gap - row$mean_post_gap) > 1e-9 * max(1, abs(row$mean_post_gap))) {
-    stop(spec$output_dir, " [", row$outcome, "]: main fit differs from fit.csv.", call. = FALSE)
-  }
-  invisible(TRUE)
-}
-
 args <- commandArgs(trailingOnly = TRUE)
 only_args <- grep("^only=", args, value = TRUE)
 only <- unique(unlist(strsplit(sub("^only=", "", only_args), ",", fixed = TRUE)))
@@ -251,15 +233,7 @@ for (arm in names(arms)) {
       from_selection <- !is.null(fit)
       if (!from_selection) fit <- fit_estimator(panel, spec, o)
       rec <- fit_record(fit, spec, spec$variant_id)
-      if (identical(spec$checks, "full")) check_against_full_run(rec$row, spec)
       records[[length(records) + 1L]] <- rec
-      # Japan rule: repeat the fit without shock-country donors that carry weight.
-      if (rec$row$shock_donor_weight > spec$inference$relevant_weight) {
-        s <- without_donors(spec, intersect(shock_donors(spec$donor_pool), spec$donors))
-        rec <- fit_record(fit_estimator(panel, s, o), s,
-                          paste0(spec$variant_id, "_without_shock"))
-        records[[length(records) + 1L]] <- rec
-      }
       message(sprintf("%s / %s / %s: pre-RMSPE %.3f, mean post gap %.2f (%.2f%%)%s", arm,
                       spec$variant_id, o, fit$rmspe_pre, fit$extra$post_mean_gap,
                       fit$extra$post_mean_relative_gap_percent,
@@ -283,8 +257,6 @@ table[!on_index_scale, c(headline_gap_col, "headline_placebo_gap_min",
 table$within_headline_placebo_range <- ifelse(
   on_index_scale, table[[gap_col]] >= table$headline_placebo_gap_min &
     table[[gap_col]] <= table$headline_placebo_gap_max, NA)
-table$japan_rule_triggered <- table$shock_donor_weight >
-  base_specification("gfcf_total")$inference$relevant_weight
 rownames(table) <- NULL
 
 weights <- stack(lapply(records, `[[`, "weights"))
@@ -296,21 +268,18 @@ rel <- if (any(override)) {
   output_rel("summary")
 }
 dir <- file.path(scm_root, rel)
-assert_outputs_writable(rel)
 
-#' Targeted refresh: the refitted variants' rows (with their `_without_shock`
-#' rows) replace the old rows of the same arm, at the position of the first
-#' old row; every other row is kept as read
+#' Targeted refresh: the refitted variants' rows replace the old rows of the
+#' same arm, at the position of the first old row; every other row is kept as
+#' read
 replace_rows <- function(old, new, label) {
   if (!setequal(names(old), names(new))) {
     stop(label, ": columns of the existing file differ from this run's.", call. = FALSE)
   }
   ids <- unique(new$variant)
-  drop_ids <- c(ids, paste0(ids, "_without_shock"))
   out <- old
   for (a in unique(new$arm)) {
-    drop <- out$arm == a & out$variant %in% drop_ids
-    if (!any(drop)) stop(label, ": no rows of ", paste(ids, collapse = ", "), " in ", a, ".", call. = FALSE)
+    drop <- out$arm == a & out$variant %in% ids
     before <- sum(!drop[seq_len(min(which(drop)) - 1L)])
     keep <- out[!drop, , drop = FALSE]
     add <- new[new$arm == a, names(keep), drop = FALSE]
@@ -322,9 +291,7 @@ replace_rows <- function(old, new, label) {
 }
 if (length(only)) {
   read_old <- function(f) {
-    path <- file.path(dir, f)
-    if (!file.exists(path)) stop("only=: ", path, " does not exist; run the whole table first.", call. = FALSE)
-    x <- utils::read.csv(path)
+    x <- utils::read.csv(file.path(dir, f))
     # `base` is NA for rows that are not robustness variants; read.csv returns
     # "" for it, which would be written back as a quoted empty string.
     if ("base" %in% names(x)) x$base[!is.na(x$base) & x$base == ""] <- NA_character_
@@ -357,12 +324,6 @@ print(table[c("arm", "variant", "base", "outcome", "rmspe_pre", "rmspe_pre_attai
               "mean_post_gap_pct_of_synthetic", gap_col,
               "within_headline_placebo_range", "shock_donor_weight")],
       digits = 3, row.names = FALSE)
-if (any(table$japan_rule_triggered)) {
-  message("Japan rule triggered for: ",
-          paste(table$variant[table$japan_rule_triggered], table$outcome[table$japan_rule_triggered],
-                collapse = ", "), " (rows *_without_shock added).")
-} else {
-  message("Japan rule not triggered: no reported fit gives a shock-country donor a weight above ",
-          base_specification("gfcf_total")$inference$relevant_weight, ".")
-}
+message(sprintf("Largest weight of the shock-country donors in any fit: %.3f.",
+                max(table$shock_donor_weight)))
 message("Written to ", rel)

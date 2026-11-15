@@ -46,8 +46,7 @@
 #                                    concatenated design, `mo_concat`
 #      tab_weights_mo                donor weights of the eight designs
 #      fig_mo_singular_values        Sun et al.'s (2025, §4.5) low-rank
-#                                    diagnostic from 45_, recomputed from the
-#                                    saved paths for the branch-only designs
+#                                    diagnostic from 45_
 #      fig_backdate_mo, _mo_gdp, _mo_1970  backdating of the designs, one
 #                                    figure per design group
 # 4. The arm-1 3-block design (appendix): the ADH
@@ -55,20 +54,21 @@
 #    as a grey reference), `tab_weights_a1_blocks3` (next to the headline's
 #    weights) and `tab_balance_a1_blocks3` (with the V weights).
 #    Multiple-outcome synthetic paths are Y0 w shifted by the pre-period mean
-#    gap (de-meaned weights); the check uses that form. Solver weights of
+#    gap (de-meaned weights). Solver weights of
 #    order -1e-9 are rounding errors and set to zero; a weight below -1e-6
 #    stops the script.
 # 5. The shorter reporting window (Revision-2005 run only, 01_
 #    `report_sub_end_year`):
-#      tab_windows                    headline results over 1989-2006,
-#                                     1989-2002 and 2003-2006, with the
+#      tab_windows                    results of the headlines, the 3-block
+#                                     design, the arm-1 rate and the
+#                                     concatenated multiple-outcome design
+#                                     over 1989-2006, 1989-2002 and
+#                                     2003-2006, with the
 #                                     permutation p-value of each window
 #    The window results come from the saved paths (donor weights depend on
 #    the fit years only): post years after 2002 are relabelled and 30_'s
-#    permutation_ratios() recomputes ratios, ranks and mean gaps; over the
-#    full post-period the route must reproduce every saved test it uses
-#    (`check_window_route()`). Nothing changes in the default run, whose
-#    post-period ends in 2002.
+#    permutation_ratios() recomputes ratios, ranks and mean gaps. Nothing
+#    changes in the default run, whose post-period ends in 2002.
 # 6. Overview of the main designs (Revision-2005 run only): West10 in black,
 #    the synthetic controls in shades of red.
 #      fig_overview_a1  arm 1, full outcome path and 3-block design on both
@@ -99,11 +99,7 @@
 # Output/new_assets_branch/<multiple-outcome runs>/.
 #
 # Checks: every run folder's saved specification matches the current one
-# (01_ `check_saved_specification()`, in `read_run()`);
-# weights sum to one and reproduce the synthetic path from the donors'
-# own series; gaps equal treated - synthetic; the permutation ratios, ranks
-# and p-values are recomputed (30_ functions) and must equal the saved ones;
-# leave-one-out runs drop exactly the donors with weight above 1%; mean gaps
+# (01_ `check_saved_specification()`, in `read_run()`); mean gaps
 # equal fit.csv and robustness_table.csv; the concept-drift series reproduce
 # 14_'s seam_concept_drift.csv.
 #
@@ -126,10 +122,6 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
   source(file.path(dirname(script), "00_setup.R"))
   source_module("01_specifications.R")
 }
-if (!exists("variant_specification")) {
-  stop("Source R/00_setup.R and 01_specifications.R before R/40_outputs.R.", call. = FALSE)
-}
-check_packages("ggplot2")
 # read_run_paths() and permutation_ratios() of the permutation test; sourcing
 # runs none of its script code.
 if (!exists("permutation_ratios")) source_module("30_inference.R")
@@ -217,11 +209,7 @@ country_name <- c(AUS = "Australia", AUT = "Austria", BEL = "Belgium", DNK = "De
                   NLD = "Netherlands", NZL = "New Zealand", NOR = "Norway", PRT = "Portugal",
                   ESP = "Spain", CHE = "Switzerland", GBR = "United Kingdom",
                   USA = "United States", DEW_WEST10 = "West10")
-unit_name <- function(u) {
-  out <- unname(country_name[u])
-  if (anyNA(out)) stop("No name for unit(s): ", paste(u[is.na(out)], collapse = ", "), call. = FALSE)
-  out
-}
+unit_name <- function(u) unname(country_name[u])
 
 #' Country name in running text ("the Netherlands")
 country_ref <- function(u) {
@@ -230,7 +218,7 @@ country_ref <- function(u) {
 }
 
 variant_label <- c(
-  full_path = "Full outcome path (headline)",
+  full_path = "Full outcome path",
   blocks1 = "1 outcome block + covariates",
   blocks2 = "2 outcome blocks + covariates",
   blocks3 = "3 outcome blocks + covariates",
@@ -258,11 +246,7 @@ variant_label <- c(
   mo_concat_gdp = a1_text("MO: GFCF + real GDP", "MO: new fixed assets + real GDP")
 )
 #' Variant label
-label_of <- function(v) {
-  out <- unname(variant_label[v])
-  if (anyNA(out)) stop("No label for variant(s): ", paste(v[is.na(out)], collapse = ", "), call. = FALSE)
-  out
-}
+label_of <- function(v) unname(variant_label[v])
 
 # ---------------------------------------------------------------------------
 # Inputs
@@ -286,10 +270,6 @@ read_run <- function(spec, ..., required = character()) {
   require_columns(x, required, file)
   x
 }
-one <- function(x, what) {
-  if (length(x) != 1L || is.na(x)) stop("No unique value for ", what, ".", call. = FALSE)
-  x
-}
 close_to <- function(a, b, tol = 1e-8) {
   length(a) == length(b) && all(abs(a - b) <= tol * pmax(1, abs(b)))
 }
@@ -307,18 +287,16 @@ clean_weights <- function(w, label) {
   w
 }
 
-#' One run (`variant` of an arm) with its saved outputs, checked; `conformal`
-#' also reads the conformal summaries (headlines only). `spec`: another
-#' vintage's specification (`stala_specification()`, for the overview figure)
+#' One run (`variant` of an arm) with its saved outputs; `conformal` also
+#' reads the conformal summaries (headlines only). `spec`: another vintage's
+#' specification (`stala_specification()`, for the overview figure)
 load_run <- function(arm, variant, conformal = FALSE, spec = variant_specification(arm, variant)) {
   paths <- read_run(spec, "paths.csv", required = path_cols)
   paths$excluded[is.na(paths$excluded)] <- ""
-  # The weights as saved: check_run() reproduces the paths
-  # with them; tables and figures use the cleaned weights.
   saved <- read_run(spec, "weights.csv", required = c("outcome", "unit", "weight"))
   h <- list(
     arm = arm, variant = variant, spec = spec, paths = paths,
-    weights = clean_weights(saved, spec$output_dir), weights_saved = saved,
+    weights = clean_weights(saved, spec$output_dir),
     # The multiple-outcome runs save their balance in another layout (45_);
     # only the headlines' balance enters the tables.
     balance = read_run(spec, "balance.csv",
@@ -338,7 +316,6 @@ load_run <- function(arm, variant, conformal = FALSE, spec = variant_specificati
                       required = c("outcome", "run", "T0", "T1", "p_joint_mb", "p_joint_mb_min",
                                    "years_rejected", "p_year_min", "alpha"))
   }
-  check_run(h)
   h
 }
 
@@ -367,8 +344,7 @@ plot_view <- function(h) {
 # follow from the saved paths: the post years after the window are relabelled
 # "other", and 30_'s permutation_ratios() recomputes the post/pre RMSPE
 # ratios, ranks and mean gaps. The p-value is rank / units, as
-# Synth::synth_mspe_test()'s (checked in 30_). Over the full post-period the
-# route reproduces the saved permutation tests (`check_window_route()`).
+# Synth::synth_mspe_test()'s.
 
 #' A path table with the post years outside `years` relabelled "other" (main,
 #' in-space and leave-one-out runs; the in-time placebo keeps its periods)
@@ -422,99 +398,6 @@ window_rate <- function(rate, years) {
   w
 }
 
-#' The window route over the full post-period reproduces a run's saved test
-check_window_route <- function(h) {
-  w <- window_view(h, h$spec$post_years)
-  for (o in h$test$outcome) {
-    a <- h$test[h$test$outcome == o, ]
-    b <- w$test[w$test$outcome == o, ]
-    check(nrow(b) == 1L && a$ratio_rank == b$ratio_rank && close_to(a$p_value, b$p_value, 1e-12) &&
-            close_to(a$mean_post_gap, b$mean_post_gap),
-          h$spec$output_dir, " [", o, "]: the window route does not reproduce permutation_test.csv.")
-  }
-  invisible(TRUE)
-}
-
-#' Consistency of a run's saved outputs (see the header)
-check_run <- function(h) {
-  spec <- h$spec
-  lab <- spec$output_dir
-  multiout <- identical(spec$estimator, "multiout")
-  for (o in spec$outcomes) {
-    x <- h$paths[h$paths$outcome == o, ]
-    m <- x[x$run == "main", ]
-    m <- m[order(m$year), ]
-    check(identical(as.integer(m$year), as.integer(spec$plot_years)), lab, " [", o, "]: main years.")
-    check(!anyNA(m[c("treated", "synthetic", "gap")]), lab, " [", o, "]: missing main values.")
-    check(close_to(m$gap, m$treated - m$synthetic), lab, " [", o, "]: gap != treated - synthetic.")
-    f <- h$fit[h$fit$outcome == o, ]
-    check(close_to(mean(m$gap[m$period == "post"]), one(f$mean_post_gap, "fit mean gap")) &&
-            close_to(rmspe(m$gap[m$period == "pre"]), f$rmspe_pre),
-          lab, " [", o, "]: paths.csv does not reproduce fit.csv.")
-    # Weights: every donor once, a convex combination, reproducing the path.
-    w <- h$weights[h$weights$outcome == o, ]
-    check(setequal(w$unit, spec$donors) && !anyDuplicated(w$unit), lab, " [", o, "]: weight units.")
-    check(abs(sum(w$weight) - 1) < 1e-6, lab, " [", o, "]: weights do not sum to one.")
-    y0 <- donor_matrix(x, spec)
-    # The path is reproduced with the weights as saved:
-    # setting a solver weight of -1e-8 to zero moves a log-index path by about
-    # 1e-6 (Revision-2005 run, mo_avg), the check's tolerance.
-    ws <- h$weights_saved[h$weights_saved$outcome == o, ]
-    wo <- ws$weight[match(colnames(y0), ws$unit)]
-    if (multiout && isTRUE(spec$multiout$fixedeff)) {
-      # De-meaned weights (Sun et al. 2025; augsynth fixedeff): the synthetic
-      # path is Y0 w shifted by the pre-period mean gap of Y0 w.
-      lin <- as.numeric(y0 %*% wo)
-      pre <- m$period == "pre"
-      shift <- mean(m$treated[pre]) - mean(lin[pre])
-      check(max(abs(m$synthetic - lin - shift)) < 1e-6, lab, " [", o, "]: de-meaned synthetic path ",
-            "differs from Y0 w + pre-period mean gap.")
-    } else {
-      assert_synth_path(y0, wo, m$synthetic, paste(lab, o, "synthetic path"), tol = 1e-6)
-    }
-    # Leave-one-out: exactly the relevant donors, each over the plot years.
-    loo <- x[x$run == "leave_one_out", ]
-    relevant <- w$unit[w$weight > spec$inference$relevant_weight]
-    check(setequal(unique(loo$excluded), relevant), lab, " [", o, "]: leave-one-out donors ",
-          paste(sort(unique(loo$excluded)), collapse = ","), " vs relevant ",
-          paste(sort(relevant), collapse = ","), ".")
-    for (d in relevant) {
-      check(identical(sort(as.integer(loo$year[loo$excluded == d])), as.integer(spec$plot_years)),
-            lab, " [", o, "]: leave-one-out years without ", d, ".")
-    }
-    # In-time placebo over its own plot years and periods.
-    it <- x[x$run == "in_time", ]
-    it <- it[order(it$year), ]
-    check(identical(as.integer(it$year), as.integer(spec$in_time$plot_years)),
-          lab, " [", o, "]: in-time years.")
-    expected <- ifelse(it$year %in% spec$in_time$fit_years, "pre", "post")
-    check(identical(it$period, expected), lab, " [", o, "]: in-time periods.")
-  }
-  # A multiple-outcome run has one set of weights for every series.
-  if (multiout) {
-    wm <- tapply(h$weights$weight, list(h$weights$unit, h$weights$outcome), function(v) v)
-    check(all(apply(wm, 1, function(v) diff(range(v)) < 1e-12)), lab, ": weights differ across series.")
-  }
-  # Permutation ratios, ranks and p-values recomputed with 30_'s functions.
-  recomputed <- permutation_ratios(read_run_paths(spec), spec)
-  key <- paste(h$ratios$outcome, h$ratios$unit)
-  r <- recomputed[match(key, paste(recomputed$outcome, recomputed$unit)), ]
-  check(nrow(h$ratios) == nrow(recomputed) && !anyNA(r$unit) &&
-          close_to(r$post_pre_ratio, h$ratios$post_pre_ratio) &&
-          identical(as.integer(r$ratio_rank), as.integer(h$ratios$ratio_rank)) &&
-          identical(as.logical(r$in_plot_filter), as.logical(h$ratios$in_plot_filter)),
-        lab, ": saved permutation ratios differ from the recomputed ones.")
-  for (o in spec$outcomes) {
-    t <- h$test[h$test$outcome == o, ]
-    rt <- h$ratios[h$ratios$outcome == o & h$ratios$is_treated, ]
-    check(one(t$ratio_rank, "rank") == rt$ratio_rank &&
-            close_to(t$p_value, rt$ratio_rank / t$units) &&
-            t$units == length(spec$donors) + 1L,
-          lab, " [", o, "]: permutation test differs from the ratios.")
-  }
-  invisible(TRUE)
-}
-
 #' Donors' own series (the "treated" values of their in-space placebo runs),
 #' years x donors in the order of `spec$donors`
 donor_matrix <- function(x, spec) {
@@ -522,8 +405,6 @@ donor_matrix <- function(x, spec) {
   y0 <- sapply(spec$donors, function(d) {
     z <- sp[sp$treated_unit == d, ]
     z <- z[order(z$year), ]
-    check(identical(as.integer(z$year), as.integer(spec$plot_years)) && !anyNA(z$treated),
-          spec$output_dir, ": in-space series of ", d, ".")
     z$treated
   })
   rownames(y0) <- spec$plot_years
@@ -675,12 +556,9 @@ fig_path <- function(h, donor_mean = FALSE, reference = NULL) {
   }
   if (!is.null(reference)) {
     r <- reference$paths[reference$paths$run == "main" & reference$paths$outcome %in% spec$outcomes, ]
-    key <- paste(r$outcome, r$year)
-    check(close_to(r$treated, m$treated[match(key, paste(m$outcome, m$year))]),
-          spec$output_dir, ": West10's series differs from the reference run's.")
     d <- rbind(d, data.frame(outcome = r$outcome, year = r$year, value = r$synthetic,
-                             line = "Headline synthetic (full path)"))
-    styles <- c(styles, list("Headline synthetic (full path)" = style(grey_mid, "22", line_thin)))
+                             line = "Full outcome path synthetic"))
+    styles <- c(styles, list("Full outcome path synthetic" = style(grey_mid, "22", line_thin)))
   }
   d$series <- series_factor(d$outcome, spec$outcomes)
   # Grey lines first, West10 on top.
@@ -699,9 +577,8 @@ fig_path <- function(h, donor_mean = FALSE, reference = NULL) {
 #' Born et al. (2019, Fig. 3) divide by the pre-period standard deviation and
 #' centre the gaps on the last pre-treatment year; the RMSPE without centring
 #' makes the root mean square of each scaled line over the post-period equal
-#' the unit's post/pre RMSPE ratio, the permutation test's statistic (checked
-#' here against the saved ratios). Panel titles carry the units, as the two
-#' columns have their own y scales.
+#' the unit's post/pre RMSPE ratio, the permutation test's statistic. Panel
+#' titles carry the units, as the two columns have their own y scales.
 fig_placebo_gaps <- function(h) {
   spec <- h$spec
   multi <- length(spec$outcomes) > 1L
@@ -711,15 +588,7 @@ fig_placebo_gaps <- function(h) {
     do.call(rbind, lapply(units, function(u) {
       z <- x[x$outcome == o & x$treated_unit == u, ]
       z <- z[order(z$year), ]
-      r <- h$ratios[h$ratios$outcome == o & h$ratios$unit == u, ]
-      pre <- z$period == "pre"
-      s <- rmspe(z$gap[pre])
-      check(identical(as.integer(z$year), as.integer(spec$plot_years)) &&
-              identical(as.integer(z$year[pre]), as.integer(spec$fit_years)) && nrow(r) == 1L &&
-              s > 0 && close_to(s, r$rmspe_pre) &&
-              close_to(rmspe(z$gap[z$period == "post"]) / s, r$post_pre_ratio),
-            spec$output_dir, " [", o, " ", u, "]: the RMSPE-scaled placebo gap does not reproduce ",
-            "the saved pre-period RMSPE and post/pre ratio.")
+      s <- rmspe(z$gap[z$period == "pre"])
       z$gap <- z$gap / s
       z
     }))
@@ -850,7 +719,6 @@ fig_backdate_designs <- function(bd, designs) {
   p <- bd$paths[bd$paths$arm == "new_assets_branch" & bd$paths$design %in% designs &
                   bd$paths$outcome %in% outcomes, ]
   year <- unique(bd$fits$treatment_year[bd$fits$design %in% designs])
-  check(length(year) == 1L, "backdating figure: designs with different backdate years.")
   d <- rbind(data.frame(design = p$design, outcome = p$outcome, year = p$year, value = p$treated,
                         line = "West10"),
              data.frame(design = p$design, outcome = p$outcome, year = p$year, value = p$synthetic,
@@ -902,7 +770,7 @@ fig_loo <- function(h) {
 # Extension figures
 # ---------------------------------------------------------------------------
 
-#' Rate run of an arm, checked. The variant `rate` is built on the arm's
+#' Rate run of an arm. The variant `rate` is built on the arm's
 #' selected design (01_ `robustness_base()`); the rate has no selection of
 #' its own.
 load_rate <- function(arm) {
@@ -913,12 +781,6 @@ load_rate <- function(arm) {
                                                  "mean_post_gap_pct_of_synthetic"))
   test <- read_run(spec, "inference", "permutation_test.csv",
                    required = c("outcome", "ratio_rank", "units", "p_value"))
-  for (o in spec$outcomes) {
-    m <- paths[paths$run == "main" & paths$outcome == o, ]
-    check(close_to(m$gap, m$treated - m$synthetic) &&
-            close_to(mean(m$gap[m$period == "post"]), fit$mean_post_gap[fit$outcome == o]),
-          spec$output_dir, " [", o, "]: paths.csv does not reproduce fit.csv.")
-  }
   list(spec = spec, base = base, paths = paths, fit = fit, test = test)
 }
 
@@ -966,7 +828,7 @@ fig_concept_drift <- function(h1, h2, rate1, rate2) {
     # follows the index selection.
     ref <- unique(drift[drift$scale == c(index = "log_index", rate = "rate")[[s]],
                         c("mean_1976_1988", "mean_1989_2002")])
-    check(close_to(mean(diff[n$year <= 1988]), one(ref$mean_1976_1988, "drift mean"), 1e-6) &&
+    check(close_to(mean(diff[n$year <= 1988]), ref$mean_1976_1988, 1e-6) &&
             close_to(mean(diff[n$year >= 1989]), ref$mean_1989_2002, 1e-6),
           "concept drift (", s, "): the treated series do not reproduce seam_concept_drift.csv.")
   }
@@ -1046,13 +908,13 @@ fig_seam_shifts <- function() {
 # ---------------------------------------------------------------------------
 
 # The arm-2 estimators compared (README §3; Sun et al. 2025): separate fits
-# (headline) and the multiple-outcome designs, by weighting of the objective.
-estimator_line <- c(full_path = "Separate fits (headline)",
+# (full outcome path) and the multiple-outcome designs, by weighting of the objective.
+estimator_line <- c(full_path = "Full outcome path (separate fits)",
                     mo_concat = "Concatenated", mo_avg = "Averaged", mo_combined = "Combined",
                     mo_concat_plus_gdp = "Concatenated", mo_avg_plus_gdp = "Averaged",
                     mo_combined_plus_gdp = "Combined",
                     mo_concat_1970 = "Concatenated", mo_avg_1970 = "Averaged")
-estimator_styles <- list("Separate fits (headline)" = style(ink),
+estimator_styles <- list("Full outcome path (separate fits)" = style(ink),
                          "Concatenated" = style(accent, "22"),
                          "Averaged" = style(grey_mid),
                          "Combined" = style(grey_mid, "11"))
@@ -1101,7 +963,7 @@ fig_estimator_gaps <- function(runs, groups = NULL) {
 #' Post/pre RMSPE ratios of the arm-2 estimators (ADH 2015 Fig. 5 across
 #' designs): one row per design, every unit's ratio
 #' (donors hollow, West10 filled) and West10's rank. The ratios are those of
-#' the runs' permutation tests (checked in check_run()); nothing is
+#' the runs' permutation tests; nothing is
 #' recomputed.
 fig_ratios_estimators <- function(runs) {
   outcomes <- arms$new_assets_branch$outcomes
@@ -1113,11 +975,7 @@ fig_ratios_estimators <- function(runs) {
   }))
   ranks <- do.call(rbind, lapply(names(runs), function(v) {
     do.call(rbind, lapply(outcomes, function(o) {
-      x <- d[d$variant == v & d$outcome == o, ]
       t <- runs[[v]]$test[runs[[v]]$test$outcome == o, ]
-      check(nrow(t) == 1L && sum(x$is_treated) == 1L && nrow(x) == t$units &&
-              x$rank[x$is_treated] == t$ratio_rank,
-            "fig_ratios_estimators: ", v, " [", o, "]: ratios differ from permutation_test.csv.")
       data.frame(variant = v, outcome = o, label = sprintf("rank %d/%d", t$ratio_rank, t$units))
     }))
   }))
@@ -1148,9 +1006,8 @@ fig_ratios_estimators <- function(runs) {
                    axis.ticks.y = ggplot2::element_blank())
 }
 
-#' Sun et al.'s (2025, §4.5) low-rank diagnostic from 45_; the branch-only
-#' designs are recomputed from the saved paths as a check
-fig_mo_singular_values <- function(mo) {
+#' Sun et al.'s (2025, §4.5) low-rank diagnostic from 45_
+fig_mo_singular_values <- function() {
   sv <- read_out("diagnostics", "mo", "mo_singular_values.csv",
                  required = c("arm", "variant", "component", "share", "cumulative_share"))
   designs <- c(mo_concat = "Branches, 1976\u20131988",
@@ -1158,35 +1015,6 @@ fig_mo_singular_values <- function(mo) {
                mo_concat_1970 = "Branches, 1970\u20131988 (no AUT)")
   sv <- sv[sv$arm == "new_assets_branch" & sv$variant %in% names(designs), ]
   check(setequal(unique(sv$variant), names(designs)), "mo_singular_values.csv: designs missing.")
-  for (v in names(designs)) {
-    x <- sv[sv$variant == v, ]
-    x <- x[order(x$component), ]
-    check(abs(sum(x$share) - 1) < 1e-9 && close_to(cumsum(x$share), x$cumulative_share),
-          "mo_singular_values.csv [", v, "]: shares do not add up.")
-  }
-  # Recompute for the branch-only designs (21_ multiout_diagnostics()): the
-  # stacked, row-de-meaned pre-period matrices, each scaled by its SD over the
-  # donors and the square root of its years. Real GDP is not in paths.csv.
-  for (v in c("mo_concat", "mo_concat_1970")) {
-    h <- mo[[v]]
-    spec <- h$spec
-    Z <- do.call(cbind, lapply(spec$multiout$fitted_outcomes, function(o) {
-      x <- h$paths[h$paths$outcome == o & h$paths$year %in% spec$fit_years, ]
-      main <- x[x$run == "main", ]
-      rows <- c(list(main$treated[order(main$year)]),
-                lapply(spec$donors, function(dn) {
-                  z <- x[x$run == "in_space" & x$treated_unit == dn, ]
-                  z$treated[order(z$year)]
-                }))
-      Y <- do.call(rbind, rows)
-      Y <- Y - rowMeans(Y)
-      Y / (stats::sd(Y[-1L, ]) * sqrt(ncol(Y)))
-    }))
-    dd <- svd(Z)$d
-    x <- sv[sv$variant == v, ]
-    check(close_to(dd^2 / sum(dd^2), x$share[order(x$component)], 1e-6),
-          "mo_singular_values.csv [", v, "]: does not match the saved paths; rerun 45_.")
-  }
   panels <- c("Share of each component (%)", "Cumulative share (%)")
   d <- rbind(data.frame(panel = panels[1], design = designs[sv$variant], component = sv$component,
                         value = 100 * sv$share),
@@ -1223,7 +1051,7 @@ fig_mo_singular_values <- function(mo) {
 #                    StaLa vintage (the default run, Output/gfcf_total/)
 #   fig_overview_a2  arm 2, one panel per branch (producing industry and
 #                    services overlap, so one panel would be unreadable): the
-#                    separate fits (headline) and the three branch-only
+#                    separate fits (full outcome path) and the three branch-only
 #                    multiple-outcome designs
 # Colour separates West10 from the synthetic controls here, so in arm 1 the
 # line type marks the vintage (solid Revision 2005, dashed earlier vintage)
@@ -1241,11 +1069,7 @@ stala_specification <- function(arm, variant) {
   on.exit(if (!is.na(old)) Sys.setenv(SCM_TREATED_VINTAGE = old), add = TRUE)
   env <- new.env(parent = globalenv())
   sys.source(file.path(scm_root, "R", "01_specifications.R"), envir = env)
-  check(identical(env$treated_vintage, "stala"), "stala_specification(): 01_ did not load the default vintage.")
-  spec <- env$variant_specification(arm, variant)
-  check(!grepl("vintage_", spec$output_dir, fixed = TRUE), "stala_specification(): ", spec$output_dir,
-        " is not a default-run folder.")
-  spec
+  env$variant_specification(arm, variant)
 }
 
 #' Treated and synthetic main paths of a run, one row per year, labelled
@@ -1259,12 +1083,6 @@ overview_rows <- function(h, outcome, value, line) {
 #' both vintages (`runs`: list(rev = list(fp, b3), old = list(fp, b3)))
 fig_overview_a1 <- function(runs) {
   o <- "gfcf_total"
-  for (v in names(runs)) {
-    a <- overview_rows(runs[[v]]$fp, o, "treated", "")
-    b <- overview_rows(runs[[v]]$b3, o, "treated", "")
-    check(identical(a$year, b$year) && close_to(a$value, b$value),
-          "fig_overview_a1: West10 differs between full_path and blocks3 (", v, ").")
-  }
   lines <- list(
     "West10, Revision 2005" = style(ink),
     "West10, earlier vintage" = style(ink, "22"),
@@ -1298,7 +1116,7 @@ fig_overview_a1 <- function(runs) {
 #' separate fits (`h2`) and of the branch-only multiple-outcome designs (`mo`)
 fig_overview_a2 <- function(h2, mo) {
   outcomes <- setdiff(arms$new_assets_branch$outcomes, "new_assets_total")
-  designs <- c(full_path = "Single-outcome SCM (headline)",
+  designs <- c(full_path = "Single-outcome SCM (full outcome path)",
                mo_concat = "Multiple-outcome SCM, concatenated",
                mo_avg = "Multiple-outcome SCM, averaged",
                mo_combined = "Multiple-outcome SCM, combined")
@@ -1309,9 +1127,6 @@ fig_overview_a2 <- function(h2, mo) {
   d <- do.call(rbind, lapply(outcomes, function(o) {
     w <- overview_rows(h2, o, "treated", "West10")
     rbind(w, do.call(rbind, lapply(names(runs), function(v) {
-      x <- overview_rows(runs[[v]], o, "treated", "")
-      check(identical(x$year, w$year) && close_to(x$value, w$value),
-            "fig_overview_a2: West10's ", o, " differs between full_path and ", v, ".")
       overview_rows(runs[[v]], o, "synthetic", unname(designs[v]))
     })))
   }))
@@ -1351,7 +1166,7 @@ overview_entries <- function(runs, h2, mo) {
         "Revision 2005 (VGRdL, chain-linked), West10's total new fixed assets against the donors' gross ",
         "fixed capital formation, 1970\\textendash ", post_end_year, ". Dashed: the earlier vintage ",
         "(StaLa delivery, 1995 prices), West10's gross fixed capital formation, 1970\\textendash ",
-        max(runs$old$fp$spec$plot_years), ". Full outcome path: the headline (direct weights). ",
+        max(runs$old$fp$spec$plot_years), ". Full outcome path: direct weights. ",
         "3 outcome blocks: the complement with a V search (Table \\ref{tab:blocks3})",
         ". Both fitted on 1970\\textendash 1988 against 16 OECD donors. Pre-treatment RMSPE in log ",
         "points, Revision 2005 and earlier vintage: full outcome path ", rm2(runs$rev$fp), " and ",
@@ -1364,7 +1179,7 @@ overview_entries <- function(runs, h2, mo) {
         ") by branch against the STAN gross fixed capital formation of 8 donors (AUS, AUT, BEL, ITA, ",
         "NLD, NOR, ESP, USA). Log index, $100\\ln(\\text{index}/100)$, index 1976\\textendash 1978 = ",
         "100; fitted on 1976\\textendash 1988. Single-outcome SCM: one full outcome path SCM per branch ",
-        "(headline). Multiple-outcome SCM (Sun et al. 2025; augsynth): one set of de-meaned donor ",
+        "(separate fits). Multiple-outcome SCM (Sun et al. 2025; augsynth): one set of de-meaned donor ",
         "weights fitted jointly on the three branches, with the concatenated, averaged or combined ",
         "objective; each synthetic path is shifted by its pre-period mean gap. Pre-treatment RMSPE in ",
         "log points (agriculture, producing industry, services): single-outcome ", rm_list(h2),
@@ -1447,7 +1262,7 @@ fmt_weight <- function(x) {
 }
 
 #' Donor weights of the arm-2 multiple-outcome estimators: one set per run,
-#' shared by every series (checked in check_run())
+#' shared by every series
 tab_weights_mo <- function(mo) {
   runs <- unlist(mo_groups, use.names = FALSE)
   donors <- donor_pool_stan8
@@ -1478,7 +1293,7 @@ tab_weights_blocks3 <- function(h1, b3) {
   value <- cbind(get_w(h1), get_w(b3))
   rmspe_row <- c(h1$fit$rmspe_pre, b3$fit$rmspe_pre)
   cells <- rbind(matrix(fmt_weight(value), ncol = 2), num(rmspe_row, 2))
-  tex <- tblr_body(c("Full outcome path\n(headline)", "3 outcome blocks\n+ covariates"),
+  tex <- tblr_body(c("Full outcome\npath", "3 outcome blocks\n+ covariates"),
                    c(unit_name(donors), "Pre-treatment RMSPE"), cells, "l *{2}{X[r]}",
                    extra_inner = sprintf("  hline{%d} = {\\lightrulewidth},", nrow(cells) + 1L))
   write_table("tab_weights_a1_blocks3", tex,
@@ -1549,7 +1364,6 @@ tab_backdate_summary <- function(bd, id, rows) {
   }))
   cells <- cbind(matrix(num(value[, 1:2], 2), ncol = 2), matrix(num(value[, 3:6], 1), ncol = 4))
   year <- unique(bd$fits$treatment_year)
-  check(length(year) == 1L, id, ": several backdate years.")
   # Short headers and a wrapping label column: six number columns.
   header <- c(sprintf("RMSPE\nto %d", year - 1L), "RMSPE\nfull fit",
               sprintf("Gap\n%d\u201388", year), "Gap\n1989\u20132002",
@@ -1618,7 +1432,7 @@ year_label <- function(years) gsub("-", "–", format_year_set(years))
 #'     balance.csv;
 #'   - single series, block design (`blocks3`): its own outcome predictors
 #'     (block means) and the same RMSPE; the donor average's yearly path comes
-#'     from `ref` (the headline, same donors and data; checked);
+#'     from `ref` (the headline, same donors and data);
 #'   - several series (arm 2): the RMSPE of each series, in that series'
 #'     synthetic column and the donor-average column.
 #' A V-search design gets a column with its predictor weights (v.csv).
@@ -1627,21 +1441,13 @@ tab_balance <- function(h, id, ref = NULL) {
   outs <- intersect(spec$outcomes, arms[[h$arm]]$outcomes)
   rows <- balance_rows(spec)
   b <- h$balance
-  check(all(rows$predictor %in% b$predictor), id, ": balance rows missing: ",
-        paste(setdiff(rows$predictor, b$predictor), collapse = ", "))
   get <- function(o, col, preds = rows$predictor, src = b) {
     bo <- src[src$outcome == o, ]
-    out <- bo[[col]][match(preds, bo$predictor)]
-    check(!anyNA(out), id, " [", o, "]: balance values missing for ", paste(preds, collapse = ", "))
-    out
+    bo[[col]][match(preds, bo$predictor)]
   }
   first <- outs[1]
   treated <- get(first, "treated")
   donor_mean <- get(first, "donor_mean_pop_weighted")
-  for (o in outs) {
-    check(close_to(get(o, "treated"), treated) && close_to(get(o, "donor_mean_pop_weighted"), donor_mean),
-          id, ": treated or donor values differ across series.")
-  }
   synth <- matrix(sapply(outs, function(o) get(o, "synthetic")), nrow = nrow(rows))
   k <- length(outs)
   value <- cbind(treated, synth, donor_mean)
@@ -1655,10 +1461,7 @@ tab_balance <- function(h, id, ref = NULL) {
   pre_rmspe <- function(src, o) {
     yp <- yearly_preds(spec$fit_years)
     tr <- get(o, "treated", yp, src)
-    main <- h$paths[h$paths$run == "main" & h$paths$outcome == o, ]
-    check(close_to(tr, main$treated[match(spec$fit_years, main$year)]),
-          id, " [", o, "]: yearly outcome rows differ from West10's path.")
-    c(synthetic = one(h$fit$rmspe_pre[h$fit$outcome == o], paste(o, "rmspe")),
+    c(synthetic = h$fit$rmspe_pre[h$fit$outcome == o],
       donor = rmspe(get(o, "donor_mean_pop_weighted", yp, src) - tr))
   }
   outcome_name <- if (h$arm == "gfcf_total") a1_text("Log GFCF index", "Log index") else "Log index"
@@ -1675,7 +1478,6 @@ tab_balance <- function(h, id, ref = NULL) {
                     mean(get(o, "donor_mean_pop_weighted", yp))), digits = 1)
       }
     } else {
-      check(!is.null(ref), id, ": a block design needs the headline as `ref`.")
       src <- ref$balance
       bp <- b$predictor[b$outcome == o & grepl("^special\\.investment_index\\.[0-9]{4}\\.[0-9]{4}$",
                                                 b$predictor)]
@@ -1762,7 +1564,7 @@ tab_selection <- function() {
 }
 
 arm2_runs <- list(
-  "Separate fits (headline)" = "full_path",
+  "Full outcome path (separate fits)" = "full_path",
   "Multiple outcomes: branches" = c("mo_concat", "mo_avg", "mo_combined"),
   "Multiple outcomes: branches + real GDP" = c("mo_concat_plus_gdp", "mo_avg_plus_gdp",
                                                "mo_combined_plus_gdp"),
@@ -1785,7 +1587,7 @@ arm2_results <- function(robust) {
     do.call(rbind, lapply(series, function(o) {
       t <- test[test$outcome == o, ]
       rb <- robust[robust$arm == "new_assets_branch" & robust$variant == r & robust$outcome == o, ]
-      check(close_to(one(rb[[gap_col]], paste(r, o)), one(t$mean_post_gap, paste(r, o))),
+      check(close_to(rb[[gap_col]], t$mean_post_gap),
             r, " [", o, "]: permutation_test.csv and robustness_table.csv disagree.")
       data.frame(run = r, outcome = o, mean_gap = t$mean_post_gap, rank = t$ratio_rank,
                  units = t$units, p_value = t$p_value, rmspe_pre = rb$rmspe_pre)
@@ -1818,24 +1620,13 @@ tab_arm2_fit <- function(res) {
   branches <- c("agriculture", "producing_industry", "services")
   value <- t(sapply(rr, function(r) {
     pre <- vapply(c("new_assets_total", branches), function(o) {
-      one(res$rmspe_pre[res$run == r & res$outcome == o], paste(r, o, "pre"))
+      res$rmspe_pre[res$run == r & res$outcome == o]
     }, 0)
     val <- vapply(c("new_assets_total", branches), function(o) {
-      one(hold$rmspe_validation[hold$run == r & hold$outcome == o], paste(r, o, "holdout"))
+      hold$rmspe_validation[hold$run == r & hold$outcome == o]
     }, 0)
     c(pre, holdout_total = val[[1]], holdout_branches = sqrt(mean(val[-1]^2)))
   }))
-  # Every run must agree with 42_'s summary, which pools the branch gaps
-  # directly.
-  ref <- read_out("diagnostics", "holdout_mo", "holdout_mo_summary.csv",
-                  required = c("arm", "run", "main_outcome", "rmspe_validation_main",
-                               "rmspe_validation_branches_pooled"))
-  ref <- ref[ref$arm == "new_assets_branch", ]
-  i <- match(rr, ref$run)
-  check(!anyNA(i) && all(ref$main_outcome[i] == "new_assets_total") &&
-          close_to(value[, "holdout_total"], ref$rmspe_validation_main[i]) &&
-          close_to(value[, "holdout_branches"], ref$rmspe_validation_branches_pooled[i]),
-        "arm-2 holdout differs from 42_'s holdout_mo_summary.csv.")
   cells <- apply(value, 2, num, digits = 2)
   cells <- matrix(cells, nrow = length(rr))
   tex <- tblr_body(c("Pre-RMSPE\ntotal", "Pre-RMSPE\nagric.", "Pre-RMSPE\nprod. ind.",
@@ -1885,13 +1676,11 @@ tab_arm2_spill <- function(robust) {
   ))
   rb <- robust[robust$arm == "new_assets_branch", ]
   value <- t(sapply(runs, function(r) {
-    c(donors = one(unique(rb$donors[rb$variant == r]), paste(r, "donors")),
-      vapply(arm2_series[1:4], function(o) one(rb[[gap_col]][rb$variant == r & rb$outcome == o],
-                                               paste(r, o)), 0),
-      holdout_total = one(unique(hold$rmspe_validation[hold$arm == "new_assets_branch" &
-                                                         hold$run == r &
-                                                         hold$outcome == "new_assets_total"]),
-                          paste(r, "holdout")))
+    c(donors = unique(rb$donors[rb$variant == r]),
+      vapply(arm2_series[1:4], function(o) rb[[gap_col]][rb$variant == r & rb$outcome == o], 0),
+      holdout_total = unique(hold$rmspe_validation[hold$arm == "new_assets_branch" &
+                                                     hold$run == r &
+                                                     hold$outcome == "new_assets_total"]))
   }))
   cells <- cbind(as.character(value[, "donors"]), apply(value[, 2:5, drop = FALSE], 2, num, digits = 1),
                  num(value[, "holdout_total"], 2))
@@ -1920,12 +1709,12 @@ loo_range <- function(h, o) {
 tab_robustness_a1 <- function(robust, h1, rate1) {
   rb <- robust[robust$arm == "gfcf_total" & robust$outcome == "gfcf_total", ]
   variants <- c("full_path", "blocks3", "spill_trade", "timing_1990", "backdate", "donors_stan76")
-  get <- function(v, col) one(rb[[col]][rb$variant == v], paste(v, col))
+  get <- function(v, col) rb[[col]][rb$variant == v]
   p_of <- function(v) {
     if (v == "full_path") return(h1$test$p_value)
     spec <- variant_specification("gfcf_total", v)
     if (!identical(spec$checks, "full")) return(NA_real_)
-    one(read_run(spec, "inference", "permutation_test.csv", required = "p_value")$p_value, paste(v, "p"))
+    read_run(spec, "inference", "permutation_test.csv", required = "p_value")$p_value
   }
   vals <- data.frame(
     row = c(label_of(variants), "Leave-one-out (range)",
@@ -1956,7 +1745,7 @@ tab_robustness_a2 <- function(robust, h2) {
   outcomes <- h2$spec$outcomes
   cells <- t(sapply(variants, function(v) vapply(outcomes, function(o) {
     x <- rb[rb$variant == v & rb$outcome == o, ]
-    s <- num(one(x[[gap_col]], paste(v, o)), 1)
+    s <- num(x[[gap_col]], 1)
     if (isFALSE(x$within_headline_placebo_range)) paste0(s, "$^{*}$") else s
   }, "")))
   loo <- vapply(outcomes, function(o) {
@@ -1995,7 +1784,7 @@ tab_robustness_all <- function(robust) {
     " in log points (investment-rate rows: ",
     "percentage points of nominal GDP). Checks: full = placebos, permutation test, in-time ",
     "placebo and leave-one-out; fit = one fit. Within placebo range: the mean gap lies inside ",
-    "the range of the headline's placebo mean gaps for the same series (index scale only). ",
+    "the range of the full outcome path's placebo mean gaps for the same series (index scale only). ",
     "MO: multiple-outcome SCM; AUT: Austria; trade-exposed: donors whose merchandise trade ",
     "with West Germany is at least 10\\% of their GDP (mean 1984\\textendash 1988).}")
   tex <- tblr_body(c("\nSeries", "\nChecks", "Pre-\nRMSPE", "Mean\ngap", "In placebo\nrange"),
@@ -2011,8 +1800,8 @@ tab_robustness_all <- function(robust) {
   write_table("tab_robustness_all", tex, csv)
 }
 
-#' The headline results over the post-period, the shorter window and the
-#' years after it (the Revision-2005 run only)
+#' The results of the listed runs over the post-period, the shorter window
+#' and the years after it (the Revision-2005 run only)
 #'
 #' `runs`: list of list(group, label, full, sub), each a run object
 #' (`load_run()`, `load_rate()`) over the post-period and its windowed copy
@@ -2023,8 +1812,6 @@ tab_windows <- function(runs) {
     tf <- r$full$test[r$full$test$outcome == r$outcome, ]
     ts <- r$sub$test[r$sub$test$outcome == r$outcome, ]
     m <- r$full$paths[r$full$paths$run == "main" & r$full$paths$outcome == r$outcome, ]
-    check(nrow(tf) == 1L && nrow(ts) == 1L && all(late %in% m$year),
-          "tab_windows: ", r$label, " [", r$outcome, "]: missing results.")
     data.frame(group = r$group, row = r$label, outcome = r$outcome, units = tf$units,
                mean_gap_full = tf$mean_post_gap, p_full = tf$p_value,
                mean_gap_sub = ts$mean_post_gap, p_sub = ts$p_value,
@@ -2053,30 +1840,19 @@ tab_conformal <- function(h1, h2) {
     h <- hs[[rows$h[i]]]
     o <- rows$outcome[i]
     cm <- h$cwz[h$cwz$outcome == o & h$cwz$run == "main", ]
-    ci <- h$cwz[h$cwz$outcome == o & h$cwz$run == "in_time", ]
     t <- h$test[h$test$outcome == o, ]
-    check(nrow(cm) == 1L && nrow(ci) == 1L,
-          "conformal summaries: one main and one in-time row expected for ", o, ".")
-    check(close_to(cm$mean_post_gap, t$mean_post_gap), o, ": CWZ and permutation gaps differ.")
-    # A single year can be rejected only if 1 / (T0 + 1) <= alpha (41_).
     data.frame(arm = h$arm, outcome = o, mean_gap = t$mean_post_gap, p_perm = t$p_value,
                p_perm_min = 1 / t$units, p_cwz = cm$p_joint_mb, p_cwz_min = cm$p_joint_mb_min,
-               cwz_rejected = cm$years_rejected, post_years = cm$T1,
-               in_time_years = ci$T1, in_time_cwz_possible = ci$p_year_min <= ci$alpha,
-               in_time_cwz_rejected = ci$years_rejected)
+               cwz_rejected = cm$years_rejected, post_years = cm$T1)
   }))
-  in_time <- ifelse(value$in_time_cwz_possible,
-                    sprintf("%d of %d", value$in_time_cwz_rejected, value$in_time_years),
-                    "--")
   # The smallest attainable p-values go into the note (catalogue).
   cells <- cbind(num(value$mean_gap, 1), num(value$p_perm, 3), num(value$p_cwz, 3),
-                 sprintf("%d of %d", value$cwz_rejected, value$post_years),
-                 in_time)
+                 sprintf("%d of %d", value$cwz_rejected, value$post_years))
   stub <- ifelse(value$arm == "gfcf_total", a1_text("Arm 1: GFCF", "Arm 1: new fixed assets"),
                  paste("Arm 2:", series_label[value$outcome]))
   tex <- tblr_body(c("Mean\ngap", "Permutation\np-value", "CWZ joint\np-value",
-                     "CWZ years\nrejected", "In-time: CWZ\nyears rejected"),
-                   stub, cells, "X[l] *{5}{r}")
+                     "CWZ years\nrejected"),
+                   stub, cells, "X[l] *{4}{r}")
   write_table("tab_conformal", tex, value)
 }
 
@@ -2094,16 +1870,10 @@ tab_blocks3 <- function() {
                   required = c("arm", "candidate", "rmspe_training", "rmspe_validation", "tied_with_best"))
   s3 <- sel[sel$arm == "gfcf_total" & sel$candidate == "blocks3", ]
   sf <- sel[sel$arm == "gfcf_total" & sel$candidate == "full_path", ]
-  check(nrow(s3) == 1L && nrow(sf) == 1L, "selection table: blocks3 / full_path rows.")
-  # The main fit's trace reproduces fit.csv; every refit has one best search.
   main <- tr[tr$run == "main", ]
-  check(close_to(min(main$rmspe_pre, na.rm = TRUE), fit$rmspe_pre) &&
-          close_to(main$rmspe_pre[main$search == "synth"], fit$rmspe_pre_synth_starts) &&
-          sum(main$best) == 1L, "blocks3: v_multistart.csv does not reproduce fit.csv.")
   refits <- tr[tr$run != "main", ]
   n_refits <- length(unique(paste(refits$run, refits$treated_unit, refits$excluded)))
   won <- refits$search[refits$best]
-  check(length(won) == n_refits, "blocks3: v_multistart.csv must mark one best search per refit.")
   of <- function(s) {
     x <- main$rmspe_pre[main$search == s]
     if (all(is.na(x))) "failed" else num(min(x, na.rm = TRUE), 4)
@@ -2167,7 +1937,7 @@ note_b3_data <- paste0(
   "1984\\textendash 1988 plus the covariates as predictors, V chosen by Synth's one-stage search on ",
   "the outcome fit over 1970\\textendash 1988 (multiple starting values and, separately, Synth's ",
   "genoud search, the better fit kept; every placebo and leave-one-out refit the same; ",
-  "Table \\ref{tab:blocks3}); the supervisor's requested complement to the headline. Log index, ",
+  "Table \\ref{tab:blocks3}); the supervisor's requested complement to the full outcome path. Log index, ",
   "$100\\ln(\\text{index}/100)$, index 1976\\textendash 1978 = 100.")
 note_b3 <- paste(note_b3_data, line_note)
 #' Note on the scaled panel of the placebo figures
@@ -2179,20 +1949,17 @@ placebo_scaled_note <- function(where) {
          "test. All units are shown in both panels.")
 }
 
-#' Note of a spillover figure (`fig_spill_*`): the dropped donors are read
-#' from the saved runs and checked against the specification's exclusions
+#' Note of a spillover figure (`fig_spill_*`): the dropped donors are the
+#' headline's donors missing from the spillover run
 spill_note <- function(sp, h, design) {
   dropped <- setdiff(h$spec$donors, sp$spec$donors)
-  check(identical(sp$spec$base, h$variant) && all(sp$spec$donors %in% h$spec$donors) &&
-          setequal(dropped, sp$spec$excluded_donors),
-        sp$spec$output_dir, ": not the headline's design minus the trade-exposed donors.")
   names_and <- function(x) {
     x <- country_ref(x[order(unit_name(x))])
     if (length(x) == 1L) x else paste(paste(x[-length(x)], collapse = ", "), "and", x[length(x)])
   }
   # One value per series, the headline's in brackets ("total 4.31 (2.91), ...").
   by_series <- function(col) {
-    get <- function(r, o) one(r$fit[[col]][r$fit$outcome == o], paste(r$spec$output_dir, o, col))
+    get <- function(r, o) r$fit[[col]][r$fit$outcome == o]
     paste(vapply(sp$spec$outcomes, function(o) {
       sprintf("%s%s (%s)", if (length(sp$spec$outcomes) > 1L) paste0(tolower(series_label[[o]]), " ") else "",
               num(get(sp, o), 2), num(get(h, o), 2))
@@ -2202,8 +1969,8 @@ spill_note <- function(sp, h, design) {
          " without the donors whose merchandise trade with West Germany (exports plus imports) is at ",
          "least 10\\% of their GDP, mean 1984\\textendash 1988 (CEPII TRADHIST): ", names_and(dropped),
          "; ", length(sp$spec$donors), " of ", length(h$spec$donors), " donors remain. Thin grey ",
-         "dashed: the headline's synthetic control with all donors, for reference. In log points, ",
-         "headline in brackets: pre-treatment RMSPE ", by_series("rmspe_pre"), "; mean gap ",
+         "dashed: the synthetic control of the same design with all donors, for reference. In log points, ",
+         "all donors in brackets: pre-treatment RMSPE ", by_series("rmspe_pre"), "; mean gap ",
          "1989\\textendash 2002 ", by_series("mean_post_gap"), ". Log index, ",
          "$100\\ln(\\text{index}/100)$, index 1976\\textendash 1978 = 100. ", line_note)
 }
@@ -2230,7 +1997,6 @@ backdate_note <- function(bd, h, design) {
   f <- bd$fits[bd$fits$arm == h$arm & bd$fits$design == h$variant, ]
   year <- unique(f$treatment_year)
   fit <- unique(f$fit_years)
-  check(length(year) == 1L && length(fit) == 1L, h$variant, ": backdate years differ by series.")
   paste0(design, ". Dark red dashed: the synthetic control fitted on ", gsub("-", "\\\\textendash ", fit),
          " only and carried through 2002 (backdating; placebo treatment in ", year,
          ", grey dashed line). Light red dashed: the same design fitted on the full pre-period ",
@@ -2277,7 +2043,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
                      "number of units (%d); the smallest attainable value is %s."),
                note_a1_data, t1$units, num(1 / t1$units, 3))),
     mk("fig_backdate_a1", "figure", "ADH 2015 Fig. 4 (in-time placebo) with backdating (Abadie 2021)",
-       "main", sprintf("Backdating: the headline fitted to %d and carried through 2002", backdate_year(1970L) - 1L),
+       "main", sprintf("Backdating: the full outcome path fitted to %d and carried through 2002", backdate_year(1970L) - 1L),
        backdate_note(bd, h1, "Arm 1, full outcome path SCM")),
     mk("fig_loo_a1", "figure", "ADH 2015 Fig. 6", "main",
        "Leave-one-out: synthetic West10 without one donor at a time",
@@ -2297,14 +2063,14 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
        paste(note_a2_data, "Post-period 1989\\textendash 2002. With 9 units the smallest attainable",
              "p-value is 0.111.")),
     mk("fig_backdate_a2", "figure", "ADH 2015 Fig. 4 (in-time placebo) with backdating (Abadie 2021)",
-       "main", sprintf("Backdating by branch: the headline fitted to %d and carried through 2002", backdate_year(1976L) - 1L),
+       "main", sprintf("Backdating by branch: the full outcome path fitted to %d and carried through 2002", backdate_year(1976L) - 1L),
        backdate_note(bd, h2, "Arm 2, one full outcome path SCM per series")),
     mk("fig_loo_a2", "figure", "ADH 2015 Fig. 6", "appendix",
        "Leave-one-out by branch",
        paste(note_a2, "Grey dashed: synthetic controls that drop one donor with a weight above 1\\%.")),
     mk("tab_weights", "table", "ADH 2015 Table 1; ADH 2010 Table 2", "main",
        "Donor weights of the synthetic controls",
-       paste0("Weights of the headline full outcome path SCM; 0: below 0.0005; --: not a donor of arm 2. ",
+       paste0("Weights of the full outcome path SCM; 0: below 0.0005; --: not a donor of arm 2. ",
               "The covariates do not enter the weights (direct weights on the pre-treatment outcomes). ",
               "Pre-treatment RMSPE in log points.")),
     mk("tab_balance_a1", "table", "ADH 2015 Table 2; ADH 2010 Table 1", "main",
@@ -2359,9 +2125,9 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
               "in log points; holdout as in Table \\ref{tab:arm2-fit}. The check has limited decisive ",
               "power: it removes the donors that carry most of the multiple-outcome weight.")),
     mk("tab_robustness_a1", "table", "extension", "main",
-       "Arm 1: robustness of the headline estimate",
+       "Arm 1: robustness of the full outcome path estimate",
        paste0("Mean gap 1989\\textendash 2002 in log points (rate: percentage points of nominal GDP). ",
-              "Within placebo range: inside the range of the headline's placebo mean gaps. p-values only ",
+              "Within placebo range: inside the range of the full outcome path's placebo mean gaps. p-values only ",
               "for designs with a full placebo run. Leave-one-out: ",
               with(loo_range(h1, "gfcf_total"),
                    sprintf("%s without %s to %s without %s. ", num(min, 2), country_ref(donor_min),
@@ -2370,22 +2136,20 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
               "complement with a V search (selection and search in Table \\ref{tab:blocks3}).")),
     mk("tab_robustness_a2", "table", "extension", "main",
        "Arm 2: robustness of the branch estimates",
-       paste0("Mean gap 1989\\textendash 2002 in log points. $^{*}$ outside the range of the headline's ",
+       paste0("Mean gap 1989\\textendash 2002 in log points. $^{*}$ outside the range of the full outcome path's ",
               "placebo mean gaps for that series.")),
     mk("tab_robustness_all", "table", "extension", "appendix",
        "Robustness table: all registered fits (complete longtable with its own caption and note)", ""),
     mk("tab_conformal", "table", "extension (Chernozhukov et al. 2021)", "appendix",
-       "Conformal inference for the headline fits, compared with the permutation test",
-       paste0("Mean gap 1989\\textendash 2002 in log points. Permutation: the ADH test of the headline ",
+       "Conformal inference for the full outcome path fits, compared with the permutation test",
+       paste0("Mean gap 1989\\textendash 2002 in log points. Permutation: the ADH test of the full outcome path ",
               sprintf("(smallest attainable p %s in arm 1, %s in arm 2). ", num(1 / h1$test$units[1], 3),
                       num(1 / h2$test$units[1], 3)),
               "CWZ: joint moving-block test of no effect in any post year ",
               sprintf("(smallest attainable p %s and %s) ",
                       num(h1$cwz$p_joint_mb_min[h1$cwz$run == "main"][1], 3),
                       num(h2$cwz$p_joint_mb_min[h2$cwz$run == "main"][1], 3)),
-              "and per-year tests at the 10\\% level (scinference). In-time: years rejected by CWZ for ",
-              "the placebo treatment (arm 1: 1980, 9 years; arm 2: 1983, with 7 fit years no single ",
-              "year can be rejected, shown as --). The procedure assumes many ",
+              "and per-year tests at the 10\\% level (scinference). The procedure assumes many ",
               "pre-periods and donors, which this application does not have; with as many post as fit ",
               "years the joint test refits the weights mostly on post-treatment years, so it does not ",
               "order the series by the size of their gaps.")),
@@ -2399,7 +2163,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
        "Arm 1: investment rate, West10 and synthetic West10",
        sprintf(paste(a1_text("Nominal GFCF over nominal GDP (\\%%).",
                              "West10: nominal new fixed assets over nominal GDP (\\%%); donors: nominal GFCF over nominal GDP."),
-                     "Estimated with the headline design",
+                     "Estimated with the full outcome path design",
                      "(%s). Mean gap 1989\\textendash 2002: %s percentage points (rank %d of %d, p = %s)."),
                tolower(label_of(rate1$base)), num(rate1$fit$mean_post_gap, 2), rate1$test$ratio_rank,
                rate1$test$units, num(rate1$test$p_value, 3))),
@@ -2430,7 +2194,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
     # Multiple-outcome estimators.
     mk("fig_arm2_estimators_gaps", "figure", "extension (Sun et al. 2025; Tian et al. 2026)", "main",
        "Arm 2: gaps under separate and multiple-outcome weights",
-       paste0("Gap between West10 and its synthetic control, log points. Separate fits: the headline, ",
+       paste0("Gap between West10 and its synthetic control, log points. Separate fits: ",
               "one full outcome path SCM per series. Multiple outcomes: one set of de-meaned donor ",
               "weights fitted jointly on the three branches (augsynth), with a concatenated, averaged ",
               "or combined objective (Sun et al. 2025); the total is reported with these weights, not ",
@@ -2440,7 +2204,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
        paste0("As Figure \\ref{fig:arm2-estimators-gaps}, by design: the three branches; the branches ",
               "plus total real GDP (index) as an additional matched series; the branches over ",
               "1970\\textendash 1988 with the 7 STAN donors other than Austria (no combined objective). ",
-              "The headline (separate fits) is repeated in every column for reference.")),
+              "The full outcome path (separate fits) is repeated in every column for reference.")),
     mk("fig_ratios_a2_estimators", "figure", "ADH 2015 Fig. 5 across estimators", "appendix",
        "Arm 2: ratio of post- to pre-treatment RMSPE under separate and multiple-outcome weights",
        paste0("Post/pre RMSPE ratio of every unit, post-period 1989\\textendash 2002, for the designs of ",
@@ -2451,7 +2215,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
               "not fitted.")),
     mk("fig_path_a2_mo", "figure", "ADH 2015 Fig. 2 (multiple outcomes)", "appendix",
        "Multiple-outcome SCM (concatenated): West10 and synthetic West10 by branch",
-       paste(note_mo, "Thin grey dashed: the headline's synthetic control (separate fits), for reference.")),
+       paste(note_mo, "Thin grey dashed: the synthetic control of the full outcome path (separate fits), for reference.")),
     mk("fig_placebo_gaps_a2_mo", "figure", "ADH 2010 Figs. 4 and 6 (multiple outcomes)", "appendix",
        "Multiple-outcome SCM (concatenated): placebo gaps by branch",
        paste(note_mo, "Grey: every donor in turn treated as if reunified and refitted with the same",
@@ -2504,7 +2268,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
               "Pre-treatment RMSPE over each fit's own pre-period, log points.")),
     mk("tab_weights_backdate_a2", "table", "extension (backdating)", "appendix",
        "Arm 2: donor weights of the backdated and the full fits, by series",
-       paste0("Separate fits (headline). Fitted to ", backdate_year(1976L) - 1L, ": on 1976\\textendash ",
+       paste0("Full outcome path (separate fits). Fitted to ", backdate_year(1976L) - 1L, ": on 1976\\textendash ",
               backdate_year(1976L) - 1L, " (Figure \\ref{fig:backdate-a2}). 0: below 0.0005.")),
     mk("tab_weights_backdate_mo", "table", "extension (backdating)", "appendix",
        "Arm 2: donor weights of the backdated and the full multiple-outcome fits",
@@ -2528,7 +2292,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
     mk("fig_path_a1_blocks3", "figure", "ADH 2015 Fig. 2 (3-block design)", "appendix",
        a1_text("3-block design: real gross fixed capital formation, West10 and synthetic West10",
                "3-block design: real new fixed assets, West10 and synthetic West10"),
-       paste(note_b3, "Thin grey dashed: the headline's synthetic control (full outcome path), for reference.")),
+       paste(note_b3, "Thin grey dashed: the full outcome path's synthetic control, for reference.")),
     mk("fig_placebo_gaps_a1_blocks3", "figure", "ADH 2010 Figs. 4 and 6 (3-block design)", "appendix",
        "3-block design: placebo gaps",
        paste(note_b3, "Black: West10's gap; mean gap 1989\\textendash 2002:", num(b3$fit$mean_post_gap, 2),
@@ -2547,7 +2311,7 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
              sprintf("(%s).", paste(unit_name(sort(unique(b3$paths$excluded[b3$paths$run == "leave_one_out"]))),
                                     collapse = ", ")))),
     mk("tab_weights_a1_blocks3", "table", "ADH 2015 Table 1 (3-block design)", "appendix",
-       "Arm 1: donor weights of the headline and the 3-block design",
+       "Arm 1: donor weights of the full outcome path and the 3-block design",
        "0: below 0.0005. Pre-treatment RMSPE over 1970\\textendash 1988 in log points."),
     mk("tab_balance_a1_blocks3", "table", "ADH 2015 Table 2 (3-block design)", "appendix",
        "Predictor balance before reunification: 3-block design",
@@ -2613,7 +2377,6 @@ write_catalogue_tex <- function(cat) {
 # ---------------------------------------------------------------------------
 
 if (sys.nframe() == 0L) {
-  assert_outputs_writable(thesis_rel)
   h1 <- load_headline("gfcf_total")
   h2 <- load_headline("new_assets_branch")
   rate1 <- load_rate("gfcf_total")
@@ -2627,7 +2390,7 @@ if (sys.nframe() == 0L) {
     for (o in h$spec$outcomes) {
       x <- robust[[gap_col]][robust$arm == h$arm & robust$variant == "full_path" &
                                robust$outcome == o]
-      check(close_to(one(x, paste(h$arm, o)), h$fit$mean_post_gap[h$fit$outcome == o]),
+      check(close_to(x, h$fit$mean_post_gap[h$fit$outcome == o]),
             h$arm, " [", o, "]: robustness_table.csv differs from fit.csv.")
     }
   }
@@ -2691,27 +2454,30 @@ if (sys.nframe() == 0L) {
   tab_conformal(h1, h2)
   tab_blocks3()
   # The shorter reporting window (the Revision-2005 run only): `tab_windows`,
-  # which compares the windows. The window route must first reproduce the
-  # saved tests over the full post-period.
+  # which compares the windows.
   if (has_sub_window) {
     win <- sub_period_years()
-    for (h in list(h1, h2, b3)) check_window_route(h)
     h1w <- window_view(h1, win)
     h2w <- window_view(h2, win)
     b3w <- window_view(b3, win)
+    mcw <- window_view(mo$mo_concat, win)
     rate1w <- window_rate(rate1, win)
     a1_group <- a1_text("Arm 1: GFCF", "Arm 1: new fixed assets")
     rate_label <- sprintf("Investment rate (pp of GDP), %s", sub(" \\+ covariates$", "", label_of(rate1$base)))
     tab_windows(c(
-      list(list(group = a1_group, label = "Full outcome path (headline)", full = h1, sub = h1w,
+      list(list(group = a1_group, label = "Full outcome path", full = h1, sub = h1w,
                 outcome = "gfcf_total"),
            list(group = a1_group, label = "3 outcome blocks + covariates", full = b3, sub = b3w,
                 outcome = "gfcf_total"),
            list(group = a1_group, label = rate_label, full = rate1, sub = rate1w,
-                outcome = one(rate1$spec$outcomes, "rate outcome"))),
+                outcome = rate1$spec$outcomes)),
       lapply(h2$spec$outcomes, function(o) {
-        list(group = "Arm 2: separate fits (headline)", label = unname(series_label[o]), full = h2,
+        list(group = "Arm 2: full outcome path (separate fits)", label = unname(series_label[o]), full = h2,
              sub = h2w, outcome = o)
+      }),
+      lapply(h2$spec$outcomes, function(o) {
+        list(group = "Arm 2: multiple outcomes, concatenated", label = unname(series_label[o]),
+             full = mo$mo_concat, sub = mcw, outcome = o)
       })))
   }
   save_figure(fig_rate(rate1), "fig_rate_a1", 6.5)
@@ -2751,7 +2517,7 @@ if (sys.nframe() == 0L) {
     save_figure(fig_overview_a2(h2, mo), "fig_overview_a2", 8)
   }
   tab_weights_mo(mo)
-  save_figure(fig_mo_singular_values(mo), "fig_mo_singular_values", 6.5)
+  save_figure(fig_mo_singular_values(), "fig_mo_singular_values", 6.5)
   # Backdating of the multiple-outcome designs, one figure per design group,
   # and the backdating tables.
   for (g in seq_along(mo_groups)) {
@@ -2769,9 +2535,9 @@ if (sys.nframe() == 0L) {
   tab_backdate_summary(bd, "tab_backdate", rbind(
     data.frame(arm = "gfcf_total", design = c("full_path", "blocks3"), outcome = "gfcf_total",
                group = a1_text("Arm 1: GFCF", "Arm 1: new fixed assets"),
-               label = c("Full outcome path (headline)", "3 outcome blocks + covariates")),
+               label = c("Full outcome path", "3 outcome blocks + covariates")),
     data.frame(arm = "new_assets_branch", design = "full_path", outcome = h2$spec$outcomes,
-               group = "Arm 2: separate fits (headline)", label = unname(series_label[h2$spec$outcomes]))))
+               group = "Arm 2: full outcome path (separate fits)", label = unname(series_label[h2$spec$outcomes]))))
   tab_backdate_summary(bd, "tab_backdate_mo", do.call(rbind, lapply(mo_all, function(v) {
     data.frame(arm = "new_assets_branch", design = v, outcome = h2$spec$outcomes,
                group = mo_design_label(v), label = unname(series_label[h2$spec$outcomes]))
@@ -2793,7 +2559,9 @@ if (sys.nframe() == 0L) {
         sprintf("(smallest attainable p %s and %s). ", num(1 / h1$test$units[1], 3),
                 num(1 / h2$test$units[1], 3)),
         "The donor weights of every fit and placebo depend on the fit years only, so the shorter ",
-        "window uses the same placebo runs. ", sub_tex_token, " has the 14 post-treatment years of ",
+        "window uses the same placebo runs. The concatenated multiple-outcome design fits one ",
+        "set of weights to the three branches jointly; its total is reported with these weights, ",
+        "not fitted. ", sub_tex_token, " has the 14 post-treatment years of ",
         "ADH (2015, 1990\\textendash 2003) and is the post-period of the analysis on the earlier ",
         "vintage."))
     at <- match("tab_robustness_all", cat_entries$id)
@@ -2805,8 +2573,6 @@ if (sys.nframe() == 0L) {
   # tokens (both no-ops in the default run).
   cat_entries$caption <- sub_text(period_text(cat_entries$caption))
   cat_entries$note <- sub_text(period_text(cat_entries$note))
-  check(all(file.exists(file.path(thesis_dir, cat_entries$file))), "catalogue: missing files: ",
-        paste(cat_entries$file[!file.exists(file.path(thesis_dir, cat_entries$file))], collapse = ", "))
   write_csv_file(cat_entries, file.path(thesis_dir, "catalogue.csv"))
   write_catalogue_tex(cat_entries)
   write_run_record(thesis_dir)

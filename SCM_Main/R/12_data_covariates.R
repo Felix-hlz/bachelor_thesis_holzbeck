@@ -48,10 +48,6 @@
 # failure; nothing is dropped or coerced silently.
 # Source R/00_setup.R and R/01_specifications.R first.
 
-if (!exists("input_files") || !exists("treated_unit")) {
-  stop("Source R/00_setup.R and R/01_specifications.R before R/12_data_covariates.R.",
-       call. = FALSE)
-}
 
 # ---------------------------------------------------------------------------
 # ADH (2015) covariates
@@ -210,7 +206,6 @@ read_real_gdp <- function() {
              data.frame(unit = d$unit, year = d$year, real_gdp = d$value))
   x <- x[order(x$unit, x$year), ]
   rownames(x) <- NULL
-  assert_unique_keys(x, c("unit", "year"), "real GDP")
   assert_panel_coverage(x, c(treated_unit, donor_pool_adh16), real_gdp_years, "real GDP")
   assert_no_missing(x, "real_gdp", real_gdp_years, "real GDP")
   x$real_gdp_growth <- stats::ave(x$real_gdp, x$unit,

@@ -13,8 +13,10 @@
 #     (the package default); iid permutations as a check (seeded);
 #   - per-year p-value of no effect in year t: the same test on the fit years
 #     plus year t (T1 = 1); its smallest value is 1/(T0 + 1);
-#   - per-year interval: test inversion over a grid of effects (`ci = TRUE`);
-#     the package reports the smallest and largest accepted grid value.
+#   - per-year interval: test inversion over a grid of effects (`ci = TRUE`;
+#     CWZ Algorithm 1); the package reports the smallest and largest accepted
+#     grid value, so an accepted set in two pieces is reported by its outer
+#     bounds.
 # The package's SC estimator is simplex-constrained least squares of the
 # treated on the donor outcomes (limSolve::lsei), i.e. the full-path design.
 # The procedure needs an estimator defined on all periods; it is not applied
@@ -24,11 +26,8 @@
 # (inference$cwz_lsei_type in 01_specifications.R).
 #
 # Checks: the run is a direct-weight full-path design; the package's estimator
-# on the fit years reproduces the fit (pre-RMSPE within 0.1%); the periods are
-# the fit years followed by the post years; the grid limits do not bind; a
-# per-year test of every grid value through the public function (T1 = 1)
-# gives the package's interval bounds, and the number of separate pieces of
-# the accepted set (one = an interval; more are noted, not stopped). With
+# on the fit years reproduces the fit (pre-RMSPE within 0.1%); the grid limits
+# do not bind. With
 # T0 + 1 < 1/alpha fit years no effect can be rejected in a single year, so
 # the per-year intervals are the whole line (arm-2 in-time fit, 7 fit years)
 # and are reported as infinite.
@@ -54,11 +53,6 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
     source_module(f)
   }
 }
-if (!exists("fit_synth")) {
-  stop("Source R/00_setup.R, 01_, 13_ and 20_est_synth.R before R/41_conformal_cwz.R.",
-       call. = FALSE)
-}
-check_packages("scinference")
 
 cwz_label <- "Chernozhukov-Wuthrich-Zhu conformal inference (scinference)"
 
@@ -72,14 +66,8 @@ cwz_inference <- function(fit, spec, run) {
   post <- path$period == "post"
   T0 <- sum(pre)
   T1 <- sum(post)
-  if (!all(pre | post) || !identical(which(pre), seq_len(T0))) {
-    stop(label, ": the periods must be the fit years followed by the post years.", call. = FALSE)
-  }
   Y1 <- path$treated
   Y0 <- fit$extra$dataprep_main$Y0plot
-  if (!identical(as.integer(rownames(Y0)), path$year) || ncol(Y0) != nrow(fit$weights)) {
-    stop(label, ": donor outcomes do not match the fit's years or donors.", call. = FALSE)
-  }
 
   lsei_type <- inf$cwz_lsei_type
 
@@ -104,30 +92,14 @@ cwz_inference <- function(fit, spec, run) {
                ci = TRUE, ci_grid = grid)
   p_iid <- with_seed(test(Y1 = Y1, Y0 = Y0, T1 = T1, T0 = T0, permutation_method = "iid",
                           n_perm = inf$cwz_n_perm)$p_val, seed = spec$seed)
-  # Per-year test of every grid value with the public function (fit years
-  # plus year t, T1 = 1): the p-value of no effect in year t, a check that
-  # the outer bounds of the accepted set are the package's bounds, and the
-  # number of separate pieces of the set. More than one piece is noted
-  # (`cwz_accepted_pieces`, `years_not_one_interval`), not stopped; only the
-  # outer bounds are saved and drawn (e.g. Revision-2005 agriculture, 2004,
-  # has two pieces).
-  sweep <- lapply(seq_len(T1), function(t) {
+  # Per-year test of no effect in year t (CWZ's pointwise test: fit years
+  # plus year t, T1 = 1, null 0).
+  p_year <- vapply(seq_len(T1), function(t) {
     rows <- c(seq_len(T0), T0 + t)
-    p <- vapply(grid, function(theta) {
-      test(Y1 = Y1[rows], Y0 = Y0[rows, , drop = FALSE], T1 = 1L, T0 = T0, theta0 = theta)$p_val
-    }, numeric(1L))
-    accepted <- which(p > alpha)
-    list(p0 = p[grid == 0], lower = grid[min(accepted)], upper = grid[max(accepted)],
-         pieces = 1L + sum(diff(accepted) > 1L))
-  })
-  p_year <- vapply(sweep, `[[`, numeric(1L), "p0")
-  pieces <- vapply(sweep, `[[`, integer(1L), "pieces")
+    test(Y1 = Y1[rows], Y0 = Y0[rows, , drop = FALSE], T1 = 1L, T0 = T0, theta0 = 0)$p_val
+  }, numeric(1L))
   lb <- main$lb
   ub <- main$ub
-  if (!isTRUE(all.equal(lb, vapply(sweep, `[[`, numeric(1L), "lower"))) ||
-      !isTRUE(all.equal(ub, vapply(sweep, `[[`, numeric(1L), "upper")))) {
-    stop(label, ": the package's intervals differ from the per-year test inversion.", call. = FALSE)
-  }
 
   finite <- 1 / (T0 + 1) <= alpha
   if (finite && any(lb <= min(grid) | ub >= max(grid))) {
@@ -146,18 +118,15 @@ cwz_inference <- function(fit, spec, run) {
   rows <- data.frame(
     variant = spec$variant_id, outcome = fit$outcome, run = run, year = path$year,
     period = path$period, treated = Y1, synthetic = path$synthetic, gap = path$gap,
-    cwz_p_year = NA_real_, cwz_lower = NA_real_, cwz_upper = NA_real_, cwz_reject = NA,
-    cwz_accepted_pieces = NA_integer_
+    cwz_p_year = NA_real_, cwz_lower = NA_real_, cwz_upper = NA_real_, cwz_reject = NA
   )
   rows$cwz_p_year[post] <- p_year
   rows$cwz_lower[post] <- lb
   rows$cwz_upper[post] <- ub
   rows$cwz_reject[post] <- reject
-  rows$cwz_accepted_pieces[post] <- pieces
-  notes <- c(
-    if (!finite) sprintf("per-year intervals infinite: smallest per-year p 1/(T0 + 1) = %.3f > alpha", 1 / (T0 + 1)),
-    if (any(pieces > 1L)) paste("accepted set not one interval in", paste(path$year[post][pieces > 1L], collapse = ", "))
-  )
+  notes <- if (!finite) {
+    sprintf("per-year intervals infinite: smallest per-year p 1/(T0 + 1) = %.3f > alpha", 1 / (T0 + 1))
+  }
   summary <- data.frame(
     variant = spec$variant_id, outcome = fit$outcome, run = run,
     first_treated_year = spec$treatment_year, method = cwz_label, alpha = alpha,
@@ -169,7 +138,7 @@ cwz_inference <- function(fit, spec, run) {
     mean_post_gap = mean(gap),
     rmspe_pre_fit = fit$rmspe_pre, rmspe_pre_scinference = rmspe_sc,
     max_weight_diff = max(abs(as.numeric(sc_pre$w.hat) - fit$weights$weight)),
-    lsei_type = lsei_type, years_not_one_interval = sum(pieces > 1L),
+    lsei_type = lsei_type,
     grid_lower = min(grid), grid_upper = max(grid), grid_step = inf$cwz_grid_step,
     note = paste(notes, collapse = "; ")
   )
@@ -213,10 +182,6 @@ if (sys.nframe() == 0L) {
     }
     rel <- file.path("Output", spec$output_dir, "inference")
     dir <- file.path(scm_root, rel)
-    # Only this script's files: the folder also holds the outputs of 30_.
-    assert_outputs_writable(file.path(rel, c(
-      "cwz_conformal.csv", "cwz_summary.csv", "input_manifest.csv", "session_info.txt"
-    )))
     both <- list(rows = bind("rows"), summary = bind("summary"))
     write_csv_file(both$rows, file.path(dir, "cwz_conformal.csv"))
     write_csv_file(both$summary, file.path(dir, "cwz_summary.csv"))

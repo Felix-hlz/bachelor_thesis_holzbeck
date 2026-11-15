@@ -1,7 +1,7 @@
 "arm","design","outcome","group","label","rmspe_pre_backdate","rmspe_pre_full","mean_gap_placebo","mean_gap_post_backdate","mean_gap_post_full","rmse_vs_full_post"
-"gfcf_total","full_path","gfcf_total","Arm 1: new fixed assets","Full outcome path (headline)",1.69096058395266,2.48376066635282,-9.18497309725267,-17.8256526504135,-4.04134102691017,14.6192444359388
+"gfcf_total","full_path","gfcf_total","Arm 1: new fixed assets","Full outcome path",1.69096058395266,2.48376066635282,-9.18497309725268,-17.8256526504135,-4.04134102691017,14.6192444359388
 "gfcf_total","blocks3","gfcf_total","Arm 1: new fixed assets","3 outcome blocks + covariates",1.69095560629623,2.75166718122824,-9.18447076559766,-17.8251321541757,-0.711013496567721,18.5033479655611
-"new_assets_branch","full_path","new_assets_total","Arm 2: separate fits (headline)","Total",0.788150169267139,2.55358770213528,-8.57770120889399,-15.4574497945896,-2.30321004586357,14.2097738307833
-"new_assets_branch","full_path","agriculture","Arm 2: separate fits (headline)","Agriculture",2.46907861736145,2.80164942339519,-6.66912806262004,-23.1248565655766,-19.9964429999729,4.66278726550442
-"new_assets_branch","full_path","producing_industry","Arm 2: separate fits (headline)","Producing industry",2.01702716554306,2.23902577584939,-2.70516755518411,-33.0534512798821,-21.604418101905,11.9007395008208
-"new_assets_branch","full_path","services","Arm 2: separate fits (headline)","Services",1.19126036299134,2.66742607761137,-13.5538359691282,-15.4374616535615,4.25643347428945,21.1371569061614
+"new_assets_branch","full_path","new_assets_total","Arm 2: full outcome path (separate fits)","Total",0.788150169267139,2.55358770213528,-8.577701208894,-15.4574497945896,-2.30321004586357,14.2097738307833
+"new_assets_branch","full_path","agriculture","Arm 2: full outcome path (separate fits)","Agriculture",2.46907861736145,2.80164942339519,-6.66912806262005,-23.1248565655766,-19.9964429999729,4.66278726550443
+"new_assets_branch","full_path","producing_industry","Arm 2: full outcome path (separate fits)","Producing industry",2.01702716554306,2.23902577584939,-2.70516755518411,-33.0534512798821,-21.604418101905,11.9007395008208
+"new_assets_branch","full_path","services","Arm 2: full outcome path (separate fits)","Services",1.19126036299134,2.66742607761137,-13.5538359691282,-15.4374616535615,4.25643347428945,21.1371569061614

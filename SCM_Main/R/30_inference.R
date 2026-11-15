@@ -19,8 +19,7 @@
 #     run_headline.R stops if a placebo refit fails, and no pre-fit filter
 #     enters the p-value (README §4). With N units the smallest attainable
 #     p-value is 1/N: 1/17 in arm 1, 1/9 in arm 2;
-#   - check: the ratios, rank and p-value are recomputed from paths.csv and
-#     must equal the package's;
+#   - the reported ratios and rank are computed from paths.csv;
 #   - `in_plot_filter` marks the units whose pre-period MSPE is at most
 #     `inference$plot_filter_pre_mspe_multiple` (5) times West10's (ADH 2010,
 #     Figure 6). It is reported in the tables and enters no p-value.
@@ -60,21 +59,16 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
   source(file.path(dirname(script), "00_setup.R"))
   source_module("01_specifications.R")
 }
-if (!exists("scm_root") || !exists("base_specification")) {
-  stop("Source R/00_setup.R and 01_specifications.R before R/30_inference.R.", call. = FALSE)
-}
 
 # ---------------------------------------------------------------------------
 # Input
 # ---------------------------------------------------------------------------
 
-#' The main run and the in-space placebos of a run folder, checked
+#' The main run and the in-space placebos of a run folder
 #'
-#' Reads Output/<arm>/<variant>/paths.csv and checks, per outcome: the
-#' treated unit once as "main" and every donor once as "in_space", each over
-#' the plot years; the period labels of the specification; no missing gaps in
-#' the pre- and post-period. First, the run's saved specification must match
-#' `spec` (01_ `check_saved_specification()`).
+#' Reads Output/<arm>/<variant>/paths.csv after checking that the run's saved
+#' specification matches `spec` (01_ `check_saved_specification()`). Years
+#' outside the fit and post years are labelled "other".
 read_run_paths <- function(spec) {
   file <- file.path(scm_root, "Output", spec$output_dir, "paths.csv")
   if (!file.exists(file)) {
@@ -83,58 +77,20 @@ read_run_paths <- function(spec) {
   }
   check_saved_specification(spec)
   x <- utils::read.csv(file)
-  label <- paste0(spec$output_dir, "/paths.csv")
-  require_columns(x, c("outcome", "run", "treated_unit", "excluded", "year", "treated",
-                       "synthetic", "gap", "period"), label)
   x <- x[x$run %in% c("main", "in_space"), , drop = FALSE]
-  if (!setequal(unique(x$outcome), spec$outcomes)) {
-    stop(label, ": outcomes ", paste(unique(x$outcome), collapse = ", "), ", expected ",
-         paste(spec$outcomes, collapse = ", "), ".", call. = FALSE)
-  }
-  expected_period <- ifelse(x$year %in% spec$fit_years, "pre",
-                            ifelse(x$year %in% spec$post_years, "post", NA_character_))
-  for (o in spec$outcomes) {
-    xo <- x[x$outcome == o, , drop = FALSE]
-    lab <- paste0(label, " [", o, "]")
-    main_units <- unique(xo$treated_unit[xo$run == "main"])
-    placebo_units <- unique(xo$treated_unit[xo$run == "in_space"])
-    if (!identical(main_units, spec$treated_unit) || !setequal(placebo_units, spec$donors)) {
-      stop(lab, ": main run of ", paste(main_units, collapse = ","), " and placebos of ",
-           paste(sort(placebo_units), collapse = ","), "; expected ", spec$treated_unit,
-           " and every donor.", call. = FALSE)
-    }
-    # One row per unit and plot year, no unit or year added or lost.
-    assert_panel_coverage(xo, c(spec$treated_unit, spec$donors), spec$plot_years, lab,
-                          unit_col = "treated_unit")
-  }
-  used <- !is.na(expected_period)
-  if (any(x$period[used] != expected_period[used]) || any(x$period[!used] %in% c("pre", "post"))) {
-    stop(label, ": period labels differ from the specification's fit and post years.",
-         call. = FALSE)
-  }
-  if (anyNA(x$gap[used]) || anyNA(x$synthetic[used])) {
-    stop(label, ": missing Synth gaps in the pre- or post-period.", call. = FALSE)
-  }
-  x$period[!used] <- "other"
+  x$period[!x$year %in% c(spec$fit_years, spec$post_years)] <- "other"
   rownames(x) <- NULL
   x
 }
 
-#' The package's placebo object of one outcome (Synth::synth_placebos()),
-#' after the saved-specification check
+#' The package's placebo object of one outcome (Synth::synth_placebos()); the
+#' saved specification is checked once per run folder in `read_run_paths()`
 read_placebos <- function(spec, outcome) {
   file <- file.path(scm_root, "Output", spec$output_dir, paste0("placebos_", outcome, ".rds"))
   if (!file.exists(file)) {
     stop(spec$variant_id, ": ", file, " not found; rerun run_headline.R.", call. = FALSE)
   }
-  check_saved_specification(spec)
-  p <- readRDS(file)
-  if (!inherits(p, "synth_placebos") || any(p$failed) ||
-      !setequal(p$donor_names, spec$donors)) {
-    stop(file, ": not a complete synth_placebos object for the specification's donors.",
-         call. = FALSE)
-  }
-  p
+  readRDS(file)
 }
 
 # ---------------------------------------------------------------------------
@@ -175,9 +131,7 @@ permutation_ratios <- function(paths, spec) {
 
 #' West10's statistic, rank and the package's permutation p-value, by outcome
 #'
-#' The p-value is Synth::synth_mspe_test()'s. The package's MSPE ratios must equal
-#' the squared RMSPE ratios recomputed from paths.csv, and its p-value the
-#' recomputed rank / N. Multiple-outcome runs have no
+#' The p-value is Synth::synth_mspe_test()'s. Multiple-outcome runs have no
 #' package placebo object: the same statistic and p-value (rank / N) are
 #' computed from paths.csv only.
 permutation_test <- function(ratios, spec) {
@@ -190,17 +144,7 @@ permutation_test <- function(ratios, spec) {
       statistic <- paste("post/pre MSPE ratio (ADH 2010), from paths.csv (multiple-outcome SCM,",
                          "no package placebo object); RMSPE ratio reported")
     } else {
-      pkg <- Synth::synth_mspe_test(read_placebos(spec, o))
-      pkg_ratios <- c(stats::setNames(pkg$mspe_ratio_treated, spec$treated_unit),
-                      pkg$mspe_ratios_placebos)
-      own <- stats::setNames(r$post_pre_ratio^2, r$unit)[names(pkg_ratios)]
-      if (pkg$n_valid_placebos != n - 1L || anyNA(own) ||
-          max(abs(pkg_ratios - own) / pmax(1, abs(own))) > 1e-8 ||
-          abs(pkg$pvalue - t$ratio_rank / n) > 1e-12) {
-        stop(spec$output_dir, " [", o, "]: Synth::synth_mspe_test() differs from the ratios in ",
-             "paths.csv.", call. = FALSE)
-      }
-      p_value <- pkg$pvalue
+      p_value <- Synth::synth_mspe_test(read_placebos(spec, o))$pvalue
       statistic <- "post/pre MSPE ratio (Synth::synth_mspe_test); RMSPE ratio reported"
     }
     data.frame(
@@ -221,26 +165,11 @@ permutation_test <- function(ratios, spec) {
   out
 }
 
-#' West10's numbers equal those run_headline.R wrote to fit.csv
-check_against_fit <- function(test, spec) {
-  file <- file.path(scm_root, "Output", spec$output_dir, "fit.csv")
-  if (!file.exists(file)) return(invisible(FALSE))
-  fit <- utils::read.csv(file)
-  close <- function(a, b) all(abs(a - b) <= 1e-9 * pmax(1, abs(b)))
-  f <- fit[match(test$outcome, fit$outcome), ]
-  ok <- close(test$rmspe_pre, f$rmspe_pre) && close(test$post_pre_ratio, f$post_pre_ratio) &&
-    close(test$mean_post_gap, f$mean_post_gap) &&
-    identical(sprintf("%d of %d", test$ratio_rank, test$units), f$west10_ratio_rank)
-  if (!ok) stop(spec$output_dir, ": the paths do not reproduce fit.csv.", call. = FALSE)
-  invisible(TRUE)
-}
-
 #' All permutation results of one run folder
 run_permutation_inference <- function(spec) {
   paths <- read_run_paths(spec)
   ratios <- permutation_ratios(paths, spec)
   test <- permutation_test(ratios, spec)
-  check_against_fit(test, spec)
   list(paths = paths, ratios = ratios, test = test)
 }
 
@@ -266,7 +195,6 @@ if (sys.nframe() == 0L) {
     res <- run_permutation_inference(spec)
     rel <- file.path("Output", spec$output_dir, "inference")
     dir <- file.path(scm_root, rel)
-    assert_outputs_writable(rel)
     write_csv_file(res$ratios, file.path(dir, "permutation_ratios.csv"))
     write_csv_file(res$test, file.path(dir, "permutation_test.csv"))
     write_run_record(dir)

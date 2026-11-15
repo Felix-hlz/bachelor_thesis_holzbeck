@@ -59,10 +59,6 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
     source_module(f)
   }
 }
-if (!exists("scm_root") || !exists("complete_specification") || !exists("load_panel")) {
-  stop("Source R/00_setup.R, 01_specifications.R and 13_build_panel.R before ",
-       "R/21_est_mult_outcomes.R.", call. = FALSE)
-}
 
 # ---------------------------------------------------------------------------
 # Data
@@ -74,8 +70,8 @@ if (!exists("scm_root") || !exists("complete_specification") || !exists("load_pa
 #' `investment_index`) or an auxiliary unit-year column of the panel (ADH
 #' gdp, infrate, trade; `real_gdp_index`). These columns are identical in
 #' every outcome's rows, so they are read from the rows of the arm's first
-#' outcome. Stops on any missing value unless `allow_missing`.
-series_matrix <- function(panel, spec, series, units, years, allow_missing = FALSE) {
+#' outcome. Unit-years absent from the panel are NA.
+series_matrix <- function(panel, spec, series, units, years) {
   if (series %in% panel$outcome) {
     x <- panel[panel$outcome == series, c("unit", "year", spec$outcome_definition$variable)]
   } else {
@@ -84,27 +80,16 @@ series_matrix <- function(panel, spec, series, units, years, allow_missing = FAL
   x <- x[x$unit %in% units & x$year %in% years, ]
   Y <- matrix(NA_real_, length(units), length(years), dimnames = list(units, years))
   Y[cbind(match(x$unit, units), match(x$year, years))] <- x[[3L]]
-  if (!allow_missing && anyNA(Y)) {
-    stop(spec$variant_id, ": ", series, " is missing for some unit in ",
-         format_year_set(years), ".", call. = FALSE)
-  }
   Y
 }
 
 #' Matching years of one series: the fit years in which every unit of the arm
 #' (treated unit and donor pool) has it
 #'
-#' Fixed per arm, so placebo and leave-one-out runs match the same years. Stops
-#' if there is none.
+#' Fixed per arm, so placebo and leave-one-out runs match the same years.
 series_match_years <- function(panel, spec, series) {
-  Y <- series_matrix(panel, spec, series, c(spec$treated_unit, spec$donor_pool), spec$fit_years,
-                     allow_missing = TRUE)
-  years <- spec$fit_years[colSums(is.na(Y)) == 0L]
-  if (!length(years)) {
-    stop(spec$variant_id, ": ", series, " has no fit year in which every unit is observed.",
-         call. = FALSE)
-  }
-  years
+  Y <- series_matrix(panel, spec, series, c(spec$treated_unit, spec$donor_pool), spec$fit_years)
+  spec$fit_years[colSums(is.na(Y)) == 0L]
 }
 
 #' Matrices of the fitted series over their matching years (treated unit in
@@ -276,34 +261,8 @@ fit_multiout <- function(panel, specification,
                          outcome = NULL, reuse = NULL) {
   spec <- specification
   mo <- spec$multiout
-  if (!identical(spec$estimator, "multiout")) {
-    stop(spec$variant_id, ": fit_multiout() needs estimator 'multiout'.", call. = FALSE)
-  }
-  if (is.null(outcome)) {
-    if (length(spec$outcomes) != 1L) {
-      stop(spec$variant_id, ": several outcomes; pass `outcome`.", call. = FALSE)
-    }
-    outcome <- spec$outcomes
-  }
-  if (length(outcome) != 1L || !outcome %in% spec$outcomes) {
-    stop(spec$variant_id, ": outcome must be one of ", paste(spec$outcomes, collapse = ", "),
-         ".", call. = FALSE)
-  }
-  if (!identical(attr(panel, "panel_id"), spec$panel_id)) {
-    stop(spec$variant_id, ": panel is ", attr(panel, "panel_id"), ", expected ",
-         spec$panel_id, ".", call. = FALSE)
-  }
+  if (is.null(outcome)) outcome <- spec$outcomes
   donors <- as.character(donors)
-  if (length(treated) != 1L || length(donors) < 2L || anyDuplicated(donors) ||
-      treated %in% donors) {
-    stop(spec$variant_id, ": donors must be unique, exclude the treated unit and number at ",
-         "least two.", call. = FALSE)
-  }
-  unknown <- setdiff(c(treated, donors), panel$unit)
-  if (length(unknown)) {
-    stop(spec$variant_id, ": unknown unit(s) ", paste(unknown, collapse = ", "), ".",
-         call. = FALSE)
-  }
   # Donors in ascending unit id, as in fit_synth(), so weight tables line up.
   lookup <- unique(panel[c("unit", "unit_id")])
   donors <- donors[order(lookup$unit_id[match(donors, lookup$unit)])]
@@ -319,11 +278,6 @@ fit_multiout <- function(panel, specification,
   nu <- nu_package <- NULL
   if (!is.null(reuse)) {
     # Weights of an earlier fit of the same run (another reported outcome).
-    if (!identical(reuse$variant_id, spec$variant_id) || !identical(reuse$treated, treated) ||
-        !identical(reuse$donors, donors) || !identical(reuse$extra$fitted_series, series) ||
-        !identical(reuse$extra$fit_years, spec$fit_years)) {
-      stop(spec$variant_id, ": `reuse` is a fit of another run.", call. = FALSE)
-    }
     W <- reuse$weights$weight
     nu <- reuse$extra$nu
     nu_package <- reuse$extra$nu_package

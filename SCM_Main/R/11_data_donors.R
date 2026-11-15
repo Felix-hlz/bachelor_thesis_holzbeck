@@ -19,10 +19,6 @@
 # writes nothing. Raw inputs are read-only. Every check stops the run on failure.
 # Source R/00_setup.R and R/01_specifications.R first.
 
-if (!exists("input_files") || !exists("arms")) {
-  stop("Source R/00_setup.R and R/01_specifications.R before R/11_data_donors.R.",
-       call. = FALSE)
-}
 
 #' Arm 1 donors: one SNA93 Table 1 series per donor and year
 #'

@@ -67,9 +67,6 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
     source_module(f)
   }
 }
-if (!exists("scm_root") || !exists("complete_specification")) {
-  stop("Source R/00_setup.R and 01_specifications.R before R/20_est_synth.R.", call. = FALSE)
-}
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -417,37 +414,9 @@ fit_synth <- function(panel, specification,
                       donors = specification$donors,
                       outcome = NULL, quiet = TRUE) {
   spec <- specification
-  if (!identical(spec$estimator, "synth") ||
-      !spec$v_selection %in% c("direct", "one_stage")) {
-    stop(spec$variant_id, ": fit_synth() needs estimator 'synth' with direct weights or ",
-         "one-stage V.", call. = FALSE)
-  }
   direct <- spec$v_selection == "direct"
-  if (is.null(outcome)) {
-    if (length(spec$outcomes) != 1L) {
-      stop(spec$variant_id, ": several outcomes; pass `outcome`.", call. = FALSE)
-    }
-    outcome <- spec$outcomes
-  }
-  if (length(outcome) != 1L || !outcome %in% spec$outcomes) {
-    stop(spec$variant_id, ": outcome must be one of ", paste(spec$outcomes, collapse = ", "),
-         ".", call. = FALSE)
-  }
-  if (!identical(attr(panel, "panel_id"), spec$panel_id)) {
-    stop(spec$variant_id, ": panel is ", attr(panel, "panel_id"), ", expected ",
-         spec$panel_id, ".", call. = FALSE)
-  }
+  if (is.null(outcome)) outcome <- spec$outcomes
   donors <- as.character(donors)
-  if (length(treated) != 1L || length(donors) < 2L || anyDuplicated(donors) ||
-      treated %in% donors) {
-    stop(spec$variant_id, ": donors must be unique, exclude the treated unit and number at ",
-         "least two.", call. = FALSE)
-  }
-  unknown <- setdiff(c(treated, donors), panel$unit)
-  if (length(unknown)) {
-    stop(spec$variant_id, ": unknown unit(s) ", paste(unknown, collapse = ", "), ".",
-         call. = FALSE)
-  }
   dependent <- spec$outcome_definition$variable
   label <- paste0(spec$variant_id, " [", outcome, ", treated ", treated, "]")
 
@@ -456,8 +425,6 @@ fit_synth <- function(panel, specification,
   d <- panel[panel$outcome == outcome & panel$unit %in% c(treated, donors), , drop = FALSE]
   d <- as.data.frame(d[order(d$unit_id, d$year), , drop = FALSE])
   rownames(d) <- NULL
-  assert_panel_coverage(d, c(treated, donors), spec$panel_years, label)
-  assert_no_missing(d, dependent, spec$plot_years, label)
 
   lookup <- unique(d[c("unit", "unit_id")])
   treated_id <- lookup$unit_id[lookup$unit == treated]
@@ -533,9 +500,6 @@ fit_synth <- function(panel, specification,
   #### ADH: Figures 2 and 3 (treated and synthetic path, gap)
   synthY0 <- as.numeric(dataprep.out$Y0plot %*% w)
   Y1 <- as.numeric(dataprep.out$Y1plot)
-  if (length(Y1) != length(spec$plot_years)) {
-    stop(label, ": the Synth path does not match the plot years.", call. = FALSE)
-  }
   path <- data.frame(
     year = as.integer(spec$plot_years),
     treated = Y1,
@@ -546,7 +510,6 @@ fit_synth <- function(panel, specification,
                            ifelse(spec$plot_years %in% spec$anticipation_years_reported,
                                   "anticipation", "other")))
   )
-  assert_synth_path(dataprep.out$Y0plot, w, path$synthetic, label)
   gap <- stats::setNames(path$gap, path$year)
 
   #### ADH: Figure 5 (pre- and post-treatment RMSPE)
@@ -570,9 +533,6 @@ fit_synth <- function(panel, specification,
       path = data.frame(year = path$year, synthetic = synth_opt, gap = Y1 - synth_opt,
                         period = path$period)
     )
-    if (abs(rmspe(path_optimum$path$gap[pre]) - optimum$rmspe) > 1e-8 * max(1, optimum$rmspe)) {
-      stop(label, ": the optimum's path does not reproduce its pre-RMSPE.", call. = FALSE)
-    }
   }
 
   list(

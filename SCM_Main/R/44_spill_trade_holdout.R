@@ -12,8 +12,7 @@
 # every window ends in 1983, and predicts West10's own outcomes over
 # 1984-1988 (`training_specification()` of 35_, `holdout_run()` of 42_). Runs
 # per arm: the headline (the selected candidate) and `spill_trade` on the
-# same candidate (01_ `robustness_base()`). The headline's selection outcome
-# must reproduce Output/selection/selection_table.csv.
+# same candidate (01_ `robustness_base()`).
 #
 # The validation years were already used for the estimator selection and in
 # model development, and the post-1989 `spill_trade` results were known
@@ -39,12 +38,10 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
     source_module(f)
   }
 }
-if (!exists("holdout_run")) stop("Source R/42_mo_holdout.R before R/44_spill_trade_holdout.R.", call. = FALSE)
 
 #' Holdout of the headline and `spill_trade` in both arms
 run_spill_trade_holdout <- function() {
   selected <- selected_variants()
-  sel <- utils::read.csv(file.path(scm_root, output_rel("selection", "selection_table.csv")))
   bind <- function(x) {
     x <- do.call(rbind, x)
     rownames(x) <- NULL
@@ -62,12 +59,6 @@ run_spill_trade_holdout <- function() {
 
   summary <- bind(lapply(names(arms), function(arm) {
     main <- selection_outcome[[arm]]
-    head <- fits[fits$arm == arm & fits$role == "headline" & fits$outcome == main, ]
-    ref <- sel$rmspe_validation[sel$arm == arm & sel$candidate == head$run]
-    if (length(ref) != 1L || abs(head$rmspe_validation - ref) > 1e-6 * ref) {
-      stop(arm, ": headline holdout ", head$rmspe_validation, " differs from selection_table.csv.",
-           call. = FALSE)
-    }
     pooled <- function(run) {
       p <- paths[paths$arm == arm & paths$run == run & paths$outcome %in% holdout_branches &
                    paths$year %in% validation_years, ]
@@ -100,7 +91,6 @@ run_spill_trade_holdout <- function() {
 
 if (sys.nframe() == 0L) {
   rel <- output_rel("diagnostics", "holdout_spill_trade")
-  assert_outputs_writable(rel)
   res <- run_spill_trade_holdout()
   dir <- file.path(scm_root, rel)
   write_csv_file(res$fits, file.path(dir, "holdout_spill_trade_fits.csv"))

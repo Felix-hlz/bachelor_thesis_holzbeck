@@ -60,9 +60,8 @@
 # (2025, §4.4) note that the ADH permutation "can be applied directly" with
 # multiple outcomes. There is no package placebo object, so no
 # placebos_<outcome>.rds; 30_inference.R computes the same test from
-# paths.csv. There is no V, so no v.csv. Name the arm, because `mo_concat`
-# and `mo_avg` are superseded in arm 1:
-#   Rscript SCM_Main/run_headline.R new_assets_branch:mo_concat new_assets_branch:mo_avg mo_combined
+# paths.csv. There is no V, so no v.csv:
+#   Rscript SCM_Main/run_headline.R mo_concat mo_avg mo_combined
 
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 source(file.path(dirname(normalizePath(script)), "R", "00_setup.R"))
@@ -201,7 +200,6 @@ run_multiout_full <- function(spec) {
                 fit_rows[[o]]$west10_ratio_rank, if (fit$extra$outcome_fitted) "" else " [not fitted]"))
   }
   dir <- file.path(scm_root, "Output", spec$output_dir)
-  assert_outputs_writable(file.path("Output", spec$output_dir))
   write_csv_file(stack(fit_rows), file.path(dir, "fit.csv"))
   write_csv_file(stack(weight_rows), file.path(dir, "weights.csv"))
   write_csv_file(stack(balance_rows), file.path(dir, "balance.csv"))
@@ -305,7 +303,6 @@ for (k in seq_len(nrow(targets))) {
 
   # 6. Save --------------------------------------------------------------------------
   dir <- file.path(scm_root, "Output", spec$output_dir)
-  assert_outputs_writable(file.path("Output", spec$output_dir))
   write_csv_file(stack(fit_rows), file.path(dir, "fit.csv"))
   write_csv_file(stack(weight_rows), file.path(dir, "weights.csv"))
   write_csv_file(stack(balance_rows), file.path(dir, "balance.csv"))
