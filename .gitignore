@@ -62,6 +62,17 @@ SCM_Main/Data/Raw/
 
 # SCM_Main/Data/Prepared and SCM_Main/Output are small and tracked on purpose.
 
+# LaTeX intermediates from compiling the output catalogue (catalogue.tex and
+# catalogue.pdf stay tracked; catalogue.log is covered by *.log above)
+SCM_Main/Output/**/thesis/catalogue.aux
+SCM_Main/Output/**/thesis/catalogue.bbl
+SCM_Main/Output/**/thesis/catalogue.bcf
+SCM_Main/Output/**/thesis/catalogue.blg
+SCM_Main/Output/**/thesis/catalogue.fdb_latexmk
+SCM_Main/Output/**/thesis/catalogue.fls
+SCM_Main/Output/**/thesis/catalogue.out
+SCM_Main/Output/**/thesis/catalogue.run.xml
+
 # ============================================================
 # Thesis (LaTeX)
 # ============================================================
