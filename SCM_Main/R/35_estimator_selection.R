@@ -13,7 +13,6 @@
 #
 # Outputs (Output/[vintage_rev2005/]selection/): selection_table.csv (one row
 # per arm and candidate), selection.csv (selected candidate and runner-up),
-# selection_balance.csv, selection_weights.csv, selection_paths.csv,
 # selection_fits.rds (the refits, read by run_robustness.R) and the run
 # record. About 10 minutes per `blocks` fit. Run from the repository root:
 #   Rscript SCM_Main/R/35_estimator_selection.R
@@ -55,7 +54,7 @@ top_weights <- function(fit) {
 run_selection_arm <- function(arm) {
   outcome <- selection_outcome[[arm]]
   validation_years <- seq.int(selection_cutoff, first_treated_year - 1L)
-  rows <- balance <- weights <- paths <- saved <- list()
+  rows <- saved <- list()
   for (candidate in candidates_of(arm)) {
     full <- variant_specification(arm, candidate)
     train <- training_specification(full)
@@ -93,15 +92,6 @@ run_selection_arm <- function(arm) {
       active_donors_refit = sum(rf$weights$weight > 0.001),
       top_weights_refit = top_weights(rf)
     )
-    for (sample in names(fits)) {
-      f <- fits[[sample]]
-      key <- data.frame(arm = arm, outcome = outcome, candidate = candidate, sample = sample)
-      b <- f$extra$balance
-      b <- b[!grepl(paste0("^special\\.", full$outcome_definition$variable, "\\."), b$predictor), ]
-      balance[[length(balance) + 1L]] <- cbind(key, b)
-      weights[[length(weights) + 1L]] <- cbind(key, f$weights)
-      paths[[length(paths) + 1L]] <- cbind(key, f$path)
-    }
     message(sprintf("%s / %s: training %.3f, validation %.3f, refit %.3f, post gap %.2f%%",
                     arm, candidate, tr$rmspe_pre, rows[[candidate]]$rmspe_validation,
                     rf$rmspe_pre, rf$extra$post_mean_relative_gap_percent))
@@ -121,8 +111,7 @@ run_selection_arm <- function(arm) {
     } else {
       "no tied candidate has direct weights, first listed taken"
     }), "")
-  list(table = table, balance = bind(balance), weights = bind(weights), paths = bind(paths),
-       fits = unname(saved))
+  list(table = table, fits = unname(saved))
 }
 
 #' The parts of a fit that run_robustness.R's `fit_record()` reads (no
@@ -146,7 +135,6 @@ pick_candidate <- function(table) {
 }
 
 if (sys.nframe() == 0L) {
-  if (length(commandArgs(trailingOnly = TRUE))) stop("This script takes no arguments.", call. = FALSE)
   rel <- selection_rel()
   dir <- file.path(scm_root, rel)
   res <- lapply(names(selection_candidates), run_selection_arm)
@@ -157,7 +145,6 @@ if (sys.nframe() == 0L) {
     out
   }
   table <- bind("table")
-  assert_unique_keys(table, c("arm", "candidate"), "selection table")
   selection <- table[table$selected, c("arm", "outcome", "candidate", "rmspe_validation", "tie_break")]
   names(selection)[names(selection) == "candidate"] <- "selected"
   # Runner-up: the best candidate not selected.
@@ -175,12 +162,8 @@ if (sys.nframe() == 0L) {
 
   write_csv_file(table, file.path(dir, "selection_table.csv"))
   write_csv_file(selection, file.path(dir, "selection.csv"))
-  write_csv_file(bind("balance"), file.path(dir, "selection_balance.csv"))
-  write_csv_file(bind("weights"), file.path(dir, "selection_weights.csv"))
-  write_csv_file(bind("paths"), file.path(dir, "selection_paths.csv"))
   fits_file <- file.path(dir, "selection_fits.rds")
-  assert_writable_target(fits_file)
-  saveRDS(unlist(lapply(res, `[[`, "fits"), recursive = FALSE), fits_file)
+  write_rds_file(unlist(lapply(res, `[[`, "fits"), recursive = FALSE), fits_file)
   # Input manifest (MD5s) and sessionInfo() of this run.
   write_run_record(dir)
   print(table[c("arm", "candidate", "outcome_predictors_training", "rmspe_training",

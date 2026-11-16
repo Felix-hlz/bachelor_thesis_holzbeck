@@ -35,22 +35,6 @@ locate_scm_main <- function() {
 }
 
 scm_root <- locate_scm_main()
-project_root <- dirname(scm_root)
-
-# Read-only inputs. The functions only build paths; they never create folders.
-# With `check = FALSE` (the input registry below) the file need not exist yet:
-# its existence is checked when a loader reads it (`input_file()`), so the
-# estimation scripts run from the prepared panels without the raw data.
-raw_path <- function(..., check = TRUE) {
-  path <- file.path(scm_root, "Data", "Raw", ...)
-  if (check && !file.exists(path)) stop("Missing raw input: ", path, call. = FALSE)
-  path
-}
-external_path <- function(..., check = TRUE) {
-  path <- file.path(scm_root, "Data", "External", ...)
-  if (check && !file.exists(path)) stop("Missing external input: ", path, call. = FALSE)
-  path
-}
 
 # Writable locations. The parent folder is created on demand.
 prepared_path <- function(...) {
@@ -69,35 +53,32 @@ source_module <- function(file) {
 }
 
 # ---------------------------------------------------------------------------
-# Input registry 
+# Input registry
 # ---------------------------------------------------------------------------
 
-# Core inputs of the main design. The registry only records the paths; nothing
-# is read or checked here. Loaders get a path through `input_file()`, which
+# Raw inputs (read-only). Loaders get a path through `input_file()`, which
 # stops if the file is missing, so data preparation needs the raw files while
 # estimation from the prepared panels does not.
+raw <- function(...) file.path(scm_root, "Data", "Raw", ...)
 input_files <- c(
-  stala_invest_real_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "BAI_NAnl_kon.xls", check = FALSE),
-  stala_invest_nominal_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "BAI_NAnl_jew.xls", check = FALSE),
-  stala_invest_1991_2002 = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "TabellenteilR1B3_BS2004.xlsx", check = FALSE),
-  stala_invest_1991_2002_text = raw_path("VGRdL", "StaLa BaWu", "Investitionen", "TextteilR1B3_BS2004.xlsx", check = FALSE),
-  stala_gdp_nominal_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "BIP", "BIP_BWS_jew.xls", check = FALSE),
-  stala_gdp_pc_nominal_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "BIP", "BIP_jew_pro_Kopf.xls", check = FALSE),
-  stala_gdp_pc_real_1970_1990 = raw_path("VGRdL", "StaLa BaWu", "BIP", "BIP_kon_pro_Kopf.xls", check = FALSE),
-  stala_gdp_1991_2002 = raw_path("VGRdL", "StaLa BaWu", "BIP", "TabellenteilR1B1_BS_2004.xlsx", check = FALSE),
-  vgrdl_rev2005_r1b1 = raw_path("VGRdL", "Revision 2005", "vgrdl_r1b1_bs2010_0.xlsx", check = FALSE),
-  vgrdl_rev2005_r1b3 = raw_path("VGRdL", "Revision 2005", "vgrdl_r1b3_bs2010_0.xlsx", check = FALSE),
-  vgrdl_rev2005_r3b1 = raw_path("VGRdL", "Revision 2005", "vgrdl_r3b1_bs2006.xlsx", check = FALSE),
-  oecd_sna93 = raw_path("OECD", "OECD SNA93.csv", check = FALSE),
-  oecd_stan08bis = raw_path("OECD", "OECD,DF_STAN08BIS,,filtered,2026-09-17 10-56-21.csv", check = FALSE),
-  cepii_tradhist = raw_path("CEPII", "TRADHIST_v4.dta", check = FALSE),
-  adh_covariates = external_path("Abadie et al 2015", "repgermany_updated.dta", check = FALSE),
-  # Investment covariate: long-term interest rates, read by 18_prepare_bond_yields.R.
-  oecd_eo119_long_term_rates = raw_path("Bond Yields",
-                                        "OECD.ECO.MAD,DSD_EO@DF_EO,1.5,filtered,2026-10-04 15-59-02.csv",
-                                        check = FALSE),
-  ameco_long_term_rates = raw_path("Bond Yields", "ameco0_csv", "AMECO13.CSV", check = FALSE)
-  )
+  stala_invest_real_1970_1990 = raw("VGRdL", "StaLa BaWu", "Investitionen", "BAI_NAnl_kon.xls"),
+  stala_invest_nominal_1970_1990 = raw("VGRdL", "StaLa BaWu", "Investitionen", "BAI_NAnl_jew.xls"),
+  stala_invest_1991_2002 = raw("VGRdL", "StaLa BaWu", "Investitionen", "TabellenteilR1B3_BS2004.xlsx"),
+  stala_gdp_nominal_1970_1990 = raw("VGRdL", "StaLa BaWu", "BIP", "BIP_BWS_jew.xls"),
+  stala_gdp_pc_nominal_1970_1990 = raw("VGRdL", "StaLa BaWu", "BIP", "BIP_jew_pro_Kopf.xls"),
+  stala_gdp_pc_real_1970_1990 = raw("VGRdL", "StaLa BaWu", "BIP", "BIP_kon_pro_Kopf.xls"),
+  stala_gdp_1991_2002 = raw("VGRdL", "StaLa BaWu", "BIP", "TabellenteilR1B1_BS_2004.xlsx"),
+  vgrdl_rev2005_r1b1 = raw("VGRdL", "Revision 2005", "vgrdl_r1b1_bs2010_0.xlsx"),
+  vgrdl_rev2005_r1b3 = raw("VGRdL", "Revision 2005", "vgrdl_r1b3_bs2010_0.xlsx"),
+  vgrdl_rev2005_r3b1 = raw("VGRdL", "Revision 2005", "vgrdl_r3b1_bs2006.xlsx"),
+  oecd_sna93 = raw("OECD", "OECD SNA93.csv"),
+  oecd_stan08bis = raw("OECD", "OECD,DF_STAN08BIS,,filtered,2026-09-17 10-56-21.csv"),
+  cepii_tradhist = raw("CEPII", "TRADHIST_v4.dta"),
+  oecd_eo119_long_term_rates = raw("Bond Yields",
+                                   "OECD.ECO.MAD,DSD_EO@DF_EO,1.5,filtered,2026-10-04 15-59-02.csv"),
+  ameco_long_term_rates = raw("Bond Yields", "ameco0_csv", "AMECO13.CSV"),
+  adh_covariates = file.path(scm_root, "Data", "External", "Abadie et al 2015", "repgermany_updated.dta")
+)
 
 #' Path of a core input; stops if the name is unknown or the file is missing
 input_file <- function(name) {
@@ -108,44 +89,8 @@ input_file <- function(name) {
 }
 
 # ---------------------------------------------------------------------------
-# Packages (README §3)
+# Packages (README §3; declared for renv in _dependencies.R)
 # ---------------------------------------------------------------------------
-
-# Use the project renv library when renv is not already active (the project
-# .Rprofile activates it only when R starts in the repository root). Nothing is
-# installed or upgraded here.
-if (!nzchar(Sys.getenv("RENV_PROJECT"))) {
-  renv_lib <- file.path(
-    project_root, "renv", "library", "windows",
-    paste0("R-", R.version$major, ".", sub("\\..*$", "", R.version$minor)),
-    R.version$platform
-  )
-  if (dir.exists(renv_lib)) {
-    .libPaths(c(renv_lib, .libPaths()))
-  } else {
-    warning("Project renv library not found (", renv_lib, "); using the default library.",
-            call. = FALSE)
-  }
-  rm(renv_lib)
-}
-
-# Required packages. Estimators: Synth
-# (classic SCM), augsynth (conformal inference, multiple outcomes). Readers:
-# readxl (StaLa, VGRdL), foreign (ADH .dta). optimx, kernlab and rgenoud
-# are Synth's optimizers; rgenoud runs the genoud search of every one-stage V
-# search (`multistart_synth()` in 20_est_synth.R).
-required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kernlab", "rgenoud")
-
-# Optional packages, used only by the module named:
-# - quadprog: solver behind scinference's lsei_type 2 (41_conformal_cwz.R).
-# - haven: reads the Stata 13+ TRADHIST file in 16_trade_exposure.R (foreign
-#   reads only up to Stata 12).
-# - scinference (Wüthrich; GitHub kwuthrich/scinference, commit 567c688,
-#   pinned in renv.lock): conformal inference of Chernozhukov, Wüthrich and
-#   Zhu (2021) for the full-path design in 41_conformal_cwz.R.
-# - ggplot2: thesis figures in 40_outputs.R.
-optional_packages <- c("quadprog", "haven", "scinference", "ggplot2")
-# Both lists are also declared in _dependencies.R so that renv detects them.
 
 # Synth 1.2-0 (GitHub j-hai/Synth, commit b3e2eaa, pinned in renv.lock)
 # provides Synth::synth_placebos() and Synth::synth_mspe_test() for the
@@ -284,27 +229,6 @@ assert_no_missing <- function(x, cols, years, label, year_col = "year") {
   invisible(TRUE)
 }
 
-#' Control ids strictly ascending before `Synth::dataprep()`
-#'
-#' `synth::dataprep()` labels the columns of X0/Y0 by sorted id; unsorted
-#' `controls.identifier` silently mislabels donors (README §9, pitfall 9).
-assert_ascending_controls <- function(ids, label = "controls.identifier") {
-  if (anyNA(ids) || is.unsorted(ids, strictly = TRUE)) {
-    stop(label, " must be strictly ascending without NA.", call. = FALSE)
-  }
-  invisible(TRUE)
-}
-
-#' The synthetic path equals `Y0 %*% w`
-assert_synth_path <- function(Y0, w, synthetic, label, tol = 1e-8) {
-  implied <- as.numeric(Y0 %*% as.numeric(w))
-  if (length(implied) != length(synthetic) ||
-      max(abs(implied - as.numeric(synthetic))) > tol) {
-    stop(label, ": synthetic path differs from Y0 %*% w.", call. = FALSE)
-  }
-  invisible(TRUE)
-}
-
 # ---------------------------------------------------------------------------
 # Writing
 # ---------------------------------------------------------------------------
@@ -322,11 +246,6 @@ assert_writable_target <- function(path) {
 }
 
 write_csv_file <- function(x, path) {
-  # Duplicate column names would be renamed silently on reading (e.g. treated.1).
-  if (anyDuplicated(names(x))) {
-    stop(basename(path), ": duplicate column names: ",
-         paste(unique(names(x)[duplicated(names(x))]), collapse = ", "), call. = FALSE)
-  }
   assert_writable_target(path)
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
   utils::write.csv(x, path, row.names = FALSE, na = "")

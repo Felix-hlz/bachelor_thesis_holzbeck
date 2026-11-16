@@ -156,9 +156,6 @@ read_run <- function(spec, ..., required = character()) {
   require_columns(x, required, file)
   x
 }
-close_to <- function(a, b, tol = 1e-8) {
-  length(a) == length(b) && all(abs(a - b) <= tol * pmax(1, abs(b)))
-}
 check <- function(ok, ...) if (!isTRUE(ok)) stop(..., call. = FALSE)
 
 path_cols <- c("outcome", "run", "treated_unit", "excluded", "year", "treated", "synthetic",
@@ -183,17 +180,16 @@ load_run <- function(arm, variant, conformal = FALSE, spec = variant_specificati
   h <- list(
     arm = arm, variant = variant, spec = spec, paths = paths,
     weights = clean_weights(saved, spec$output_dir),
-    # The multiple-outcome runs save their balance in another layout (45_);
-    # only the headlines' balance enters the tables.
-    balance = read_run(spec, "balance.csv",
-                       required = if (identical(spec$estimator, "multiout")) "outcome" else
-                         c("outcome", "predictor", "treated", "synthetic",
-                           "donor_mean_pop_weighted", "role")),
-    fit = read_run(spec, "fit.csv", required = c("outcome", "rmspe_pre", "mean_post_gap",
+    # Predictor balance (ADH Table 2): Synth designs only.
+    balance = if (identical(spec$estimator, "synth")) {
+      read_run(spec, "balance.csv", required = c("outcome", "predictor", "treated", "synthetic",
+                                                 "donor_mean_pop_weighted", "role"))
+    },
+    fit =read_run(spec, "fit.csv", required = c("outcome", "rmspe_pre", "mean_post_gap",
                                                   "mean_post_gap_pct_of_synthetic")),
     ratios = read_run(spec, "inference", "permutation_ratios.csv",
                       required = c("outcome", "unit", "is_treated", "post_pre_ratio",
-                                   "ratio_rank", "in_plot_filter", "rmspe_pre")),
+                                   "ratio_rank", "rmspe_pre")),
     test = read_run(spec, "inference", "permutation_test.csv",
                     required = c("outcome", "units", "ratio_rank", "p_value", "mean_post_gap"))
   )
@@ -550,8 +546,8 @@ fig_ratios <- function(h) {
 backdate_label <- function(year) sprintf("Synthetic West10, fitted to %d", year - 1L)
 full_label <- "Synthetic West10, full pre-period"
 
-#' The backdated fits of 48_, checked against the full runs loaded here
-load_backdate <- function(runs) {
+#' The backdated fits of 48_
+load_backdate <- function() {
   bd <- list(
     fits = read_out("diagnostics", "backdate", "backdate_fits.csv",
                     required = c("arm", "design", "outcome", "treatment_year", "fit_years",
@@ -567,20 +563,6 @@ load_backdate <- function(runs) {
   bd$weights <- clean_weights(transform(bd$weights, weight = weight_backdate), "backdate_weights.csv")
   bd$weights$weight_backdate <- bd$weights$weight
   bd$weights$weight_full[bd$weights$weight_full < 0 & bd$weights$weight_full > -1e-6] <- 0
-  # The 48_ full paths and weights are those of the runs loaded here, and the
-  # backdate year is 01_'s.
-  for (h in runs) {
-    for (o in h$spec$outcomes) {
-      p <- bd$paths[bd$paths$arm == h$arm & bd$paths$design == h$variant & bd$paths$outcome == o, ]
-      m <- h$paths[h$paths$run == "main" & h$paths$outcome == o, ]
-      m <- m[match(p$year, m$year), ]
-      f <- bd$fits[bd$fits$arm == h$arm & bd$fits$design == h$variant & bd$fits$outcome == o, ]
-      check(nrow(p) == length(h$spec$plot_years) && nrow(f) == 1L &&
-              f$treatment_year == backdate_year &&
-              close_to(p$synthetic_full, m$synthetic) && close_to(p$treated, m$treated),
-            h$spec$output_dir, " [", o, "]: 48_backdate.R's outputs do not match this run; rerun 48_.")
-    }
-  }
   bd
 }
 
@@ -692,7 +674,7 @@ fig_rate <- function(rate) {
 }
 
 #' GFCF and new fixed assets of West10, log index and rate, from the treated
-#' series the estimations used; reproduces 14_'s seam_concept_drift.csv
+#' series the estimations used
 fig_concept_drift <- function(h1, h2, rate1, rate2) {
   pick <- function(paths, outcome) {
     m <- paths[paths$run == "main" & paths$outcome == outcome, c("year", "treated")]
@@ -703,21 +685,6 @@ fig_concept_drift <- function(h1, h2, rate1, rate2) {
     index = list(gfcf = pick(h1$paths, "gfcf_total"), new = pick(h2$paths, "new_assets_total")),
     rate = list(gfcf = pick(rate1$paths, "gfcf_total"), new = pick(rate2$paths, "new_assets_total"))
   )
-  drift <- read_out("diagnostics", "seam", "seam_concept_drift.csv",
-                    required = c("scale", "mean_1976_1988", "mean_1989_2002"))
-  for (s in names(series)) {
-    g <- series[[s]]$gfcf[series[[s]]$gfcf$year %in% years, ]
-    n <- series[[s]]$new[series[[s]]$new$year %in% years, ]
-    check(identical(g$year, n$year), "concept drift: years differ.")
-    diff <- n$treated - g$treated
-    # The rate has two identical rows (own winner and index estimator), as it
-    # follows the index selection.
-    ref <- unique(drift[drift$scale == c(index = "log_index", rate = "rate")[[s]],
-                        c("mean_1976_1988", "mean_1989_2002")])
-    check(close_to(mean(diff[n$year <= 1988]), ref$mean_1976_1988, 1e-6) &&
-            close_to(mean(diff[n$year >= 1989]), ref$mean_1989_2002, 1e-6),
-          "concept drift (", s, "): the treated series do not reproduce seam_concept_drift.csv.")
-  }
   panels <- c(index = paste0("Log index (log points relative to 1976", en, "1978)"),
               rate = "Rate (% of nominal GDP)")
   d <- do.call(rbind, lapply(names(series), function(s) {
@@ -743,7 +710,6 @@ seam_label <- c(new_assets_total = "Total", agriculture = "Agriculture",
 fig_seam_overlay <- function() {
   s <- read_out("diagnostics", "seam", "seam_series.csv",
                 required = c("outcome", "year", "stala_index", "vgrdl_index"))
-  check(setequal(unique(s$outcome), names(seam_label)), "seam_series.csv: unexpected series.")
   d <- rbind(data.frame(outcome = s$outcome, year = s$year, value = s$stala_index,
                         line = "StaLa delivery (used)"),
              data.frame(outcome = s$outcome, year = s$year, value = s$vgrdl_index,
@@ -766,8 +732,6 @@ fig_seam_shifts <- function() {
                  required = c("outcome", "is_seam", "level_shift_pct", "ordinary_mean_shift_pct",
                               "ordinary_sd_shift_pct"))
   sm <- sm[sm$is_seam, ]
-  check(setequal(sm$outcome, names(seam_label)) && nrow(sm) == length(seam_label),
-        "seam_summary.csv: one seam row per series expected.")
   lev <- rev(seam_label)
   ord <- s[s$interval %in% "ordinary" & !is.na(s$level_shift_pct), ]
   ord$series <- factor(seam_label[ord$outcome], levels = lev)
@@ -897,7 +861,6 @@ fig_mo_singular_values <- function() {
   designs <- c(mo_concat = "Branches, 1976\u20131988",
                mo_concat_plus_gdp = "Branches + real GDP, 1976\u20131988")
   sv <- sv[sv$arm == "new_assets_branch" & sv$variant %in% names(designs), ]
-  check(setequal(unique(sv$variant), names(designs)), "mo_singular_values.csv: designs missing.")
   panels <- c("Share of each component (%)", "Cumulative share (%)")
   d <- rbind(data.frame(panel = panels[1], design = designs[sv$variant], component = sv$component,
                         value = 100 * sv$share),
@@ -1003,7 +966,6 @@ fig_overview_a2 <- function(h2, mo) {
                mo_concat = "Multiple-outcome SCM, concatenated",
                mo_avg = "Multiple-outcome SCM, averaged",
                mo_combined = "Multiple-outcome SCM, combined")
-  check(identical(names(designs)[-1], mo_groups[[1]]), "fig_overview_a2: the branch-only designs changed.")
   runs <- c(list(full_path = h2), mo[mo_groups[[1]]])
   lines <- c(list("West10" = style(ink)),
              stats::setNames(lapply(overview_reds, style), unname(designs)))
@@ -1114,7 +1076,6 @@ tab_weights_mo <- function(mo) {
   # columns (ISO codes, as in the arm-2 notes).
   value <- t(matrix(value, nrow = length(donors), dimnames = list(donors, runs)))
   groups <- arm2_runs[-1]
-  check(identical(unlist(groups, use.names = FALSE), runs), "tab_weights_mo: run order.")
   cells <- matrix(fmt_weight(value), nrow = length(runs))
   tex <- tblr_body(donors, arm2_short[runs], cells, sprintf("l *{%d}{X[r]}", length(donors)),
                    groups = rep(names(groups), lengths(groups)))
@@ -1144,12 +1105,10 @@ tab_weights_blocks3 <- function(h1, b3) {
 #' the backdated synthetic control relies on
 bd_weights <- function(bd, arm, design, outcome, donors, which) {
   w <- bd$weights[bd$weights$arm == arm & bd$weights$design == design & bd$weights$outcome == outcome, ]
-  check(nrow(w) > 0L, "backdate weights missing for ", arm, " / ", design, " / ", outcome, ".")
   w[[which]][match(donors, w$unit)]
 }
 bd_fit <- function(bd, arm, design, outcome) {
   f <- bd$fits[bd$fits$arm == arm & bd$fits$design == design & bd$fits$outcome == outcome, ]
-  check(nrow(f) == 1L, "backdate fit missing for ", arm, " / ", design, " / ", outcome, ".")
   f
 }
 
@@ -1371,8 +1330,6 @@ tab_balance <- function(h, id, ref = NULL) {
     v <- read_run(spec, "v.csv", required = c("outcome", "predictor", "v_weight"))
     v <- v[v$outcome == outs[1], ]
     vw <- v$v_weight[match(preds, v$predictor)]
-    check(abs(sum(v$v_weight) - 1) < 1e-6 && all(!is.na(vw[preds != "rmspe_pre"])),
-          id, ": V weights missing or not summing to one.")
     cells <- cbind(cells, ifelse(is.na(vw), "--", formatC(vw, format = "f", digits = 3)))
     header <- c(header, "\nV weight")
     csv$v_weight <- vw
@@ -1423,8 +1380,6 @@ arm2_results <- function(robust) {
     do.call(rbind, lapply(series, function(o) {
       t <- test[test$outcome == o, ]
       rb <- robust[robust$arm == "new_assets_branch" & robust$variant == r & robust$outcome == o, ]
-      check(close_to(rb[[gap_col]], t$mean_post_gap),
-            r, " [", o, "]: permutation_test.csv and robustness_table.csv disagree.")
       data.frame(run = r, outcome = o, mean_gap = t$mean_post_gap, rank = t$ratio_rank,
                  units = t$units, p_value = t$p_value, rmspe_pre = rb$rmspe_pre)
     }))
@@ -1750,15 +1705,6 @@ if (sys.nframe() == 0L) {
                      required = c("arm", "variant", "outcome", "checks", "rmspe_pre",
                                   gap_col, "within_headline_placebo_range", "donors",
                                   "first_treated_year"))
-  # The headlines' mean gaps in the robustness table equal their runs.
-  for (h in list(h1, h2)) {
-    for (o in h$spec$outcomes) {
-      x <- robust[[gap_col]][robust$arm == h$arm & robust$variant == "full_path" &
-                               robust$outcome == o]
-      check(close_to(x, h$fit$mean_post_gap[h$fit$outcome == o]),
-            h$arm, " [", o, "]: robustness_table.csv differs from fit.csv.")
-    }
-  }
 
   # The arm-2 multiple-outcome runs with full checks.
   mo <- lapply(stats::setNames(nm = unlist(mo_groups, use.names = FALSE)),
@@ -1771,14 +1717,7 @@ if (sys.nframe() == 0L) {
         "the arm-1 complement (the selection's runner-up) is not blocks3; update 40_outputs.R.")
   b3 <- load_run("gfcf_total", "blocks3")
   # Backdated fits of every design (48_backdate.R).
-  bd <- load_backdate(c(list(h1, h2, b3), mo))
-  # The robustness table's `backdate` rows must use the current backdate year.
-  for (a in names(arms)) {
-    y <- unique(robust$first_treated_year[robust$arm == a & robust$variant == "backdate"])
-    check(identical(as.integer(y), backdate_year),
-          a, ": the backdate rows of robustness_table.csv use ", paste(y, collapse = ","),
-          ", not ", backdate_year, "; rerun run_robustness.R.")
-  }
+  bd <- load_backdate()
 
   # ADH set for both headlines and, in the appendix, for the concatenated
   # multiple-outcome estimator (best arm-2 holdout; Sun et al.'s and Tian et

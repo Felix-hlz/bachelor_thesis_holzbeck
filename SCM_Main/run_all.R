@@ -5,12 +5,11 @@
 #   Rscript SCM_Main/run_all.R rev2005    # VGRdL Revision 2005 only (thesis main run)
 #   Rscript SCM_Main/run_all.R --from-prepared [stala|rev2005]   # without the raw data
 # --from-prepared skips the steps that read Data/Raw or Data/External (16_,
-# 18_, 13_, 14_) and starts from the prepared files in Data/Prepared.
+# 13_, 14_) and starts from the prepared files in Data/Prepared.
 # The Revision-2005 run needs the StaLa run first: it shares the trade shares
-# and interest rates of 16_ and 18_, and its overview figure shows the StaLa
-# arm-1 fits.
+# of 16_, and its overview figure shows the StaLa arm-1 fits.
 #
-# Steps per vintage: data (16_, 18_ with StaLa only; 13_), estimator selection
+# Steps per vintage: data (16_ with StaLa only; 13_), estimator selection
 # (35_), full runs with placebos (run_headline.R and 30_: the selected design,
 # `spill_trade`, `rate`, the arm-1 complement and the six arm-2
 # multiple-outcome designs), checks (14_ with StaLa only, 41_, 42_, 45_,
@@ -45,7 +44,6 @@ steps_of <- function(vintage) {
   raw <- !from_prepared
   Filter(Negate(is.null), list(
     if (raw && stala) list("R/16_trade_exposure.R"),
-    if (raw && stala) list("R/18_prepare_bond_yields.R"),
     if (raw) list("R/13_build_panel.R"),
     list("R/35_estimator_selection.R"),
     list("run_headline.R", full_runs),

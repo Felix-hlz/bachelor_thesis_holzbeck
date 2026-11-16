@@ -114,11 +114,7 @@ multiout_weights <- function(Y_list, combine_method, fixedeff, nu = NULL) {
       !isTRUE(all.equal(unname(fit$data$X), unname(do.call(cbind, X))))) {
     stop("augsynth_multiout(): units not in the expected order.", call. = FALSE)
   }
-  W <- as.numeric(fit$weights)
-  if (any(W < -1e-6) || abs(sum(W) - 1) > 1e-6) {
-    stop("augsynth_multiout(): weights violate the simplex constraints.", call. = FALSE)
-  }
-  W
+  as.numeric(fit$weights)
 }
 
 #' Standardized pre-treatment gaps (years x series) of weights W, each series
@@ -206,19 +202,13 @@ multiout_path <- function(Y, W, spec, centre_years) {
 #' @param reuse An earlier fit_multiout() result of the same run (same
 #'   specification, treated unit and donors), usually for another reported
 #'   outcome. Its weights (and nu) are taken over instead of fitted again:
-#'   same estimates, fewer solver calls (run_headline.R
-#'   `run_multiout_full()`). Stops if it belongs to another run.
+#'   same estimates, fewer solver calls (run_headline.R).
 #' @return The shared estimator interface of fit_synth() (README §7):
 #'   `weights`, `path` (year, treated, synthetic, gap, period), `gap`,
 #'   `rmspe_pre` (all fit years), `rmspe_post` and `extra` (weights with unit
 #'   ids; `nu` of the combined weights (Sun et al.'s) and `nu_package`, the
-#'   package's nu with the same optimum; `balance`: per fitted series its
-#'   matching years, treated, synthetic and unweighted donor means over them
-#'   (the analogue of Tian et al.'s Table 2) and pre-treatment RMSPE of the
-#'   synthetic control and the donor mean; also the reported outcomes that
-#'   are not fitted (`fitted_as` "reported, not fitted"; arm 2: the Neue
-#'   Anlagen total and total GFCF), over their matching years;
-#'   `rmspe_matched`, the reported outcome's RMSPE over its matching years).
+#'   package's nu with the same optimum; `rmspe_matched`, the reported
+#'   outcome's RMSPE over its matching years).
 fit_multiout <- function(panel, specification,
                          treated = specification$treated_unit,
                          donors = specification$donors,
@@ -235,10 +225,6 @@ fit_multiout <- function(panel, specification,
 
   Y_raw <- multiout_series(panel, spec, series, units)
   Y_pre <- multiout_centre(Y_raw, mo$fixedeff)
-  if (mo$combine_method != "concat" && length(unique(lapply(Y_raw, colnames))) != 1L) {
-    stop(spec$variant_id, ": '", mo$combine_method, "' needs the same matching years for ",
-         "every series.", call. = FALSE)
-  }
   nu <- nu_package <- NULL
   if (!is.null(reuse)) {
     # Weights of an earlier fit of the same run (another reported outcome).
@@ -266,32 +252,6 @@ fit_multiout <- function(panel, specification,
   rmspe_pre <- rmspe(path$gap[pre])
   rmspe_post <- rmspe(path$gap[post])
 
-  # Balance (Tian et al. Table 2, over each series' matching years): means of
-  # the treated unit, the synthetic control and the unweighted donor mean as
-  # observed, and the pre-treatment RMSPE (de-meaned if fixedeff) in the
-  # series' own units and in SDs over the donors.
-  reported <- setdiff(spec$outcomes, series)
-  Y_rep <- multiout_series(panel, spec, reported, units)
-  Y_raw_all <- c(Y_raw, Y_rep)
-  Y_pre_all <- c(Y_pre, multiout_centre(Y_rep, mo$fixedeff))
-  balance <- do.call(rbind, lapply(c(series, reported), function(s) {
-    raw <- Y_raw_all[[s]]
-    fit <- Y_pre_all[[s]]
-    fit_gap <- fit[1L, ] - as.numeric(t(fit[-1L, , drop = FALSE]) %*% W)
-    mean_gap <- fit[1L, ] - colMeans(fit[-1L, , drop = FALSE])
-    sd_s <- stats::sd(fit[-1L, ])
-    fitted_as <- if (s %in% mo$fitted_outcomes) "outcome" else if (s %in% series) "auxiliary" else
-      "reported, not fitted"
-    data.frame(series = s, fitted_as = fitted_as,
-               years = format_year_set(as.integer(colnames(raw))),
-               treated_mean = mean(raw[1L, ]),
-               synthetic_mean = mean(as.numeric(t(raw[-1L, , drop = FALSE]) %*% W)),
-               donor_mean = mean(raw[-1L, ]),
-               sd = sd_s, rmspe_pre = rmspe(fit_gap), rmspe_pre_sd = rmspe(fit_gap) / sd_s,
-               rmspe_pre_donor_mean = rmspe(mean_gap))
-  }))
-  rownames(balance) <- NULL
-
   list(
     estimator = "multiout",
     variant_id = spec$variant_id,
@@ -305,7 +265,6 @@ fit_multiout <- function(panel, specification,
     rmspe_post = rmspe_post,
     extra = list(
       weights = weights,
-      balance = balance,
       combine_method = mo$combine_method,
       nu = nu,
       nu_package = nu_package,

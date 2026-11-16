@@ -79,7 +79,7 @@ Rscript SCM_Main/run_all.R --from-prepared
 ```
 
 This skips the data steps that read `Data/Raw/` and `Data/External/` (`16_`,
-`18_`, `13_`) and the seam diagnosis of the StaLa series (`14_`; the
+`13_`) and the seam diagnosis of the StaLa series (`14_`; the
 thesis outputs read its saved results in `Output/`), and runs every estimation
 step from the tracked prepared files. It combines with a vintage, e.g.
 `run_all.R --from-prepared rev2005`. The script stops at the first
@@ -117,7 +117,7 @@ the top of `run_all.R` (or the environment variable `SCM_SD_BAND=FALSE` for
 
 | Step | Script |
 |---|---|
-| Data: trade exposure, bond yields, panels | `R/16_`, `R/18_`, `R/13_` (`R/10_`–`R/12_` hold the loaders) |
+| Data: trade exposure, panels | `R/16_`, `R/13_` (`R/10_`–`R/12_` hold the loaders) |
 | Estimator selection | `R/35_estimator_selection.R` |
 | Full runs and permutation tests | `run_headline.R`, `R/30_inference.R` |
 | Seam diagnosis of the StaLa series (StaLa only) | `R/14_seam_diagnosis.R` |

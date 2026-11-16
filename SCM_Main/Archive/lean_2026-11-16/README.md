@@ -14,6 +14,10 @@ pipeline. The files were moved with `git mv`; none was deleted.
 | `Data/Prepared/[vintage_rev2005/]new_assets_branch_*_from1970*.rds` | Panels of the 1970 multiple-outcome designs | `mo_concat_1970` and `mo_avg_1970` removed |
 | `Data/Prepared/gfcf_total_index_1976-1978.rds`, `new_assets_branch_index_1976-1978.rds` | Level-scale index panels | The level scale is no longer an option; every run uses the log index |
 | `Output/[vintage_rev2005/]new_assets_branch/{mo_concat_1970,mo_avg_1970}/` | Full runs of the 1970 multiple-outcome designs | Designs removed |
+| `R/18_prepare_bond_yields.R`, `Data/Prepared/long_term_interest_rates_annual_1970_1988.csv` | Preparation of the long-term interest rates | `12_data_covariates.R` reads the OECD and AMECO exports directly (identical 320 unit-years) |
+| `Output/[vintage_rev2005/]selection/selection_{balance,weights,paths}.csv` | Balance, weights and paths of every selection fit | Read by no script, table or figure |
+| `Output/[vintage_rev2005/]diagnostics/holdout_mo/holdout_mo_{weights,paths}.csv` | Weights and paths of the holdout fits | Read by no script, table or figure |
+| `Output/[vintage_rev2005/]diagnostics/mo/mo_{balance,common_components,series_pairs}.csv`, `Output/[vintage_rev2005]/new_assets_branch/mo_*/balance.csv` | Balance tables of the multiple-outcome designs and the explanatory factor split | Read by no script, table or figure |
 | `Output/diagnostics/seam/seam_level_shift_1990_1991.csv` | Reporting table of `14_` (1990/91 growth rates and level shift per series) | Duplicated `seam_summary.csv`, which keeps these columns |
 | `Output/[vintage_rev2005/]thesis/catalogue.{csv,tex,pdf}` | Preview catalogue of `40_` with suggested captions and notes for every item | Catalogue code removed; captions and notes are written in `Thesis/main.tex`. The suggested texts remain here for reference |
 

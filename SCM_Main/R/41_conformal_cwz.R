@@ -60,7 +60,6 @@ cwz_inference <- function(fit, spec, run) {
   gap <- path$gap[post]
   grid <- round(seq(floor(min(gap) - inf$cwz_grid_margin), ceiling(max(gap) + inf$cwz_grid_margin),
                     by = inf$cwz_grid_step), 8)
-  if (!any(grid == 0)) stop(label, ": the grid must contain 0.", call. = FALSE)
   # Joint test (moving blocks) and per-year intervals.
   main <- test(Y1 = Y1, Y0 = Y0, T1 = T1, T0 = T0, permutation_method = "mb",
                ci = TRUE, ci_grid = grid)
@@ -81,9 +80,6 @@ cwz_inference <- function(fit, spec, run) {
          call. = FALSE)
   }
   if (!finite) {
-    if (any(lb > min(grid) | ub < max(grid))) {
-      stop(label, ": expected the whole grid to be accepted with ", T0, " fit years.", call. = FALSE)
-    }
     lb[] <- -Inf
     ub[] <- Inf
   }

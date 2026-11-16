@@ -12,8 +12,6 @@
 # Outputs (Output/[vintage_rev2005/]diagnostics/holdout_mo/):
 #   holdout_mo_fits.csv     one row per run and outcome
 #   holdout_mo_summary.csv  one row per run, with ranks among the volume-index runs
-#   holdout_mo_weights.csv  donor weights of every training fit and refit
-#   holdout_mo_paths.csv    paths of every training fit
 #   input_manifest.csv, session_info.txt
 # Run from the repository root (after 35_): Rscript SCM_Main/R/42_mo_holdout.R
 
@@ -115,7 +113,7 @@ run_mo_holdout <- function(arm = "new_assets_branch") {
   summary$rank_main <- rank(ifelse(ranked, summary$rmspe_validation_main, NA), na.last = "keep")
   summary$rank_branches_pooled <- rank(ifelse(ranked, summary$rmspe_validation_branches_pooled, NA),
                                        na.last = "keep")
-  list(fits = fits, summary = summary, weights = weights, paths = paths)
+  list(fits = fits, summary = summary)
 }
 
 if (sys.nframe() == 0L) {
@@ -123,8 +121,6 @@ if (sys.nframe() == 0L) {
   res <- run_mo_holdout()
   write_csv_file(res$fits, file.path(dir, "holdout_mo_fits.csv"))
   write_csv_file(res$summary, file.path(dir, "holdout_mo_summary.csv"))
-  write_csv_file(res$weights, file.path(dir, "holdout_mo_weights.csv"))
-  write_csv_file(res$paths, file.path(dir, "holdout_mo_paths.csv"))
   write_run_record(dir)
   print(res$summary[c("run", "donors", "fit_years_training", "rmspe_validation_main",
                       "rmspe_validation_branches_pooled", "rank_main", "rank_branches_pooled",

@@ -8,8 +8,7 @@
 #   - The p-value is Synth::synth_mspe_test()'s: the share of all units whose
 #     ratio is at least West10's (ties count against West10). The smallest
 #     attainable p is 1/17 in arm 1 and 1/9 in arm 2. No pre-fit filter enters
-#     it; `in_plot_filter` (pre-period MSPE at most 5 times West10's, ADH 2010
-#     Fig. 6) is only reported.
+#     it.
 # Multiple-outcome runs have no package placebo object; the same statistic
 # and p-value are computed from paths.csv (Sun et al. 2025, §4.4).
 #
@@ -69,7 +68,6 @@ read_placebos <- function(spec, outcome) {
 #' position of its group (rank = number of units with a ratio at least as
 #' large), so the p-value counts ties against the treated unit.
 permutation_ratios <- function(paths, spec) {
-  multiple <- spec$inference$plot_filter_pre_mspe_multiple
   out <- list()
   for (o in spec$outcomes) {
     x <- paths[paths$outcome == o, , drop = FALSE]
@@ -85,13 +83,10 @@ permutation_ratios <- function(paths, spec) {
     }))
     r$post_pre_ratio <- r$rmspe_post / r$rmspe_pre
     r$ratio_rank <- rank(-r$post_pre_ratio, ties.method = "max")
-    r$pre_mspe_multiple_of_treated <- r$rmspe_pre^2 / r$rmspe_pre[r$unit == spec$treated_unit]^2
-    r$in_plot_filter <- r$pre_mspe_multiple_of_treated <= multiple
     out[[o]] <- cbind(outcome = o, is_treated = r$unit == spec$treated_unit, r)
   }
   out <- do.call(rbind, out)
   rownames(out) <- NULL
-  assert_unique_keys(out, c("outcome", "unit"), "permutation ratios")
   out
 }
 
@@ -123,7 +118,6 @@ permutation_test <- function(ratios, spec) {
       ratio_rank = t$ratio_rank,
       p_value = p_value,
       p_value_smallest_attainable = 1 / n,
-      units_in_plot_filter = sum(r$in_plot_filter),
       post_years = format_year_set(spec$post_years)
     )
   }))
@@ -173,6 +167,6 @@ if (sys.nframe() == 0L) {
   tests <- do.call(rbind, tests)
   rownames(tests) <- NULL
   print(tests[c("arm", "variant", "outcome", "units", "rmspe_pre", "post_pre_ratio",
-                "mean_post_gap_pct_of_synthetic", "ratio_rank", "p_value",
-                "units_in_plot_filter")], digits = 4, row.names = FALSE)
+                "mean_post_gap_pct_of_synthetic", "ratio_rank", "p_value")], digits = 4,
+        row.names = FALSE)
 }

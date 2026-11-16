@@ -21,10 +21,13 @@
 #    nominal GFCF share of GDP (13_), since ADH's 1980s ratio covers 1989.
 #    ADH do not document whether "West Germany" includes West Berlin; the
 #    covariates enter as pre-treatment values only (README §9, pitfall 12).
-# 2. Long-term interest rates: Data/Prepared/long_term_interest_rates_annual_
-#    1970_1988.csv from 18_ (OECD EO 119 IRL for 15 donors, AMECO ILN for
-#    West Germany and Greece; nominal, percent; Greece from 1973; SOURCES.md
-#    §3.9). The real rate is built in 13_.
+# 2. Long-term interest rates (Data/Raw/Bond Yields; SOURCES.md §3.9):
+#    OECD Economic Outlook 119, annual IRL (long-term government bond rate,
+#    export of 2026-10-04) for the 15 donors other than Greece; European
+#    Commission AMECO ILN (Spring 2026 extract) for West Germany (D_W, whose
+#    equivalence to West10 is not established) and Greece (from 1973).
+#    Nominal, percent, as published; a proxy for financing conditions. The
+#    real rate is built in 13_.
 # 3. Real GDP: donors OECD SNA93 Table 1, B1_GE / V (the table of the arm-1
 #    donor outcome); West10 of the active vintage (10_
 #    `build_treated_real_gdp()`). Growth starts in 1971.
@@ -51,12 +54,27 @@ read_adh_covariates <- function(units = c(treated_unit, donor_pool_adh16),
   out
 }
 
-#' Nominal long-term interest rates, one row per observed unit and year
-#' (1970-1988; Greece from 1973)
-read_long_term_rates <- function() {
-  x <- utils::read.csv(file.path(scm_root, "Data", "Prepared",
-                                 "long_term_interest_rates_annual_1970_1988.csv"))
-  data.frame(unit = x$unit, year = as.integer(x$year), long_term_rate = x$long_term_interest_rate_pct)
+#' Nominal long-term interest rates 1970-1988 in percent, one row per observed
+#' unit and year (Greece has no value before 1973)
+read_long_term_rates <- function(years = 1970:1988) {
+  oecd <- utils::read.csv(input_file("oecd_eo119_long_term_rates"), check.names = FALSE)
+  oecd <- oecd[oecd$MEASURE == "IRL" & oecd$FREQ == "A" & oecd$TIME_PERIOD %in% years &
+                 oecd$REF_AREA %in% setdiff(donor_pool_adh16, "GRC"), ]
+  ameco <- utils::read.csv(input_file("ameco_long_term_rates"), check.names = FALSE)
+  ameco <- ameco[match(c("D_W.1.1.0.0.ILN", "GRC.1.1.0.0.ILN"), ameco$CODE), ]
+  if (any(oecd$UNIT_MEASURE != "PO") || any(ameco$UNIT != "(%)")) {
+    stop("Long-term rates: unexpected unit in the OECD or AMECO export.", call. = FALSE)
+  }
+  x <- rbind(
+    data.frame(unit = oecd$REF_AREA, year = as.integer(oecd$TIME_PERIOD),
+               long_term_rate = as.numeric(oecd$OBS_VALUE)),
+    data.frame(unit = rep(c(treated_unit, "GRC"), each = length(years)), year = rep(years, 2L),
+               long_term_rate = suppressWarnings(as.numeric(t(as.matrix(ameco[as.character(years)])))))
+  )
+  x <- x[!is.na(x$long_term_rate), ]
+  x <- x[order(x$unit, x$year), ]
+  rownames(x) <- NULL
+  x
 }
 
 real_gdp_years <- 1970:1988

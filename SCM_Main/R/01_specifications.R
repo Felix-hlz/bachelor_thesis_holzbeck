@@ -151,10 +151,6 @@ schooling_points <- function(last) utils::tail(seq.int(1960L, last - 1L, by = 5L
 #' A Synth special predictor: list(variable, years, operation)
 special <- function(variable, years, op = "mean") list(variable, as.integer(years), op)
 
-format_special <- function(x) {
-  paste0(x[[1L]], " [", format_year_set(x[[2L]]), "; ", x[[3L]], "]")
-}
-
 # Covariate sets: "investment" (ADH's gdp, trade, infrate, industry and
 # schooling, the nominal GFCF share of GDP `gfcf_share` in place of ADH's
 # invest60/70/80, the real long-term interest rate and real GDP growth);
@@ -320,8 +316,6 @@ base_specification <- function(arm) {
     v_multistart = list(starts = 10L, rounds = 1L, log_sd = c(1, 2, 3), genoud = TRUE),
     inference = list(
       placebo_statistic = "post/pre RMSPE ratio, all units",
-      # ADH (2010) pre-period MSPE filter, reported by 30_; enters no p-value.
-      plot_filter_pre_mspe_multiple = 5,
       # Donors above this weight get a leave-one-out run.
       relevant_weight = 0.01,
       conformal = TRUE,

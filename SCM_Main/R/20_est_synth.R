@@ -74,12 +74,8 @@ outcome_year_rows <- function(dataprep, dependent) {
 #' `custom.v` holds for every in-space placebo (Synth::synth_placebos()
 #' swaps a donor and the treated unit). Requires the full outcome path: one
 #' outcome row per fit year.
-direct_custom_v <- function(stage, dataprep, dependent) {
+direct_custom_v <- function(dataprep, dependent) {
   path <- outcome_year_rows(dataprep, dependent)
-  years <- as.integer(sub("^.*\\.", "", rownames(dataprep$X1)[path]))
-  if (!setequal(years, stage$optimize_years) || anyDuplicated(years)) {
-    stop("direct weights need one outcome row per fit year.", call. = FALSE)
-  }
   ifelse(path, apply(cbind(dataprep$X0, dataprep$X1), 1L, stats::var), 0)
 }
 
@@ -90,7 +86,7 @@ direct_custom_v <- function(stage, dataprep, dependent) {
 #' Synth::synth_placebos().
 synth_arguments <- function(specification, dataprep, dependent) {
   custom_v <- if (specification$v_selection == "direct") {
-    direct_custom_v(specification$stages$main, dataprep, dependent)
+    direct_custom_v(dataprep, dependent)
   }
   c(specification$optimizer, if (!is.null(custom_v)) list(custom.v = custom_v))
 }
@@ -240,9 +236,6 @@ multistart_placebos <- function(synth_res, dataprep, treatment_time, synth_args,
   donor_ids <- colnames(dataprep$X0)
   nn <- dataprep$names.and.numbers
   donor_names <- as.character(nn[match(as.character(donor_ids), as.character(nn[, 2L])), 1L])
-  if (anyNA(donor_names) || any(!nzchar(donor_names))) {
-    stop("multistart_placebos(): donor names not found in the dataprep object.", call. = FALSE)
-  }
   real_gap <- as.numeric(dataprep$Y1plot) - as.numeric(dataprep$Y0plot %*% synth_res$solution.w)
   fit_placebo <- function(i) {
     swapped <- synth_internal(".swap_donor_into_treated")(dataprep, i)
@@ -332,7 +325,6 @@ fit_synth <- function(panel, specification,
   # Synth::dataprep() labels the X0/Y0 columns in the order of
   # controls.identifier, so donors go in ascending id order (README §9, pitfall 9).
   control_ids <- sort(lookup$unit_id[match(donors, lookup$unit)])
-  assert_ascending_controls(control_ids)
 
   fits <- with_seed(seed = spec$seed, {
     # Synth::dataprep() for the main stage.

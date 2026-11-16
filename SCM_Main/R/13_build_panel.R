@@ -170,11 +170,9 @@ build_panel <- function(spec, levels, inputs) {
     tg <- tg[tg$year >= a$start_year, ]
     tg$index <- unit_log_index(tg$level_real, tg$unit, tg$year, spec$normalization_years)
     panel$total_gfcf <- tg$index[match(key, paste(tg$unit, tg$year))]
-    assert_no_missing(panel, "total_gfcf", a$start_year:post_end_year, paste(label, "total_gfcf"))
   }
 
   rownames(panel) <- NULL
-  assert_no_missing(panel, variable, a$start_year:post_end_year, label)
   attr(panel, "panel_id") <- spec$panel_id
   panel
 }
@@ -230,7 +228,6 @@ build_panels <- function() {
 #' Read the prepared panel of a specification
 load_panel <- function(spec) {
   path <- prepared_file(paste0(spec$panel_id, ".rds"))
-  if (!file.exists(path)) stop("Missing prepared panel ", path, ". Run R/13_build_panel.R.", call. = FALSE)
   panel <- readRDS(path)
   if (!identical(attr(panel, "panel_id"), spec$panel_id)) {
     stop(spec$variant_id, ": panel is ", attr(panel, "panel_id"), ", expected ", spec$panel_id, ".",

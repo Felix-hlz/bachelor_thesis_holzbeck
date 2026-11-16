@@ -37,15 +37,13 @@ read_sna93_donors <- function(transact = "P51", measure = "V",
     value = x$OBS_VALUE,
     currency = x$UNIT_MEASURE,
     unit_mult = x$UNIT_MULT,
-    base_year = x$BASE_PER,
-    source = paste0("OECD SNA93 Table 1, ", transact, " / ", measure)
+    base_year = x$BASE_PER
   )
   out <- out[order(out$unit, out$year), ]
   rownames(out) <- NULL
 
   assert_panel_coverage(out, donors, years, "SNA93 donors")
   assert_no_missing(out, "value", years, "SNA93 donors")
-  if (any(out$value <= 0)) stop("SNA93 donor values must be positive.", call. = FALSE)
   # One currency, multiplier and base year per donor, so the index is not broken.
   for (col in c("currency", "unit_mult", "base_year")) {
     if (any(tapply(out[[col]], out$unit, function(v) length(unique(v))) != 1L)) {
@@ -121,8 +119,8 @@ read_stan_donors <- function(variable = "GFCK",
   if (nrow(x) != expected_rows) {
     stop("STAN donors: ", nrow(x), " rows, expected ", expected_rows, ".", call. = FALSE)
   }
-  if (anyNA(x$OBS_VALUE) || any(x$OBS_VALUE <= 0)) {
-    stop("STAN donors: missing or non-positive values.", call. = FALSE)
+  if (anyNA(x$OBS_VALUE)) {
+    stop("STAN donors: missing values.", call. = FALSE)
   }
   if (any(x$UNIT_MEASURE != "NATCUR") || any(x$UNIT_MULT != 0)) {
     stop("STAN donors: unexpected unit or multiplier.", call. = FALSE)
@@ -156,9 +154,6 @@ read_stan_donors <- function(variable = "GFCK",
                                  outcome = "producing_industry", value = value))
   }
 
-  out$currency <- "national currency, units"
-  out$base_year <- if (variable == "GFCK") as.character(reference_year) else ""
-  out$source <- paste0("OECD STAN08BIS, ", variable)
   out <- out[order(out$outcome, out$unit, out$year), ]
   rownames(out) <- NULL
 

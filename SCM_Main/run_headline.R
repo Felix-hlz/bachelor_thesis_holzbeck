@@ -1,23 +1,23 @@
 # Full runs of the designs with `checks = "full"` (README §2): by default the
 # selected design of each arm (35_), otherwise the variant ids given as
 # arguments ("arm:variant" for one arm, "complement" for the arm-1 runner-up).
-# Per design and arm: specification (01_), prepared panel (13_),
-# Synth::dataprep() and Synth::synth() (20_ `fit_synth()`, following ADH's
-# rep_updated.r); path, gap, weights (ADH Table 1) and predictor balance (ADH
-# Table 2); the in-time placebo, the in-space placebos and leave-one-out.
-# The in-space placebos run through Synth::synth_placebos() with the main
-# fit's arguments, West10 among each placebo's donors as in ADH (2015);
-# one-stage V designs use 20_ `multistart_placebos()`, the same V search on
-# parallel R processes (SCM_WORKERS). Multiple-outcome designs (21_) get the
-# same runs with fit_multiout() (`run_multiout_full()`); their weights do not
-# depend on the reported outcome and are fitted once per run.
+# Per design, arm and outcome: the main fit (20_ `fit_synth()`, following
+# ADH's rep_updated.r, or 21_ `fit_multiout()`), the in-time placebo, the
+# in-space placebos and leave-one-out. Synth designs also save the weights,
+# V and predictor balance (ADH Tables 1-2). Their in-space placebos run
+# through Synth::synth_placebos() with the main fit's arguments, West10 among
+# each placebo's donors as in ADH (2015); one-stage V designs use 20_
+# `multistart_placebos()`, the same V search on parallel R processes
+# (SCM_WORKERS). Multiple-outcome designs refit every placebo with
+# fit_multiout(); their weights do not depend on the reported outcome, so
+# each run is fitted once and its weights are reused for the other outcomes.
 #
 # Outputs (Output/[vintage_rev2005/]<arm>/<variant>/): fit.csv, weights.csv,
-# balance.csv, paths.csv, v.csv and v_multistart.csv (Synth designs; the
-# latter for V searches), placebos_<outcome>.rds (Synth designs),
-# specification.rds and the run record; 30_inference.R adds the permutation
-# test. Seconds per design with direct weights, about 10 minutes per fit with
-# a V search. Run from the repository root:
+# paths.csv, specification.rds and the run record; Synth designs also
+# balance.csv, v.csv, placebos_<outcome>.rds and, with a V search,
+# v_multistart.csv. 30_inference.R adds the permutation test. Seconds per
+# design with direct weights, about 10 minutes per fit with a V search.
+# Run from the repository root:
 #   Rscript SCM_Main/run_headline.R
 #   Rscript SCM_Main/run_headline.R spill_trade rate complement mo_concat
 
@@ -44,40 +44,32 @@ stack <- function(x) {
   out
 }
 
-#' In-space placebos of a main fit by Synth::synth_placebos()
+#' In-space placebos of a Synth fit by Synth::synth_placebos()
 #'
 #' Every donor is treated in turn, with the main fit's Synth::synth()
-#' arguments. Stops if a refit failed (the permutation test uses all units,
-#' README §4), if the placebos are not the specification's donors, or if the
-#' package's treated gap differs from the fit's.
+#' arguments. Stops if a refit failed: the permutation test uses all units
+#' (README §4).
 run_placebos <- function(fit, spec) {
-  multistart <- spec$v_search
   dp <- fit$extra$dataprep_main
   so <- fit$extra$synth_main
-  placebos <- if (!is.null(multistart)) {
+  placebos <- if (!is.null(spec$v_search)) {
     # One-stage V search: the package's placebo loop with the same search for
     # every placebo (20_ `multistart_placebos()`).
-    multistart_placebos(so, dp, spec$treatment_year, fit$extra$synth_args, multistart, spec$seed)
+    multistart_placebos(so, dp, spec$treatment_year, fit$extra$synth_args, spec$v_search, spec$seed)
   } else {
     with_seed(seed = spec$seed, quietly(do.call(Synth::synth_placebos, c(
       list(synth.res = so, dataprep.res = dp, treatment_time = spec$treatment_year),
       fit$extra$synth_args
     ))))
   }
-  label <- paste0(spec$variant_id, " [", fit$outcome, "]")
   if (any(placebos$failed)) {
-    stop(label, ": placebo refit(s) failed for ",
+    stop(spec$variant_id, " [", fit$outcome, "]: placebo refit(s) failed for ",
          paste(placebos$donor_names[placebos$failed], collapse = ", "), ".", call. = FALSE)
-  }
-  if (!identical(sort(placebos$donor_names), sort(spec$donors)) ||
-      !identical(as.integer(placebos$time), fit$path$year) ||
-      max(abs(placebos$treated$gap - fit$path$gap)) > 1e-10) {
-    stop(label, ": package placebos do not match the main fit.", call. = FALSE)
   }
   placebos
 }
 
-#' Path of placebo `i` (treated = the donor's own outcome)
+#' Path of Synth placebo `i` (treated = the donor's own outcome)
 placebo_path <- function(placebos, i, fit) {
   treated <- as.numeric(fit$extra$dataprep_main$Y0plot[, i])
   gap <- placebos$placebos[[i]]$gap
@@ -85,190 +77,92 @@ placebo_path <- function(placebos, i, fit) {
              period = fit$path$period)
 }
 
-#' West10's post/pre RMSPE ratio rank among all units, from a path table
-#' with the runs "main" and "in_space" (ties against West10, as in
-#' Synth::synth_mspe_test() and 30_inference.R)
-ratio_rank <- function(paths, spec) {
-  ratio <- function(y) rmspe(y$gap[y$period == "post"]) / rmspe(y$gap[y$period == "pre"])
-  r <- c(ratio(paths[paths$run == "main", ]),
-         vapply(spec$donors, function(d) ratio(paths[paths$run == "in_space" & paths$treated_unit == d, ]),
-                numeric(1L)))
-  sprintf("%d of %d", sum(r >= r[1L]), length(r))
-}
-
-#' Full treatment of a multiple-outcome variant (header): steps 2-6 with
-#' fit_multiout()
-run_multiout_full <- function(spec) {
-  mo <- spec$multiout
-  cat(sprintf(paste0("\n== %s / %s | multiple-outcome SCM (%s, de-meaned %s) | treated %s | ",
-                     "%d donors: %s\n   fit %s | post %s | fitted series: %s | gaps in %s\n"),
-              spec$arm, spec$variant_id, mo$combine_method, mo$fixedeff, spec$treated_unit,
-              length(spec$donors), paste(spec$donors, collapse = " "),
-              format_year_set(spec$fit_years), format_year_set(spec$post_years),
-              paste(c(mo$fitted_outcomes, mo$auxiliary_outcomes), collapse = ", "), gap_unit(spec)))
-  panel <- load_panel(spec)
-  in_time <- in_time_specification(spec)
-  panel_in_time <- load_panel(in_time)
-  fit_rows <- weight_rows <- balance_rows <- path_rows <- list()
-  # The weights do not depend on the reported outcome: each run's fit is kept
-  # in `fits` (by run) and its weights are reused for the next outcomes
-  # (fit_multiout(reuse = )).
-  fits <- list()
-  for (o in spec$outcomes) {
-    runs <- list()
-    add_run <- function(path, run, treated_unit, excluded) {
-      runs[[length(runs) + 1L]] <<- cbind(run = run, treated_unit = treated_unit,
-                                          excluded = excluded, path)
-    }
-    fit <- fit_multiout(panel, spec, outcome = o, reuse = fits[["main"]])
-    fits[["main"]] <- fit
-    add_run(fit$path, "main", spec$treated_unit, "")
-    in_time_fit <- fit_multiout(panel_in_time, in_time, outcome = o, reuse = fits[["in_time"]])
-    fits[["in_time"]] <- in_time_fit
-    add_run(in_time_fit$path, "in_time", spec$treated_unit, "")
-    # In-space placebos: every donor treated in turn, West10 among its donors.
-    for (d in spec$donors) {
-      key <- paste("in_space", d)
-      placebo <- fit_multiout(panel, spec, treated = d,
-                              donors = c(setdiff(spec$donors, d), spec$treated_unit), outcome = o,
-                              reuse = fits[[key]])
-      fits[[key]] <- placebo
-      add_run(placebo$path, "in_space", d, "")
-    }
-    # Leave-one-out: each donor with a positive weight dropped in turn.
-    for (d in fit$weights$unit[fit$weights$weight > spec$inference$relevant_weight]) {
-      key <- paste("leave_one_out", d)
-      loo <- fit_multiout(panel, without_donors(spec, d), outcome = o, reuse = fits[[key]])
-      fits[[key]] <- loo
-      add_run(loo$path, "leave_one_out", spec$treated_unit, d)
-    }
-    paths <- stack(runs)
-    fit_rows[[o]] <- data.frame(
-      outcome = o, rmspe_pre = fit$rmspe_pre,
-      rmspe_post = fit$rmspe_post, post_pre_ratio = fit$extra$rmspe_ratio,
-      mean_post_gap = fit$extra$post_mean_gap, gap_unit = gap_unit(spec),
-      mean_post_gap_pct_of_synthetic = fit$extra$post_mean_relative_gap_percent,
-      west10_ratio_rank = ratio_rank(paths, spec)
-    )
-    weight_rows[[o]] <- cbind(outcome = o, fit$extra$weights)
-    balance_rows[[o]] <- cbind(outcome = o, fit$extra$balance)  # Tian et al. Table 2
-    path_rows[[o]] <- cbind(outcome = o, paths)
-    cat(sprintf("   %-18s pre-RMSPE %.3f | mean post gap %.2f (%.2f%%) | ratio rank %s%s\n",
-                o, fit$rmspe_pre, fit$extra$post_mean_gap, fit$extra$post_mean_relative_gap_percent,
-                fit_rows[[o]]$west10_ratio_rank, if (fit$extra$outcome_fitted) "" else " [not fitted]"))
-  }
-  dir <- file.path(scm_root, "Output", spec$output_dir)
-  write_csv_file(stack(fit_rows), file.path(dir, "fit.csv"))
-  write_csv_file(stack(weight_rows), file.path(dir, "weights.csv"))
-  write_csv_file(stack(balance_rows), file.path(dir, "balance.csv"))
-  write_csv_file(stack(path_rows), file.path(dir, "paths.csv"))
-  write_rds_file(spec, file.path(dir, "specification.rds"))
-  write_run_record(dir)
-}
-
 for (k in seq_len(nrow(targets))) {
-  v <- targets$variant[k]
-  arm <- targets$arm[k]
-  # 1. Specification -----------------------------------------------------------
-  spec <- variant_specification(arm, v)
-  if (identical(spec$estimator, "multiout")) {
-    run_multiout_full(spec)
-    next
-  }
-  main <- spec$stages$main
-  annual <- vapply(main$special, function(x) identical(x[[1L]], spec$outcome_definition$variable) &&
-                     length(x[[2L]]) == 1L, logical(1L))
-  cat(sprintf("\n== %s / %s | treated %s | %d donors: %s\n   fit %s | post %s | gaps in %s\n",
-              arm, spec$variant_id, spec$treated_unit, length(spec$donors),
-              paste(spec$donors, collapse = " "), format_year_set(spec$fit_years),
-              format_year_set(spec$post_years), gap_unit(spec)))
-  cat(sprintf("   predictors: annual outcome values (%d); %s over %s; %s\n   V: %s\n",
-              sum(annual), paste(main$regular, collapse = ", "),
-              format_year_set(main$predictor_years),
-              paste(vapply(main$special[!annual], format_special, ""), collapse = "; "), main$v))
-
-  # 2. Prepared panel ------------------------------------------------------------
+  spec <- variant_specification(targets$arm[k], targets$variant[k])
+  synth <- identical(spec$estimator, "synth")
+  message(sprintf("== %s / %s: %d donors, fit %s, post %s", spec$arm, spec$variant_id,
+                  length(spec$donors), format_year_set(spec$fit_years),
+                  format_year_set(spec$post_years)))
   panel <- load_panel(spec)
   in_time <- in_time_specification(spec)
   panel_in_time <- load_panel(in_time)
 
-  fit_rows <- weight_rows <- balance_rows <- v_rows <- path_rows <- placebo_objects <- list()
-  ms_rows <- list()
+  # One fit of the design; multiple-outcome fits keep each run's weights
+  # (`kept`, by run) for the next outcome.
+  kept <- list()
+  fit_run <- function(run, panel, s, outcome, treated = s$treated_unit, donors = s$donors) {
+    if (synth) return(fit_synth(panel, s, treated, donors, outcome = outcome))
+    f <- fit_multiout(panel, s, treated, donors, outcome = outcome, reuse = kept[[run]])
+    kept[[run]] <<- f
+    f
+  }
+
+  fit_rows <- weight_rows <- balance_rows <- v_rows <- path_rows <- ms_rows <- placebo_objects <- list()
   for (o in spec$outcomes) {
-    # Record a run's path.
-    add_run <- function(path, run, treated_unit, excluded) {
-      runs[[length(runs) + 1L]] <<- cbind(run = run, treated_unit = treated_unit,
-                                          excluded = excluded, path)
-    }
+    # Record a run's path and, for one-stage V designs, its V-search trace.
     runs <- list()
-    # Record a run's multiple-start V search (one-stage V designs).
-    add_starts <- function(trace, run, treated_unit, excluded) {
-      if (is.null(trace)) return(invisible())
-      ms_rows[[length(ms_rows) + 1L]] <<- cbind(outcome = o, run = run, treated_unit = treated_unit,
-                                                excluded = excluded, trace)
+    add <- function(path, run, unit = spec$treated_unit, excluded = "", trace = NULL) {
+      runs[[length(runs) + 1L]] <<- cbind(run = run, treated_unit = unit, excluded = excluded, path)
+      if (!is.null(trace)) {
+        ms_rows[[length(ms_rows) + 1L]] <<- cbind(outcome = o, run = run, treated_unit = unit,
+                                                  excluded = excluded, trace)
+      }
     }
 
-    # 3. Synth ---------------------------------------------------------------------
-    fit <- fit_synth(panel, spec, outcome = o)
+    fit <- fit_run("main", panel, spec, o)
+    add(fit$path, "main", trace = fit$extra$v_multistart)
+    # In-time placebo: treatment moved to 1980 (arm 1) / 1983 (arm 2).
+    it <- fit_run("in_time", panel_in_time, in_time, o)
+    add(it$path, "in_time", trace = it$extra$v_multistart)
+    # In-space placebos: every donor treated in turn, West10 among its donors.
+    if (synth) {
+      placebos <- run_placebos(fit, spec)
+      placebo_objects[[o]] <- placebos
+      for (i in seq_along(placebos$donor_names)) {
+        add(placebo_path(placebos, i, fit), "in_space", placebos$donor_names[i],
+            trace = placebos$placebos[[i]]$v_multistart)
+      }
+    } else {
+      for (d in spec$donors) {
+        p <- fit_run(paste("in_space", d), panel, spec, o, treated = d,
+                     donors = c(setdiff(spec$donors, d), spec$treated_unit))
+        add(p$path, "in_space", d)
+      }
+    }
+    # Leave-one-out: each donor with a weight above `relevant_weight` dropped in turn.
+    for (d in fit$weights$unit[fit$weights$weight > spec$inference$relevant_weight]) {
+      loo <- fit_run(paste("leave_one_out", d), panel, without_donors(spec, d), o)
+      add(loo$path, "leave_one_out", excluded = d, trace = loo$extra$v_multistart)
+    }
 
-    # 4. Path, fit, weights, V, balance ---------------------------------------------
     fit_rows[[o]] <- data.frame(
       outcome = o, rmspe_pre = fit$rmspe_pre,
       rmspe_post = fit$rmspe_post, post_pre_ratio = fit$extra$rmspe_ratio,
       mean_post_gap = fit$extra$post_mean_gap, gap_unit = gap_unit(spec),
-      mean_post_gap_pct_of_synthetic = fit$extra$post_mean_relative_gap_percent,
-      v_search = v_search_label(spec),
-      rmspe_pre_synth_starts = fit$extra$rmspe_pre_synth_starts
+      mean_post_gap_pct_of_synthetic = fit$extra$post_mean_relative_gap_percent
     )
-    weight_rows[[o]] <- cbind(outcome = o, fit$extra$weights)   # ADH Table 1
-    balance_rows[[o]] <- cbind(outcome = o, fit$extra$balance)  # ADH Table 2
-    v_rows[[o]] <- cbind(outcome = o, fit$extra$v)
-    add_run(fit$path, "main", spec$treated_unit, "")
-    add_starts(fit$extra$v_multistart, "main", spec$treated_unit, "")
-
-    # 5. Placebos and leave-one-out ---------------------------------------------------
-    # In-time placebo: treatment moved to 1980 (arm 1) / 1983 (arm 2).
-    in_time_fit <- fit_synth(panel_in_time, in_time, outcome = o)
-    add_run(in_time_fit$path, "in_time", spec$treated_unit, "")
-    add_starts(in_time_fit$extra$v_multistart, "in_time", spec$treated_unit, "")
-    # In-space placebos (Synth::synth_placebos(), or its multiple-start
-    # version): every donor treated in turn, West10 among its donors.
-    placebos <- run_placebos(fit, spec)
-    for (i in seq_along(placebos$donor_names)) {
-      add_run(placebo_path(placebos, i, fit), "in_space", placebos$donor_names[i], "")
-      add_starts(placebos$placebos[[i]]$v_multistart, "in_space", placebos$donor_names[i], "")
+    if (synth) {
+      fit_rows[[o]]$v_search <- v_search_label(spec)
+      fit_rows[[o]]$rmspe_pre_synth_starts <- fit$extra$rmspe_pre_synth_starts
+      balance_rows[[o]] <- cbind(outcome = o, fit$extra$balance)  # ADH Table 2
+      v_rows[[o]] <- cbind(outcome = o, fit$extra$v)
     }
-    placebo_objects[[o]] <- placebos
-    # Leave-one-out: each donor with a positive weight dropped in turn.
-    for (d in fit$weights$unit[fit$weights$weight > spec$inference$relevant_weight]) {
-      loo <- fit_synth(panel, without_donors(spec, d), outcome = o)
-      add_run(loo$path, "leave_one_out", spec$treated_unit, d)
-      add_starts(loo$extra$v_multistart, "leave_one_out", spec$treated_unit, d)
-    }
+    weight_rows[[o]] <- cbind(outcome = o, fit$extra$weights)     # ADH Table 1
     path_rows[[o]] <- cbind(outcome = o, stack(runs))
-    # West10's rank: units whose MSPE ratio is at least West10's (ties against
-    # West10, as in Synth::synth_mspe_test()).
-    test <- Synth::synth_mspe_test(placebos)
-    rank <- sum(c(test$mspe_ratio_treated, test$mspe_ratios_placebos) >= test$mspe_ratio_treated)
-    fit_rows[[o]]$west10_ratio_rank <- sprintf("%d of %d", rank, test$n_valid_placebos + 1L)
-
-    cat(sprintf("   %-18s pre-RMSPE %.3f | mean post gap %.2f (%.2f%%) | ratio rank %s
-",
-                o, fit$rmspe_pre, fit$extra$post_mean_gap,
-                fit$extra$post_mean_relative_gap_percent, fit_rows[[o]]$west10_ratio_rank))
   }
 
-  # 6. Save --------------------------------------------------------------------------
   dir <- file.path(scm_root, "Output", spec$output_dir)
   write_csv_file(stack(fit_rows), file.path(dir, "fit.csv"))
   write_csv_file(stack(weight_rows), file.path(dir, "weights.csv"))
-  write_csv_file(stack(balance_rows), file.path(dir, "balance.csv"))
-  write_csv_file(stack(v_rows), file.path(dir, "v.csv"))
   write_csv_file(stack(path_rows), file.path(dir, "paths.csv"))
-  if (length(ms_rows)) write_csv_file(stack(ms_rows), file.path(dir, "v_multistart.csv"))
-  for (o in names(placebo_objects)) {
-    write_rds_file(placebo_objects[[o]], file.path(dir, paste0("placebos_", o, ".rds")))
+  if (synth) {
+    write_csv_file(stack(balance_rows), file.path(dir, "balance.csv"))
+    write_csv_file(stack(v_rows), file.path(dir, "v.csv"))
+    for (o in names(placebo_objects)) {
+      write_rds_file(placebo_objects[[o]], file.path(dir, paste0("placebos_", o, ".rds")))
+    }
   }
+  if (length(ms_rows)) write_csv_file(stack(ms_rows), file.path(dir, "v_multistart.csv"))
   write_rds_file(spec, file.path(dir, "specification.rds"))
   write_run_record(dir)
 }

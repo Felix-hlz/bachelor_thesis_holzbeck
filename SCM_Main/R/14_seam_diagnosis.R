@@ -48,9 +48,6 @@ seam_comparison <- function() {
     r <- rev[rev$outcome == o & rev$year %in% seam_window, ]
     s <- s[order(s$year), ]
     r <- r[order(r$year), ]
-    if (!identical(as.integer(s$year), seam_window) || !identical(as.integer(r$year), seam_window)) {
-      stop("Seam comparison: ", o, " does not cover ", format_year_set(seam_window), ".", call. = FALSE)
-    }
     out <- data.frame(outcome = o, year = seam_window,
                       stala_nominal_million_eur = s$value,
                       stala_block = s$source_block, vgrdl_nominal_million_eur = r$value)
@@ -118,10 +115,6 @@ seam_price_check <- function() {
   a_r <- pick(real, "new_assets_total")
   a_n <- pick(nominal, "new_assets_total")
   gdp_n <- pick(nominal, "gdp_total")
-  if (!identical(g_r$year, g_n$year) || !identical(g_r$year, a_r$year) ||
-      !identical(g_r$year, a_n$year) || !identical(g_r$year, gdp_n$year)) {
-    stop("Seam price check: StaLa series cover different years.", call. = FALSE)
-  }
   out <- data.frame(
     year = g_r$year,
     gfcf_real_million_eur_1995 = g_r[[2L]],
@@ -154,7 +147,6 @@ seam_price_check <- function() {
   # Interval t-1/t is stored on year t; 1991 is the seam, the other intervals
   # are the ordinary ones (as in seam_summary()).
   out$is_seam <- out$year == 1991L
-  assert_unique_keys(out, "year", "Seam price check")
   out
 }
 

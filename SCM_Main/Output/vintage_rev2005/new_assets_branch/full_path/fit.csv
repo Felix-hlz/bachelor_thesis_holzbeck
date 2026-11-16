@@ -1,5 +1,5 @@
-"outcome","rmspe_pre","rmspe_post","post_pre_ratio","mean_post_gap","gap_unit","mean_post_gap_pct_of_synthetic","v_search","rmspe_pre_synth_starts","west10_ratio_rank"
-"new_assets_total",2.55358770213528,5.76146601725099,2.25622406171259,-2.30321004586357,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-2.14067534476331,"none (direct weights)",,"7 of 9"
-"agriculture",2.80164942339519,24.5592790965191,8.76600722825516,-19.9964429999729,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-17.2614971104918,"none (direct weights)",,"1 of 9"
-"producing_industry",2.23902577584939,27.3659677942059,12.2222656341794,-21.604418101905,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-18.2446651950877,"none (direct weights)",,"1 of 9"
-"services",2.66742607761137,6.37490668673934,2.38990941126584,4.25643347428945,"log points (100 x ln(index / 100), index 1976-1978 = 100)",4.46497142246968,"none (direct weights)",,"6 of 9"
+"outcome","rmspe_pre","rmspe_post","post_pre_ratio","mean_post_gap","gap_unit","mean_post_gap_pct_of_synthetic","v_search","rmspe_pre_synth_starts"
+"new_assets_total",2.55358770213528,5.76146601725099,2.25622406171259,-2.30321004586357,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-2.14067534476331,"none (direct weights)",
+"agriculture",2.80164942339519,24.5592790965191,8.76600722825516,-19.9964429999729,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-17.2614971104918,"none (direct weights)",
+"producing_industry",2.23902577584939,27.3659677942059,12.2222656341794,-21.604418101905,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-18.2446651950877,"none (direct weights)",
+"services",2.66742607761137,6.37490668673934,2.38990941126584,4.25643347428945,"log points (100 x ln(index / 100), index 1976-1978 = 100)",4.46497142246968,"none (direct weights)",

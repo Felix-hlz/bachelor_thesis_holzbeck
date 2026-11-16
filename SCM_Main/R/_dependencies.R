@@ -1,29 +1,29 @@
 # Package declarations for renv. This file is never sourced or run.
 #
 # renv finds a project's packages by scanning its R files for `library()` and
-# `pkg::` calls. `00_setup.R` checks packages with `requireNamespace()` on a
-# character vector, which that scan cannot see, and the scan skips folders
-# excluded by .gitignore. Without this file, `renv::status()` reports these
-# packages as unused and a later `renv::snapshot()` would drop them from
-# renv.lock.
-#
-# Keep in sync with `required_packages` and `optional_packages` in 00_setup.R
-# (plus the replication-code packages at the end).
+# `pkg::` calls. Some packages are used only indirectly (Synth's optimizers
+# optimx, kernlab and rgenoud; quadprog behind scinference's solver) or only
+# in third-party code in folders excluded by .gitignore. Without this file,
+# `renv::status()` would report them as unused and a later `renv::snapshot()`
+# would drop them from renv.lock.
 
 if (FALSE) {
-  # Required (checked when 00_setup.R is sourced)
+  # Estimators and their optimizers: Synth (classic SCM; GitHub j-hai/Synth
+  # 1.2-0), augsynth (multiple outcomes), scinference (CWZ conformal
+  # inference) and quadprog (its lsei_type 2 solver).
   library(Synth)
   library(augsynth)
-  library(readxl)
-  library(foreign)
   library(optimx)
   library(kernlab)
   library(rgenoud)
-
-  # Optional (checked by the module that uses them)
-  library(quadprog)
-  library(haven)
   library(scinference)
+  library(quadprog)
+
+  # Readers and figures: readxl (StaLa, VGRdL), foreign (ADH .dta), haven
+  # (the Stata 13+ TRADHIST file) and ggplot2 (40_).
+  library(readxl)
+  library(foreign)
+  library(haven)
   library(ggplot2)
 
   # Third-party replication code in External/ (gitignored, so the scan skips
