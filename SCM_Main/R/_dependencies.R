@@ -21,7 +21,6 @@ if (FALSE) {
   library(rgenoud)
 
   # Optional (checked by the module that uses them)
-  library(LowRankQP)
   library(quadprog)
   library(haven)
   library(scinference)

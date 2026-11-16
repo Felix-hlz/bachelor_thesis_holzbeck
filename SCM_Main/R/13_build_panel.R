@@ -34,10 +34,6 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
 
 # The ADH file ends in 2003; covariates enter the panels to 2002 only.
 adh_covariate_end_year <- 2002L
-# ADH columns carried as published: the predictors (invest60/70/80 unused)
-# and `pop`, which weights the donor mean of ADH Table 2 (rep_updated.r).
-adh_columns <- c("gdp", "trade", "infrate", "industry", "schooling",
-                 "invest60", "invest70", "invest80", "pop")
 
 #' The investment covariate `gfcf_share` of every unit and year: 100 *
 #' nominal GFCF / nominal GDP, from the arm-1 nominal levels (West10 of the
@@ -151,7 +147,7 @@ build_panel <- function(spec, levels, inputs) {
 
   key <- paste(panel$unit, panel$year)
   cov <- read_adh_covariates(units = units, years = years[years <= adh_covariate_end_year])
-  panel[adh_columns] <- cov[match(key, paste(cov$unit, cov$year)), adh_columns]
+  panel[adh_variables] <- cov[match(key, paste(cov$unit, cov$year)), adh_variables]
   panel$gfcf_share <- inputs$share$gfcf_share[match(key, paste(inputs$share$unit, inputs$share$year))]
   rates <- inputs$rates
   panel$long_term_rate <- rates$long_term_rate[match(key, paste(rates$unit, rates$year))]

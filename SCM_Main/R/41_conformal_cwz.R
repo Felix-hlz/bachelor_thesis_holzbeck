@@ -137,11 +137,6 @@ if (sys.nframe() == 0L) {
     res <- lapply(spec$outcomes, function(o) {
       fits <- list(main = fit_synth(panel, spec, outcome = o),
                    in_time = fit_synth(panel_in_time, in_time, outcome = o))
-      for (f in fits) {
-        if (is.null(f$extra$outcome_path_optimum)) {
-          stop(spec$variant_id, " [", o, "]: not a full-path design.", call. = FALSE)
-        }
-      }
       main <- cwz_inference(fits$main, spec, "main")
       it <- cwz_inference(fits$in_time, in_time, "in_time")
       list(rows = rbind(main$rows, it$rows), summary = rbind(main$summary, it$summary))

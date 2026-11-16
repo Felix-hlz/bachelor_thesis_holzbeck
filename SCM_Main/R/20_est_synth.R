@@ -13,8 +13,7 @@
 #   - `full_path` (v_selection "direct"): no V search; `custom.v =
 #     direct_custom_v()` undoes Synth's predictor scaling on the outcome rows
 #     and gives the covariates zero weight, so W minimizes the pre-period
-#     outcome MSPE (Kaul et al. 2022, §3.1); the exact optimum is solved with
-#     LowRankQP as a diagnostic (`outcome_path_optimum()`);
+#     outcome MSPE (Kaul et al. 2022, §3.1);
 #   - `blocks` (v_selection "one_stage"): Synth's V search on the whole
 #     pre-period outcome fit (ADH 2015, fn. 17), run with multiple starts and,
 #     separately, genoud, keeping the lower MSPE (`multistart_synth()`); its
@@ -96,37 +95,6 @@ synth_arguments <- function(specification, dataprep, dependent) {
   c(specification$optimizer, if (!is.null(custom_v)) list(custom.v = custom_v))
 }
 
-#' Attainable minimum of the outcome-path RMSPE over the fit years
-#'
-#' A diagnostic of the full-path fits. When every fit year of the outcome is
-#' a predictor, the nested Synth problem (V chosen to minimize the outcome
-#' MSPE, W given V) attains the direct minimum of ||Z1 - Z0 w||^2 over the
-#' simplex (Kaul, Klößner, Pfeifer and Schieler 2022): V on the outcome
-#' predictors alone reproduces it. The minimum is solved exactly with
-#' LowRankQP (the solver of Abadie and L'Hour's replication code), to show
-#' how close Synth's ipop solution comes. Returns list(rmspe, w) with the
-#' donor weights in the column order of `Z0`, or NULL if the stage does not
-#' contain the full outcome path or LowRankQP is not installed.
-outcome_path_optimum <- function(stage, dataprep, dependent) {
-  path_years <- unlist(lapply(stage$special, function(x) {
-    if (identical(x[[1L]], dependent) && length(x[[2L]]) == 1L) x[[2L]]
-  }))
-  if (!setequal(path_years, stage$optimize_years) ||
-      !requireNamespace("LowRankQP", quietly = TRUE)) {
-    return(NULL)
-  }
-  Z0 <- dataprep$Z0
-  Z1 <- as.numeric(dataprep$Z1)
-  n <- ncol(Z0)
-  utils::capture.output(res <- LowRankQP::LowRankQP(
-    Vmat = crossprod(Z0), dvec = -as.numeric(crossprod(Z0, Z1)), Amat = matrix(1, 1L, n),
-    bvec = 1, uvec = rep(1, n), method = "LU"
-  ))
-  w <- pmax(as.numeric(res$alpha), 0)
-  w <- w / sum(w)
-  list(rmspe = rmspe(Z1 - Z0 %*% w), w = w)
-}
-
 #' Run `expr` and drop what Synth prints to the console
 quietly <- function(expr, quiet = TRUE) {
   if (!quiet) return(expr)
@@ -138,37 +106,21 @@ quietly <- function(expr, quiet = TRUE) {
 # The one-stage V search (README §4)
 # ---------------------------------------------------------------------------
 #
-# The one-stage V designs try several starting values and keep the best
-# solution found by the pre-period MSPE.
 # `multistart_synth()` runs two independent searches of Synth's outer
 # objective (`fn.V`: the pre-period outcome MSPE of the W that solves the
 # inner problem for V, with the same ipop settings) and keeps the lower loss:
-#   1. Multiple starts. Synth::synth() searches V from two fixed starting
-#      values (equal weights and a regression-based V) and has no argument for
-#      others, so after Synth's own search the same optimx search is restarted
-#      from `starts` log-normal perturbations of the best V so far, in
-#      `rounds` round(s): V * exp(e) with e ~ N(0, log_sd^2) per predictor
-#      (the sds cycle over `log_sd`), plus 1e-4 so that a zero weight can
-#      become positive, normalized to sum to one. The draws come from the
-#      caller's seed (`with_seed()`), so every fit of a specification,
-#      including each in-space placebo, gets the same perturbations of its own
-#      V. Perturbations of Synth's solution are used rather than random starts
-#      on the simplex; a wide spread of sizes lets some leave Synth's local
-#      optimum (01_ `v_multistart`).
-#   2. Genoud (`v_multistart$genoud`): Synth::synth(genoud = TRUE), Synth's
-#      two-step search (a global genetic search whose solution optimx
-#      polishes), under its own seed, so it does not depend on the restarts. If
-#      it fails (e.g. a singular inner system), the failure is recorded and
-#      the multiple starts decide.
-# A winning restart's V is passed back to Synth::synth() as `custom.v`, and a
-# winning genoud fit is Synth's own object, so W, the losses and every
-# downstream object are Synth's. Synth's refit with a restart's V is not
-# compared with the search value; the two agree up to the inner solver's
-# precision, except in rare near-singular problems.
-#
-# Synth::synth() exposes neither `fn.V` nor its donor swap for placebos, so
-# internal functions of the pinned Synth 1.2.0 (renv.lock, GitHub commit
-# b3e2eaa) are used; `synth_internal()` stops for another version.
+#   1. Synth::synth()'s own search from its two starting values, then the same
+#      optimx search restarted from `starts` log-normal perturbations of the
+#      best V so far (V * exp(e), e ~ N(0, log_sd^2) per predictor, + 1e-4,
+#      normalized), in `rounds` round(s). The draws come from the caller's
+#      seed, so every fit of a specification, each in-space placebo included,
+#      gets the same perturbations of its own V;
+#   2. Synth::synth(genoud = TRUE), Synth's global genetic search polished by
+#      optimx, under its own seed. A search that fails is recorded and skipped.
+# A winning restart's V is passed back to Synth::synth() as `custom.v`, so W,
+# the losses and every downstream object are Synth's. `fn.V` and the
+# placebos' donor swap are internals of the pinned Synth 1.2.0 (renv.lock);
+# `synth_internal()` stops for another version.
 
 #' An internal function of the pinned Synth 1.2.0
 synth_internal <- function(name) {
@@ -322,12 +274,6 @@ multistart_placebos <- function(synth_res, dataprep, treatment_time, synth_args,
   out
 }
 
-#' The V-search settings a specification's main fit uses: those of
-#' `specification$v_multistart` for a one-stage V search, NULL otherwise
-v_multistart_of <- function(spec) {
-  if (identical(spec$v_selection, "one_stage")) spec$v_multistart
-}
-
 #' How a specification searches V, for tables
 v_search_label <- function(spec) {
   if (spec$estimator != "synth") return("none (multiple-outcome SCM)")
@@ -361,8 +307,8 @@ v_search_label <- function(spec) {
 #'   `weights`, `path` (year, treated, synthetic, gap, period), `gap`,
 #'   `rmspe_pre`, `rmspe_post` and `extra` (V, predictor balance = ADH
 #'   Table 2: treated, synthetic and population-weighted donor mean in the last
-#'   pre-treatment year, `role` "predictor"; synthetic weights = ADH Table 1, losses, the dataprep
-#'   and synth objects, and `synth_args`, the Synth::synth() arguments for
+#'   pre-treatment year; synthetic weights = ADH Table 1; the dataprep and
+#'   synth objects and `synth_args`, the Synth::synth() arguments for
 #'   Synth::synth_placebos()).
 fit_synth <- function(panel, specification,
                       treated = specification$treated_unit,
@@ -395,18 +341,14 @@ fit_synth <- function(panel, specification,
     ## Main model: one Synth::synth() call. One-stage V (ADH 2015, fn. 17;
     ## ADH 2010): Synth's V search minimizes the outcome MSPE over the whole
     ## pre-period, with multiple starts and a separate genoud search
-    ## (`multistart_synth()`). Direct weights (Kaul et al. 2022): custom.v of
-    ## direct_custom_v().
+    ## (`multistart_synth()`; `spec$v_search` holds its settings). Direct
+    ## weights (Kaul et al. 2022): custom.v of direct_custom_v().
     synth_args <- synth_arguments(spec, dataprep.out, dependent)
-    synth.out <- quietly(multistart_synth(dataprep.out, synth_args, v_multistart_of(spec), spec$seed), quiet)
+    synth.out <- quietly(multistart_synth(dataprep.out, synth_args, spec$v_search, spec$seed), quiet)
     list(dataprep.out = dataprep.out, synth.out = synth.out, synth_args = synth_args)
   })
   dataprep.out <- fits$dataprep.out
   synth.out <- fits$synth.out
-
-  # Attainable minimum of the outcome-path fit (exact, LowRankQP): a
-  # diagnostic for the fits that hold the full path (NULL otherwise).
-  optimum <- outcome_path_optimum(spec$stages$main, dataprep.out, dependent)
 
   #### ADH: Table 2 (predictor balance)
   # Unrounded here; rounding belongs to the output stage.
@@ -423,14 +365,14 @@ fit_synth <- function(panel, specification,
     stop(label, ": donor population missing in ", pop_year, ".", call. = FALSE)
   }
   Wpop <- Wpop / sum(Wpop)
-  X0orig <- dataprep.out$X0
   balance <- data.frame(
     predictor = rownames(synth.tables$tab.pred),
     treated = unname(synth.tables$tab.pred[, "Treated"]),
     synthetic = unname(synth.tables$tab.pred[, "Synthetic"]),
-    donor_mean_pop_weighted = as.numeric(X0orig %*% Wpop),
+    donor_mean_pop_weighted = as.numeric(dataprep.out$X0 %*% Wpop),
     role = "predictor"
   )
+  attr(balance, "pop_year") <- pop_year
 
   #### ADH: Table 1 (synthetic weights; ADH's regression-weight column is not
   #### reported, as it is undefined for the full outcome path)
@@ -440,17 +382,11 @@ fit_synth <- function(panel, specification,
       !identical(as.integer(synth.tables$tab.w$unit.numbers), as.integer(control_ids))) {
     stop(label, ": Synth weights are not labelled by the ascending donor ids.", call. = FALSE)
   }
-  if (any(w < -1e-7) || abs(sum(w) - 1) > 1e-5) {
-    stop(label, ": Synth donor weights violate the simplex constraints.", call. = FALSE)
-  }
   weights <- data.frame(
     unit = lookup$unit[match(control_ids, lookup$unit_id)],
     unit_id = control_ids,
     weight = w
   )
-
-  rownames(balance) <- NULL
-  attr(balance, "pop_year") <- pop_year
 
   #### ADH: Figures 2 and 3 (treated and synthetic path, gap)
   synthY0 <- as.numeric(dataprep.out$Y0plot %*% w)
@@ -463,30 +399,12 @@ fit_synth <- function(panel, specification,
     period = ifelse(spec$plot_years %in% spec$fit_years, "pre",
                     ifelse(spec$plot_years %in% spec$post_years, "post", "other"))
   )
-  gap <- stats::setNames(path$gap, path$year)
 
   #### ADH: Figure 5 (pre- and post-treatment RMSPE)
   pre <- path$period == "pre"
   post <- path$period == "post"
   rmspe_pre <- rmspe(path$gap[pre])
   rmspe_post <- rmspe(path$gap[post])
-  # Synth's loss.v is the outcome MSPE over the main stage's optimize_years,
-  # which are the fit years.
-  if (!identical(as.integer(spec$stages$main$optimize_years), path$year[pre]) ||
-      abs(sqrt(as.numeric(synth.out$loss.v)) - rmspe_pre) > 1e-6 * max(1, rmspe_pre)) {
-    stop(label, ": pre-period RMSPE differs from the fit's loss.", call. = FALSE)
-  }
-  # Full-path fits: the attainable pre-RMSPE, weights and path (diagnostic).
-  path_optimum <- NULL
-  if (!is.null(optimum)) {
-    synth_opt <- as.numeric(dataprep.out$Y0plot %*% optimum$w)
-    path_optimum <- list(
-      rmspe_pre = optimum$rmspe,
-      weights = data.frame(unit = weights$unit, weight = optimum$w),
-      path = data.frame(year = path$year, synthetic = synth_opt, gap = Y1 - synth_opt,
-                        period = path$period)
-    )
-  }
 
   list(
     estimator = "synth",
@@ -496,7 +414,7 @@ fit_synth <- function(panel, specification,
     donors = weights$unit,
     weights = weights[c("unit", "weight")],
     path = path,
-    gap = gap,
+    gap = stats::setNames(path$gap, path$year),
     rmspe_pre = rmspe_pre,
     rmspe_post = rmspe_post,
     extra = list(
@@ -506,23 +424,16 @@ fit_synth <- function(panel, specification,
                      v_weight = if (direct) NA_real_ else as.numeric(synth.out$solution.v)),
       balance = balance,
       weights = weights,
-      # Attainable pre-RMSPE with the full outcome path (NA otherwise), and
-      # the optimum's weights and path (NULL otherwise).
-      outcome_path_optimum_rmspe = if (is.null(path_optimum)) NA_real_ else path_optimum$rmspe_pre,
-      outcome_path_optimum = path_optimum,
       rmspe_ratio = rmspe_post / rmspe_pre,
       post_mean_gap = mean(path$gap[post]),
       # Mean over the post years of the gap in % of the synthetic control
       # (01_ `relative_gap_percent()`: on the log scale 100 * (exp(gap / 100) - 1)).
       post_mean_relative_gap_percent = mean(relative_gap_percent(
         path$gap[post], path$synthetic[post], spec$outcome_definition$scale)),
-      loss = data.frame(stage = "main", loss_w = as.numeric(synth.out$loss.w),
-                        loss_v = as.numeric(synth.out$loss.v)),
       synth_args = fits$synth_args,
-      # One-stage V search: the settings, one row per search (`search`
-      # "synth" for Synth's own two starts, "restart", "genoud"), and the
-      # pre-RMSPE Synth's own starts reached; NULL / NA otherwise.
-      v_multistart_settings = v_multistart_of(spec),
+      # One-stage V search: one row per search (`search` "synth" for Synth's
+      # own two starts, "restart", "genoud") and the pre-RMSPE Synth's own
+      # starts reached; NULL / NA otherwise.
       v_multistart = synth.out$v_multistart,
       rmspe_pre_synth_starts = if (is.null(synth.out$v_multistart)) NA_real_ else
         synth.out$v_multistart$rmspe_pre[synth.out$v_multistart$search == "synth"],
@@ -531,4 +442,3 @@ fit_synth <- function(panel, specification,
     )
   )
 }
-

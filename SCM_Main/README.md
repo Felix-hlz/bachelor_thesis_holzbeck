@@ -2386,6 +2386,27 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
   - Arm 2 is new fixed assets in both runs, so there the comparison tests the vintage only. For the arm-2 total, the concept evidence is the concept drift and the StaLa multiple-outcome runs' `total_gfcf`.
   - Report each run's own holdout selection (`tab_selection`).
 
+### Second simplification: `01_`, `10_`, `12_`, `20_` (2026-11-16)
+
+- **User decision:** "All including 4d" on the proposal recorded in the root `project_context.md` (2026-11-16, "Second simplification proposal").
+- **`01_specifications.R` (793 → 677 lines):** `outcome_definition()` keeps the fields other code reads (`measure`, `variable`, `scale`); the source and concept strings, the arm `label` and the registry `description` (read nowhere) are removed. Concepts and sources are documented here (§1–2) and in `SOURCES.md`.
+- **`10_data_treated.R` (647 → 226 lines):** one block reader for both vintages (`read_block()`) and one sum check (`check_sum()`). The data checks stay: Länder against the published totals, West10 against the published aggregates, the 1991 overlap of the two Revision-2005 calculations, the chain-linked indices against the published ones, the StaLa branches against the total, and year coverage. Removed: the header, title and unit-cell checks of the fixed raw sheets; the metadata columns; the second real-GDP derivation route (per employed person); the duplicate StaLa catalogue. `build_stala_series()` returns `outcome, year, value, source_block, level_unit`, as `build_rev2005_series()` returns `outcome, year, value, level_unit`.
+- **`12_data_covariates.R` (215 → 80 lines):** reads only the ADH variables in use (gdp, trade, infrate, industry, schooling, pop). `invest60/70/80` and `deflator_fred` are no longer read, so the panels lose three unused columns. The codebook table is removed; the source citations stay in the header.
+- **`20_est_synth.R` (534 → 444 lines):** the exact-optimum diagnostic of the full-path fits (`outcome_path_optimum()`, LowRankQP) is removed. With it go `rmspe_pre_attainable` in `fit.csv` and in the robustness table, and `synthetic_optimum`/`gap_optimum` in `robustness_paths.csv`. Also removed: the checks of Synth's simplex and of `loss.v` against the computed pre-RMSPE, the unused `extra$loss`, and the wrapper `v_multistart_of()` (`spec$v_search` holds the same settings). The V-search comment is merged into a shorter one. The ascending-controls assertion and the weight-label check (pitfall 9) stay. LowRankQP is no longer listed in `00_setup.R` and `_dependencies.R`; `renv.lock` is unchanged.
+- **Size:** the 22 active R files have 6,542 lines (7,323 before).
+- **Validation [verified, 2026-11-16, both vintages]:**
+  - All 84 specifications per vintage are identical to the previous ones apart from the removed metadata.
+  - The loaders return identical series: StaLa real and nominal, Revision 2005 real and nominal, both real-GDP series, the ADH covariates on the kept columns, interest rates and real GDP.
+  - `13_`: the eight panels lose `invest60/70/80`; every other column is identical.
+  - Reruns of `run_headline.R` and `30_` (`selected spill_trade rate` and the six arm-2 multiple-outcome designs), `41_`, `42_`, `45_`, `run_robustness.R`, `48_` and `14_` (StaLa) all exit 0, and every result file is identical except:
+    - `fit.csv` loses `rmspe_pre_attainable`;
+    - the robustness table loses `rmspe_pre_attainable`;
+    - `robustness_paths.csv` loses `synthetic_optimum` and `gap_optimum`;
+    - `specification.rds` of the rerun designs no longer holds the removed fields.
+  - `40_`: every figure and table is identical in both vintages.
+  - Not rerun: `35_` and the `blocks3` complement run (unchanged results; its `fit.csv` keeps the old `rmspe_pre_attainable` column, which is NA for a V-search design).
+  - Run times of this validation: `run_robustness.R` 24/26 min and `48_` 70/72 min (StaLa/Revision 2005), against 14/15 and 6/9 min earlier the same day with byte-identical outputs. The V-search code was not changed, so machine load is the likely cause (not checked).
+
 ---
 
 ## 5. Donor exclusion rules

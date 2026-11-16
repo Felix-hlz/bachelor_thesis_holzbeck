@@ -218,8 +218,7 @@ multiout_path <- function(Y, W, spec, centre_years) {
 #'   synthetic control and the donor mean; also the reported outcomes that
 #'   are not fitted (`fitted_as` "reported, not fitted"; arm 2: the Neue
 #'   Anlagen total and total GFCF), over their matching years;
-#'   `rmspe_matched`, the reported outcome's RMSPE over its matching years;
-#'   `outcome_path_optimum` NULL, as for designs without an exact optimum).
+#'   `rmspe_matched`, the reported outcome's RMSPE over its matching years).
 fit_multiout <- function(panel, specification,
                          treated = specification$treated_unit,
                          donors = specification$donors,
@@ -316,9 +315,6 @@ fit_multiout <- function(panel, specification,
       outcome_fitted = outcome %in% series,
       matched_years = matched_years,
       rmspe_matched = rmspe(path$gap[path$year %in% matched_years]),
-      # No exact optimum to compare with: W solves the package's QP.
-      outcome_path_optimum_rmspe = NA_real_,
-      outcome_path_optimum = NULL,
       rmspe_ratio = rmspe_post / rmspe_pre,
       post_mean_gap = mean(path$gap[post]),
       post_mean_relative_gap_percent = mean(relative_gap_percent(

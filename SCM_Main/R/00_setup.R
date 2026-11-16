@@ -137,7 +137,6 @@ if (!nzchar(Sys.getenv("RENV_PROJECT"))) {
 required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kernlab", "rgenoud")
 
 # Optional packages, used only by the module named:
-# - LowRankQP: exact outcome-path optimum (diagnostic in 20_est_synth.R).
 # - quadprog: solver behind scinference's lsei_type 2 (41_conformal_cwz.R).
 # - haven: reads the Stata 13+ TRADHIST file in 16_trade_exposure.R (foreign
 #   reads only up to Stata 12).
@@ -145,7 +144,7 @@ required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kern
 #   pinned in renv.lock): conformal inference of Chernozhukov, Wüthrich and
 #   Zhu (2021) for the full-path design in 41_conformal_cwz.R.
 # - ggplot2: thesis figures in 40_outputs.R.
-optional_packages <- c("LowRankQP", "quadprog", "haven", "scinference", "ggplot2")
+optional_packages <- c("quadprog", "haven", "scinference", "ggplot2")
 # Both lists are also declared in _dependencies.R so that renv detects them.
 
 # Synth 1.2-0 (GitHub j-hai/Synth, commit b3e2eaa, pinned in renv.lock)

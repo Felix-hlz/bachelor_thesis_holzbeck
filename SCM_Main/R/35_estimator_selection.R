@@ -128,8 +128,7 @@ run_selection_arm <- function(arm) {
 #' The parts of a fit that run_robustness.R's `fit_record()` reads (no
 #' dataprep or Synth objects, which are large and not needed there)
 lean_fit <- function(fit) {
-  keep <- c("outcome_path_optimum", "outcome_path_optimum_rmspe", "rmspe_ratio", "post_mean_gap",
-            "post_mean_relative_gap_percent")
+  keep <- c("rmspe_ratio", "post_mean_gap", "post_mean_relative_gap_percent")
   list(outcome = fit$outcome, weights = fit$weights, path = fit$path, rmspe_pre = fit$rmspe_pre,
        rmspe_post = fit$rmspe_post, extra = fit$extra[intersect(keep, names(fit$extra))])
 }

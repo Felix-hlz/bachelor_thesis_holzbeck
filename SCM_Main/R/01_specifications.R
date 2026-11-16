@@ -69,21 +69,18 @@ backdate_year <- 1984L
 # Arms and outcome measures (README §1, §2.2)
 # ---------------------------------------------------------------------------
 
+# Arm 1: West10 total investment (StaLa GFCF; Revision 2005 total new fixed
+# assets) against the GFCF of the ADH-16 donors (OECD SNA93). Arm 2: West10 new
+# fixed assets in total and by branch against the STAN-8 donors' GFCF.
 arms <- list(
   gfcf_total = list(
     arm = "gfcf_total", number = 1L,
-    label = if (treated_vintage == "rev2005") {
-      "Arm 1: West10 real new fixed assets (donors: GFCF), OECD SNA93 donors"
-    } else {
-      "Arm 1: West10 real GFCF, OECD SNA93 donors"
-    },
     donor_pool = donor_pool_adh16,
     start_year = 1970L,
     outcomes = "gfcf_total"
   ),
   new_assets_branch = list(
     arm = "new_assets_branch", number = 2L,
-    label = "Arm 2: West10 real new fixed assets by branch, OECD STAN donors",
     donor_pool = donor_pool_stan8,
     start_year = 1976L,
     # The total is the sum of the three branches.
@@ -109,77 +106,15 @@ relative_gap_percent <- function(gap, synthetic, scale) {
   if (scale == "log") 100 * (exp(gap / 100) - 1) else 100 * gap / synthetic
 }
 
-#' Concept, sources, price basis and scaling of an arm's outcome (metadata;
-#' the loaders 10_/11_ implement it)
-outcome_definition <- function(arm, measure) {
-  a <- arm_definition(arm)
-  rev <- treated_vintage == "rev2005"
+#' Outcome variable and scale of a measure: the log volume index or the
+#' nominal investment rate (percent of nominal GDP, not logged). Concepts and
+#' sources of the series: README §1-2 and SOURCES.md.
+outcome_definition <- function(measure) {
   if (measure == "volume_index") {
-    common <- list(
-      variable = "investment_index",
-      price_basis = "real",
-      scale = index_scale,
-      scaling = paste("log index, 100 * ln(index / 100), index = each unit's own mean over",
-                      "normalization_years = 100 (base specification 1976-1978;",
-                      "normalize_index, log_index)")
-    )
-    specific <- if (a$arm == "gfcf_total") {
-      list(concept = if (rev) {
-             "treated: total new fixed assets (Neue Anlagen); donors: GFCF"
-           } else {
-             "gross fixed capital formation (Bruttoanlageinvestitionen)"
-           },
-           treated_source = if (rev) {
-             paste("VGRdL Revision 2005, total new fixed assets, chain-linked (r3b1 16.1",
-                   "1970-1991, r1b3 6.1 from 1992; 10_ build_rev2005_series())")
-           } else {
-             "StaLa BW delivery, ESVG 1995 before Revision 2005, 1995 prices"
-           },
-           donor_source = "OECD SNA93 Table 1, P51, measure V (constant prices, national base year)")
-    } else {
-      list(concept = "treated: new fixed assets (Neue Anlagen); donors: GFCF by branch",
-           treated_source = if (rev) {
-             paste("VGRdL Revision 2005, Neue Anlagen by branch, chain-linked (r3b1 16.k",
-                   "1970-1991, r1b3 6.k from 1992)")
-           } else {
-             "StaLa BW delivery, Neue Anlagen by branch, 1995 prices"
-           },
-           donor_source = paste("OECD STAN08BIS GFCK (volume, reference year 2000):",
-                                "total 0199, agriculture 0105, producing industry 1041 + 4500,",
-                                "services 5099"))
-    }
+    list(measure = measure, variable = "investment_index", scale = index_scale)
   } else {
-    common <- list(
-      variable = "investment_rate",
-      price_basis = "nominal",
-      scale = "level",
-      scaling = "percent of nominal GDP, not indexed"
-    )
-    specific <- if (a$arm == "gfcf_total") {
-      list(concept = if (rev) {
-             "treated: nominal total new fixed assets / nominal GDP; donors: nominal GFCF / nominal GDP"
-           } else {
-             "nominal GFCF / nominal GDP"
-           },
-           treated_source = if (rev) {
-             paste("VGRdL Revision 2005 nominal total new fixed assets (r3b1 15.1, r1b3 2.1)",
-                   "over Revision-2005 nominal GDP")
-           } else {
-             "StaLa BW nominal GFCF over same-vintage StaLa nominal GDP"
-           },
-           donor_source = "OECD SNA93 Table 1, P51 / C over B1_GE / C")
-    } else {
-      list(concept = "nominal new fixed assets by branch / nominal total GDP",
-           treated_source = if (rev) {
-             paste("VGRdL Revision 2005 nominal new fixed assets by branch over Revision-2005",
-                   "nominal total GDP")
-           } else {
-             "StaLa BW nominal new fixed assets by branch over same-vintage StaLa nominal total GDP"
-           },
-           donor_source = "OECD STAN08BIS nominal GFCF by branch over OECD SNA93 B1_GE / C")
-    }
+    list(measure = measure, variable = "investment_rate", scale = "level")
   }
-  c(list(measure = measure), common, specific)
 }
 
 #' Unit of a specification's gaps, for tables and axis labels
@@ -305,7 +240,7 @@ outcome_block_windows <- function(fit_years, k, normalization_years = integer())
 #' by the outcome fit over the fit window (`one_stage`) or not at all
 #' (`direct`).
 synth_stages <- function(spec, w) {
-  outcome <- outcome_definition(spec$arm, spec$outcome_measure)$variable
+  outcome <- outcome_definition(spec$outcome_measure)$variable
   stage <- stage_covariates(spec$covariates, w$main_years)
   outcome_windows <- if (spec$outcome_predictor == "path") {
     as.list(w$fit_years)
@@ -425,7 +360,7 @@ complete_specification <- function(spec) {
   spec$post_years <- seq.int(spec$treatment_year, spec$post_end)
   spec$plot_years <- seq.int(spec$start_year, spec$post_end)
   spec$panel_years <- seq.int(panel_start_year, spec$post_end)
-  spec$outcome_definition <- outcome_definition(spec$arm, spec$outcome_measure)
+  spec$outcome_definition <- outcome_definition(spec$outcome_measure)
   # One-stage designs save their V search with the outputs.
   spec$v_search <- if (spec$v_selection == "one_stage") spec$v_multistart
 
@@ -558,10 +493,9 @@ multiout_delta <- function(combine_method, auxiliary = character()) {
 #' placebos with the permutation test (30_), in-time placebo and
 #' leave-one-out; "fit_only" = the main fit in the robustness table.
 #' `delta(a)` receives the arm definition.
-variant_entry <- function(arms, form, description, delta = function(a) list(),
-                          checks = "fit_only", on_candidate = FALSE) {
-  list(arms = arms, form = form, description = description, delta = delta, checks = checks,
-       on_candidate = on_candidate)
+variant_entry <- function(arms, form, delta = function(a) list(), checks = "fit_only",
+                          on_candidate = FALSE) {
+  list(arms = arms, form = form, delta = delta, checks = checks, on_candidate = on_candidate)
 }
 
 both_arms <- names(arms)
@@ -570,128 +504,79 @@ both_arms <- names(arms)
 robustness_base <- function(arm) selected_variants()[[arm]]
 
 #' A multiple-outcome design without the trade-exposed donors (`spill_trade` rule)
-mo_spill_variant <- function(base_delta, base_id) {
-  variant_entry(
-    "new_assets_branch", "none",
-    paste0("as ", base_id, " without the trade-exposed donors (spill_trade rule: AUT, BEL, NLD ",
-           "excluded; 5 donors left)"),
-    delta = function(a) c(base_delta(a), list(excluded_donors = trade_exposed_donors(a$donor_pool)))
-  )
+mo_spill_variant <- function(base_delta) {
+  variant_entry("new_assets_branch", "none", delta = function(a) {
+    c(base_delta(a), list(excluded_donors = trade_exposed_donors(a$donor_pool)))
+  })
 }
 
-#' A `blocks` selection candidate with `k` outcome blocks
+#' A `blocks` selection candidate: the `k` most recent five-year outcome
+#' averages before the cutoff plus the covariates, V by the one-stage outcome
+#' fit over the whole pre-period
 blocks_variant <- function(k, arms) {
-  variant_entry(
-    arms, "blocks",
-    paste0("selection candidate: the ", k, " most recent five-year outcome average(s) before ",
-           "the cutoff plus the covariates, V by the one-stage outcome fit over the whole ",
-           "pre-period (optimx 'All' search)"),
-    delta = function(a) list(outcome_blocks = as.integer(k)),
-    checks = "full"
-  )
+  variant_entry(arms, "blocks", delta = function(a) list(outcome_blocks = as.integer(k)),
+                checks = "full")
 }
 
 variant_registry <- list(
   # Selection candidates (35_); the selected one is the arm's headline.
-  full_path = variant_entry(
-    both_arms, "full_path",
-    paste("selection candidate: every pre-period outcome year, W minimizing the pre-treatment",
-          "outcome fit directly (no V; Kaul et al. 2022); covariates in the balance table only"),
-    checks = "full"
-  ),
+  # full_path: every pre-period outcome year, W minimizing the pre-treatment
+  # outcome fit directly (no V; Kaul et al. 2022); covariates in the balance
+  # table only.
+  full_path = variant_entry(both_arms, "full_path", checks = "full"),
   blocks1 = blocks_variant(1L, both_arms),
   # Arm 1 only: arm 2's second block (1976-1978) is the normalization base.
   blocks2 = blocks_variant(2L, "gfcf_total"),
   blocks3 = blocks_variant(3L, "gfcf_total"),
-  # Robustness variants of the selected candidate.
+  # Robustness variants of the selected candidate: the STAN-8 donors from 1976
+  # (bridge between the arms), ADH's first treated year 1990, the treatment
+  # date moved back to 1984 (Abadie 2021), the trade-exposed donors excluded
+  # (README §5) and the investment rate (nominal investment / nominal GDP,
+  # without the covariate gfcf_share, which would equal the outcome).
   donors_stan76 = variant_entry(
     "gfcf_total", "candidate",
-    "GFCF against the STAN-8 donors from 1976 (bridge between the arms)",
-    delta = function(a) list(donor_pool = donor_pool_stan8, start_year = 1976L),
-    on_candidate = TRUE
-  ),
+    delta = function(a) list(donor_pool = donor_pool_stan8, start_year = 1976L), on_candidate = TRUE),
   timing_1990 = variant_entry(
     both_arms, "candidate",
-    "ADH timing: first treated year 1990 (pre-period ends 1989)",
-    delta = function(a) list(treatment_year = reunification_year),
-    on_candidate = TRUE
-  ),
+    delta = function(a) list(treatment_year = reunification_year), on_candidate = TRUE),
   backdate = variant_entry(
     both_arms, "candidate",
-    paste("treatment date moved back to", backdate_year, "(Abadie 2021)"),
-    delta = function(a) list(treatment_year = backdate_year),
-    on_candidate = TRUE
-  ),
+    delta = function(a) list(treatment_year = backdate_year), on_candidate = TRUE),
   spill_trade = variant_entry(
     both_arms, "candidate",
-    paste("spillover trade rule: donors with merchandise trade with West Germany",
-          ">= 10% of donor GDP (mean 1984-1988) excluded (README §5)"),
     delta = function(a) list(excluded_donors = trade_exposed_donors(a$donor_pool)),
-    checks = "full", on_candidate = TRUE
-  ),
+    checks = "full", on_candidate = TRUE),
   rate = variant_entry(
     both_arms, "candidate",
-    "nominal investment / nominal GDP; the investment covariate (gfcf_share) dropped",
     delta = function(a) list(outcome_measure = "nominal_rate",
                              covariates = paste0(covariate_base_set, "_without_invest")),
-    checks = "full", on_candidate = TRUE
-  ),
-  # Arm-2 multiple-outcome designs (21_; Sun et al. 2025): concatenated,
-  # averaged and combined weights (combined: Sun et al. §4.5, nu by their
-  # heuristic), on the branches alone and with total real GDP as a matched series.
-  mo_concat = variant_entry(
-    "new_assets_branch", "none",
-    paste("multiple-outcome SCM, concatenated weights (Sun et al. 2025; = Tian et al. 2026",
-          "eq. 2.6), de-meaned; arm 2 the three branches, STAN-8, 1976-1988"),
-    delta = multiout_delta("concat"), checks = "full"
-  ),
-  mo_avg = variant_entry(
-    "new_assets_branch", "none",
-    "multiple-outcome SCM, averaged weights (Sun et al. 2025), de-meaned; same series",
-    delta = multiout_delta("avg"), checks = "full"
-  ),
-  mo_combined = variant_entry(
-    "new_assets_branch", "none",
-    paste("multiple-outcome SCM, combined weights (Sun et al. 2025, §4.5: argmin",
-          "nu q_avg + (1 - nu) q_cat, nu = sqrt(q_avg / q_cat) at the concatenated weights;",
-          "solved with augsynth 'avg_concat'), de-meaned; same series"),
-    delta = multiout_delta("avg_concat"), checks = "full"
-  ),
+    checks = "full", on_candidate = TRUE),
+  # Arm-2 multiple-outcome designs (21_; Sun et al. 2025): concatenated
+  # (= Tian et al. 2026, eq. 2.6), averaged and combined weights (Sun et al.
+  # §4.5, nu by their heuristic), on the three branches alone and with total
+  # real GDP as a matched series.
+  mo_concat = variant_entry("new_assets_branch", "none", multiout_delta("concat"), "full"),
+  mo_avg = variant_entry("new_assets_branch", "none", multiout_delta("avg"), "full"),
+  mo_combined = variant_entry("new_assets_branch", "none", multiout_delta("avg_concat"), "full"),
   mo_concat_plus_gdp = variant_entry(
-    "new_assets_branch", "none",
-    paste("as mo_concat plus total real GDP (index; SNA93 donors, StaLa West10) as a matched",
-          "series, concatenated, de-meaned, STAN-8, 1976-1988"),
-    delta = multiout_delta("concat", auxiliary = "real_gdp_index"), checks = "full"
-  ),
+    "new_assets_branch", "none", multiout_delta("concat", auxiliary = "real_gdp_index"), "full"),
   mo_avg_plus_gdp = variant_entry(
-    "new_assets_branch", "none",
-    "as mo_avg plus total real GDP (index) as a matched series, averaged, de-meaned",
-    delta = multiout_delta("avg", auxiliary = "real_gdp_index"), checks = "full"
-  ),
+    "new_assets_branch", "none", multiout_delta("avg", auxiliary = "real_gdp_index"), "full"),
   mo_combined_plus_gdp = variant_entry(
-    "new_assets_branch", "none",
-    paste("as mo_combined plus total real GDP (index) as a matched series, combined weights",
-          "(Sun et al.'s heuristic), de-meaned"),
-    delta = multiout_delta("avg_concat", auxiliary = "real_gdp_index"), checks = "full"
-  ),
+    "new_assets_branch", "none", multiout_delta("avg_concat", auxiliary = "real_gdp_index"), "full"),
   # The six designs without the trade-exposed donors (fit only).
-  mo_concat_spill = mo_spill_variant(multiout_delta("concat"), "mo_concat"),
-  mo_avg_spill = mo_spill_variant(multiout_delta("avg"), "mo_avg"),
-  mo_combined_spill = mo_spill_variant(multiout_delta("avg_concat"), "mo_combined"),
-  mo_concat_plus_gdp_spill = mo_spill_variant(
-    multiout_delta("concat", auxiliary = "real_gdp_index"), "mo_concat_plus_gdp"),
-  mo_avg_plus_gdp_spill = mo_spill_variant(
-    multiout_delta("avg", auxiliary = "real_gdp_index"), "mo_avg_plus_gdp"),
-  mo_combined_plus_gdp_spill = mo_spill_variant(
-    multiout_delta("avg_concat", auxiliary = "real_gdp_index"), "mo_combined_plus_gdp"),
+  mo_concat_spill = mo_spill_variant(multiout_delta("concat")),
+  mo_avg_spill = mo_spill_variant(multiout_delta("avg")),
+  mo_combined_spill = mo_spill_variant(multiout_delta("avg_concat")),
+  mo_concat_plus_gdp_spill = mo_spill_variant(multiout_delta("concat", auxiliary = "real_gdp_index")),
+  mo_avg_plus_gdp_spill = mo_spill_variant(multiout_delta("avg", auxiliary = "real_gdp_index")),
+  mo_combined_plus_gdp_spill = mo_spill_variant(multiout_delta("avg_concat", auxiliary = "real_gdp_index")),
   # The branch rates (nominal branch investment / nominal total GDP), fitted
   # jointly; the rate panel has no total GFCF (fit only).
   mo_concat_rate = variant_entry(
     "new_assets_branch", "none",
-    "as mo_concat on the investment rate (nominal investment / nominal GDP), 1976-1988",
     delta = function(a) modifyList(multiout_delta("concat")(a),
-                                   list(outcome_measure = "nominal_rate", outcomes = a$outcomes))
-  )
+                                   list(outcome_measure = "nominal_rate", outcomes = a$outcomes)))
 )
 
 # ---------------------------------------------------------------------------
@@ -720,7 +605,6 @@ variant_specification <- function(arm, variant, base = NULL) {
   spec$variant <- variant
   spec$variant_id <- variant
   spec$checks <- entry$checks
-  spec$description <- entry$description
   complete_specification(spec)
 }
 

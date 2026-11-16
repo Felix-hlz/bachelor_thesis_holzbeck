@@ -52,7 +52,7 @@ seam_comparison <- function() {
       stop("Seam comparison: ", o, " does not cover ", format_year_set(seam_window), ".", call. = FALSE)
     }
     out <- data.frame(outcome = o, year = seam_window,
-                      stala_nominal_million_eur = s[[stala_value_column[["nominal"]]]],
+                      stala_nominal_million_eur = s$value,
                       stala_block = s$source_block, vgrdl_nominal_million_eur = r$value)
     out$level_ratio_stala_vgrdl <- out$stala_nominal_million_eur / out$vgrdl_nominal_million_eur
     out$stala_index <- normalize_index(out$stala_nominal_million_eur, out$year, seam_index_window)
@@ -109,15 +109,15 @@ seam_summary <- function(comparison) {
 seam_price_check <- function() {
   real <- build_stala_series("real")
   nominal <- build_stala_series("nominal")
-  pick <- function(d, o, basis) {
+  pick <- function(d, o) {
     x <- d[d$outcome == o, ]
-    x[order(x$year), c("year", stala_value_column[[basis]])]
+    x[order(x$year), c("year", "value")]
   }
-  g_r <- pick(real, "gfcf_total", "real")
-  g_n <- pick(nominal, "gfcf_total", "nominal")
-  a_r <- pick(real, "new_assets_total", "real")
-  a_n <- pick(nominal, "new_assets_total", "nominal")
-  gdp_n <- pick(nominal, "gdp_total", "nominal")
+  g_r <- pick(real, "gfcf_total")
+  g_n <- pick(nominal, "gfcf_total")
+  a_r <- pick(real, "new_assets_total")
+  a_n <- pick(nominal, "new_assets_total")
+  gdp_n <- pick(nominal, "gdp_total")
   if (!identical(g_r$year, g_n$year) || !identical(g_r$year, a_r$year) ||
       !identical(g_r$year, a_n$year) || !identical(g_r$year, gdp_n$year)) {
     stop("Seam price check: StaLa series cover different years.", call. = FALSE)

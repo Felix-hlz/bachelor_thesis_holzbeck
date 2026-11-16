@@ -51,7 +51,7 @@ stack <- function(x) {
 #' README §4), if the placebos are not the specification's donors, or if the
 #' package's treated gap differs from the fit's.
 run_placebos <- function(fit, spec) {
-  multistart <- fit$extra$v_multistart_settings
+  multistart <- spec$v_search
   dp <- fit$extra$dataprep_main
   so <- fit$extra$synth_main
   placebos <- if (!is.null(multistart)) {
@@ -144,7 +144,7 @@ run_multiout_full <- function(spec) {
     }
     paths <- stack(runs)
     fit_rows[[o]] <- data.frame(
-      outcome = o, rmspe_pre = fit$rmspe_pre, rmspe_pre_attainable = NA_real_,
+      outcome = o, rmspe_pre = fit$rmspe_pre,
       rmspe_post = fit$rmspe_post, post_pre_ratio = fit$extra$rmspe_ratio,
       mean_post_gap = fit$extra$post_mean_gap, gap_unit = gap_unit(spec),
       mean_post_gap_pct_of_synthetic = fit$extra$post_mean_relative_gap_percent,
@@ -214,7 +214,6 @@ for (k in seq_len(nrow(targets))) {
     # 4. Path, fit, weights, V, balance ---------------------------------------------
     fit_rows[[o]] <- data.frame(
       outcome = o, rmspe_pre = fit$rmspe_pre,
-      rmspe_pre_attainable = fit$extra$outcome_path_optimum_rmspe,
       rmspe_post = fit$rmspe_post, post_pre_ratio = fit$extra$rmspe_ratio,
       mean_post_gap = fit$extra$post_mean_gap, gap_unit = gap_unit(spec),
       mean_post_gap_pct_of_synthetic = fit$extra$post_mean_relative_gap_percent,
@@ -253,9 +252,9 @@ for (k in seq_len(nrow(targets))) {
     rank <- sum(c(test$mspe_ratio_treated, test$mspe_ratios_placebos) >= test$mspe_ratio_treated)
     fit_rows[[o]]$west10_ratio_rank <- sprintf("%d of %d", rank, test$n_valid_placebos + 1L)
 
-    cat(sprintf("   %-18s pre-RMSPE %.3f (attainable %.3f) | mean post gap %.2f (%.2f%%) | ratio rank %s
+    cat(sprintf("   %-18s pre-RMSPE %.3f | mean post gap %.2f (%.2f%%) | ratio rank %s
 ",
-                o, fit$rmspe_pre, fit$extra$outcome_path_optimum_rmspe, fit$extra$post_mean_gap,
+                o, fit$rmspe_pre, fit$extra$post_mean_gap,
                 fit$extra$post_mean_relative_gap_percent, fit_rows[[o]]$west10_ratio_rank))
   }
 
