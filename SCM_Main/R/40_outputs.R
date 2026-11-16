@@ -47,8 +47,9 @@
 #      tab_weights_mo                donor weights of the eight designs
 #      fig_mo_singular_values        Sun et al.'s (2025, §4.5) low-rank
 #                                    diagnostic from 45_
-#      fig_backdate_mo, _mo_gdp, _mo_1970  backdating of the designs, one
-#                                    figure per design group
+#      fig_backdate_mo, _mo_gdp      backdating of the designs with a
+#                                    pre-period from 1976, one figure per
+#                                    design group
 # 4. The arm-1 3-block design (appendix): the ADH
 #    set (`fig_*_a1_blocks3`, the path with the headline's synthetic control
 #    as a grey reference), `tab_weights_a1_blocks3` (next to the headline's
@@ -2257,10 +2258,6 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
        "Backdating of the multiple-outcome designs: branches + real GDP",
        backdate_note(bd, mo$mo_concat_plus_gdp, paste("Arm 2, the multiple-outcome designs with total",
                                                       "real GDP as an additional matched series (columns)"))),
-    mk("fig_backdate_mo_1970", "figure", "ADH 2015 Fig. 4 with backdating (multiple outcomes)", "appendix",
-       "Backdating of the multiple-outcome designs: 1970–1988, without Austria",
-       backdate_note(bd, mo$mo_concat_1970, paste("Arm 2, the multiple-outcome designs with the 7 STAN",
-                                                  "donors other than Austria and a pre-period from 1970"))),
     mk("tab_weights_backdate_a1", "table", "extension (backdating)", "appendix",
        "Arm 1: donor weights of the backdated and the full fits",
        paste0("Fit to ", backdate_year(1970L) - 1L, ": fitted on 1970\\textendash ",
@@ -2272,10 +2269,9 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
               backdate_year(1976L) - 1L, " (Figure \\ref{fig:backdate-a2}). 0: below 0.0005.")),
     mk("tab_weights_backdate_mo", "table", "extension (backdating)", "appendix",
        "Arm 2: donor weights of the backdated and the full multiple-outcome fits",
-       paste0("One set of weights per fit, shared by every series. Fitted to ", backdate_year(1976L) - 1L,
-              ": on 1976\\textendash ", backdate_year(1976L) - 1L, " (1970\\textendash ",
-              backdate_year(1970L) - 1L, " for the 1970 designs). 0: below 0.0005; --: Austria is not ",
-              "a donor of the 1970 designs.")),
+       paste0("Designs with a pre-period from 1976. One set of weights per fit, shared by every series. ",
+              "Fitted to ", backdate_year(1976L) - 1L, ": on 1976\\textendash ", backdate_year(1976L) - 1L,
+              ". 0: below 0.0005.")),
     mk("tab_backdate", "table", "extension (backdating)", "appendix",
        "Backdating: fit, placebo window and comparison with the full fit",
        paste0("Log points. Pre-RMSPE: over each fit's own pre-period (fitted to ",
@@ -2286,8 +2282,8 @@ catalogue_entries <- function(h1, h2, rate1, mo, b3, bd, sp) {
               "1989\\textendash 2002.")),
     mk("tab_backdate_mo", "table", "extension (backdating)", "appendix",
        "Backdating of the multiple-outcome designs: fit, placebo window and comparison with the full fit",
-       paste0("As Table \\ref{tab:backdate}, for the eight multiple-outcome designs (pre-RMSPE of the ",
-              "de-meaned fit).")),
+       paste0("As Table \\ref{tab:backdate}, for the six multiple-outcome designs with a pre-period from ",
+              "1976 (pre-RMSPE of the de-meaned fit).")),
     # The 3-block design (appendix).
     mk("fig_path_a1_blocks3", "figure", "ADH 2015 Fig. 2 (3-block design)", "appendix",
        a1_text("3-block design: real gross fixed capital formation, West10 and synthetic West10",
@@ -2518,17 +2514,17 @@ if (sys.nframe() == 0L) {
   }
   tab_weights_mo(mo)
   save_figure(fig_mo_singular_values(), "fig_mo_singular_values", 6.5)
-  # Backdating of the multiple-outcome designs, one figure per design group,
-  # and the backdating tables.
-  for (g in seq_along(mo_groups)) {
-    save_figure(fig_backdate_designs(bd, mo_groups[[g]]), c("fig_backdate_mo", "fig_backdate_mo_gdp",
-                                                          "fig_backdate_mo_1970")[g], 17)
+  # Backdating of the multiple-outcome designs with a pre-period from 1976,
+  # one figure per design group, and the backdating tables.
+  mo_bd_groups <- mo_groups[1:2]
+  for (g in seq_along(mo_bd_groups)) {
+    save_figure(fig_backdate_designs(bd, mo_bd_groups[[g]]), c("fig_backdate_mo", "fig_backdate_mo_gdp")[g], 17)
   }
   tab_weights_backdate_a1(bd)
   tab_weights_backdate_rows(bd, "tab_weights_backdate_a2",
                             stats::setNames(lapply(h2$spec$outcomes, function(o) c("full_path", o)),
                                             series_label[h2$spec$outcomes]))
-  mo_all <- unlist(mo_groups, use.names = FALSE)
+  mo_all <- unlist(mo_bd_groups, use.names = FALSE)
   tab_weights_backdate_rows(bd, "tab_weights_backdate_mo",
                             stats::setNames(lapply(mo_all, function(v) c(v, "new_assets_total")),
                                             mo_design_label(mo_all)))

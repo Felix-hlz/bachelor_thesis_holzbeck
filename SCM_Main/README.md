@@ -2340,6 +2340,14 @@ used the SD over all units, which moves weights by at most 0.012 (arm 1
   - **Kept in `40_` (19):** external package output (augsynth negative weights, Synth V weights); results the text assumes (selected design `full_path`, complement `blocks3`); hand-typed lists or notes against other scripts' outputs (seam series, singular-value designs, overview design groups, shorter window of the earlier vintage, MO run order, backdate rows present, schooling years); cross-script files without a specification check (backdate outputs vs the headline, concept drift vs 14_ incl. its years, robustness table vs the permutation test and fit.csv, the backdate year). Elsewhere `01_` `selected_variants()`'s candidate check and `21_`'s same-matching-years condition stay.
   - **Checks [verified, 2026-11-15]:** all 24 scripts parse; the same steps as in the second pass rerun in both vintages, exit 0; every CSV, table, catalogue, RDS and PNG identical to a snapshot taken before; the 65 regenerated figure PDFs differed only by creation date and were restored. The pre-1989 holdout fit is unchanged. Estimated effect: a few seconds per vintage; no output file added, changed or removed.
 
+
+### Backdating figure of the 1970 multiple-outcome designs dropped (2026-11-16)
+
+- **User decision:** "only delete fig_backdate_mo_1970 and its corresponding table for now". The other candidates discussed the same day (`fig_backdate_mo_gdp`, `fig_arm2_estimators_gaps_all`) stay.
+- **Change in `R/40_outputs.R`:** `fig_backdate_mo_1970` is no longer written; `tab_backdate_mo` and `tab_weights_backdate_mo` cover only the six designs with a pre-period from 1976 (the 1970 designs had no table of their own, so their rows were removed); catalogue entry and the two table notes updated. The 1970 designs are still estimated, backdated by `48_` and reported in `tab_arm2_estimators_all`, `tab_arm2_fit`, `tab_weights_mo` and `fig_arm2_estimators_gaps_all`.
+- **Old files:** `fig_backdate_mo_1970.{pdf,png}` of both runs moved with `git mv` to `Archive/output_trim_2026-11-16/` (README there); nothing deleted.
+- **Checks [verified, 2026-11-16]:** `40_` in both vintages, exit 0 (StaLa 32 figures / 22 tables, Revision 2005 31 / 23). Against a snapshot taken before: every PNG identical; the two tables equal the old tables without the 1970 rows; only these tables, the catalogue and `session_info.txt` changed. The 63 regenerated figure PDFs differed only in their creation date (decompressed comparison) and were restored from git. `catalogue.pdf` recompiled: 0 errors; StaLa 58 pages, Revision 2005 57 pages with the 6 overfull boxes of `tab_balance_a2` as before. No estimation ran; the pre-1989 holdout fit is unchanged.
+
 ---
 
 ## 5. Donor exclusion rules
