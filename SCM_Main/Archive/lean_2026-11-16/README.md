@@ -1,0 +1,26 @@
+# Archive: lean project (2026-11-16)
+
+Files retired when SCM_Main was reduced to what the thesis reports (user
+decisions of 2026-11-16; `SCM_Main/README.md` §4, "Lean project"; root
+`project_context.md`, change log 2026-11-16). Nothing here is read by the
+pipeline. The files were moved with `git mv`; none was deleted.
+
+| Path | What it was | Why retired |
+|---|---|---|
+| `R/15_shock_countries.R` | IMF systemic-banking-crisis screen of the donors (Laeven and Valencia 2026) | The thesis cites the database directly; Japan is the only ADH donor affected in the post-period |
+| `Data/Prepared/shock_countries.csv`, `imf_crises_in_window.csv`, `vintage_rev2005/{shock_countries,imf_crises_in_window,shock_window}.csv` | Outputs of `15_` | As above |
+| `R/44_spill_trade_holdout.R`, `Output/[vintage_rev2005/]diagnostics/holdout_spill_trade/` | Pre-treatment holdout of `spill_trade` against the headline | The arm-2 `spill_trade` holdout used in `tab_arm2_spill` is now a run of `42_mo_holdout.R` |
+| `Data/Prepared/trade_exposure_wdeu_yearly.csv` | Yearly trade shares of `16_` | `16_` now writes only the per-donor table; the shares are unchanged |
+| `Data/Prepared/[vintage_rev2005/]new_assets_branch_*_from1970*.rds` | Panels of the 1970 multiple-outcome designs | `mo_concat_1970` and `mo_avg_1970` removed |
+| `Data/Prepared/gfcf_total_index_1976-1978.rds`, `new_assets_branch_index_1976-1978.rds` | Level-scale index panels | The level scale is no longer an option; every run uses the log index |
+| `Output/[vintage_rev2005/]new_assets_branch/{mo_concat_1970,mo_avg_1970}/` | Full runs of the 1970 multiple-outcome designs | Designs removed |
+| `Output/diagnostics/seam/seam_level_shift_1990_1991.csv` | Reporting table of `14_` (1990/91 growth rates and level shift per series) | Duplicated `seam_summary.csv`, which keeps these columns |
+| `Output/[vintage_rev2005/]thesis/catalogue.{csv,tex,pdf}` | Preview catalogue of `40_` with suggested captions and notes for every item | Catalogue code removed; captions and notes are written in `Thesis/main.tex`. The suggested texts remain here for reference |
+
+Removed from the code without a file to archive (the earlier code is in the
+Git history before this change): the arm-1 design `mo_concat_gdp` and
+`mo_concat_noaut` (fit-only rows of the robustness table), the registry
+fields `section`, `status` and `note`, unused statuses, `anticipation_years`,
+the `<arm>:<variant>_on_<candidate>` targets, `run_robustness.R`'s
+`<arm>:<candidate>` and `only=` arguments, the level index scale, the script
+modes of `20_` and `21_`, and the `panel_info` attribute of the panels.

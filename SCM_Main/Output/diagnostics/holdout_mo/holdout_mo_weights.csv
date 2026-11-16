@@ -1,68 +1,4 @@
 "arm","run","role","estimator","outcome_measure","combine_method","donors","outcome","sample","unit","weight"
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","AUS",0.229023117443512
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","AUT",0.000000026458217635107
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","BEL",0.0000000256428648431644
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","DNK",0.000000209371634795262
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","FRA",0.0000000181603452091876
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","GRC",0.137316521135762
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","ITA",0.0000000628756757497925
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","JPN",0.0000000207268355253109
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","NLD",0.371649668846249
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","NZL",0.00000000297518858496975
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","NOR",0.00000000590937314064265
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","PRT",0.0000000159048480405139
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","ESP",0.00000000566119345763194
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","CHE",0.262010185631721
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","GBR",0.0000000247114138824869
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","training","USA",0.0000000885451337313954
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","AUS",0.00000000241029545908629
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","AUT",0.0000000555903195460297
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","BEL",0.00000441273161237731
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","DNK",0.0000000133586337723288
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","FRA",0.000000140906114594719
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","GRC",0.309508236587276
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","ITA",0.213229220336527
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","JPN",0.0000000163899536289468
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","NLD",0.189618550474519
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","NZL",0.0000000175020501175202
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","NOR",0.0000000244970585689669
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","PRT",0.000000409154571549315
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","ESP",0.0000000254213803690978
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","CHE",0.287638832949684
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","GBR",0.0000000307565445738967
-"gfcf_total","full_path","headline (single outcome)","synth","volume_index",,16,"gfcf_total","refit","USA",0.0000000109326067727131
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","AUS",0.238415169891343
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","AUT",-0.000000007094239492082
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","BEL",-0.00000000530130067396072
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","DNK",-0.00000000355287318511657
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","FRA",-0.00000000692175264270604
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","GRC",0.147346609004504
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","ITA",-0.00000000438124220563915
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","JPN",-0.00000000553235325580124
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","NLD",0.399549905815879
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","NZL",-0.000000014947915681724
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","NOR",-0.0000000121688373695428
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","PRT",-0.00000000533407934422244
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","ESP",-0.0000000114971887377833
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","CHE",0.214688398522408
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","GBR",-0.00000000354645400396305
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","training","USA",-0.00000000295070764108206
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","AUS",0.0000000000175382494535937
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","AUT",-0.0000000000405050109471505
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","BEL",0.0128286118955403
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","DNK",-0.000000000119496960534187
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","FRA",-0.0000000000187925493322867
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","GRC",0.307059836647451
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","ITA",0.200435873652395
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","JPN",-0.0000000000191602326613563
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","NLD",0.205890097613989
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","NZL",-0.000000000204024409544455
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","NOR",-0.000000000106709467249326
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","PRT",0.000000000061336664624112
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","ESP",-0.0000000000958858038081772
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","CHE",0.273785580835292
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","GBR",-0.0000000000644759639554676
-"gfcf_total","mo_concat_gdp","multiple outcomes","multiout","volume_index","concat",16,"gfcf_total","refit","USA",-0.0000000000544522644549477
 "new_assets_branch","full_path","headline (single outcome)","synth","volume_index",,8,"new_assets_total","training","AUS",0.00000000965842865381315
 "new_assets_branch","full_path","headline (single outcome)","synth","volume_index",,8,"new_assets_total","training","AUT",0.000000152673761218161
 "new_assets_branch","full_path","headline (single outcome)","synth","volume_index",,8,"new_assets_total","training","BEL",0.186627244492686
@@ -127,6 +63,46 @@
 "new_assets_branch","full_path","headline (single outcome)","synth","volume_index",,8,"services","refit","NOR",0.0609538154511069
 "new_assets_branch","full_path","headline (single outcome)","synth","volume_index",,8,"services","refit","ESP",0.0000000172536764614122
 "new_assets_branch","full_path","headline (single outcome)","synth","volume_index",,8,"services","refit","USA",0.000000451017318271654
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"new_assets_total","training","AUS",0.00000000402392878169289
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"new_assets_total","training","ITA",0.394869492970647
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"new_assets_total","training","NOR",0.0000000210285624915548
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"new_assets_total","training","ESP",0.21193821030879
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"new_assets_total","training","USA",0.393192271668044
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"new_assets_total","refit","AUS",0.000000000724529767708537
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"new_assets_total","refit","ITA",0.561081148754042
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"new_assets_total","refit","NOR",0.320173506891836
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"new_assets_total","refit","ESP",0.118745335830425
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"new_assets_total","refit","USA",0.00000000779913310686049
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"agriculture","training","AUS",0.25815524097208
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"agriculture","training","ITA",0.406960633089516
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"agriculture","training","NOR",0.100293676010302
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"agriculture","training","ESP",0.0000000261542839001548
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"agriculture","training","USA",0.23459042377232
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"agriculture","refit","AUS",0.21829933080316
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"agriculture","refit","ITA",0.33448822997812
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"agriculture","refit","NOR",0.168503142257631
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"agriculture","refit","ESP",0.000000125741285622627
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"agriculture","refit","USA",0.278709171219804
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"producing_industry","training","AUS",0.0314205020420995
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"producing_industry","training","ITA",0.798562127219561
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"producing_industry","training","NOR",0.170016153433424
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"producing_industry","training","ESP",0.000000952423960466804
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"producing_industry","training","USA",0.000000264880954996692
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"producing_industry","refit","AUS",0.0303418739221123
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"producing_industry","refit","ITA",0.697911858843529
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"producing_industry","refit","NOR",0.178940296569798
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"producing_industry","refit","ESP",0.0407243598217769
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"producing_industry","refit","USA",0.0520816108427996
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"services","training","AUS",0.422034735552056
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"services","training","ITA",0.0650242494728167
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"services","training","NOR",0.00000000175433243623173
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"services","training","ESP",0.2327633559127
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"services","training","USA",0.280177657308082
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"services","refit","AUS",0.0000000204334033761572
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"services","refit","ITA",0.48008287257989
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"services","refit","NOR",0.452190479524337
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"services","refit","ESP",0.0677264132540455
+"new_assets_branch","spill_trade","headline without the trade-exposed donors","synth","volume_index",,5,"services","refit","USA",0.000000214208230655546
 "new_assets_branch","mo_concat","multiple outcomes","multiout","volume_index","concat",8,"new_assets_total","training","AUS",0.0711393517208785
 "new_assets_branch","mo_concat","multiple outcomes","multiout","volume_index","concat",8,"new_assets_total","training","AUT",-0.00000000182045548355944
 "new_assets_branch","mo_concat","multiple outcomes","multiout","volume_index","concat",8,"new_assets_total","training","BEL",0.169775773351969
@@ -907,216 +883,6 @@
 "new_assets_branch","mo_combined_plus_gdp_spill","multiple outcomes","multiout","volume_index","avg_concat",5,"total_gfcf","refit","NOR",0.154431712527538
 "new_assets_branch","mo_combined_plus_gdp_spill","multiple outcomes","multiout","volume_index","avg_concat",5,"total_gfcf","refit","ESP",0.262997604308331
 "new_assets_branch","mo_combined_plus_gdp_spill","multiple outcomes","multiout","volume_index","avg_concat",5,"total_gfcf","refit","USA",0.47305516190089
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","training","AUS",0.17959638213153
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","training","BEL",-0.000000000049648205363095
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","training","ITA",0.194035995332127
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","training","NLD",0.626367623213192
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","training","NOR",-0.000000000330090184664799
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","training","ESP",0.0000000000454487325278811
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","training","USA",-0.00000000034246361389017
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","refit","AUS",0.0000000000635463224097755
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","refit","BEL",0.0757239347668759
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","refit","ITA",0.153262128895055
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","refit","NLD",0.575017178453971
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","refit","NOR",-0.000000000132786887844353
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","refit","ESP",0.0797105280257144
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","refit","USA",0.116286229927634
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"agriculture","training","AUS",0.17959638213153
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"agriculture","training","BEL",-0.000000000049648205363095
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"agriculture","training","ITA",0.194035995332127
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"agriculture","training","NLD",0.626367623213192
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"agriculture","training","NOR",-0.000000000330090184664799
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"agriculture","training","ESP",0.0000000000454487325278811
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"agriculture","training","USA",-0.00000000034246361389017
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"agriculture","refit","AUS",0.0000000000635463224097755
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"agriculture","refit","BEL",0.0757239347668759
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"agriculture","refit","ITA",0.153262128895055
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"agriculture","refit","NLD",0.575017178453971
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"agriculture","refit","NOR",-0.000000000132786887844353
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"agriculture","refit","ESP",0.0797105280257144
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"agriculture","refit","USA",0.116286229927634
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","training","AUS",0.17959638213153
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","training","BEL",-0.000000000049648205363095
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","training","ITA",0.194035995332127
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","training","NLD",0.626367623213192
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","training","NOR",-0.000000000330090184664799
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","training","ESP",0.0000000000454487325278811
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","training","USA",-0.00000000034246361389017
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","refit","AUS",0.0000000000635463224097755
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","refit","BEL",0.0757239347668759
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","refit","ITA",0.153262128895055
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","refit","NLD",0.575017178453971
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","refit","NOR",-0.000000000132786887844353
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","refit","ESP",0.0797105280257144
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","refit","USA",0.116286229927634
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"services","training","AUS",0.17959638213153
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"services","training","BEL",-0.000000000049648205363095
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"services","training","ITA",0.194035995332127
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"services","training","NLD",0.626367623213192
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"services","training","NOR",-0.000000000330090184664799
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"services","training","ESP",0.0000000000454487325278811
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"services","training","USA",-0.00000000034246361389017
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"services","refit","AUS",0.0000000000635463224097755
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"services","refit","BEL",0.0757239347668759
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"services","refit","ITA",0.153262128895055
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"services","refit","NLD",0.575017178453971
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"services","refit","NOR",-0.000000000132786887844353
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"services","refit","ESP",0.0797105280257144
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"services","refit","USA",0.116286229927634
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","training","AUS",0.17959638213153
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","training","BEL",-0.000000000049648205363095
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","training","ITA",0.194035995332127
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","training","NLD",0.626367623213192
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","training","NOR",-0.000000000330090184664799
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","training","ESP",0.0000000000454487325278811
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","training","USA",-0.00000000034246361389017
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","refit","AUS",0.0000000000635463224097755
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","refit","BEL",0.0757239347668759
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","refit","ITA",0.153262128895055
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","refit","NLD",0.575017178453971
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","refit","NOR",-0.000000000132786887844353
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","refit","ESP",0.0797105280257144
-"new_assets_branch","mo_concat_1970","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","refit","USA",0.116286229927634
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"new_assets_total","training","AUS",0.297892856434163
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"new_assets_total","training","BEL",-0.000000000240734644466921
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"new_assets_total","training","ITA",-0.000000000153836899071668
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"new_assets_total","training","NLD",0.702107144896898
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"new_assets_total","training","NOR",-0.000000000381981290058498
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"new_assets_total","training","ESP",-0.00000000028729211294328
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"new_assets_total","training","USA",-0.00000000026700579498057
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"new_assets_total","refit","AUS",-0.0000000000573928992406728
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"new_assets_total","refit","BEL",0.0000000000093770387078058
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"new_assets_total","refit","ITA",-0.0000000000308462079758186
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"new_assets_total","refit","NLD",0.673630691650038
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"new_assets_total","refit","NOR",-0.0000000000237906953198271
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"new_assets_total","refit","ESP",0.0466904303152328
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"new_assets_total","refit","USA",0.279678878137397
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"agriculture","training","AUS",0.297892856434163
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"agriculture","training","BEL",-0.000000000240734644466921
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"agriculture","training","ITA",-0.000000000153836899071668
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"agriculture","training","NLD",0.702107144896898
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"agriculture","training","NOR",-0.000000000381981290058498
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"agriculture","training","ESP",-0.00000000028729211294328
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"agriculture","training","USA",-0.00000000026700579498057
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"agriculture","refit","AUS",-0.0000000000573928992406728
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"agriculture","refit","BEL",0.0000000000093770387078058
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"agriculture","refit","ITA",-0.0000000000308462079758186
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"agriculture","refit","NLD",0.673630691650038
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"agriculture","refit","NOR",-0.0000000000237906953198271
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"agriculture","refit","ESP",0.0466904303152328
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"agriculture","refit","USA",0.279678878137397
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"producing_industry","training","AUS",0.297892856434163
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"producing_industry","training","BEL",-0.000000000240734644466921
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"producing_industry","training","ITA",-0.000000000153836899071668
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"producing_industry","training","NLD",0.702107144896898
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"producing_industry","training","NOR",-0.000000000381981290058498
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"producing_industry","training","ESP",-0.00000000028729211294328
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"producing_industry","training","USA",-0.00000000026700579498057
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"producing_industry","refit","AUS",-0.0000000000573928992406728
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"producing_industry","refit","BEL",0.0000000000093770387078058
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"producing_industry","refit","ITA",-0.0000000000308462079758186
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"producing_industry","refit","NLD",0.673630691650038
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"producing_industry","refit","NOR",-0.0000000000237906953198271
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"producing_industry","refit","ESP",0.0466904303152328
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"producing_industry","refit","USA",0.279678878137397
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"services","training","AUS",0.297892856434163
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"services","training","BEL",-0.000000000240734644466921
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"services","training","ITA",-0.000000000153836899071668
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"services","training","NLD",0.702107144896898
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"services","training","NOR",-0.000000000381981290058498
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"services","training","ESP",-0.00000000028729211294328
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"services","training","USA",-0.00000000026700579498057
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"services","refit","AUS",-0.0000000000573928992406728
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"services","refit","BEL",0.0000000000093770387078058
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"services","refit","ITA",-0.0000000000308462079758186
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"services","refit","NLD",0.673630691650038
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"services","refit","NOR",-0.0000000000237906953198271
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"services","refit","ESP",0.0466904303152328
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"services","refit","USA",0.279678878137397
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"total_gfcf","training","AUS",0.297892856434163
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"total_gfcf","training","BEL",-0.000000000240734644466921
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"total_gfcf","training","ITA",-0.000000000153836899071668
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"total_gfcf","training","NLD",0.702107144896898
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"total_gfcf","training","NOR",-0.000000000381981290058498
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"total_gfcf","training","ESP",-0.00000000028729211294328
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"total_gfcf","training","USA",-0.00000000026700579498057
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"total_gfcf","refit","AUS",-0.0000000000573928992406728
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"total_gfcf","refit","BEL",0.0000000000093770387078058
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"total_gfcf","refit","ITA",-0.0000000000308462079758186
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"total_gfcf","refit","NLD",0.673630691650038
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"total_gfcf","refit","NOR",-0.0000000000237906953198271
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"total_gfcf","refit","ESP",0.0466904303152328
-"new_assets_branch","mo_avg_1970","multiple outcomes","multiout","volume_index","avg",7,"total_gfcf","refit","USA",0.279678878137397
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","training","AUS",0.0695497292692997
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","training","BEL",0.171447004204244
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","training","ITA",0.410185670575789
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","training","NLD",0.24430822037327
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","training","NOR",-0.000000000555520521946148
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","training","ESP",-0.000000000490050313279776
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","training","USA",0.104509376623113
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","refit","AUS",-0.0000000000141696801825875
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","refit","BEL",0.298499824044038
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","refit","ITA",0.340916648749694
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","refit","NLD",-0.00000000000272830471624022
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","refit","NOR",0.114802567373966
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","refit","ESP",0.0424416344504825
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"new_assets_total","refit","USA",0.203339325398721
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"agriculture","training","AUS",0.0695497292692997
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"agriculture","training","BEL",0.171447004204244
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"agriculture","training","ITA",0.410185670575789
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"agriculture","training","NLD",0.24430822037327
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"agriculture","training","NOR",-0.000000000555520521946148
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"agriculture","training","ESP",-0.000000000490050313279776
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"agriculture","training","USA",0.104509376623113
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"agriculture","refit","AUS",-0.0000000000141696801825875
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"agriculture","refit","BEL",0.298499824044038
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"agriculture","refit","ITA",0.340916648749694
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"agriculture","refit","NLD",-0.00000000000272830471624022
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"agriculture","refit","NOR",0.114802567373966
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"agriculture","refit","ESP",0.0424416344504825
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"agriculture","refit","USA",0.203339325398721
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","training","AUS",0.0695497292692997
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","training","BEL",0.171447004204244
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","training","ITA",0.410185670575789
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","training","NLD",0.24430822037327
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","training","NOR",-0.000000000555520521946148
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","training","ESP",-0.000000000490050313279776
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","training","USA",0.104509376623113
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","refit","AUS",-0.0000000000141696801825875
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","refit","BEL",0.298499824044038
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","refit","ITA",0.340916648749694
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","refit","NLD",-0.00000000000272830471624022
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","refit","NOR",0.114802567373966
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","refit","ESP",0.0424416344504825
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"producing_industry","refit","USA",0.203339325398721
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"services","training","AUS",0.0695497292692997
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"services","training","BEL",0.171447004204244
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"services","training","ITA",0.410185670575789
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"services","training","NLD",0.24430822037327
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"services","training","NOR",-0.000000000555520521946148
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"services","training","ESP",-0.000000000490050313279776
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"services","training","USA",0.104509376623113
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"services","refit","AUS",-0.0000000000141696801825875
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"services","refit","BEL",0.298499824044038
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"services","refit","ITA",0.340916648749694
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"services","refit","NLD",-0.00000000000272830471624022
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"services","refit","NOR",0.114802567373966
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"services","refit","ESP",0.0424416344504825
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"services","refit","USA",0.203339325398721
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","training","AUS",0.0695497292692997
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","training","BEL",0.171447004204244
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","training","ITA",0.410185670575789
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","training","NLD",0.24430822037327
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","training","NOR",-0.000000000555520521946148
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","training","ESP",-0.000000000490050313279776
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","training","USA",0.104509376623113
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","refit","AUS",-0.0000000000141696801825875
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","refit","BEL",0.298499824044038
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","refit","ITA",0.340916648749694
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","refit","NLD",-0.00000000000272830471624022
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","refit","NOR",0.114802567373966
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","refit","ESP",0.0424416344504825
-"new_assets_branch","mo_concat_noaut","multiple outcomes","multiout","volume_index","concat",7,"total_gfcf","refit","USA",0.203339325398721
 "new_assets_branch","mo_concat_rate","multiple outcomes","multiout","nominal_rate","concat",8,"new_assets_total","training","AUS",-0.000000000215863689987043
 "new_assets_branch","mo_concat_rate","multiple outcomes","multiout","nominal_rate","concat",8,"new_assets_total","training","AUT",-0.000000000730554879107742
 "new_assets_branch","mo_concat_rate","multiple outcomes","multiout","nominal_rate","concat",8,"new_assets_total","training","BEL",-0.00000000100784719277241

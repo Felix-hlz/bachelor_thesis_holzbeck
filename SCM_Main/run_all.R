@@ -1,38 +1,21 @@
-# The whole analysis in one command (README, "Run order").
-#
-# Runs every step of the pipeline in order, for one data vintage or for both,
-# stops at the first step that fails, and records the time of every step.
+# The whole analysis in one command (README, "Run order"): every step in
+# order, for one vintage or both, stopping at the first failure and recording
+# the time of each step (Output/[vintage_rev2005/]run_all_times.csv).
 #   Rscript SCM_Main/run_all.R            # both vintages: StaLa, then Revision 2005
-#   Rscript SCM_Main/run_all.R stala      # the StaLa delivery only (code default)
 #   Rscript SCM_Main/run_all.R rev2005    # VGRdL Revision 2005 only (thesis main run)
-#   Rscript SCM_Main/run_all.R --from-prepared [stala|rev2005]
-#                                         # without the raw data
-# --from-prepared skips the steps that read Data/Raw or Data/External (15_, 16_,
-# 18_, 13_ and the seam diagnosis 14_) and starts from the prepared files
-# tracked in Data/Prepared; 40_ then reads the saved outputs of 14_ in Output/.
+#   Rscript SCM_Main/run_all.R --from-prepared [stala|rev2005]   # without the raw data
+# --from-prepared skips the steps that read Data/Raw or Data/External (16_,
+# 18_, 13_, 14_) and starts from the prepared files in Data/Prepared.
 # The Revision-2005 run needs the StaLa run first: it shares the trade shares
-# and interest rates prepared by 16_ and 18_, and its overview figure shows
-# the StaLa fits of arm 1 (40_).
+# and interest rates of 16_ and 18_, and its overview figure shows the StaLa
+# arm-1 fits.
 #
-# What runs (per vintage):
-#   data        15_ shock countries, 16_ trade exposure and 18_ bond yields
-#               (StaLa call only; shared inputs), 13_ panels
-#   selection   35_: the headline of each arm by the pre-treatment holdout;
-#               its runner-up is the arm-1 complement
-#   full runs   run_headline.R and 30_ for the headline (`selected`), its
-#               spillover check and rate (`spill_trade`, `rate`), the
-#               complement, and the eight arm-2 multiple-outcome designs
-#   checks      14_ seam diagnosis (StaLa only), 41_ conformal inference,
-#               42_, 44_, 45_ holdouts and multiple-outcome diagnostics,
-#               run_robustness.R, 48_ backdated fits
-#   outputs     40_ figures and tables for the thesis
-# No variant is run on a design that the selection did not pick; the
-# complement gets its own full run only.
-#
-# Parallel placebos of the V-search designs: environment variable SCM_WORKERS
-# (00_ `parallel_lapply()`, default 6).
-# Times: Output/run_all_times.csv (StaLa) and
-# Output/vintage_rev2005/run_all_times.csv, one row per step.
+# Steps per vintage: data (16_, 18_ with StaLa only; 13_), estimator selection
+# (35_), full runs with placebos (run_headline.R and 30_: the selected design,
+# `spill_trade`, `rate`, the arm-1 complement and the six arm-2
+# multiple-outcome designs), checks (14_ with StaLa only, 41_, 42_, 45_,
+# run_robustness.R, 48_) and the thesis outputs (40_). SCM_WORKERS sets the
+# number of parallel R processes for the V-search placebos (default 6).
 
 # +-1 SD band of the pre-treatment gap in the path figures of 40_ (Born et
 # al. 2019); set to FALSE to draw the figures without it.
@@ -48,13 +31,12 @@ if (length(args) > 1L || !all(vintages %in% c("stala", "rev2005"))) {
 }
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 scm_main <- dirname(normalizePath(script))
-# Every step is called from the repository root, as its header documents.
+# Every step is called from the repository root.
 setwd(dirname(scm_main))
 rscript <- file.path(R.home("bin"), "Rscript")
 
 multiple_outcome <- c("mo_concat", "mo_avg", "mo_combined",
-                      "mo_concat_plus_gdp", "mo_avg_plus_gdp", "mo_combined_plus_gdp",
-                      "mo_concat_1970", "mo_avg_1970")
+                      "mo_concat_plus_gdp", "mo_avg_plus_gdp", "mo_combined_plus_gdp")
 full_runs <- c("selected", "spill_trade", "rate", "complement", multiple_outcome)
 
 #' The steps of one vintage: script (relative to SCM_Main) and its arguments
@@ -62,7 +44,6 @@ steps_of <- function(vintage) {
   stala <- vintage == "stala"
   raw <- !from_prepared
   Filter(Negate(is.null), list(
-    if (raw) list("R/15_shock_countries.R"),
     if (raw && stala) list("R/16_trade_exposure.R"),
     if (raw && stala) list("R/18_prepare_bond_yields.R"),
     if (raw) list("R/13_build_panel.R"),
@@ -72,7 +53,6 @@ steps_of <- function(vintage) {
     if (raw && stala) list("R/14_seam_diagnosis.R"),
     list("R/41_conformal_cwz.R"),
     list("R/42_mo_holdout.R"),
-    list("R/44_spill_trade_holdout.R"),
     list("R/45_mo_diagnostics.R"),
     list("run_robustness.R"),
     list("R/48_backdate.R"),

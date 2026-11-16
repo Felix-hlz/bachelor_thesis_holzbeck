@@ -1,6 +1,4 @@
 "arm","variant","series","share_common_component"
-"gfcf_total","mo_concat_gdp","gfcf_total",0.509128778075299
-"gfcf_total","mo_concat_gdp","real_gdp_index",0.907057137097892
 "new_assets_branch","mo_concat","agriculture",0.215310612304847
 "new_assets_branch","mo_concat","producing_industry",0.37819703627148
 "new_assets_branch","mo_concat","services",0.414767221405769
@@ -15,12 +13,6 @@
 "new_assets_branch","mo_concat_plus_gdp_spill","producing_industry",0.325174552949548
 "new_assets_branch","mo_concat_plus_gdp_spill","services",0.52440488081575
 "new_assets_branch","mo_concat_plus_gdp_spill","real_gdp_index",0.935040542017777
-"new_assets_branch","mo_concat_1970","agriculture",0.255134680566011
-"new_assets_branch","mo_concat_1970","producing_industry",0.331170738914142
-"new_assets_branch","mo_concat_1970","services",0.494670393262217
-"new_assets_branch","mo_concat_noaut","agriculture",0.213309162379863
-"new_assets_branch","mo_concat_noaut","producing_industry",0.407349386773488
-"new_assets_branch","mo_concat_noaut","services",0.390790707486397
 "new_assets_branch","mo_concat_rate","agriculture",0.555238314821768
 "new_assets_branch","mo_concat_rate","producing_industry",0.212713311837492
 "new_assets_branch","mo_concat_rate","services",0.252149601433063

@@ -1,66 +1,21 @@
-# Estimator selection by a pre-treatment holdout (README §2).
+# Estimator selection by a pre-treatment holdout (README §2.0): the
+# "second-order" SCM estimator of Kaul, Klößner, Pfeifer and Schieler (2022,
+# §6). Each candidate (01_ `selection_candidates`: arm 1 `full_path` and
+# `blocks1`-`blocks3`, arm 2 `full_path` and `blocks1`) is fitted with the
+# first treated year moved to 1984 (`training_specification()`), so every
+# window ends in 1983, and predicts West10's own outcome over 1984-1988 (arm
+# 2: the total). The smallest validation RMSPE wins; candidates within 1% are
+# tied, and the tie goes to direct weights, then to the first listed. Every
+# candidate is refitted on the whole pre-period; the selected one is the
+# headline, the runner-up the arm-1 complement. The validation years were also
+# used in model development, so this is selection evidence, not an untouched
+# test.
 #
-# The "second-order" SCM estimator of Kaul, Klößner, Pfeifer and Schieler
-# (2022, §6): fit every candidate on the early pre-treatment years, predict
-# the late ones, select the candidate with the smallest prediction error and
-# refit it on the whole pre-period. Complete specifications are compared and
-# the selected one is refitted, so no V is carried from one fit to another
-# (unlike ADH 2015's cross-validation; Klößner et al. 2018).
-#
-# Design (01_specifications.R: `selection_candidates`, `selection_cutoff`,
-# `selection_outcome`):
-#   - candidates: arm 1 `full_path` (full outcome path, direct weights),
-#     `blocks1`-`blocks3` (the 1-3 most recent five-year outcome averages plus
-#     the covariates, one-stage V: multiple starts and, separately, genoud,
-#     the better V kept; 20_ `multistart_synth()`); arm 2
-#     `full_path` and `blocks1` (a second training block would be 1976-1978,
-#     the normalization base, constant 100);
-#   - training: the candidate's specification with the first treated year
-#     moved to 1984 (`complete_specification()`), so every window ends in
-#     1983: fit 1970-1983 / 1976-1983, outcome blocks counted back from 1983
-#     (1979-1983, 1974-1978, 1970-1973), covariates averaged over the last 8 /
-#     6 years (1976-1983 / 1978-1983; including the real long-term rate and
-#     real GDP growth), schooling 1975/1980. The
-#     normalization base 1976-1978 lies inside every training window, so no
-#     validation year enters any unit's scale;
-#   - validation: 1984-1988, West10's own pre-treatment outcomes. Criterion:
-#     RMSPE over these five years. Candidates within `selection_tie_tolerance`
-#     (relative) of the smallest are tied; the tie goes to a candidate with
-#     direct weights (no V search, W unique), then to the first listed
-#     (README §2.0);
-#   - arm 2 selects on the total (`new_assets_total`); the selected estimator
-#     is applied to the three branches in run_headline.R;
-#   - refit: every candidate on the whole pre-period (1970-1988 / 1976-1988),
-#     reported for comparison; the selected one is the headline.
-# The validation years 1985-1988 were already used in model development, so
-# this is selection evidence, not an untouched test.
-# The selected candidate's validation RMSPE is the minimum over candidates and
-# not an independent assessment of it.
-#
-# Outputs (Output/selection/, 01_specifications.R `output_rel()`):
-#   selection_table.csv     one row per arm and candidate: windows, training,
-#                           validation and refit fit, post gap, donors,
-#                           `tied_with_best`, `selected`, `tie_break`
-#   selection.csv           one row per arm: the selected candidate (read by
-#                           run_headline.R and 30_inference.R) and the
-#                           runner-up
-#   selection_balance.csv   covariate balance (treated, synthetic, population-
-#                           weighted donor mean) of every training and refit
-#   selection_weights.csv   donor weights of every training and refit
-#   selection_paths.csv     treated, synthetic and gap by year of every fit
-#   selection_fits.rds      every candidate's refit on the selection outcome,
-#                           with its specification; read by run_robustness.R
-#                           instead of fitting the same design again
-#   input_manifest.csv, session_info.txt  run record (write_run_record())
-#
-# The selection is made once per arm, on the volume index. Every robustness
-# variant, the investment rate included, is built on the selected candidate
-# (01_ `robustness_base()`). The runner-up is the arm-1 complement run (01_
-# `complement_variant()`).
-#
-# Runtime: about 10 minutes per `blocks` fit (multiple starts about 5.5,
-# genoud about 5), two fits (training and refit) per candidate.
-# Run from the repository root (after 13_build_panel.R):
+# Outputs (Output/[vintage_rev2005/]selection/): selection_table.csv (one row
+# per arm and candidate), selection.csv (selected candidate and runner-up),
+# selection_balance.csv, selection_weights.csv, selection_paths.csv,
+# selection_fits.rds (the refits, read by run_robustness.R) and the run
+# record. About 10 minutes per `blocks` fit. Run from the repository root:
 #   Rscript SCM_Main/R/35_estimator_selection.R
 
 if (sys.nframe() == 0L && !exists("scm_root")) {

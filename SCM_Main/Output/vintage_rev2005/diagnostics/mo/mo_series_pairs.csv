@@ -1,5 +1,4 @@
 "arm","variant","series_1","series_2","cor_common_components","cor_unit_components","mean_within_unit_cor"
-"gfcf_total","mo_concat_gdp","gfcf_total","real_gdp_index",0.929731360961868,0.635050659474705,0.706332017370201
 "new_assets_branch","mo_concat","agriculture","producing_industry",-0.590196699140047,0.147021507354757,0.139265277878602
 "new_assets_branch","mo_concat","agriculture","services",-0.42998490607314,-0.271716184818115,-0.0307566574267706
 "new_assets_branch","mo_concat","producing_industry","services",0.893069972087241,0.0855630284618533,0.157118211476993
@@ -18,12 +17,6 @@
 "new_assets_branch","mo_concat_plus_gdp_spill","producing_industry","services",0.831193153210403,0.230504977456735,0.152530824814083
 "new_assets_branch","mo_concat_plus_gdp_spill","producing_industry","real_gdp_index",0.870901964799579,0.396070639674629,0.308486719179331
 "new_assets_branch","mo_concat_plus_gdp_spill","services","real_gdp_index",0.961684720536075,0.432869168967428,0.613774531471035
-"new_assets_branch","mo_concat_1970","agriculture","producing_industry",0.0479238635451442,0.0878029913664394,0.109103889155609
-"new_assets_branch","mo_concat_1970","agriculture","services",0.179177767977682,-0.285702651399677,-0.0543200910921437
-"new_assets_branch","mo_concat_1970","producing_industry","services",0.93514344286802,0.284831873623338,0.335787717637542
-"new_assets_branch","mo_concat_noaut","agriculture","producing_industry",-0.588330460865165,0.153505951617421,0.141741956146523
-"new_assets_branch","mo_concat_noaut","agriculture","services",-0.365979628147119,-0.276413007290505,-0.0479885931190782
-"new_assets_branch","mo_concat_noaut","producing_industry","services",0.901081855559949,0.0769649975248564,0.129289418641887
 "new_assets_branch","mo_concat_rate","agriculture","producing_industry",0.711999862731804,0.00123283322151698,0.208245318633114
 "new_assets_branch","mo_concat_rate","agriculture","services",0.803266387512179,-0.114428496640502,-0.0661279744120564
 "new_assets_branch","mo_concat_rate","producing_industry","services",0.73671204789343,0.0271874699970509,0.0276513854941629

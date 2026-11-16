@@ -1,48 +1,22 @@
 ##########################################################################
 # Conformal inference of Chernozhukov, Wüthrich and Zhu (2021) with the
-# authors' package scinference (Wüthrich; GitHub kwuthrich/scinference, commit
-# 567c688, pinned in renv.lock) for the full-path design, with an in-time
-# diagnostic.
+# authors' package scinference (GitHub kwuthrich/scinference, commit 567c688)
+# for the full-path design, with an in-time diagnostic. Under a null for the
+# post-period effects the SC estimator (simplex-constrained least squares,
+# i.e. the full-path design) is refitted on all periods, and the post-period
+# residuals are compared with permutations of all residuals at level
+# `inference$conformal_alpha`: a joint test of no effect in any post year
+# (moving-block permutations; iid permutations as a check), per-year p-values
+# and per-year intervals by test inversion on a grid (outer bounds of the
+# accepted set). Not applicable to `blocks3`, which is defined on the
+# pre-period only. The package solver is `lsei_type = 2`: its default fails at
+# many null values without a check. With T0 + 1 < 1/alpha fit years no single
+# year can be rejected, so those intervals are reported as infinite.
 #
-# The procedure (CWZ 2021, Section 2; scinference::scinference()): impose a
-# null on the post-period effects, refit the SC estimator on all periods with
-# the post-period outcomes adjusted by the null, and compare the post-period
-# residuals with permutations of all residuals over time (at
-# inference$conformal_alpha):
-#   - joint test of no effect in any post year: moving-block permutations
-#     (the package default); iid permutations as a check (seeded);
-#   - per-year p-value of no effect in year t: the same test on the fit years
-#     plus year t (T1 = 1); its smallest value is 1/(T0 + 1);
-#   - per-year interval: test inversion over a grid of effects (`ci = TRUE`;
-#     CWZ Algorithm 1); the package reports the smallest and largest accepted
-#     grid value, so an accepted set in two pieces is reported by its outer
-#     bounds.
-# The package's SC estimator is simplex-constrained least squares of the
-# treated on the donor outcomes (limSolve::lsei), i.e. the full-path design.
-# The procedure needs an estimator defined on all periods; it is not applied
-# to blocks3, which is defined on the pre-period only.
-# Solver: the package's `lsei_type = 2` (quadprog), not its default 1, which
-# fails at many null values without the package noticing
-# (inference$cwz_lsei_type in 01_specifications.R).
-#
-# Checks: the run is a direct-weight full-path design; the package's estimator
-# on the fit years reproduces the fit (pre-RMSPE within 0.1%); the grid limits
-# do not bind. With
-# T0 + 1 < 1/alpha fit years no effect can be rejected in a single year, so
-# the per-year intervals are the whole line (arm-2 in-time fit, 7 fit years)
-# and are reported as infinite.
-#
-# Outputs (Output/<arm>/<headline>/inference/):
-#   cwz_conformal.csv  one row per outcome, run (main, in_time) and year:
-#                      treated, synthetic, gap, per-year p-value, interval
-#   cwz_summary.csv    one row per outcome and run: joint p-values, years
-#                      rejected, smallest attainable p, checks
-#   input_manifest.csv, session_info.txt        run record
-#
-# Run from the repository root (a few minutes; refits the main and in-time
-# fits), with variant ids as arguments (default: `selected`, the headline of
-# both arms; the script stops for a design without direct weights):
-#   Rscript SCM_Main/R/41_conformal_cwz.R
+# Outputs (Output/[vintage_rev2005/]<arm>/<variant>/inference/):
+# cwz_conformal.csv (by outcome, run and year), cwz_summary.csv (by outcome
+# and run) and the run record. Run from the repository root (default
+# `selected`): Rscript SCM_Main/R/41_conformal_cwz.R
 ##########################################################################
 
 if (sys.nframe() == 0L && !exists("scm_root")) {

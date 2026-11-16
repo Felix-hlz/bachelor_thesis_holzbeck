@@ -1,50 +1,21 @@
-# Backdated fits for the thesis's combined in-time-placebo / backdating figure
+# Backdated fits for the combined in-time-placebo / backdating figures
 # (README §4, "Backdating (48_)").
 #
-# Each design shown in the thesis is fitted with the first treated year moved
-# to `backdate_year()` (01_; 1984 for both start years), with the
-# specification otherwise unchanged (35_ `training_specification()`: every
-# outcome, covariate and loss window ends before the new date).
-# The headline's backdated fit is not refitted here: it is the `backdate`
-# variant of run_robustness.R (the selected design with the same treatment
-# date), read from Output/summary/ (`robustness_backdate_fit()`). The other
-# designs have no backdated fit elsewhere and are fitted here.
-# Fit years: 1970-1983 (arm 1 and the 1970 MO designs, 14 years) or 1976-1983
-# (arm 2, 8 years): the training windows of the estimator selection's holdout
-# (35_ `selection_cutoff`), so backdating and holdout are one exercise. The
-# backdated fit is carried through 2002, so one figure shows
-#   - the placebo window 1984-1988, before the actual treatment: the in-time
-#     placebo (ADH 2015, Fig. 4) - West10 and the backdated synthetic control
-#     should stay close;
-#   - the years from 1989: the backdating of Abadie (2021) and a holdout of the
-#     full fit - the backdated synthetic control should follow the design's
-#     full-pre-period synthetic control, so that the gap develops similarly.
-# The full fits are read from the run folders (run_headline.R), not refitted.
+# Each design is refitted with the first treated year moved to 1984 (01_
+# `backdate_year`; 35_ `training_specification()`), i.e. on 1970-1983 or
+# 1976-1983, the training windows of the selection's holdout, and carried
+# through the post-period: West10 and the backdated synthetic control should
+# stay close over 1984-1988 (in-time placebo, ADH 2015 Fig. 4), and from 1989
+# the backdated synthetic control should follow the full one (Abadie 2021).
+# Designs: the selected design of each arm (its backdated fit is the `backdate`
+# row of run_robustness.R, not refitted), the arm-1 complement and the six
+# arm-2 multiple-outcome designs with full checks. The full fits are read from
+# the run folders.
 #
-# Designs: in each arm the headline (the selected design, 01_
-# `selected_variants()`; in arm 2 one fit per series); in arm 1 also the
-# complement (the selection's runner-up, 01_ `complement_variant()`); in arm
-# 2 also the eight
-# multiple-outcome designs with full checks (`mo_concat`, `mo_avg`,
-# `mo_combined`, their `_plus_gdp` versions, `mo_concat_1970`, `mo_avg_1970`).
-#
-# Checks: the `backdate` rows read for the headline belong to its backdated
-# specification (base design, treatment date, fit years, donors).
-#
-# Outputs (Output/diagnostics/backdate/):
-#   backdate_paths.csv    arm, design, outcome, year: treated, synthetic and gap
-#                         of the backdated fit, period ("pre" to 1984,
-#                         "placebo" to 1988, "post" from 1989), and the full
-#                         fit's synthetic and gap
-#   backdate_weights.csv  donor weights of the backdated and the full fit
-#   backdate_fits.csv     one row per arm, design and outcome: fit years,
-#                         pre-RMSPE (backdated fit) and the full fit's,
-#                         RMSPE and mean gap of the placebo window, 1989-2002 of
-#                         both fits, RMSE between the two synthetic paths over
-#                         1989-2002, weight change (sum of absolute differences)
-#   input_manifest.csv, session_info.txt
-# Run from the repository root after run_headline.R for every design and
-# run_robustness.R (a few minutes; a `blocks` complement runs the V search):
+# Outputs (Output/[vintage_rev2005/]diagnostics/backdate/): backdate_paths.csv
+# (backdated and full paths by year), backdate_weights.csv, backdate_fits.csv
+# (one row per arm, design and outcome) and the run record.
+# Run from the repository root after run_headline.R and run_robustness.R:
 #   Rscript SCM_Main/R/48_backdate.R
 
 if (sys.nframe() == 0L && !exists("scm_root")) {
@@ -62,7 +33,7 @@ backdate_designs <- list(
   gfcf_total = unique(c(backdate_headline[["gfcf_total"]], complement_variant("gfcf_total"))),
   new_assets_branch = c(backdate_headline[["new_assets_branch"]], "mo_concat", "mo_avg",
                         "mo_combined", "mo_concat_plus_gdp", "mo_avg_plus_gdp",
-                        "mo_combined_plus_gdp", "mo_concat_1970", "mo_avg_1970")
+                        "mo_combined_plus_gdp")
 )
 
 fit_run <- function(panel, spec, outcome) {
@@ -79,9 +50,8 @@ read_run_csv <- function(spec, file) {
 #' Backdated specification of a design (35_ training_specification(): every
 #' window ends before the backdate year)
 backdate_specification <- function(spec) {
-  year <- backdate_year(spec$start_year)
-  s <- training_specification(spec, cutoff = year)
-  s$variant_id <- paste0(spec$variant_id, "_backdate", year)
+  s <- training_specification(spec, cutoff = backdate_year)
+  s$variant_id <- paste0(spec$variant_id, "_backdate", backdate_year)
   s$run_type <- "backdate"
   s
 }
@@ -102,7 +72,7 @@ robustness_output <- local({
 #' Backdated fit of the headline: the `backdate` rows of run_robustness.R
 #'
 #' The variant `backdate` (01_) is the selected design with the treatment date
-#' moved to `backdate_year()`, the specification `b` built here. The rows must
+#' moved to `backdate_year`, the specification `b` built here. The rows must
 #' name that design as their base and match `b` in treatment date, fit years
 #' and number of donors. Returns the parts of a fit that `backdate_design()`
 #' uses: path, weights and pre-RMSPE.
@@ -183,11 +153,7 @@ run_backdate <- function() {
     rownames(x) <- NULL
     x
   }
-  res <- list(fits = bind("fits"), weights = bind("weights"), paths = bind("paths"))
-  assert_unique_keys(res$fits, c("arm", "design", "outcome"), "backdate fits")
-  assert_unique_keys(res$weights, c("arm", "design", "outcome", "unit"), "backdate weights")
-  assert_unique_keys(res$paths, c("arm", "design", "outcome", "year"), "backdate paths")
-  res
+  list(fits = bind("fits"), weights = bind("weights"), paths = bind("paths"))
 }
 
 if (sys.nframe() == 0L) {

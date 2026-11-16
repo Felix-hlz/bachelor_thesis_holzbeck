@@ -1,64 +1,31 @@
 ##########################################################################
-# Multiple-outcome synthetic control for the SCM_Main analysis.
+# Multiple-outcome synthetic control (Sun, Ben-Michael and Feller 2025,
+# Review of Economics and Statistics, doi:10.1162/rest_a_01592: concatenated,
+# averaged and combined weights, §4.1 and §4.5; de-meaned estimators, eq. 1;
+# low-rank diagnostics, §4.5). The concatenated estimator equals Tian, Lee and
+# Panchenko (2026, The Econometrics Journal 29(3), doi:10.1093/ectj/utag005,
+# eq. 2.6).
 #
-# Methods:
-#   Sun, L., Ben-Michael, E. and Feller, A. (2025) "Using multiple outcomes to
-#   improve the synthetic control method", Review of Economics and Statistics,
-#   doi:10.1162/rest_a_01592: concatenated, averaged and combined weights
-#   (§4.1, §4.5), de-meaned estimators (eq. 1), low-rank diagnostics (§4.5);
-#   Tian, W., Lee, S. and Panchenko, V. (2026) "Synthetic controls with
-#   multiple outcomes", The Econometrics Journal, 29(3), 343-359,
-#   doi:10.1093/ectj/utag005: the concatenated estimator (eq. 2.6; Sun et al.
-#   §4.1: the same weights).
-#
-# Weights come from Sun et al.'s package augsynth (Ben-Michael, GitHub
-# ebenmichael/augsynth 0.2.0, commit 7e70072 in renv.lock; README §3):
-# augsynth_multiout(progfunc = "None", scm = TRUE), plain SCM without the
-# ridge augmentation. For the same objective the package gives the same
-# weights as Tian et al.'s solver (fn_W() from Germany.R, quadprog).
-#
-# Objectives (`multiout$combine_method`), in the package's scaling:
-#   "concat"     every series in each of its matching years, each series
-#                scaled by 1 / (sqrt(#years) * its SD over the donors);
-#   "avg"        the yearly mean of the series, each divided by its SD over
-#                the donors;
-#   "avg_concat" Sun et al.'s combined weights (§4.5, p. 18):
-#                argmin nu * q_avg + (1 - nu) * q_cat with
-#                nu = sqrt(q_avg / q_cat) at the concatenated weights, q the
-#                RMS imbalances of p. 11; nu on the averaged objective, as in
-#                the paper's formula (its prose states the reverse). The
-#                package minimizes the squared imbalances instead, so its own
-#                nu is set where both optima coincide (`combined_weights()`).
-# De-meaned (`fixedeff = TRUE`): every series in deviations from each unit's
+# Weights from Sun et al.'s package augsynth (GitHub ebenmichael/augsynth
+# 0.2.0, commit 7e70072): augsynth_multiout(progfunc = "None", scm = TRUE),
+# plain SCM. Objectives (`multiout$combine_method`), in the package's scaling:
+#   "concat"     every series in each matching year, scaled by
+#                1 / (sqrt(#years) * its SD over the donors);
+#   "avg"        the yearly mean of the series, each divided by its SD;
+#   "avg_concat" combined weights (§4.5): argmin nu q_avg + (1 - nu) q_cat
+#                with nu = sqrt(q_avg / q_cat) at the concatenated weights, as
+#                in the paper's formula; the package minimizes squared
+#                imbalances, so its nu is set where both optima coincide
+#                (`combined_weights()`).
+# De-meaned (`fixedeff = TRUE`): each series in deviations from the unit's
 # mean over its matching years; synthetic = the unit's mean + the weighted
-# donor deviations (Sun et al. eq. 1). `fixedeff = FALSE` matches levels.
-#
-# Matching years: each series in the fit years in which every unit of the arm
-# has it (Tian et al. Online Appendix B.3.2). "avg" and "avg_concat" need the
-# same years for every series.
-#
-# Package pitfalls handled in `multiout_weights()` (README §9, pitfall 3):
-#   - augsynth fits the units sorted by name but labels the weights in data
-#     order; the units therefore get keys that sort in the run's order, and
-#     the package's data matrix is checked against the input;
-#   - augsynth needs at least one post-treatment year; its weights depend on
-#     the pre-treatment years only and its predictions are not used, so one
-#     placeholder year of zeros is passed.
-#
-# Reads the prepared panel (`load_panel(spec)`); reads no raw data and writes
-# no files. Run as a script, it fits every multiple-outcome variant with status
-# "ready" or "reference" and prints fits, weights, balance and diagnostics:
-#   Rscript SCM_Main/R/21_est_mult_outcomes.R
+# donor deviations. Matching years: the fit years in which every unit has the
+# series. Package pitfalls handled in `multiout_weights()` (README §9,
+# pitfall 3): augsynth fits the units sorted by name but labels the weights in
+# data order (keys that sort in the run's order; data matrix checked), and it
+# needs one post-treatment year (a placeholder of zeros; not used).
+# Functions only: they read the prepared panel and write nothing.
 ##########################################################################
-
-if (sys.nframe() == 0L && !exists("scm_root")) {
-  script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
-  source(file.path(dirname(script), "00_setup.R"))
-  for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
-              "12_data_covariates.R", "13_build_panel.R")) {
-    source_module(f)
-  }
-}
 
 # ---------------------------------------------------------------------------
 # Data
@@ -217,9 +184,7 @@ multiout_path <- function(Y, W, spec, centre_years) {
     synthetic = synthetic,
     gap = as.numeric(Y[1L, ]) - synthetic,
     period = ifelse(years %in% spec$fit_years, "pre",
-                    ifelse(years %in% spec$post_years, "post",
-                           ifelse(years %in% spec$anticipation_years_reported,
-                                  "anticipation", "other")))
+                    ifelse(years %in% spec$post_years, "post", "other"))
   )
 }
 
@@ -357,8 +322,7 @@ fit_multiout <- function(panel, specification,
       rmspe_ratio = rmspe_post / rmspe_pre,
       post_mean_gap = mean(path$gap[post]),
       post_mean_relative_gap_percent = mean(relative_gap_percent(
-        path$gap[post], path$synthetic[post], spec$outcome_definition$scale)),
-      anticipation_gap = path$gap[path$period == "anticipation"]
+        path$gap[post], path$synthetic[post], spec$outcome_definition$scale))
     )
   )
 }
@@ -417,43 +381,3 @@ multiout_diagnostics <- function(panel, spec) {
   list(singular_values = singular_values, held_out = held_out)
 }
 
-# ---------------------------------------------------------------------------
-# Script mode: every ready or reference multiple-outcome variant (nothing is
-# written)
-# ---------------------------------------------------------------------------
-
-if (sys.nframe() == 0L) {
-  for (arm in names(arms)) {
-    specs <- Filter(function(s) s$estimator == "multiout",
-                    arm_specifications(arm, statuses = c("ready", "reference")))
-    for (spec in specs) {
-      panel <- load_panel(spec)
-      cat(sprintf("\n== %s / %s | %s, de-meaned %s | donors %s | fit %s\n", arm, spec$variant_id,
-                  spec$multiout$combine_method, spec$multiout$fixedeff,
-                  paste(spec$donors, collapse = " "), format_year_set(spec$fit_years)))
-      for (o in spec$outcomes) {
-        fit <- fit_multiout(panel, spec, outcome = o)
-        cat(sprintf(paste0("   %-18s pre-RMSPE %.3f (matched years %.3f) | ",
-                           "mean post gap %.2f (%.2f%%)%s\n"), o,
-                    fit$rmspe_pre, fit$extra$rmspe_matched,
-                    fit$extra$post_mean_gap, fit$extra$post_mean_relative_gap_percent,
-                    if (fit$extra$outcome_fitted) "" else " [not fitted]"))
-      }
-      top <- fit$weights[fit$weights$weight > 0.001, ]
-      top <- top[order(-top$weight), ]
-      cat("   weights:", paste(sprintf("%s %.3f", top$unit, top$weight), collapse = ", "),
-          if (!is.null(fit$extra$nu)) {
-            sprintf("| nu %.3f (package %.3f)", fit$extra$nu, fit$extra$nu_package)
-          }, "\n")
-      print(fit$extra$balance, digits = 3, row.names = FALSE)
-      # The diagnostics use the concatenated objective; `mo_avg`, `mo_combined`
-      # and `mo_avg_1970` share the series of a concatenated variant.
-      if (spec$multiout$combine_method != "concat") next
-      diagnostics <- multiout_diagnostics(panel, spec)
-      cat(sprintf("-- diagnostics: first 1/2/3 singular components carry %s of the variation\n",
-                  paste(sprintf("%.1f%%", 100 * diagnostics$singular_values$cumulative_share[1:3]),
-                        collapse = " / ")))
-      print(diagnostics$held_out, digits = 3, row.names = FALSE)
-    }
-  }
-}

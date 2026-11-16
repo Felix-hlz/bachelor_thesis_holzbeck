@@ -1,80 +1,16 @@
-# Robustness table: the main fit of every registered variant (README §2.1).
+# Robustness table: the main fit of every registered design (README §2.1),
+# compared with the selected design's gap and with the range of its in-space
+# placebo gaps (ADH 2010, 2015; Abadie 2021). Robustness variants are deltas
+# of the arm's selected candidate (01_ `robustness_base()`).
 #
-# Robustness variants are reported as estimates, not tested one by one (ADH
-# 2010, 2015; Abadie 2021): each variant's gap is compared with the
-# headline's gap and with the range of the headline's in-space placebo gaps.
-# This script fits, per arm and outcome, the main West10 synthetic control of
-#   - every variant with `checks = "fit_only"` and status "ready" or
-#     "reference" (`donors_stan76`, `timing_1990`, `backdate`, and the
-#     multiple-outcome SCM variants `mo_*` of 21_est_mult_outcomes.R), and
-#   - the variants with `checks = "full"` (the selection candidates
-#     `full_path`, `blocks1`-`blocks3`, and `spill_trade`, `rate`), so the
-#     table is complete. Their placebos, leave-one-out and permutation tests
-#     come from run_headline.R and 30_inference.R.
-# Selection candidates are not fitted again: the refit of each candidate on
-# its arm's selection outcome is read from Output/selection/selection_fits.rds
-# (35_), provided its saved specification is identical to the one built here
-# (`selection_fit()`); otherwise, and for outcomes the selection does not fit
-# (the arm-2 branches of `blocks1`), the design is fitted here.
-# `todo` and `optional` variants are not built.
-#
-# Base candidate (01_ `robustness_base()`): the robustness variants
-# (`on_candidate` in the registry: `donors_stan76`, `timing_1990`,
-# `backdate`, `spill_trade`, `rate`) are deltas of the arm's
-# selected candidate (Output/selection/selection.csv) and are compared with
-# that candidate's placebo range (Output/<arm>/<base>/inference/). They
-# follow the selection when 35_ selects another candidate. Any other
-# candidate (e.g. the arm-1 complement) can be named as an argument
-# "<arm>:<candidate>"; the variants then get the id
-# "<variant>_on_<candidate>", that candidate's placebo range is used, and the
-# outputs go to Output/summary/robustness_<arm>-<candidate>[_<arm>-<candidate>]/
-# instead of overwriting the headline table.
-#
-# Shock-country donors (README §5): every fit reports the total weight of the
-# donors on the list of 15_shock_countries.R (`shock_donors()`; JPN in arm 1,
-# none in arm 2) in `shock_donor_weight`. It is reported only; no fit is
-# repeated without them.
-#
-# Comparison with the headline: `mean_gap_1989_2002` is every fit's mean gap
-# over 1989-2002, the headline's post-period (in the Revision-2005 run
-# `mean_gap_1989_2006`, its post-period; 01_ `mean_gap_column()`), whatever the variant's own
-# treatment date (for `timing_1990`, 1989 lies in its fit window; for
-# `backdate`, 1984-1988 are pseudo-post years not in this mean). The
-# headline's placebo range is the smallest and largest mean post gap of the
-# base candidate's in-space placebos (Synth::synth_placebos(),
-# Output/<arm>/<base>/inference/permutation_ratios.csv); the treated row of
-# that file must equal the base candidate's mean gap in this run. It is shown
-# only for variants on the headline's scale (volume index); `rate` is
-# compared with its own placebos in Output/<arm>/rate/inference/.
-#
-# Outputs (Output/summary/, or the subfolder above):
-#   robustness_table.csv    one row per arm, variant and outcome; `base` is
-#                           the candidate a robustness variant is built on,
-#                           `v_search` how V was found, `shock_donor_weight`
-#                           the weight of the shock-country donors
-#   robustness_weights.csv  donor weights of every fit
-#   robustness_paths.csv    treated, synthetic and gap by year (and at the
-#                           attainable optimum for full-path designs); the
-#                           `backdate` rows are also the headline's backdated
-#                           fit in 48_backdate.R
-#   input_manifest.csv, session_info.txt   run record
-#
-# Needs the prepared panels, Output/selection/ (35_) and the base candidates'
-# inference output (run run_headline.R and 30_inference.R first). Seconds per
-# fit under direct weights, about 10 minutes per one-stage V fit (multiple
-# starts and genoud, 20_ `multistart_synth()`).
-# Run from the repository root:
-#   Rscript SCM_Main/run_robustness.R
-#   Rscript SCM_Main/run_robustness.R gfcf_total:blocks3
-#
-# Targeted refresh: with
-# `only=<variant>[,<variant>...]` (registry names, e.g. only=backdate) only
-# those variants are refitted. Their rows replace the old ones in the
-# existing outputs of the same folder; every other row is kept as read. The existing outputs must exist.
-# Use it only when nothing else changed since the last full run (data,
-# selection, tolerances, base candidates); otherwise run the whole table.
-#   Rscript SCM_Main/run_robustness.R only=backdate
-#   Rscript SCM_Main/run_robustness.R gfcf_total:blocks3 only=backdate
+# Inputs: the prepared panels, Output/selection/ (35_; the candidates' refits
+# are read from selection_fits.rds, not fitted again) and the selected
+# design's inference output (run_headline.R, R/30_inference.R).
+# Outputs (Output/summary/): robustness_table.csv (one row per arm, variant
+# and outcome), robustness_weights.csv, robustness_paths.csv (its `backdate`
+# rows are the selected design's backdated fit in 48_backdate.R) and the run
+# record.
+# Run from the repository root: Rscript SCM_Main/run_robustness.R
 
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 source(file.path(dirname(normalizePath(script)), "R", "00_setup.R"))
@@ -84,24 +20,7 @@ for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
   source_module(f)
 }
 
-#' Base candidate of each arm: the selected one, or "<arm>:<candidate>"
-#' arguments
-robustness_bases <- function(args) {
-  bases <- selected_variants()[names(arms)]
-  for (x in args) {
-    parts <- strsplit(x, ":", fixed = TRUE)[[1L]]
-    if (length(parts) != 2L || !parts[1L] %in% names(arms) ||
-        !parts[2L] %in% selection_candidates[[parts[1L]]]) {
-      stop("Arguments are <arm>:<candidate> with a selection candidate, e.g. gfcf_total:full_path; got '",
-           x, "'.", call. = FALSE)
-    }
-    bases[[parts[1L]]] <- parts[2L]
-  }
-  bases
-}
-
-#' Main fit of one outcome with the specification's estimator (Synth or the
-#' multiple-outcome SCM, `mo_*`); both return the same fields
+#' Main fit of one outcome with the specification's estimator
 fit_estimator <- function(panel, spec, outcome) {
   switch(spec$estimator,
          synth = fit_synth(panel, spec, outcome = outcome),
@@ -109,46 +28,34 @@ fit_estimator <- function(panel, spec, outcome) {
 }
 
 #' The selection's refit of a candidate for one outcome (35_
-#' `selection_fits.rds`), or NULL if the selection did not fit this outcome or
-#' the saved specification differs from `spec`
+#' `selection_fits.rds`); NULL if the selection did not fit this outcome or
+#' its saved specification differs from `spec`
 selection_fits <- local({
   cache <- NULL
   function() {
-    if (is.null(cache)) {
-      file <- file.path(scm_root, selection_rel("selection_fits.rds"))
-      cache <<- if (file.exists(file)) readRDS(file) else list()
-      if (!file.exists(file)) message("No ", file, "; every candidate is fitted here.")
-    }
+    if (is.null(cache)) cache <<- readRDS(file.path(scm_root, selection_rel("selection_fits.rds")))
     cache
   }
 })
 selection_fit <- function(spec, outcome) {
   for (x in selection_fits()) {
     if (identical(x$arm, spec$arm) && identical(x$candidate, spec$variant_id) &&
-        identical(x$outcome, outcome)) {
-      if (identical(x$specification, spec)) return(x$fit)
-      message(spec$variant_id, " [", outcome, "]: the selection's saved specification differs; ",
-              "fitted here.")
-      return(NULL)
+        identical(x$outcome, outcome) && !length(specification_differences(x$specification, spec))) {
+      return(x$fit)
     }
   }
   NULL
 }
 
-#' How V was found (20_ `v_search_label()`)
-v_search <- function(spec) v_search_label(spec)
-
-#' Stack a list of data frames that share their columns
 stack <- function(x) {
   out <- do.call(rbind, x)
   rownames(out) <- NULL
   out
 }
 
-# Name of the column with every fit's mean gap over the run's post-period
-# (01_ `mean_gap_column()`): "mean_gap_1989_2002" in the
-# default run, "mean_gap_1989_2006" in the Revision-2005 run. The column keeps
-# its place in the tables.
+# Every fit's mean gap over the run's post-period, whatever the variant's own
+# treatment date: "mean_gap_1989_2002" (StaLa) or "mean_gap_1989_2006"
+# (Revision 2005; 01_ `mean_gap_column()`).
 gap_col <- mean_gap_column()
 headline_gap_col <- paste0("headline_", gap_col)
 
@@ -157,8 +64,7 @@ headline_placebo_range <- function(arm, base) {
   file <- file.path(scm_root, "Output", variant_specification(arm, base)$output_dir, "inference",
                     "permutation_ratios.csv")
   if (!file.exists(file)) {
-    stop("Missing ", file, ". Run run_headline.R and R/30_inference.R for ", arm, ":", base,
-         " first.", call. = FALSE)
+    stop("Missing ", file, ". Run run_headline.R and R/30_inference.R first.", call. = FALSE)
   }
   r <- utils::read.csv(file)
   do.call(rbind, lapply(split(r, r$outcome), function(x) {
@@ -171,18 +77,16 @@ headline_placebo_range <- function(arm, base) {
 }
 
 #' Table row, weights and path of one main fit
-fit_record <- function(fit, spec, label) {
-  tol <- 0.001  # weights listed in the table (display only; relevance is `relevant_weight`)
-  shock <- intersect(shock_donors(spec$donor_pool), spec$donors)
+fit_record <- function(fit, spec) {
   w <- fit$weights
-  top <- w[w$weight > tol, ]
+  top <- w[w$weight > 0.001, ]  # weights listed in the table
   top <- top[order(-top$weight), ]
   common <- fit$path$year %in% seq.int(first_treated_year, post_end_year)
   opt <- fit$extra$outcome_path_optimum
   row <- data.frame(
-    arm = spec$arm, variant = label, section = spec$section, status = spec$status,
-    checks = spec$checks, base = if (is.null(spec$base)) NA_character_ else spec$base,
-    form = spec$form, v_search = v_search(spec), outcome = fit$outcome, gap_unit = gap_unit(spec),
+    arm = spec$arm, variant = spec$variant_id, checks = spec$checks,
+    base = if (is.null(spec$base)) NA_character_ else spec$base,
+    form = spec$form, v_search = v_search_label(spec), outcome = fit$outcome, gap_unit = gap_unit(spec),
     first_treated_year = spec$treatment_year, fit_years = format_year_set(spec$fit_years),
     post_years = format_year_set(spec$post_years), donors = length(spec$donors),
     excluded = paste(setdiff(spec$donor_pool, spec$donors), collapse = ","),
@@ -191,49 +95,28 @@ fit_record <- function(fit, spec, label) {
     mean_post_gap = fit$extra$post_mean_gap,
     mean_post_gap_pct_of_synthetic = fit$extra$post_mean_relative_gap_percent,
     mean_gap_window = mean(fit$path$gap[common]),
-    shock_donor_weight = sum(w$weight[w$unit %in% shock]),
     weights = paste(sprintf("%s %.3f", top$unit, top$weight), collapse = ", ")
   )
   names(row)[names(row) == "mean_gap_window"] <- gap_col
-  path <- cbind(arm = spec$arm, variant = label, outcome = fit$outcome, fit$path,
+  path <- cbind(arm = spec$arm, variant = spec$variant_id, outcome = fit$outcome, fit$path,
                 synthetic_optimum = if (is.null(opt)) NA_real_ else opt$path$synthetic,
                 gap_optimum = if (is.null(opt)) NA_real_ else opt$path$gap)
-  list(row = row, weights = cbind(arm = spec$arm, variant = label, outcome = fit$outcome,
+  list(row = row, weights = cbind(arm = spec$arm, variant = spec$variant_id, outcome = fit$outcome,
                                   w[c("unit", "weight")]),
        path = path)
 }
 
-args <- commandArgs(trailingOnly = TRUE)
-only_args <- grep("^only=", args, value = TRUE)
-only <- unique(unlist(strsplit(sub("^only=", "", only_args), ",", fixed = TRUE)))
-if (length(only) && !all(only %in% names(variant_registry))) {
-  stop("only=: unknown variant(s) ", paste(setdiff(only, names(variant_registry)), collapse = ", "),
-       ".", call. = FALSE)
-}
-bases <- robustness_bases(setdiff(args, only_args))
-selected <- selected_variants()[names(arms)]
-override <- bases != selected
-message("Robustness variants built on: ",
-        paste(sprintf("%s %s%s", names(bases), bases, ifelse(override, " (not the selected candidate)", "")),
-              collapse = "; "))
-
+bases <- selected_variants()[names(arms)]
 records <- list()
 for (arm in names(arms)) {
-  base <- if (override[[arm]]) bases[[arm]] else NULL
-  specs <- arm_specifications(arm, statuses = c("ready", "reference"), base = base)
-  headline_placebo_range(arm, bases[[arm]])  # stops early if the base's inference output is missing
-  for (spec in specs) {
-    if (length(only) && !spec$variant %in% only) next
+  headline_placebo_range(arm, bases[[arm]])  # stops early if the inference output is missing
+  for (spec in arm_specifications(arm)) {
     panel <- load_panel(spec)
     for (o in spec$outcomes) {
-      # A selection candidate's refit is read from the selection (35_), not
-      # fitted again; the robustness variants are built on a candidate but are
-      # other designs, so they never match (their variant id differs).
       fit <- selection_fit(spec, o)
       from_selection <- !is.null(fit)
       if (!from_selection) fit <- fit_estimator(panel, spec, o)
-      rec <- fit_record(fit, spec, spec$variant_id)
-      records[[length(records) + 1L]] <- rec
+      records[[length(records) + 1L]] <- fit_record(fit, spec)
       message(sprintf("%s / %s / %s: pre-RMSPE %.3f, mean post gap %.2f (%.2f%%)%s", arm,
                       spec$variant_id, o, fit$rmspe_pre, fit$extra$post_mean_gap,
                       fit$extra$post_mean_relative_gap_percent,
@@ -242,88 +125,38 @@ for (arm in names(arms)) {
   }
 }
 
-if (!length(records)) stop("No variant fitted (only=", paste(only, collapse = ","), ").", call. = FALSE)
 table <- stack(lapply(records, `[[`, "row"))
 table$row_order <- seq_len(nrow(table))
 ranges <- stack(lapply(names(arms), function(a) cbind(arm = a, headline_placebo_range(a, bases[[a]]))))
 table <- merge(table, ranges, by = c("arm", "outcome"), all.x = TRUE, sort = FALSE)
 table <- table[order(table$row_order), ]
 table$row_order <- NULL
-# The headline's placebo range only for variants on the headline's scale
-# (rows in the volume index's unit, 01_ `index_unit()`).
-on_index_scale <- startsWith(table$gap_unit, index_unit())
+# The placebo range applies only to fits on the headline's scale (the volume
+# index); `rate` is compared with its own placebos.
+on_index_scale <- startsWith(table$gap_unit, index_unit)
 table[!on_index_scale, c(headline_gap_col, "headline_placebo_gap_min",
-                      "headline_placebo_gap_max")] <- NA
+                         "headline_placebo_gap_max")] <- NA
 table$within_headline_placebo_range <- ifelse(
   on_index_scale, table[[gap_col]] >= table$headline_placebo_gap_min &
     table[[gap_col]] <= table$headline_placebo_gap_max, NA)
 rownames(table) <- NULL
 
-weights <- stack(lapply(records, `[[`, "weights"))
-paths <- stack(lapply(records, `[[`, "path"))
-
-rel <- if (any(override)) {
-  output_rel("summary", paste0("robustness_", paste(names(bases), bases, sep = "-", collapse = "_")))
-} else {
-  output_rel("summary")
-}
-dir <- file.path(scm_root, rel)
-
-#' Targeted refresh: the refitted variants' rows replace the old rows of the
-#' same arm, at the position of the first old row; every other row is kept as
-#' read
-replace_rows <- function(old, new, label) {
-  if (!setequal(names(old), names(new))) {
-    stop(label, ": columns of the existing file differ from this run's.", call. = FALSE)
-  }
-  ids <- unique(new$variant)
-  out <- old
-  for (a in unique(new$arm)) {
-    drop <- out$arm == a & out$variant %in% ids
-    before <- sum(!drop[seq_len(min(which(drop)) - 1L)])
-    keep <- out[!drop, , drop = FALSE]
-    add <- new[new$arm == a, names(keep), drop = FALSE]
-    out <- rbind(keep[seq_len(before), , drop = FALSE], add,
-                 keep[setdiff(seq_len(nrow(keep)), seq_len(before)), , drop = FALSE])
-  }
-  rownames(out) <- NULL
-  out
-}
-if (length(only)) {
-  read_old <- function(f) {
-    x <- utils::read.csv(file.path(dir, f))
-    # `base` is NA for rows that are not robustness variants; read.csv returns
-    # "" for it, which would be written back as a quoted empty string.
-    if ("base" %in% names(x)) x$base[!is.na(x$base) & x$base == ""] <- NA_character_
-    x
-  }
-  table <- replace_rows(read_old("robustness_table.csv"), table, "robustness_table.csv")
-  weights <- replace_rows(read_old("robustness_weights.csv"), weights, "robustness_weights.csv")
-  paths <- replace_rows(read_old("robustness_paths.csv"), paths, "robustness_paths.csv")
-  message("Targeted refresh of ", paste(only, collapse = ", "), "; all other rows kept from ", rel, ".")
-}
-# The placebo file's treated row must be the base candidate's fit (of this run,
-# or of the kept rows in a targeted refresh).
+# The placebo file's treated row must be the selected design's fit of this run.
 for (a in names(arms)) {
   r <- table[table$arm == a & table$variant == bases[[a]], ]
-  if (!nrow(r) || any(abs(r[[gap_col]] - r[[headline_gap_col]]) >
-                      1e-9 * pmax(1, abs(r[[gap_col]])))) {
+  if (!nrow(r) || any(abs(r[[gap_col]] - r[[headline_gap_col]]) > 1e-9 * pmax(1, abs(r[[gap_col]])))) {
     stop(a, ": the placebo range of ", bases[[a]], " does not belong to its fit in this run; ",
          "rerun run_headline.R and R/30_inference.R for it.", call. = FALSE)
   }
 }
-assert_unique_keys(table, c("arm", "variant", "outcome"), "robustness table")
-assert_unique_keys(weights, c("arm", "variant", "outcome", "unit"), "robustness weights")
-assert_unique_keys(paths, c("arm", "variant", "outcome", "year"), "robustness paths")
+
+dir <- file.path(scm_root, output_rel("summary"))
 write_csv_file(table, file.path(dir, "robustness_table.csv"))
-write_csv_file(weights, file.path(dir, "robustness_weights.csv"))
-write_csv_file(paths, file.path(dir, "robustness_paths.csv"))
+write_csv_file(stack(lapply(records, `[[`, "weights")), file.path(dir, "robustness_weights.csv"))
+write_csv_file(stack(lapply(records, `[[`, "path")), file.path(dir, "robustness_paths.csv"))
 write_run_record(dir)
 
 print(table[c("arm", "variant", "base", "outcome", "rmspe_pre", "rmspe_pre_attainable",
-              "mean_post_gap_pct_of_synthetic", gap_col,
-              "within_headline_placebo_range", "shock_donor_weight")],
+              "mean_post_gap_pct_of_synthetic", gap_col, "within_headline_placebo_range")],
       digits = 3, row.names = FALSE)
-message(sprintf("Largest weight of the shock-country donors in any fit: %.3f.",
-                max(table$shock_donor_weight)))
-message("Written to ", rel)
+message("Written to ", output_rel("summary"))

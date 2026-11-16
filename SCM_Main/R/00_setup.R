@@ -90,7 +90,6 @@ input_files <- c(
   vgrdl_rev2005_r3b1 = raw_path("VGRdL", "Revision 2005", "vgrdl_r3b1_bs2006.xlsx", check = FALSE),
   oecd_sna93 = raw_path("OECD", "OECD SNA93.csv", check = FALSE),
   oecd_stan08bis = raw_path("OECD", "OECD,DF_STAN08BIS,,filtered,2026-09-17 10-56-21.csv", check = FALSE),
-  imf_banking_crises = raw_path("IMF", "SYSTEMIC_BANKING_CRISES_DATABASE_2026.xlsx", check = FALSE),
   cepii_tradhist = raw_path("CEPII", "TRADHIST_v4.dta", check = FALSE),
   adh_covariates = external_path("Abadie et al 2015", "repgermany_updated.dta", check = FALSE),
   # Investment covariate: long-term interest rates, read by 18_prepare_bond_yields.R.
@@ -132,7 +131,7 @@ if (!nzchar(Sys.getenv("RENV_PROJECT"))) {
 
 # Required packages. Estimators: Synth
 # (classic SCM), augsynth (conformal inference, multiple outcomes). Readers:
-# readxl (StaLa, VGRdL, IMF), foreign (ADH .dta). optimx, kernlab and rgenoud
+# readxl (StaLa, VGRdL), foreign (ADH .dta). optimx, kernlab and rgenoud
 # are Synth's optimizers; rgenoud runs the genoud search of every one-stage V
 # search (`multistart_synth()` in 20_est_synth.R).
 required_packages <- c("Synth", "augsynth", "readxl", "foreign", "optimx", "kernlab", "rgenoud")

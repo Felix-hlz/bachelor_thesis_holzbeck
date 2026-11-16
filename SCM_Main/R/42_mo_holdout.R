@@ -1,46 +1,21 @@
-# Pre-treatment holdout of the multiple-outcome runs of both arms (README §4).
+# Pre-treatment holdout of the arm-2 designs (README §4): the selected
+# design, `spill_trade` and every multiple-outcome variant.
 #
 # The holdout of the estimator selection (35_; Kaul, Klößner, Pfeifer and
-# Schieler 2022, §6): each run is refitted with the first treated year moved to
-# `selection_cutoff` (1984), so that every matching window ends in 1983, and
-# predicts West10's own outcomes over 1984-1988 (`training_specification()`
-# of 35_). Criterion: RMSPE over these validation years, per outcome (arm 2:
-# the total, which the multiple-outcome runs do not fit, and the three
-# branches, also pooled over the branches). Training windows are 1970-1983 or
-# 1976-1983, so every run of an arm is judged on the same validation years;
-# the 1976-1978 index base lies inside each.
+# Schieler 2022, §6): each run is refitted with the first treated year moved
+# to 1984 (`training_specification()` of 35_) and predicts West10's own
+# outcomes over 1984-1988. Criterion: RMSPE over these validation years, for
+# the total and pooled over the three branches. The validation years were
+# also used in the estimator selection, so this is comparative evidence, not
+# inference.
 #
-# Runs, per arm:
-#   - every multiple-outcome variant with status "ready" or "reference" (arm 1:
-#     `mo_concat_gdp`; arm 2: `mo_concat`, `mo_avg`, `mo_combined`, their
-#     `_plus_gdp` and `_spill` versions, `mo_concat_1970`, `mo_avg_1970`,
-#     `mo_concat_noaut`, `mo_concat_rate`);
-#     `mo_combined` recomputes its nu from the training years;
-#   - as a benchmark, the arm's headline (the candidate selected by 35_, a
-#     single-outcome Synth fit per outcome);
-#
-# Reading: which design best predicts pre-1989 years it was not fitted on.
-# The validation years were already used for the estimator selection and in
-# model development, so this is comparative evidence, not an untouched test,
-# and it is not inference.
-#
-# Outputs (Output/diagnostics/holdout_mo/, 01_ `output_rel()`):
-#   holdout_mo_fits.csv     one row per arm, run and outcome: training and
-#                           validation RMSPE, mean validation gap, refit
-#                           pre-RMSPE, weight change between training fit and
-#                           refit (sum of absolute differences)
-#   holdout_mo_summary.csv  one row per arm and run: validation RMSPE of the
-#                           selection outcome (GFCF / the total) and, in arm 2,
-#                           pooled over the branches; ranks within the arm
-#                           among the runs on the volume index (runs on the
-#                           nominal rate, in pp of GDP, are not ranked against
-#                           log points); weights
+# Outputs (Output/[vintage_rev2005/]diagnostics/holdout_mo/):
+#   holdout_mo_fits.csv     one row per run and outcome
+#   holdout_mo_summary.csv  one row per run, with ranks among the volume-index runs
 #   holdout_mo_weights.csv  donor weights of every training fit and refit
-#   holdout_mo_paths.csv    treated, synthetic and gap by year of every
-#                           training fit
-#   input_manifest.csv, session_info.txt   run record
-# Run from the repository root (after 13_build_panel.R and 35_):
-#   Rscript SCM_Main/R/42_mo_holdout.R
+#   holdout_mo_paths.csv    paths of every training fit
+#   input_manifest.csv, session_info.txt
+# Run from the repository root (after 35_): Rscript SCM_Main/R/42_mo_holdout.R
 
 if (sys.nframe() == 0L && !exists("scm_root")) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
@@ -84,8 +59,7 @@ holdout_run <- function(spec, role) {
         tr$path$gap[held], tr$path$synthetic[held], spec$outcome_definition$scale)),
       rmspe_refit_pre = rf$rmspe_pre,
       weight_change = sum(abs(tr$weights$weight - rf$weights$weight[match(tr$weights$unit, rf$weights$unit)])),
-      nu_training = if (is.null(tr$extra$nu)) NA_real_ else tr$extra$nu,
-      note = ""
+      nu_training = if (is.null(tr$extra$nu)) NA_real_ else tr$extra$nu
     ))
     weights[[o]] <- rbind(cbind(key, outcome = o, sample = "training", tr$weights),
                           cbind(key, outcome = o, sample = "refit", rf$weights))
@@ -94,83 +68,65 @@ holdout_run <- function(spec, role) {
   list(fits = do.call(rbind, fits), weights = do.call(rbind, weights), paths = do.call(rbind, paths))
 }
 
-#' Holdout of every run of both arms, with the per-run summary
-run_mo_holdout <- function() {
-  selected <- selected_variants()
-  bind <- function(x) {
-    x <- do.call(rbind, x)
-    rownames(x) <- NULL
-    x
-  }
-  per_arm <- lapply(names(arms), function(arm) {
-    headline <- variant_specification(arm, selected[[arm]])
-    mo <- Filter(function(s) s$estimator == "multiout",
-                 arm_specifications(arm, statuses = c("ready", "reference")))
-    runs <- c(list(list(spec = headline, role = "headline (single outcome)")),
-              lapply(mo, function(s) list(spec = s, role = "multiple outcomes")))
-    out <- lapply(runs, function(r) holdout_run(r$spec, r$role))
-    fits <- bind(lapply(out, `[[`, "fits"))
-    list(fits = fits, weights = bind(lapply(out, `[[`, "weights")),
-         paths = bind(lapply(out, `[[`, "paths")))
-  })
-  fits <- bind(lapply(per_arm, `[[`, "fits"))
-  weights <- bind(lapply(per_arm, `[[`, "weights"))
-  paths <- bind(lapply(per_arm, `[[`, "paths"))
-  assert_unique_keys(fits, c("arm", "run", "outcome"), "holdout fits")
-  assert_unique_keys(weights, c("arm", "run", "outcome", "sample", "unit"), "holdout weights")
-  assert_unique_keys(paths, c("arm", "run", "outcome", "year"), "holdout paths")
+bind <- function(x) {
+  x <- do.call(rbind, x)
+  rownames(x) <- NULL
+  x
+}
 
-  # Per arm and run: the selection outcome (GFCF / the total), in arm 2 the
-  # branches pooled (RMSPE over branches x validation years, index points),
-  # and the weights of the training fit and the refit for the selection
-  # outcome (identical across outcomes for multiple-outcome runs).
-  groups <- split(fits, factor(paste(fits$arm, fits$run), unique(paste(fits$arm, fits$run))))
-  summary <- bind(lapply(groups, function(f) {
-    main <- selection_outcome[[f$arm[1L]]]
-    p <- paths[paths$arm == f$arm[1L] & paths$run == f$run[1L] & paths$outcome %in% holdout_branches &
+#' Holdout of every arm-2 run, with the per-run summary
+run_mo_holdout <- function(arm = "new_assets_branch") {
+  mo <- Filter(function(s) s$estimator == "multiout", arm_specifications(arm))
+  runs <- c(list(list(spec = variant_specification(arm, selected_variants()[[arm]]),
+                      role = "headline (single outcome)"),
+                 list(spec = variant_specification(arm, "spill_trade"),
+                      role = "headline without the trade-exposed donors")),
+            lapply(mo, function(s) list(spec = s, role = "multiple outcomes")))
+  out <- lapply(runs, function(r) holdout_run(r$spec, r$role))
+  fits <- bind(lapply(out, `[[`, "fits"))
+  weights <- bind(lapply(out, `[[`, "weights"))
+  paths <- bind(lapply(out, `[[`, "paths"))
+
+  # Per run: the total, the branches pooled and the weights for the total
+  # (identical across outcomes for multiple-outcome runs).
+  main <- selection_outcome[[arm]]
+  summary <- bind(lapply(split(fits, factor(fits$run, unique(fits$run))), function(f) {
+    p <- paths[paths$run == f$run[1L] & paths$outcome %in% holdout_branches &
                  paths$year %in% validation_years, ]
-    w <- weights[weights$arm == f$arm[1L] & weights$run == f$run[1L] & weights$outcome == main, ]
+    w <- weights[weights$run == f$run[1L] & weights$outcome == main, ]
     top <- function(s) {
       x <- w[w$sample == s & w$weight > 0.001, ]
       x <- x[order(-x$weight), ]
       paste(sprintf("%s %.3f", x$unit, x$weight), collapse = ", ")
     }
-    data.frame(arm = f$arm[1L], run = f$run[1L], role = f$role[1L],
+    data.frame(arm = arm, run = f$run[1L], role = f$role[1L],
                outcome_measure = f$outcome_measure[1L],
                combine_method = f$combine_method[1L], donors = f$donors[1L],
                fit_years_training = f$fit_years_training[1L], main_outcome = main,
                rmspe_validation_main = f$rmspe_validation[f$outcome == main],
-               rmspe_validation_branches_pooled = if (nrow(p)) rmspe(p$gap) else NA_real_,
+               rmspe_validation_branches_pooled = rmspe(p$gap),
                rmspe_refit_pre_main = f$rmspe_refit_pre[f$outcome == main],
-               weights_training_main = top("training"), weights_refit_main = top("refit"),
-               note = f$note[1L])
+               weights_training_main = top("training"), weights_refit_main = top("refit"))
   }))
-  # Ranks compare RMSPEs in one unit only: the runs on the volume index (log
-  # points). A run on the nominal rate (pp of GDP; `mo_concat_rate`) keeps its
-  # RMSPE but gets no rank.
-  on_index <- summary$outcome_measure == "volume_index"
-  rank_index <- function(x) stats::ave(ifelse(on_index, x, NA_real_), summary$arm,
-                                       FUN = function(v) rank(v, na.last = "keep"))
-  summary$rank_main <- rank_index(summary$rmspe_validation_main)
-  summary$rank_branches_pooled <- rank_index(summary$rmspe_validation_branches_pooled)
-  summary$note[!on_index] <- trimws(paste(summary$note[!on_index],
-                                          "not ranked: nominal rate (pp of GDP), not comparable with the index runs"))
+  # Ranks among the designs with all donors on the volume index (log points):
+  # not ranked are `spill_trade` (fewer donors) and the nominal rate (pp of
+  # GDP, `mo_concat_rate`).
+  ranked <- summary$outcome_measure == "volume_index" & summary$run != "spill_trade"
+  summary$rank_main <- rank(ifelse(ranked, summary$rmspe_validation_main, NA), na.last = "keep")
+  summary$rank_branches_pooled <- rank(ifelse(ranked, summary$rmspe_validation_branches_pooled, NA),
+                                       na.last = "keep")
   list(fits = fits, summary = summary, weights = weights, paths = paths)
 }
 
 if (sys.nframe() == 0L) {
-  rel <- output_rel("diagnostics", "holdout_mo")
+  dir <- file.path(scm_root, output_rel("diagnostics", "holdout_mo"))
   res <- run_mo_holdout()
-  dir <- file.path(scm_root, rel)
   write_csv_file(res$fits, file.path(dir, "holdout_mo_fits.csv"))
   write_csv_file(res$summary, file.path(dir, "holdout_mo_summary.csv"))
   write_csv_file(res$weights, file.path(dir, "holdout_mo_weights.csv"))
   write_csv_file(res$paths, file.path(dir, "holdout_mo_paths.csv"))
   write_run_record(dir)
-  print(res$summary[c("arm", "run", "donors", "fit_years_training", "rmspe_validation_main",
+  print(res$summary[c("run", "donors", "fit_years_training", "rmspe_validation_main",
                       "rmspe_validation_branches_pooled", "rank_main", "rank_branches_pooled",
                       "weights_training_main")], digits = 4, row.names = FALSE)
-  print(res$fits[c("arm", "run", "outcome", "rmspe_training", "rmspe_validation",
-                   "mean_gap_validation_pct", "rmspe_refit_pre", "weight_change")],
-        digits = 4, row.names = FALSE)
 }

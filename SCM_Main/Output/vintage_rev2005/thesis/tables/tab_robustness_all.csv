@@ -8,7 +8,6 @@
 "gfcf_total","backdate","gfcf_total","fit_only",1.69096058395266,-17.8256526504135,TRUE
 "gfcf_total","spill_trade","gfcf_total","full",4.49258497507204,-2.49563089740899,TRUE
 "gfcf_total","rate","gfcf_total","full",0.774649569347925,-0.701468302101694,
-"gfcf_total","mo_concat_gdp","gfcf_total","fit_only",2.45430298959954,-4.83832112357816,TRUE
 "new_assets_branch","full_path","new_assets_total","full",2.55358770213528,-2.30321004586357,TRUE
 "new_assets_branch","full_path","agriculture","full",2.80164942339519,-19.9964429999729,TRUE
 "new_assets_branch","full_path","producing_industry","full",2.23902577584939,-21.604418101905,TRUE
@@ -81,18 +80,6 @@
 "new_assets_branch","mo_combined_plus_gdp_spill","agriculture","fit_only",9.39278039804084,-9.58384446897782,TRUE
 "new_assets_branch","mo_combined_plus_gdp_spill","producing_industry","fit_only",3.75513939756102,-23.7419739859759,TRUE
 "new_assets_branch","mo_combined_plus_gdp_spill","services","fit_only",7.45703661370302,-12.0608840207327,TRUE
-"new_assets_branch","mo_concat_1970","new_assets_total","full",4.65516696527631,-15.9403442499869,TRUE
-"new_assets_branch","mo_concat_1970","agriculture","full",7.26643111217404,-27.3845934044173,TRUE
-"new_assets_branch","mo_concat_1970","producing_industry","full",7.33124814066836,-28.0604087303794,FALSE
-"new_assets_branch","mo_concat_1970","services","full",4.74889130723721,-12.8012358312245,TRUE
-"new_assets_branch","mo_avg_1970","new_assets_total","full",5.78136789760478,-21.9778872713185,TRUE
-"new_assets_branch","mo_avg_1970","agriculture","full",8.81227536619896,-28.8142323510177,TRUE
-"new_assets_branch","mo_avg_1970","producing_industry","full",8.04467542300717,-27.531686287721,FALSE
-"new_assets_branch","mo_avg_1970","services","full",6.48641654407911,-20.9197131750929,TRUE
-"new_assets_branch","mo_concat_noaut","new_assets_total","fit_only",2.83532836007809,-7.21161720691825,TRUE
-"new_assets_branch","mo_concat_noaut","agriculture","fit_only",5.76197833094735,-9.23277046821454,TRUE
-"new_assets_branch","mo_concat_noaut","producing_industry","fit_only",3.04664678592877,-30.5149435962123,FALSE
-"new_assets_branch","mo_concat_noaut","services","fit_only",3.24507626118489,-1.63726080198603,TRUE
 "new_assets_branch","mo_concat_rate","new_assets_total","fit_only",0.650110192314966,0.016733009303882,
 "new_assets_branch","mo_concat_rate","agriculture","fit_only",0.0561390508059027,0.121298151311978,
 "new_assets_branch","mo_concat_rate","producing_industry","fit_only",0.23197048349358,-0.416286266812708,

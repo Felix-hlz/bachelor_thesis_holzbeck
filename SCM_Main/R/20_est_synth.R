@@ -1,72 +1,27 @@
 ##########################################################################
-# Classic synthetic control estimator (Synth) for the SCM_Main analysis.
-#
-# The estimation core is taken from the replication code of
-#
-#   Abadie, A., Diamond, A., and Hainmueller, J. (2015)
-#   "Comparative Politics and the Synthetic Control Method"
-#   American Journal of Political Science, 59(2), 495-510.
-#
-# (`External/Abadie et al 2015 Replication Data/rep_updated.r`; cite ADH 2015
-# and the Synth package, Abadie, Diamond and Hainmueller 2011, JSS). Section
-# headers of the form "## ADH: ..." mark the parts of rep_updated.r each block
-# follows. Changes against rep_updated.r (README §2, §7, §9):
-#   - the ADH steps run inside `fit_synth(panel, specification, treated,
-#     donors)`, the shared estimator interface of README §7, so the headline,
-#     the placebo and leave-one-out runs and the robustness variants call the
-#     same code for any treated unit and donor set;
-#   - data, windows and predictors come from the prepared panel (13_) and the
-#     specification (01_: `specification$stages`) instead of hard-coded values;
-#     every predictor window ends in the last pre-treatment year (1988 in the
-#     base specification; first treated year 1989), not 1990 (README §1);
-#   - every design is one Synth::synth() call with the arguments
-#     `synth_arguments()`, so the in-space placebos can be run by the
-#     package's Synth::synth_placebos() with the same arguments:
-#     `specification$optimizer` (the ipop settings of rep_updated.r, optimx
-#     "All"), plus `custom.v` where V is not searched;
-#   - the one-stage V search (`multistart_synth()`) runs two independent searches and
-#     keeps the V with the lower pre-period MSPE: Synth's own search plus
-#     perturbed restarts of the same optimx search, and Synth's two-step
-#     genoud search; its placebos run through `multistart_placebos()`, the
-#     package's placebo loop with that search, on parallel R processes;
-#   - V (README §2; estimator selection): the full path
-#     (`full_path`) uses `v_selection = "direct"`: no V search, W minimizes the
-#     pre-period outcome MSPE directly, the optimum the nested Synth problem
-#     attains whatever the covariates (Kaul et al. 2022, §3.1). It is
-#     Synth::synth() with `custom.v = direct_custom_v()`, which undoes
-#     Synth's predictor scaling on the outcome-year rows and gives the
-#     covariates zero weight. The `blocks` candidates use `"one_stage"`,
-#     Synth's numerical V search on the whole pre-period outcome fit (ADH
-#     2015, fn. 17);
-#   - the ADH tables of a single fit (Table 1: synthetic weights, without
-#     ADH's regression-weight column; Table 2: predictor balance) are returned
-#     as data, not written;
-#     the figures (ADH Figures 1-3) belong to 40_outputs.R;
-#   - ADH's in-time placebo (Figure 4), in-space placebos (Figure 5) and
-#     leave-one-out (Figure 6) loops call `fit_synth()` from the entry
-#     scripts (run_headline.R for the headline); the permutation test on the
-#     saved placebo paths is 30_inference.R; ADH's sparse synthetic
-#     controls (Tables 3-4, Figure 7) are not part of the plan (README §2);
-#   - full-path fits report the attainable outcome-path optimum
-#     (`outcome_path_optimum()`, solved exactly with LowRankQP: its
-#     pre-RMSPE, weights and path) as a diagnostic of how close Synth's ipop
-#     solution comes to it;
-#   - base R only: xtable, dplyr and gtools are not project dependencies.
-#
-# This module consumes a prepared panel (`load_panel(spec)`). It reads no raw
-# data and writes no files. Run as a script, it fits the selection candidates of both
-# arms and prints their main numbers:
-#   Rscript SCM_Main/R/20_est_synth.R
+# Classic synthetic control estimator (Synth), following the replication code
+# of Abadie, Diamond and Hainmueller (2015, AJPS 59(2); rep_updated.r in
+# Data/External; Synth package, ADH 2011, JSS). Blocks marked "## ADH: ..."
+# follow the named part of rep_updated.r. Differences (README §2, §7, §9):
+#   - `fit_synth(panel, spec, treated, donors)` runs the ADH steps for any
+#     treated unit and donor set, so main fits, placebos, leave-one-out and
+#     variants share one code path; windows and predictors come from the
+#     prepared panel (13_) and the specification (01_ `spec$stages`), and
+#     every window ends in the last pre-treatment year;
+#   - every design is one Synth::synth() call with `synth_arguments()`, so the
+#     package's Synth::synth_placebos() reruns it with the same arguments;
+#   - `full_path` (v_selection "direct"): no V search; `custom.v =
+#     direct_custom_v()` undoes Synth's predictor scaling on the outcome rows
+#     and gives the covariates zero weight, so W minimizes the pre-period
+#     outcome MSPE (Kaul et al. 2022, §3.1); the exact optimum is solved with
+#     LowRankQP as a diagnostic (`outcome_path_optimum()`);
+#   - `blocks` (v_selection "one_stage"): Synth's V search on the whole
+#     pre-period outcome fit (ADH 2015, fn. 17), run with multiple starts and,
+#     separately, genoud, keeping the lower MSPE (`multistart_synth()`); its
+#     placebos run through `multistart_placebos()` on parallel R processes;
+#   - ADH Tables 1-2 are returned as data; figures are drawn by 40_.
+# Functions only: they read the prepared panel and write nothing.
 ##########################################################################
-
-if (sys.nframe() == 0L && !exists("scm_root")) {
-  script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
-  source(file.path(dirname(script), "00_setup.R"))
-  for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
-              "12_data_covariates.R", "13_build_panel.R")) {
-    source_module(f)
-  }
-}
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -506,9 +461,7 @@ fit_synth <- function(panel, specification,
     synthetic = synthY0,
     gap = Y1 - synthY0,
     period = ifelse(spec$plot_years %in% spec$fit_years, "pre",
-                    ifelse(spec$plot_years %in% spec$post_years, "post",
-                           ifelse(spec$plot_years %in% spec$anticipation_years_reported,
-                                  "anticipation", "other")))
+                    ifelse(spec$plot_years %in% spec$post_years, "post", "other"))
   )
   gap <- stats::setNames(path$gap, path$year)
 
@@ -563,7 +516,6 @@ fit_synth <- function(panel, specification,
       # (01_ `relative_gap_percent()`: on the log scale 100 * (exp(gap / 100) - 1)).
       post_mean_relative_gap_percent = mean(relative_gap_percent(
         path$gap[post], path$synthetic[post], spec$outcome_definition$scale)),
-      anticipation_gap = path$gap[path$period == "anticipation"],
       loss = data.frame(stage = "main", loss_w = as.numeric(synth.out$loss.w),
                         loss_v = as.numeric(synth.out$loss.v)),
       synth_args = fits$synth_args,
@@ -580,29 +532,3 @@ fit_synth <- function(panel, specification,
   )
 }
 
-# ---------------------------------------------------------------------------
-# Script mode: the selection candidates of both arms on the full pre-period
-# (nothing is written; V on covariates is NA under direct weights)
-# ---------------------------------------------------------------------------
-
-if (sys.nframe() == 0L) {
-  for (arm in names(arms)) for (variant in selection_candidates[[arm]]) {
-    spec <- variant_specification(arm, variant)
-    panel <- load_panel(spec)
-    for (o in spec$outcomes) {
-      fit <- fit_synth(panel, spec, outcome = o)
-      top <- fit$weights[fit$weights$weight > 0.001, ]
-      top <- top[order(-top$weight), ]
-      v <- fit$extra$v
-      v_covariates <- sum(v$v_weight[!grepl(spec$outcome_definition$variable, v$predictor,
-                                            fixed = TRUE)])
-      cat(sprintf(
-        paste0("%s / %s / %s: pre-RMSPE %.4f (attainable %.4f), post-RMSPE %.2f, ",
-               "mean post gap %.2f (%.2f%%), V on covariates %.3f\n  weights: %s\n"),
-        arm, spec$variant_id, o, fit$rmspe_pre, fit$extra$outcome_path_optimum_rmspe,
-        fit$rmspe_post, fit$extra$post_mean_gap, fit$extra$post_mean_relative_gap_percent,
-        v_covariates, paste(sprintf("%s %.3f", top$unit, top$weight), collapse = ", ")
-      ))
-    }
-  }
-}

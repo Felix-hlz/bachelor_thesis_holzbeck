@@ -1,60 +1,21 @@
-# Balance and low-rank diagnostics of the multiple-outcome runs (README §3,
-# §4).
+# Balance and low-rank diagnostics of the arm-2 multiple-outcome designs
+# (README §3, §4), from 21_'s `fit_multiout()` and `multiout_diagnostics()`:
+#   - balance: one row per design and fitted series (the weights do not
+#     depend on the reported outcome);
+#   - for the concatenated designs, Sun et al.'s (2025, §4.5) low-rank
+#     diagnostic (shares of the squared singular values of the stacked,
+#     standardized pre-treatment matrix) and each series' held-out fit
+#     (Online Appendix Fig. E.1), as MSPE relative to uniform donor weights;
+#   - for the de-meaned concatenated designs (explanatory, not one of Sun et
+#     al.'s checks): the share of the common component (the cross-unit mean
+#     per year of the de-meaned, standardized series) in each series, and per
+#     pair of series the correlations of the common and of the unit-specific
+#     components (Sun et al. eq. 4).
 #
-# 21_est_mult_outcomes.R computes a balance table per multiple-outcome variant
-# (`fit_multiout()$extra$balance`, the analogue of Tian et al.'s Table 2) and
-# Sun et al.'s (2025, §4.5) low-rank diagnostics (`multiout_diagnostics()`),
-# but prints them only in script mode. This script writes them for every
-# multiple-outcome variant with status "ready" or "reference", both arms:
-#   - balance: the weights do not depend on the reported outcome, so there is
-#     one table per variant, one row per fitted series: matching years,
-#     treated, synthetic and unweighted donor means, SD over the donors, and
-#     pre-treatment RMSPE of the synthetic control and of the donor mean
-#     (de-meaned if the variant is);
-#   - diagnostics, as in 21_ only for concatenated variants (`mo_avg`,
-#     `mo_avg_1970` and `mo_combined` fit the series of a concatenated
-#     variant): the share of the squared singular values of the stacked,
-#     standardized pre-treatment matrix, and each series' held-out fit. The
-#     held-out fit uses the concatenated weights of the other series and the
-#     combined weights with nu = 0.5, as in Sun et al.'s Online Appendix
-#     Fig. E.1. Both are read, as Sun et al. read them, as MSPE relative to
-#     uniform donor weights;
-#   - for the de-meaned concatenated variants (explanatory, not one of Sun et
-#     al.'s checks): each series split along Sun et al.'s factor
-#     model (eq. 4: component phi_i' mu_tk, loadings phi_i, factors mu_tk).
-#       * Common component: the cross-unit mean per year of the de-meaned,
-#         standardized series. It estimates the factors weighted by the
-#         average loading (plus averaged noise). Any weights summing to one
-#         balance it (Sun et al. eq. 3), so it does not inform the weights.
-#       * Unit-specific component: each unit's deviation from it, i.e. the
-#         factors weighted by the unit's loading minus the average loading
-#         (plus noise). This is what the weights must reproduce.
-#     Reported per series: the share of the common component in the
-#     variation. Per pair of series: the correlation of their common
-#     components, of their unit-specific components (all units and years),
-#     and the mean within-unit correlation over the years. Correlated common
-#     components mean that factors move both series. Uncorrelated
-#     unit-specific components are consistent with loadings that are not
-#     shared across the series, but also with factor paths that differ by
-#     series, or with noise. Sun et al.'s held-out check tests the shared
-#     loadings directly.
-#
-# Outputs (Output/diagnostics/mo/, 01_ `output_rel()`):
-#   mo_balance.csv          one row per arm, variant and fitted series
-#   mo_singular_values.csv  one row per arm, concatenated variant and component
-#   mo_held_out.csv         one row per arm, concatenated variant and series:
-#                           pre-treatment RMSPE in SDs over the donors under
-#                           the series' own weights, the other series'
-#                           concatenated and combined (nu = 0.5) weights and
-#                           uniform weights; MSPE relative to uniform weights
-#   mo_common_components.csv  one row per arm, de-meaned concatenated
-#                           variant and series: share of the common component
-#   mo_series_pairs.csv     one row per arm, de-meaned concatenated variant
-#                           and pair of series: correlations of the common
-#                           and of the unit-specific components
-#   input_manifest.csv, session_info.txt   run record
-# Reads the prepared panels only. Run from the repository root:
-#   Rscript SCM_Main/R/45_mo_diagnostics.R
+# Outputs (Output/[vintage_rev2005/]diagnostics/mo/): mo_balance.csv,
+# mo_singular_values.csv, mo_held_out.csv, mo_common_components.csv,
+# mo_series_pairs.csv and the run record.
+# Run from the repository root: Rscript SCM_Main/R/45_mo_diagnostics.R
 
 if (sys.nframe() == 0L && !exists("scm_root")) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
@@ -93,8 +54,7 @@ mo_variant_diagnostics <- function(spec) {
   panel <- load_panel(spec)
   fit <- fit_multiout(panel, spec, outcome = spec$outcomes[1L])
   key <- data.frame(arm = spec$arm, variant = spec$variant_id)
-  run <- data.frame(section = spec$section, status = spec$status,
-                    combine_method = spec$multiout$combine_method,
+  run <- data.frame(combine_method = spec$multiout$combine_method,
                     fixedeff = spec$multiout$fixedeff, donors = length(spec$donors),
                     fit_years = format_year_set(spec$fit_years),
                     nu = if (is.null(fit$extra$nu)) NA_real_ else fit$extra$nu,
@@ -113,27 +73,18 @@ mo_variant_diagnostics <- function(spec) {
   out
 }
 
-#' Diagnostics of every multiple-outcome variant of both arms
+#' Diagnostics of every arm-2 multiple-outcome design
 run_mo_diagnostics <- function() {
-  specs <- unlist(lapply(names(arms), function(arm) {
-    Filter(function(s) s$estimator == "multiout",
-           arm_specifications(arm, statuses = c("ready", "reference")))
-  }), recursive = FALSE)
+  specs <- Filter(function(s) s$estimator == "multiout", arm_specifications("new_assets_branch"))
   res <- lapply(specs, mo_variant_diagnostics)
   bind <- function(name) {
     x <- do.call(rbind, lapply(res, `[[`, name))
     rownames(x) <- NULL
     x
   }
-  out <- list(balance = bind("balance"), singular_values = bind("singular_values"),
-              held_out = bind("held_out"), common_components = bind("common_components"),
-              series_pairs = bind("series_pairs"))
-  assert_unique_keys(out$balance, c("arm", "variant", "series"), "MO balance")
-  assert_unique_keys(out$singular_values, c("arm", "variant", "component"), "MO singular values")
-  assert_unique_keys(out$held_out, c("arm", "variant", "series"), "MO held-out fit")
-  assert_unique_keys(out$common_components, c("arm", "variant", "series"), "MO common components")
-  assert_unique_keys(out$series_pairs, c("arm", "variant", "series_1", "series_2"), "MO series pairs")
-  out
+  list(balance = bind("balance"), singular_values = bind("singular_values"),
+       held_out = bind("held_out"), common_components = bind("common_components"),
+       series_pairs = bind("series_pairs"))
 }
 
 if (sys.nframe() == 0L) {

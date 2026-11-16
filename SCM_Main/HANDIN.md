@@ -78,8 +78,8 @@ or `... rev2005` (run `stala` first at least once). Without the raw data:
 Rscript SCM_Main/run_all.R --from-prepared
 ```
 
-This skips the data steps that read `Data/Raw/` and `Data/External/` (`15_`,
-`16_`, `18_`, `13_`) and the seam diagnosis of the StaLa series (`14_`; the
+This skips the data steps that read `Data/Raw/` and `Data/External/` (`16_`,
+`18_`, `13_`) and the seam diagnosis of the StaLa series (`14_`; the
 thesis outputs read its saved results in `Output/`), and runs every estimation
 step from the tracked prepared files. It combines with a vintage, e.g.
 `run_all.R --from-prepared rev2005`. The script stops at the first
@@ -100,8 +100,8 @@ the top of `run_all.R` (or the environment variable `SCM_SD_BAND=FALSE` for
 ## Where the results are
 
 - `<run>/thesis/`: every figure (`figures/`) and table (`tables/`, `.tex` and
-  `.csv`) used in the thesis, with a preview `catalogue.pdf` (written by
-  `R/40_outputs.R` from saved results only).
+  `.csv`) used in the thesis (written by `R/40_outputs.R` from saved results
+  only); captions and notes are in the thesis text.
 - `<run>/selection/`: the estimator selection (`selection_table.csv`,
   `selection.csv`).
 - `<run>/gfcf_total/<design>/`, `<run>/new_assets_branch/<design>/`: each full
@@ -117,12 +117,12 @@ the top of `run_all.R` (or the environment variable `SCM_SD_BAND=FALSE` for
 
 | Step | Script |
 |---|---|
-| Data: shock countries, trade exposure, bond yields, panels | `R/15_`, `R/16_`, `R/18_`, `R/13_` (`R/10_`–`R/12_` hold the loaders) |
+| Data: trade exposure, bond yields, panels | `R/16_`, `R/18_`, `R/13_` (`R/10_`–`R/12_` hold the loaders) |
 | Estimator selection | `R/35_estimator_selection.R` |
 | Full runs and permutation tests | `run_headline.R`, `R/30_inference.R` |
 | Seam diagnosis of the StaLa series (StaLa only) | `R/14_seam_diagnosis.R` |
 | Conformal inference | `R/41_conformal_cwz.R` |
-| Holdouts and multiple-outcome diagnostics | `R/42_`, `R/44_`, `R/45_` |
+| Holdouts and multiple-outcome diagnostics | `R/42_`, `R/45_` |
 | Robustness table | `run_robustness.R` |
 | Backdated fits | `R/48_` |
 | Thesis figures and tables | `R/40_outputs.R` |

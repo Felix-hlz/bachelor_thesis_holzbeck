@@ -1,57 +1,23 @@
 ##########################################################################
-# Permutation inference (in-space placebos) for the SCM_Main analysis.
+# Permutation inference with in-space placebos (ADH 2010, §3.3; ADH 2015,
+# p. 507 and Fig. 5), from the placebo fits that run_headline.R saved;
+# nothing is refitted here.
+#   - Every donor in turn is treated, with the other donors and West10 as its
+#     pool. The statistic is each unit's post/pre MSPE ratio, reported as the
+#     RMSPE ratio, which ranks the units identically.
+#   - The p-value is Synth::synth_mspe_test()'s: the share of all units whose
+#     ratio is at least West10's (ties count against West10). The smallest
+#     attainable p is 1/17 in arm 1 and 1/9 in arm 2. No pre-fit filter enters
+#     it; `in_plot_filter` (pre-period MSPE at most 5 times West10's, ADH 2010
+#     Fig. 6) is only reported.
+# Multiple-outcome runs have no package placebo object; the same statistic
+# and p-value are computed from paths.csv (Sun et al. 2025, §4.4).
 #
-# The test of Abadie, Diamond and Hainmueller (2010, JASA, §3.3, Figures 4-8)
-# as applied to West Germany in ADH (2015, AJPS, p. 507 and Figure 5;
-# `rep_updated.r`, block "Figure 5"), computed by the package (Synth 1.2-0,
-# Synth::synth_mspe_test()):
-#   - every donor in turn is treated, with the other donors and West10 as its
-#     donor pool (ADH include West Germany among the placebo donors); the fits
-#     are run by Synth::synth_placebos() in run_headline.R and saved in
-#     placebos_<outcome>.rds and paths.csv, so nothing is refitted here;
-#   - the test statistic of each unit is the ratio of its post- to its
-#     pre-treatment MSPE (ADH 2010; Synth::synth_mspe_test()). Tables and figures
-#     report the RMSPE ratio of ADH (2015), its square root, which ranks the
-#     units identically;
-#   - the p-value is Synth::synth_mspe_test()'s: the share of all units, West10
-#     included, whose ratio is at least as large as West10's (rank / N with
-#     rank 1 = largest, ties counted against West10). It uses **all** units:
-#     run_headline.R stops if a placebo refit fails, and no pre-fit filter
-#     enters the p-value (README §4). With N units the smallest attainable
-#     p-value is 1/N: 1/17 in arm 1, 1/9 in arm 2;
-#   - the reported ratios and rank are computed from paths.csv;
-#   - `in_plot_filter` marks the units whose pre-period MSPE is at most
-#     `inference$plot_filter_pre_mspe_multiple` (5) times West10's (ADH 2010,
-#     Figure 6). It is reported in the tables and enters no p-value.
-#
-# Multiple-outcome runs (estimator "multiout") have no package placebo object.
-# run_headline.R refits their placebos with fit_multiout(), and the same
-# statistic and p-value are computed from paths.csv. Sun et al. (2025, §4.4):
-# the permutation "can be applied directly" with multiple outcomes. Tian et
-# al. (2026, Online Appendix B.3.3) use a one-sided variant; this script keeps
-# the two-sided statistic of the headline, so the runs are comparable.
-#
-# Applied by default to the estimator selected for each arm
-# (35_estimator_selection.R; `selected`); other variants with
-# `checks = "full"` can be named.
-#
-# Inputs of a run folder: placebos_<outcome>.rds (class synth_placebos) and
-# the long path table paths.csv (columns outcome, run, treated_unit,
-# excluded, year, treated, synthetic, gap, period); only the runs "main" and
-# "in_space" enter.
-#
-# Outputs (Output/<arm>/<variant>/inference/):
-#   permutation_ratios.csv   one row per outcome and unit
-#   permutation_test.csv     one row per outcome: West10's ratio, rank and
-#                            p-value
-#   input_manifest.csv, session_info.txt            run record
-#
-# Run from the repository root after run_headline.R (a few seconds), with the
-# variant ids as arguments (default: `selected`; a variant whose paths.csv
-# does not exist yet is skipped with a message):
-#   Rscript SCM_Main/R/30_inference.R
-#   Rscript SCM_Main/R/30_inference.R spill_trade
-#   Rscript SCM_Main/R/30_inference.R complement      # the selection's runner-up (arm 1)
+# Outputs (Output/[vintage_rev2005/]<arm>/<variant>/inference/):
+# permutation_ratios.csv (one row per outcome and unit), permutation_test.csv
+# (one row per outcome) and the run record. Run from the repository root
+# after run_headline.R, with the variant ids as arguments (default `selected`):
+#   Rscript SCM_Main/R/30_inference.R selected spill_trade
 ##########################################################################
 
 if (sys.nframe() == 0L && !exists("scm_root")) {
@@ -178,13 +144,13 @@ run_permutation_inference <- function(spec) {
 # ---------------------------------------------------------------------------
 
 if (sys.nframe() == 0L) {
-  targets <- run_targets(commandArgs(trailingOnly = TRUE), allow_base = TRUE)
+  targets <- run_targets(commandArgs(trailingOnly = TRUE))
   tests <- list()
   skipped <- character()
   for (k in seq_len(nrow(targets))) {
     v <- targets$variant[k]
     arm <- targets$arm[k]
-    spec <- variant_specification(arm, v, base = if (is.na(targets$base[k])) NULL else targets$base[k])
+    spec <- variant_specification(arm, v)
     if (!identical(spec$checks, "full")) {
       stop(v, " has no placebo runs (checks = \"", spec$checks, "\").", call. = FALSE)
     }

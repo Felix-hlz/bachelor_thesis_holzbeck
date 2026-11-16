@@ -1,67 +1,25 @@
-# The headline and the other fully treated designs, step by step (README §2).
+# Full runs of the designs with `checks = "full"` (README §2): by default the
+# selected design of each arm (35_), otherwise the variant ids given as
+# arguments ("arm:variant" for one arm, "complement" for the arm-1 runner-up).
+# Per design and arm: specification (01_), prepared panel (13_),
+# Synth::dataprep() and Synth::synth() (20_ `fit_synth()`, following ADH's
+# rep_updated.r); path, gap, weights (ADH Table 1) and predictor balance (ADH
+# Table 2); the in-time placebo, the in-space placebos and leave-one-out.
+# The in-space placebos run through Synth::synth_placebos() with the main
+# fit's arguments, West10 among each placebo's donors as in ADH (2015);
+# one-stage V designs use 20_ `multistart_placebos()`, the same V search on
+# parallel R processes (SCM_WORKERS). Multiple-outcome designs (21_) get the
+# same runs with fit_multiout() (`run_multiout_full()`); their weights do not
+# depend on the reported outcome and are fitted once per run.
 #
-# This script shows the route from specification to result for variants with
-# `checks = "full"` in the registry (README §2.1). By default it runs the
-# headline: the estimator selected for each arm by 35_estimator_selection.R
-# (`selected`). Other fully treated variants (`spill_trade`, `rate`, or a
-# candidate by name) can be passed as arguments; a variant id runs in every
-# arm it is defined for. Per variant and arm:
-#   1. specification: outcome, treated unit, donors, years, predictors
-#      (01_specifications.R);
-#   2. prepared panel (13_build_panel.R);
-#   3. Synth::dataprep() and Synth::synth() (fit_synth(), 20_est_synth.R,
-#      following ADH's rep_updated.r);
-#   4. path, gap, fit, weights (ADH Table 1), V and predictor balance
-#      (ADH Table 2);
-#   5. in-time placebo, in-space placebos (ADH Figure 5: post/pre RMSPE ratio
-#      of every unit) and leave-one-out;
-#   6. results and the run record in Output/<arm>/<variant>/.
-# The in-space placebos are run by the package (Synth 1.2-0,
-# Synth::synth_placebos()) with the main fit's Synth::synth()
-# arguments (`fit$extra$synth_args`): every donor is swapped into the treated
-# slot and West10 takes its place among the donors, as in ADH (2015). The
-# placebo objects are saved as placebos_<outcome>.rds; the permutation test
-# (30_inference.R, Synth::synth_mspe_test()) reads them and paths.csv. The in-time
-# placebo and leave-one-out have no package function and call fit_synth().
-# One-stage V designs (the `blocks` candidates): every fit searches V with
-# multiple starts and, separately, genoud, and keeps the better V (20_
-# `multistart_synth()`); the in-space placebos run through 20_
-# `multistart_placebos()`, the package's placebo loop with the same search on
-# parallel R processes (SCM_WORKERS), so every placebo unit is fitted like
-# West10. Each search's pre-period loss is saved in v_multistart.csv (one row
-# per run and search: `search` "synth" for Synth's own two starts, "restart",
-# "genoud"), and fit.csv reports the search (`v_search`) and the pre-RMSPE of
-# Synth's own starts (`rmspe_pre_synth_starts`).
-# Variants with `checks = "fit_only"` are fitted by run_robustness.R.
-#
-# Needs only the prepared panels (no raw data) and, for `selected`,
-# Output/selection/selection.csv. A few seconds per variant under direct
-# weights; about 10 minutes per fit for an arm-1 `blocks` design (multiple
-# starts about 5.5, genoud about 5), the in-space placebos in parallel. Run
-# from the repository root, with the variant ids as arguments (default:
-# `selected`):
+# Outputs (Output/[vintage_rev2005/]<arm>/<variant>/): fit.csv, weights.csv,
+# balance.csv, paths.csv, v.csv and v_multistart.csv (Synth designs; the
+# latter for V searches), placebos_<outcome>.rds (Synth designs),
+# specification.rds and the run record; 30_inference.R adds the permutation
+# test. Seconds per design with direct weights, about 10 minutes per fit with
+# a V search. Run from the repository root:
 #   Rscript SCM_Main/run_headline.R
-#   Rscript SCM_Main/run_headline.R spill_trade rate
-# `spill_trade` and `rate` are built on the selected design (01_
-# `robustness_base()`). `complement` runs the selection's
-# runner-up in arm 1 (01_ `complement_variant()`), the second design reported
-# next to the headline; it gets its own full run and no variants:
-#   Rscript SCM_Main/run_headline.R complement
-# A variant on a candidate other than the selected one can be named as
-# `<arm>:<variant>_on_<candidate>`; the pipeline (run_all.R) runs none.
-#
-# Multiple-outcome variants (estimator "multiout", 21_est_mult_outcomes.R)
-# get the same runs with fit_multiout() in place of Synth
-# (`run_multiout_full()`): main fit, in-time placebo, in-space placebos with
-# West10 among each placebo's donors, and leave-one-out. The weights are
-# refitted in every run on the same series and matching years; they do not
-# depend on the reported outcome, so each run is fitted once and its weights
-# are reused for the other outcomes. Sun et al.
-# (2025, §4.4) note that the ADH permutation "can be applied directly" with
-# multiple outcomes. There is no package placebo object, so no
-# placebos_<outcome>.rds; 30_inference.R computes the same test from
-# paths.csv. There is no V, so no v.csv:
-#   Rscript SCM_Main/run_headline.R mo_concat mo_avg mo_combined
+#   Rscript SCM_Main/run_headline.R spill_trade rate complement mo_concat
 
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 source(file.path(dirname(normalizePath(script)), "R", "00_setup.R"))
@@ -71,7 +29,7 @@ for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
   source_module(f)
 }
 
-targets <- run_targets(commandArgs(trailingOnly = TRUE), allow_base = TRUE)
+targets <- run_targets(commandArgs(trailingOnly = TRUE))
 for (v in unique(targets$variant)) {
   if (!identical(variant_registry[[v]]$checks, "full")) {
     stop(v, " is not a registered variant with checks = \"full\"; fit-only variants run in ",
@@ -212,7 +170,7 @@ for (k in seq_len(nrow(targets))) {
   v <- targets$variant[k]
   arm <- targets$arm[k]
   # 1. Specification -----------------------------------------------------------
-  spec <- variant_specification(arm, v, base = if (is.na(targets$base[k])) NULL else targets$base[k])
+  spec <- variant_specification(arm, v)
   if (identical(spec$estimator, "multiout")) {
     run_multiout_full(spec)
     next

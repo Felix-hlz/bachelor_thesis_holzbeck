@@ -1,6 +1,6 @@
-# Covariates and auxiliary outcomes: Abadie, Diamond, and Hainmueller (ADH) (2015) replication data.
+# Covariates: Abadie, Diamond, and Hainmueller (ADH) (2015) replication data, long-term interest rates and real GDP.
 #
-# 1. ADH covariates (predictors of the base specification; MO auxiliary outcomes of arm 1)
+# 1. ADH covariates (predictors of the base specification)
 #    File: Data/External/Abadie et al 2015/repgermany_updated.dta
 #    Cite:
 #      Abadie, A., Diamond, A. and Hainmueller, J. (2015). "Comparative Politics
@@ -95,7 +95,7 @@ adh_variable_catalog <- data.frame(
 #' Keeps the ADH variable names, which the Synth stages in 01_specifications.R
 #' refer to. `unit` is the project code, `adh_index` the ADH id. Checks the
 #' structure that the specifications rely on: gdp, trade and infrate complete
-#' 1970-1989 (multiple-outcome auxiliary outcomes, README §9 pitfall 4), industry complete
+#' 1970-1989 (every predictor window, `timing_1990` included, ends by 1989), industry complete
 #' 1971-1989, schooling at 1965-1985, invest60/70/80 once per unit on the 1980
 #' row. Covariates are used before 1990 only.
 read_adh_covariates <- function(units = c(treated_unit, donor_pool_adh16),
@@ -121,7 +121,7 @@ read_adh_covariates <- function(units = c(treated_unit, donor_pool_adh16),
            call. = FALSE)
     }
   }
-  # Windows used by the base specification, the in-time placebo and the MO auxiliary outcomes.
+  # Windows used by the base specification, the in-time placebo and `timing_1990`.
   assert_no_missing(x, c("gdp", "trade", "infrate"), 1970:1989, "ADH covariates")
   assert_no_missing(x, "industry", 1971:1989, "ADH covariates")
   assert_no_missing(x, "schooling", seq(1965L, 1985L, 5L), "ADH covariates")

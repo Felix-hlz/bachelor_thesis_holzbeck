@@ -330,6 +330,7 @@ The GESIS table archives contain one `.xls` file per published table plus `Tabel
   - Output loss is a statistical construct that depends on the HP-trend window.
   - Licence and terms of use were not checked.
 - **Derived use:** `SCM_Main/R/15_shock_countries.R` produces `SCM_Main/Data/Prepared/shock_countries.csv` (section 6).
+  - *Correction 2026-11-16 (user decision, lean project):* no script reads this file any more. `15_shock_countries.R` and its prepared CSVs (`shock_countries.csv`, `imf_crises_in_window.csv`, and in `vintage_rev2005/` also `shock_window.csv`) were moved to `SCM_Main/Archive/lean_2026-11-16/`. The thesis cites the database directly and states that Japan (1997 crisis, output loss 45.0%) is the only ADH donor affected in the post-period. The raw file stays in place, unchanged.
 
 ### 3.8 CEPII TRADHIST v4 — bilateral trade and GDP (added 2026-09-26; rewritten 2026-09-27)
 
@@ -353,6 +354,7 @@ The GESIS table archives contain one `.xls` file per published table plus `Tabel
 - **Licence:** Etalab Open License 2.0 (public domain), per the Price of War README.
 - **Limitations:** merchandise goods only (no services).
 - **Derived use:** `SCM_Main/R/16_trade_exposure.R` → `SCM_Main/Data/Prepared/trade_exposure_wdeu.csv`, `trade_exposure_wdeu_yearly.csv` (section 6).
+  - *Correction 2026-11-16:* `16_` now writes only `trade_exposure_wdeu.csv` (columns `donor`, `mean_trade_share_percent`, `min_trade_share_percent`, `max_trade_share_percent`, `trade_exposed`). Shares and the exposed set (BEL, NLD, AUT, CHE) are identical to the earlier file. `trade_exposure_wdeu_yearly.csv` was moved to `SCM_Main/Archive/lean_2026-11-16/Data/Prepared/`.
 - **Note on a removed entry (2026-09-27, user decision):**
   - Until 2026-09-27 this section catalogued a smaller bilateral extract, `SCM_Main/Data/Raw/CEPII/TRADHIST_BITRADE_BITARIFF_2.xlsx` (MD5 `0e610c951cfe6b77cd163fd7e91bd9cb`; flows only, 1971–2000, no GDP).
   - It was superseded by v4 on 2026-09-26 and was never read by any script. The user has since deleted it, and its extract-specific details were removed from this catalogue.
@@ -500,6 +502,8 @@ These paths contain useful ready-to-analyse data, but they are **not independent
 | `Archive/Exploratory/West10_StaLa_Comparison/` | West10 state-sum comparisons, aggregate/sector investment panels, STAN feasibility and pilots | Mainly 1970–2002 |
 | `Archive/Exploratory/Output/Tables/` | Root-workflow tabular results | Analysis-specific |
 | `Archive/Investment Data/results_*` | Superseded/experimental investment and Bundesbank results | Historical project outputs |
+
+*Correction 2026-11-16 (lean project; `SCM_Main/README.md` §4, "Lean project"):* `SCM_Main/Data/Prepared/` now holds the four panels `gfcf_total_logindex_1976-1978.rds`, `gfcf_total_rate.rds`, `new_assets_branch_logindex_1976-1978.rds` and `new_assets_branch_rate.rds`, plus `long_term_interest_rates_annual_1970_1988.csv` and `trade_exposure_wdeu.csv`. `vintage_rev2005/` holds the same four panels with the suffix `_rev2005`. The panels no longer carry the `panel_info` attribute; their data are identical to the earlier files. The following files were moved to `SCM_Main/Archive/lean_2026-11-16/Data/Prepared/`: the `_from1970` panels (both vintages; the 1970 multiple-outcome designs were removed), the unused level-scale panels `gfcf_total_index_1976-1978.rds` and `new_assets_branch_index_1976-1978.rds` (with their `_from1970` counterpart), the IMF shock files and `trade_exposure_wdeu_yearly.csv`.
 
 Self-contained analysis folders often repeat raw inputs below their own `Data/Raw/`. Those copies exist for reproducibility; the corresponding primary `SCM_Main/Data/Raw/`, `Archive/Exploratory/Data/Raw/` or `External/` entry above remains the preferred discovery path unless the analysis README states otherwise.
 
