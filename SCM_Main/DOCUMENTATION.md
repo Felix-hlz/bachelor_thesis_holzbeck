@@ -193,12 +193,13 @@ West10, as in `synth_mspe_test()`.
 level, moving-block permutations (iid as a check), per-year intervals by test
 inversion.
 
-**Installing `scinference`.** `renv::restore()` may report "install failed"
-for `scinference` without further output (renv 1.2.4). The archive renv
-downloaded installs with
-`install.packages(<archive>, repos = NULL, type = "source")`; then add the
-GitHub fields (`RemoteType`, `RemoteUsername`, `RemoteRepo`, `RemoteRef`,
-`RemoteSha`) to its DESCRIPTION as `renv.lock` records them.
+**Package installation.** `scinference` is installed from
+`renv/local/scinference_0.0.0.9000.tar.gz`, built with `R CMD build` from
+`kwuthrich/scinference` at commit `567c688`: the GitHub archive contains a
+built `Meta/` folder, which makes renv treat it as a binary package and fail.
+`renv.lock` reads CRAN packages from two dated Posit Package Manager
+snapshots (2026-09-23 and 2025-06-20), which together hold Windows binaries
+of every pinned version, so on Windows no package needs compiling.
 
 ## 5. Outputs
 

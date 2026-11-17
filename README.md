@@ -31,13 +31,18 @@ renv.lock              # R and package versions
 
 Requires R 4.4.3. Run every command from the repository root.
 
+On Windows, `Rscript` is usually not on the PATH. In PowerShell, add it for
+the current window first:
+```powershell
+$env:Path += ";C:\Program Files\R\R-4.4.3\bin"
+```
+
 1. Clone or download the repository and install the packages:
    ```bash
    git clone https://github.com/Felix-hlz/bachelor_thesis_holzbeck.git
    cd bachelor_thesis_holzbeck
    Rscript -e "renv::restore(prompt = FALSE)"
    ```
-   If `scinference` fails to install, see `SCM_Main/DOCUMENTATION.md`.
 2. Run the analysis from the prepared data in the repository:
    ```bash
    Rscript SCM_Main/run_all.R --from-prepared
