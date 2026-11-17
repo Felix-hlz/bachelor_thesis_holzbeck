@@ -193,10 +193,15 @@ West10, as in `synth_mspe_test()`.
 level, moving-block permutations (iid as a check), per-year intervals by test
 inversion.
 
-**Package installation.** `scinference` is installed from
-`renv/local/scinference_0.0.0.9000.tar.gz`, built with `R CMD build` from
-`kwuthrich/scinference` at commit `567c688`: the GitHub archive contains a
-built `Meta/` folder, which makes renv treat it as a binary package and fail.
+**Package installation.** The three packages that are not on CRAN in the
+version used are specific commits of their GitHub repositories: `Synth`
+(`j-hai/Synth`, commit `b3e2eaa`), `augsynth` (`ebenmichael/augsynth`, commit
+`7e70072`) and `scinference` (`kwuthrich/scinference`, commit `567c688`). The
+GitHub source archives of these commits are copied into `renv/local/`, so that
+`renv::restore()` installs them from the repository and does not depend on the
+GitHub pages. The archives are unchanged, except that the `scinference`
+archive's `Meta/` folder (a leftover of a package build, which makes renv treat
+the archive as a binary package) is removed.
 `renv.lock` reads CRAN packages from two dated Posit Package Manager
 snapshots (2026-09-23 and 2025-06-20), which together hold Windows binaries
 of every pinned version, so on Windows no package needs compiling.

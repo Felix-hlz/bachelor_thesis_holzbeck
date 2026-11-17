@@ -364,7 +364,7 @@
     "Synth": {
       "Package": "Synth",
       "Version": "1.2-0",
-      "Source": "GitHub",
+      "Source": "Cellar",
       "Date": "2026-10-04",
       "Title": "Synthetic Control Group Method for Comparative Case Studies",
       "Authors@R": "c(person(given = 'Jens', family = 'Hainmueller', role = c('aut','cre'), email = 'jhain@stanford.edu'), person(given = 'Alexis', family = 'Diamond', role = 'aut'))",
@@ -391,18 +391,12 @@
       "URL": "https://web.stanford.edu/~jhain/",
       "Encoding": "UTF-8",
       "Author": "Jens Hainmueller [aut, cre], Alexis Diamond [aut]",
-      "Maintainer": "Jens Hainmueller <jhain@stanford.edu>",
-      "RemoteType": "github",
-      "RemoteHost": "api.github.com",
-      "RemoteUsername": "j-hai",
-      "RemoteRepo": "Synth",
-      "RemoteRef": "b3e2eaa6ebda879ca2e79d34e2f810d9e6b747a0",
-      "RemoteSha": "b3e2eaa6ebda879ca2e79d34e2f810d9e6b747a0"
+      "Maintainer": "Jens Hainmueller <jhain@stanford.edu>"
     },
     "augsynth": {
       "Package": "augsynth",
       "Version": "0.2.0",
-      "Source": "GitHub",
+      "Source": "Cellar",
       "Title": "The Augmented Synthetic Control Method",
       "Authors@R": "person(\"Eli\", \"Ben-Michael\", email = \"ebenmichael@berkeley.edu\", role = c(\"aut\", \"cre\"))",
       "Description": "A package implementing the Augmented Synthetic Controls Method.",
@@ -440,13 +434,7 @@
       "VignetteBuilder": "knitr",
       "Config/roxygen2/version": "8.1.0",
       "Author": "Eli Ben-Michael [aut, cre]",
-      "Maintainer": "Eli Ben-Michael <ebenmichael@berkeley.edu>",
-      "RemoteType": "github",
-      "RemoteHost": "api.github.com",
-      "RemoteUsername": "ebenmichael",
-      "RemoteRepo": "augsynth",
-      "RemoteRef": "master",
-      "RemoteSha": "7e70072232fe75057aa8b5d7af08c7e1aef53ae8"
+      "Maintainer": "Eli Ben-Michael <ebenmichael@berkeley.edu>"
     },
     "backports": {
       "Package": "backports",
@@ -2192,6 +2180,7 @@
       "Description": "This package implements inference procedures for conformal inference.",
       "License": "use_gpl3_license()",
       "Encoding": "UTF-8",
+      "LazyData": "true",
       "Roxygen": "list(markdown = TRUE)",
       "RoxygenNote": "7.1.1",
       "Imports": [
@@ -2203,7 +2192,6 @@
         "rmarkdown"
       ],
       "VignetteBuilder": "knitr",
-      "NeedsCompilation": "no",
       "Author": "Kaspar Wuthrich [aut, cre]",
       "Maintainer": "Kaspar Wuthrich <kwuthrich@ucsd.edu>"
     },
