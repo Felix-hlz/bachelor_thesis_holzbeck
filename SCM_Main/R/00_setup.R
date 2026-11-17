@@ -72,10 +72,10 @@ input_file <- function(name) {
 
 # ---------------------------------------------------------------------------
 # Seed
-# -------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
 
-# One project seed for the parts with randomness. The RNG kind is fixed explicitly so that results do not
-# depend on R's defaults. (These are the ordinary defaults; set explicitly for robustness)
+# One project seed for the parts with randomness. The RNG kinds are R's
+# defaults, set explicitly so that results do not depend on them.
 analysis_seed <- 2015L
 RNGkind(kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
 set.seed(analysis_seed)
@@ -102,7 +102,6 @@ with_seed <- function(expr, seed = analysis_seed) {
 # Parallel R processes (in-space placebos of the one-stage V search)
 # ---------------------------------------------------------------------------
 
-# To speed up V-search
 #' lapply() over `X` on SCM_WORKERS parallel R processes (default 6, at most
 #' one per element; 1 runs everything in this process; about 0.3 GB each)
 #'
@@ -265,7 +264,7 @@ write_run_record <- function(dir) {
   invisible(dir)
 }
 
-
+# ---------------------------------------------------------------------------
 # Shared helpers
 # ---------------------------------------------------------------------------
 

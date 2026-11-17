@@ -27,8 +27,7 @@ SCM_Main/
 │   ├── 40_outputs.R       # thesis figures and tables -> Output/thesis/
 │   ├── 41_conformal_cwz.R # conformal inference (Chernozhukov, Wüthrich and Zhu 2021)
 │   ├── 45_mo_diagnostics.R # multiple-outcome diagnostics -> Output/diagnostics/mo/
-│   ├── 48_backdate.R      # backdated fits and holdout -> Output/diagnostics/backdate/
-│   └── _dependencies.R    # package declarations for renv (never sourced)
+│   └── 48_backdate.R      # backdated fits and holdout -> Output/diagnostics/backdate/
 ├── Data/
 │   ├── Raw/, External/    # read-only inputs (not in the repository)
 │   └── Prepared/          # derived panels; vintage_rev2005/ for the Revision-2005 run
