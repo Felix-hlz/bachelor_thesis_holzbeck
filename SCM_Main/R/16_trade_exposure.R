@@ -42,6 +42,8 @@ build_trade_exposure <- function(years = 1984:1988, threshold = 10) {
   names(exports) <- c("donor", "year", "exports")
   names(imports) <- c("donor", "year", "imports")
   names(gdp) <- c("donor", "year", "gdp")
+  gdp <- gdp[gdp$donor %in% c(donors, "LUX"), ]
+  assert_unique_keys(gdp, c("donor", "year"), "TRADHIST GDP")  # one value per country and year
   lux <- gdp[gdp$donor == "LUX", ]
   bel <- gdp$donor == "BEL"
   gdp$gdp[bel] <- gdp$gdp[bel] + lux$gdp[match(gdp$year[bel], lux$year)]

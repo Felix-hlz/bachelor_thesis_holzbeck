@@ -211,7 +211,8 @@ windows, predictors, the in-time placebo, the panel and the output folder.
 (`gdp`), trade openness (`trade`), inflation (`infrate`), industry share
 (`industry`, from 1971) and schooling (`schooling`, the last two five-yearly
 observations before the window's end), the nominal GFCF share of GDP
-(`gfcf_share`, replacing ADH's `invest60/70/80`), the real long-term interest
+(`gfcf_share`, replacing ADH's `invest60/70/80`; for West10 in the
+Revision-2005 run the share of new fixed assets), the real long-term interest
 rate and real GDP growth. They are averaged over the last 8 (arm 1) or 6
 (arm 2) pre-treatment years; the windows move with the treatment date. In the
 `full_path` design the covariates enter the balance table only.
@@ -227,7 +228,7 @@ direct weights, then to the first listed.
 | Candidate | Outcome predictors | V | Arms |
 |---|---|---|---|
 | `full_path` | every pre-period outcome year | none: W minimizes the pre-period outcome MSPE directly | 1, 2 |
-| `blocks1`, `blocks2`, `blocks3` | the 1, 2 or 3 most recent five-year outcome averages, plus the covariates | one-stage search on the pre-period outcome fit (§3) | 1 (arm 2: `blocks1` only, since its second block would be the normalization base) |
+| `blocks1`, `blocks2`, `blocks3` | the 1, 2 or 3 most recent five-year outcome averages, plus the covariates | one-stage search on the pre-period outcome fit (§3) | 1 (arm 2: `blocks1` only, since in its holdout fit the second block would be the normalization base) |
 
 The selected candidate is the headline of its arm. In arm 1 the runner-up
 (the complement) also gets a full run. The validation years were also used
@@ -463,11 +464,13 @@ Checks are inline assertions that stop the run, not separate reports:
 - unique keys and the expected units and years after every import, join and
   reshape, and no missing values in any estimation window (`00_`
   `assert_unique_keys()`, `assert_panel_coverage()`, `assert_no_missing()`;
-  `13_` `check_panel()` on every panel load);
+  `13_` `check_panel()` on every panel it builds);
 - Land sums against the published totals, and the Revision-2005 chaining
   against the published indices (`10_`);
-- saved runs match the current specification before they are read (`01_`
-  `check_saved_specification()`);
+- saved runs match the current specification before they are read or reused
+  (`01_` `check_saved_specification()`: estimator, sample, windows, panel,
+  predictors, optimizer settings, V search, seed, in-time placebo and
+  leave-one-out threshold);
 - a run record next to every result: MD5 checksums of the raw and prepared
   inputs (`input_manifest.csv`; inputs not present locally are listed with
   `present = FALSE`) and `sessionInfo()` (`00_` `write_run_record()`).
@@ -490,7 +493,8 @@ Checks are inline assertions that stop the run, not separate reports:
 5. ADH covariates: the treated unit's values from 1990 on are affected by
    the treatment and mix territories, and ADH do not document whether "West
    Germany" includes West Berlin (only `pop` is verifiably the former
-   territory). No predictor window reaches 1989; West10 is 99.6–99.9% of the
+   territory). No predictor window reaches 1990, and only `timing_1990`
+   (ADH's timing) includes 1989; West10 is 99.6–99.9% of the
    former territory per resident (`12_`).
 6. `Synth::dataprep()` mislabels the donor matrices unless the control ids
    are ascending; `fit_synth()` sorts them.
@@ -502,8 +506,10 @@ Checks are inline assertions that stop the run, not separate reports:
    chain-linked volumes.
 9. `scinference`'s default solver (`lsei_type = 1`) fails at many null values
    of the test inversion without a check (negative weights), which splits the
-   accepted sets into spurious pieces. `41_` uses `lsei_type = 2` and checks
-   that every accepted set is one interval.
+   accepted sets into spurious pieces. `41_` uses `lsei_type = 2` and saves
+   the outer bounds of each accepted set. In the Revision-2005 run one set
+   (arm-2 agriculture, 2004) consists of two intervals; the per-year p-values
+   and `tab_conformal` do not depend on this.
 10. The multiple-start V search uses internals of Synth 1.2-0 (`fn.V`, the
     placebos' donor swap); `synth_internal()` stops for another version.
 11. `augsynth` returns tiny negative weights (about −1e-8); `40_`

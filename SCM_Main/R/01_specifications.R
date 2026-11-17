@@ -516,7 +516,8 @@ variant_registry <- c(list(
   # table only.
   full_path = variant_entry(both_arms, "full_path", checks = "full"),
   blocks1 = blocks_variant(1L, both_arms),
-  # Arm 1 only: arm 2's second block (1976-1978) is the normalization base.
+  # Arm 1 only: in arm 2's holdout fit (fit to 1983) the second block is the
+  # normalization base 1976-1978.
   blocks2 = blocks_variant(2L, "gfcf_total"),
   blocks3 = blocks_variant(3L, "gfcf_total"),
   # Robustness variants of the selected candidate: the STAN-8 donors from 1976
@@ -605,11 +606,12 @@ without_donors <- function(spec, donors) {
 # ---------------------------------------------------------------------------
 
 # Fields that fix what a run's saved numbers mean: estimator, sample, windows,
-# panel and V search.
+# panel, predictors, optimizer settings, V search, seed and in-time placebo;
+# the leave-one-out threshold is compared in specification_differences().
 saved_specification_fields <- c(
   "variant_id", "arm", "estimator", "v_selection", "multiout", "outcome_measure", "panel_id",
   "treated_unit", "donors", "fit_years", "post_years", "plot_years", "treatment_year",
-  "normalization_years", "v_search"
+  "normalization_years", "v_search", "covariates", "stages", "optimizer", "seed", "in_time"
 )
 
 #' Fields in which a saved specification differs from `spec` (none if it
@@ -618,6 +620,7 @@ specification_differences <- function(saved, spec) {
   same <- vapply(saved_specification_fields, function(k) identical(saved[[k]], spec[[k]]), NA)
   c(saved_specification_fields[!same],
     if (!identical(saved$outcome_definition$scale, spec$outcome_definition$scale)) "outcome_definition$scale",
+    if (!identical(saved$inference$relevant_weight, spec$inference$relevant_weight)) "inference$relevant_weight",
     if (!all(spec$outcomes %in% saved$outcomes)) "outcomes")
 }
 

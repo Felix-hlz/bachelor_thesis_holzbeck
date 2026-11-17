@@ -749,8 +749,8 @@ overview_rows <- function(h, outcome, value, line) {
 fig_overview_a1 <- function(runs) {
   o <- "gfcf_total"
   lines <- list(
-    "West10, Revision 2005" = style(ink),
-    "West10, earlier vintage" = style(ink, "22"),
+    "West10 new fixed assets, Revision 2005" = style(ink),
+    "West10 GFCF, earlier vintage" = style(ink, "22"),
     "Full outcome path, Revision 2005" = style(overview_reds[1]),
     "Full outcome path, earlier vintage" = style(overview_reds[2], "22"),
     "3 outcome blocks, Revision 2005" = style(overview_reds[3]),
@@ -1177,15 +1177,13 @@ arm2_runs <- list(
 arm2_short <- replace(estimator_line, "full_path", "One fit per series")
 
 #' Mean post-period gap, rank, units and pre-RMSPE of every arm-2 run and
-#' series (`runs`: the loaded runs)
-arm2_results <- function(robust, runs) {
-  rb <- robust[robust$arm == "new_assets_branch", ]
+#' series, from the loaded runs' own files
+arm2_results <- function(runs) {
   stack_rows(lapply(unlist(arm2_runs, use.names = FALSE), function(r) {
     t <- runs[[r]]$test
-    pre <- rb$rmspe_pre[rb$variant == r]
+    f <- runs[[r]]$fit
     data.frame(run = r, outcome = t$outcome, mean_gap = t$mean_post_gap, rank = t$ratio_rank,
-               units = t$units, p_value = t$p_value,
-               rmspe_pre = pre[match(t$outcome, rb$outcome[rb$variant == r])])
+               units = t$units, p_value = t$p_value, rmspe_pre = f$rmspe_pre[match(t$outcome, f$outcome)])
   }))
 }
 
@@ -1359,7 +1357,7 @@ tab_robustness_all <- function(robust) {
     "percentage points of nominal GDP). Checks: full = placebos, permutation test, in-time ",
     "placebo and leave-one-out; fit = one fit. Within placebo range: the mean gap lies inside ",
     "the range of the full outcome path's placebo mean gaps for the same series (index scale only). ",
-    "MO: multiple-outcome SCM; AUT: Austria; trade-exposed: donors whose merchandise trade ",
+    "MO: multiple-outcome SCM; trade-exposed: donors whose merchandise trade ",
     "with West Germany is at least 10\\% of their GDP (mean 1984\\textendash 1988).}")
   tex <- tblr_body(c("\nSeries", "\nChecks", "Pre-\nRMSPE", "Mean\ngap", "In placebo\nrange"),
                    stub, cells, "X[l] l l *{3}{r}", groups = rb$arm_label, env = "longtabs",
@@ -1532,7 +1530,7 @@ if (sys.nframe() == 0L) {
   sel <- read_out("selection", "selection_table.csv")
   tab_selection(sel)
   a2 <- c(list(full_path = h2), mo)
-  res2 <- arm2_results(robust, a2)
+  res2 <- arm2_results(a2)
   tab_arm2_estimators(res2, arm2_runs[1:2], "tab_arm2_estimators")
   tab_arm2_estimators(res2, arm2_runs, "tab_arm2_estimators_all")
   tab_arm2_fit(res2, bd)

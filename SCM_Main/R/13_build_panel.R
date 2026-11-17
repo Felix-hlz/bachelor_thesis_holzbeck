@@ -194,7 +194,8 @@ build_panels <- function() {
   levels <- list("gfcf_total nominal_rate" = arm_levels("gfcf_total", "nominal_rate"),
                  "gfcf_total volume_index" = arm_levels("gfcf_total", "volume_index"))
   # The investment covariate `gfcf_share`: 100 * nominal GFCF / nominal GDP of
-  # arm 1 (West10 of the active vintage, donors SNA93 P51/C over B1_GE/C).
+  # arm 1 (West10 of the active vintage, donors SNA93 P51/C over B1_GE/C). In
+  # the Revision-2005 run, West10's numerator is nominal new fixed assets.
   r <- levels[["gfcf_total nominal_rate"]]
   share <- data.frame(unit = r$unit, year = r$year, gfcf_share = 100 * r$investment_nominal / r$gdp_nominal)
   if (anyNA(share$gfcf_share) || any(share$gfcf_share <= 0 | share$gfcf_share >= 100)) {

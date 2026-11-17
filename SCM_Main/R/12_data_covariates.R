@@ -61,8 +61,8 @@ read_long_term_rates <- function(years = 1970:1988) {
                  oecd$REF_AREA %in% setdiff(donor_pool_adh16, "GRC"), ]
   ameco <- utils::read.csv(input_file("ameco_long_term_rates"), check.names = FALSE)
   ameco <- ameco[match(c("D_W.1.1.0.0.ILN", "GRC.1.1.0.0.ILN"), ameco$CODE), ]
-  if (any(oecd$UNIT_MEASURE != "PO") || any(ameco$UNIT != "(%)")) {
-    stop("Long-term rates: unexpected unit in the OECD or AMECO export.", call. = FALSE)
+  if (any(oecd$UNIT_MEASURE != "PO") || any(oecd$UNIT_MULT != 0) || any(ameco$UNIT != "(%)")) {
+    stop("Long-term rates: unexpected unit or multiplier in the OECD or AMECO export.", call. = FALSE)
   }
   x <- rbind(
     data.frame(unit = oecd$REF_AREA, year = as.integer(oecd$TIME_PERIOD),
@@ -71,6 +71,7 @@ read_long_term_rates <- function(years = 1970:1988) {
                long_term_rate = suppressWarnings(as.numeric(t(as.matrix(ameco[as.character(years)])))))
   )
   x <- x[!is.na(x$long_term_rate), ]
+  assert_unique_keys(x, c("unit", "year"), "Long-term rates")
   x <- x[order(x$unit, x$year), ]
   rownames(x) <- NULL
   x
