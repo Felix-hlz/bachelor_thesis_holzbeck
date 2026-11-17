@@ -1,2 +1,0 @@
-"variant","outcome","statistic","units","rmspe_pre","rmspe_post","post_pre_ratio","mean_post_gap","gap_unit","mean_post_gap_pct_of_synthetic","ratio_rank","p_value","p_value_smallest_attainable","units_in_plot_filter","post_years"
-"mo_avg","gfcf_total","post/pre MSPE ratio (ADH 2010), from paths.csv (multiple-outcome SCM, no package placebo object); RMSPE ratio reported",17,5.43154410781476,10.3735581457628,1.90987276175068,-7.3155569783646,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-6.79795634698905,5,0.294117647058824,0.0588235294117647,15,"1989-2006"

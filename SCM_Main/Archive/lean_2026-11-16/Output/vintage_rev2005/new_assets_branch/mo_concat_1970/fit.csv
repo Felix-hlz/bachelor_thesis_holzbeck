@@ -1,5 +1,0 @@
-"outcome","rmspe_pre","rmspe_pre_attainable","rmspe_post","post_pre_ratio","mean_post_gap","gap_unit","mean_post_gap_pct_of_synthetic","west10_ratio_rank"
-"new_assets_total",4.65516696527631,,18.7630732298487,4.03059081871943,-15.9403442499869,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-14.3075715025678,"2 of 8"
-"agriculture",7.26643111217404,,32.0755325524707,4.41420720258835,-27.3845934044173,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-22.8633002982048,"3 of 8"
-"producing_industry",7.33124814066836,,32.0892636220892,4.37705326656202,-28.0604087303794,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-23.5054931241198,"1 of 8"
-"services",4.74889130723721,,15.516671666003,3.26743036682182,-12.8012358312245,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-11.6728678649355,"3 of 8"

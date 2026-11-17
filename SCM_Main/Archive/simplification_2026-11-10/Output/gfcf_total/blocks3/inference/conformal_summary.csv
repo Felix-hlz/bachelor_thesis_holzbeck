@@ -1,3 +1,0 @@
-"variant","outcome","run","first_treated_year","method","alpha","n_pre","k","q","gap_unit","n_post","post_outside","share_post_outside","rmspe_pre","mean_post_gap","note"
-"blocks3","gfcf_total","main",1989,"Synth 1.2-0 prediction band (synth_inference, conformal option)",0.1,19,18,6.54107807902428,"log points (100 x ln(index / 100), index 1976-1978 = 100)",14,8,0.571428571428571,3.31201547621403,-4.98494236490127,""
-"blocks3","gfcf_total","in_time",1980,"Synth 1.2-0 prediction band (synth_inference, conformal option)",0.1,10,10,4.81239074913375,"log points (100 x ln(index / 100), index 1976-1978 = 100)",9,7,0.777777777777778,2.64713760822448,-5.25166862976067,""

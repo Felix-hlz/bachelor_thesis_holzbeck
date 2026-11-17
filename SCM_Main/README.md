@@ -61,9 +61,6 @@ GFCF is the same.
 - Without the raw data: nothing beyond the repository. The prepared files in
   `Data/Prepared/` are tracked, and `run_all.R --from-prepared` starts from
   them (next section).
-- On Windows, clone into a short path or enable long paths
-  (`git clone -c core.longpaths=true ...`): some archived output paths in the
-  repository are up to 159 characters long.
 
 ## Run everything
 
@@ -139,7 +136,8 @@ Shared code: `R/00_setup.R` (paths, seed, helpers),
 with `augsynth`). Every step can also be run on its own from the repository
 root, e.g. `Rscript SCM_Main/R/35_estimator_selection.R`; set
 `SCM_TREATED_VINTAGE=rev2005` for the Revision-2005 run. `Archive/` holds
-retired scripts and outputs and is not part of the run.
+retired scripts and outputs; it is not part of the run and is kept locally
+only (not in the repository).
 
 ---
 

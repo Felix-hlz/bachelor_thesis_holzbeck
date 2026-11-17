@@ -1,2 +1,0 @@
-"outcome","rmspe_pre","rmspe_pre_attainable","rmspe_post","post_pre_ratio","mean_post_gap","gap_unit","mean_post_gap_pct_of_synthetic","v_search","rmspe_pre_synth_starts","west10_ratio_rank"
-"gfcf_total",0.774629522702706,,1.17108851165026,1.51180464638669,-0.70139633712965,"percentage points of nominal GDP",-3.50693098374688,"optimx 'All', Synth's 2 starts + 10 perturbed restarts; separately genoud; best kept",0.774629575049214,"10 of 17"
