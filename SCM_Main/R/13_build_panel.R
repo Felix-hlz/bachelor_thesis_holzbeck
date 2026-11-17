@@ -23,29 +23,15 @@
 # Output: Data/Prepared/[vintage_rev2005/]<panel_id>.rds (01_ `panel_id()`).
 # Run from the repository root: Rscript SCM_Main/R/13_build_panel.R
 
-if (sys.nframe() == 0L && !exists("scm_root")) {
+if (sys.nframe() == 0L) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
   source(file.path(dirname(script), "00_setup.R"))
-  for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
-              "12_data_covariates.R")) {
-    source_module(f)
-  }
+  source_modules("01_specifications.R", "10_data_treated.R",
+                 "11_data_donors.R", "12_data_covariates.R")
 }
 
 # The ADH file ends in 2003; covariates enter the panels to 2002 only.
 adh_covariate_end_year <- 2002L
-
-#' The investment covariate `gfcf_share` of every unit and year: 100 *
-#' nominal GFCF / nominal GDP, from the arm-1 nominal levels (West10 of the
-#' active vintage, donors OECD SNA93 P51/C over B1_GE/C)
-gfcf_share_covariate <- function(levels) {
-  out <- data.frame(unit = levels$unit, year = levels$year,
-                    gfcf_share = 100 * levels$investment_nominal / levels$gdp_nominal)
-  if (anyNA(out$gfcf_share) || any(out$gfcf_share <= 0 | out$gfcf_share >= 100)) {
-    stop("gfcf_share: missing or implausible values.", call. = FALSE)
-  }
-  out
-}
 
 #' Outcome levels of one arm, treated unit and donors, one row per outcome,
 #' unit and year: real levels (`level_real`) for the volume index; nominal
@@ -127,7 +113,6 @@ build_panel <- function(spec, levels, inputs) {
   a <- arm_definition(spec$arm)
   units <- c(treated_unit, a$donor_pool)
   years <- spec$panel_years
-  label <- paste("panel", spec$panel_id)
   index <- spec$outcome_measure == "volume_index"
 
   # Full grid of outcome x unit x year, ordered by outcome, unit and year.
@@ -163,7 +148,7 @@ build_panel <- function(spec, levels, inputs) {
 
   # Arm-2 total GFCF (StaLa only, 01_ `multiout_reported_series`).
   if (spec$arm == "new_assets_branch" && index && "total_gfcf" %in% multiout_reported_series) {
-    w <- inputs$gfcf_west10
+    w <- inputs$gfcf_levels[inputs$gfcf_levels$unit == treated_unit, ]
     d <- levels[levels$outcome == "new_assets_total" & levels$unit != treated_unit, ]
     tg <- rbind(data.frame(unit = treated_unit, year = w$year, level_real = w$level_real),
                 data.frame(unit = d$unit, year = d$year, level_real = d$level_real))
@@ -205,35 +190,28 @@ build_panels <- function() {
   specs <- unlist(lapply(names(arms), arm_specifications, base = "full_path"), recursive = FALSE)
   runs <- c(specs, lapply(specs, in_time_specification))
   ids <- vapply(runs, `[[`, "", "panel_id")
-  rate_levels <- arm_levels("gfcf_total", "nominal_rate")
-  inputs <- list(share = gfcf_share_covariate(rate_levels), rates = read_long_term_rates(),
-                 gdp = read_real_gdp(),
-                 gfcf_west10 = with(build_treated_series("real"),
-                                    data.frame(year = year, level_real = value)[outcome == "gfcf_total", ]))
+  # Outcome levels by arm and measure, each read once.
+  levels <- list("gfcf_total nominal_rate" = arm_levels("gfcf_total", "nominal_rate"),
+                 "gfcf_total volume_index" = arm_levels("gfcf_total", "volume_index"))
+  # The investment covariate `gfcf_share`: 100 * nominal GFCF / nominal GDP of
+  # arm 1 (West10 of the active vintage, donors SNA93 P51/C over B1_GE/C).
+  r <- levels[["gfcf_total nominal_rate"]]
+  share <- data.frame(unit = r$unit, year = r$year, gfcf_share = 100 * r$investment_nominal / r$gdp_nominal)
+  if (anyNA(share$gfcf_share) || any(share$gfcf_share <= 0 | share$gfcf_share >= 100)) {
+    stop("gfcf_share: missing or implausible values.", call. = FALSE)
+  }
+  inputs <- list(share = share, rates = read_long_term_rates(), gdp = read_real_gdp(),
+                 gfcf_levels = levels[["gfcf_total volume_index"]])
   for (id in unique(ids)) {
     users <- runs[ids == id]
     first <- users[[1L]]
-    levels <- if (first$arm == "gfcf_total" && first$outcome_measure == "nominal_rate") {
-      rate_levels
-    } else {
-      arm_levels(first$arm, first$outcome_measure)
-    }
-    panel <- build_panel(first, levels, inputs)
+    key <- paste(first$arm, first$outcome_measure)
+    if (is.null(levels[[key]])) levels[[key]] <- arm_levels(first$arm, first$outcome_measure)
+    panel <- build_panel(first, levels[[key]], inputs)
     for (s in users) check_panel(panel, s)
-    write_rds_file(panel, do.call(prepared_path, as.list(c(prepared_root(), paste0(id, ".rds")))))
+    write_rds_file(panel, prepared_file(paste0(id, ".rds")))
     message(sprintf("%s: %d rows", id, nrow(panel)))
   }
-}
-
-#' Read the prepared panel of a specification
-load_panel <- function(spec) {
-  path <- prepared_file(paste0(spec$panel_id, ".rds"))
-  panel <- readRDS(path)
-  if (!identical(attr(panel, "panel_id"), spec$panel_id)) {
-    stop(spec$variant_id, ": panel is ", attr(panel, "panel_id"), ", expected ", spec$panel_id, ".",
-         call. = FALSE)
-  }
-  panel
 }
 
 if (sys.nframe() == 0L) build_panels()

@@ -1,13 +1,6 @@
-# Setup for the SCM_Main analysis: paths, packages, seed and shared helpers.
-#
-# Every other module assumes this file was sourced first. It reads no data and
-# writes no output; its only side effects are options, the library path, the
-# RNG kind and the seed. Designs and variants live in `01_specifications.R`, not here.
-#
-# Source it from the repository root, from SCM_Main or from a script inside
-# SCM_Main (e.g. `Rscript SCM_Main/run_all.R`):
+# Setup for SCM_Main: paths, raw inputs, seed and shared helpers. Every other
+# module assumes it was sourced first; it reads no data and writes no output.
 #   source("SCM_Main/R/00_setup.R")
-
 
 options(stringsAsFactors = FALSE, scipen = 999)
 
@@ -36,20 +29,9 @@ locate_scm_main <- function() {
 
 scm_root <- locate_scm_main()
 
-# Writable locations. The parent folder is created on demand.
-prepared_path <- function(...) {
-  path <- file.path(scm_root, "Data", "Prepared", ...)
-  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  path
-}
-out_path <- function(...) {
-  path <- file.path(scm_root, "Output", ...)
-  dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  path
-}
-
-source_module <- function(file) {
-  source(file.path(scm_root, "R", file), local = FALSE)
+#' Source modules of SCM_Main/R into the global environment
+source_modules <- function(...) {
+  for (f in c(...)) source(file.path(scm_root, "R", f), local = FALSE)
 }
 
 # ---------------------------------------------------------------------------
@@ -89,26 +71,12 @@ input_file <- function(name) {
 }
 
 # ---------------------------------------------------------------------------
-# Packages (README §3; declared for renv in _dependencies.R)
-# ---------------------------------------------------------------------------
-
-# Synth 1.2-0 (GitHub j-hai/Synth, commit b3e2eaa, pinned in renv.lock)
-# provides Synth::synth_placebos() and Synth::synth_mspe_test() for the
-# in-space placebos. Its synth(), dataprep() and synth.tab() give the same
-# results as the CRAN release 1.1-10.
-if (utils::packageVersion("Synth") < "1.2.0" ||
-    !"synth_placebos" %in% getNamespaceExports("Synth")) {
-  stop("Synth 1.2-0 with synth_placebos() is needed (renv.lock: GitHub j-hai/Synth, ",
-       "commit b3e2eaa); run renv::restore().", call. = FALSE)
-}
-
-# ---------------------------------------------------------------------------
 # Seed
 # ---------------------------------------------------------------------------
 
 # One project seed. The RNG kind is fixed explicitly so that results do not
 # depend on R's defaults.
-analysis_seed <- 2015L 
+analysis_seed <- 2015L
 RNGkind(kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
 set.seed(analysis_seed)
 
@@ -134,23 +102,17 @@ with_seed <- function(expr, seed = analysis_seed) {
 # Parallel R processes (in-space placebos of the one-stage V search)
 # ---------------------------------------------------------------------------
 
-#' Number of parallel R processes for `n` tasks: the environment variable
-#' SCM_WORKERS (default 6; 1 runs everything in this process), at most `n`.
-#' Each process needs about 0.2-0.3 GB of memory.
-worker_count <- function(n) {
-  w <- suppressWarnings(as.integer(Sys.getenv("SCM_WORKERS", "6")))
-  if (is.na(w) || w < 1L) stop("SCM_WORKERS must be a positive integer.", call. = FALSE)
-  min(w, n)
-}
-
-#' lapply() over `X` on `worker_count(length(X))` parallel R processes
+#' lapply() over `X` on SCM_WORKERS parallel R processes (default 6, at most
+#' one per element; 1 runs everything in this process; about 0.3 GB each)
 #'
 #' The processes get this session's library paths (the renv library with the
 #' pinned packages) and the global objects named in `export`; `FUN` may use
 #' nothing else from the global environment. As long as `FUN` sets its own
 #' seed for each element, the results equal those of lapply().
 parallel_lapply <- function(X, FUN, export = character()) {
-  n <- worker_count(length(X))
+  w <- suppressWarnings(as.integer(Sys.getenv("SCM_WORKERS", "6")))
+  if (is.na(w) || w < 1L) stop("SCM_WORKERS must be a positive integer.", call. = FALSE)
+  n <- min(w, length(X))
   if (n <= 1L) return(lapply(X, FUN))
   cl <- parallel::makeCluster(n)
   on.exit(parallel::stopCluster(cl), add = TRUE)
@@ -266,7 +228,7 @@ prepared_input_files <- function() {
   rel <- list.files(dir, recursive = TRUE)
   # Leave out the prepared files of other data vintages (folders
   # vintage_<name>/); keep those of the active vintage, if any.
-  own <- if (exists("prepared_root", mode = "function")) prepared_root() else character()
+  own <- vintage_dir()
   other <- grepl("^vintage_[^/]+/", rel)
   if (length(own)) other <- other & !startsWith(rel, paste0(own, "/"))
   rel <- rel[!other]
@@ -291,7 +253,7 @@ input_manifest <- function(files = c(input_files, prepared_input_files())) {
 }
 
 #' Write the input manifest and `sessionInfo()` for a run
-write_run_record <- function(dir = out_path("summary")) {
+write_run_record <- function(dir) {
   write_csv_file(input_manifest(), file.path(dir, "input_manifest.csv"))
   info_path <- file.path(dir, "session_info.txt")
   assert_writable_target(info_path)
@@ -337,17 +299,16 @@ normalize_index <- function(value, year, window) {
   100 * value / denominator
 }
 
-#' Log index: 100 * ln(index / 100), in log points relative to the unit's
-#' base mean
-#'
-#' The index keeps its arithmetic base mean of 100 (`normalize_index()`), as
-#' in Born et al. (2019), whose SCM code divides real GDP by its 1995 mean and
-#' then takes logs. NA stays NA; a non-positive or infinite index stops.
+#' Log index: 100 * ln(index / 100), in log points relative to the unit's base
+#' mean (as Born et al. 2019); NA stays NA, a non-positive index stops
 log_index <- function(index) {
   ok <- is.na(index) | (is.finite(index) & index > 0)
   if (!all(ok)) stop("Log index: non-positive or infinite index values.", call. = FALSE)
   100 * log(index / 100)
 }
+
+#' Growth rate in percent between consecutive years
+growth_pct <- function(x) c(NA_real_, 100 * (x[-1L] / x[-length(x)] - 1))
 
 format_year_set <- function(years) {
   years <- sort(unique(as.integer(years)))

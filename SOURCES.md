@@ -355,6 +355,7 @@ The GESIS table archives contain one `.xls` file per published table plus `Tabel
 - **Limitations:** merchandise goods only (no services).
 - **Derived use:** `SCM_Main/R/16_trade_exposure.R` → `SCM_Main/Data/Prepared/trade_exposure_wdeu.csv`, `trade_exposure_wdeu_yearly.csv` (section 6).
   - *Correction 2026-11-16:* `16_` now writes only `trade_exposure_wdeu.csv` (columns `donor`, `mean_trade_share_percent`, `min_trade_share_percent`, `max_trade_share_percent`, `trade_exposed`). Shares and the exposed set (BEL, NLD, AUT, CHE) are identical to the earlier file. `trade_exposure_wdeu_yearly.csv` was moved to `SCM_Main/Archive/lean_2026-11-16/Data/Prepared/`.
+  - *Correction 2026-11-16 (fourth simplification):* `16_` no longer writes `min_trade_share_percent` and `max_trade_share_percent` (unread); the file keeps `donor`, `mean_trade_share_percent` and `trade_exposed`, with the same values. Takes effect at the next run of `16_`.
 - **Note on a removed entry (2026-09-27, user decision):**
   - Until 2026-09-27 this section catalogued a smaller bilateral extract, `SCM_Main/Data/Raw/CEPII/TRADHIST_BITRADE_BITARIFF_2.xlsx` (MD5 `0e610c951cfe6b77cd163fd7e91bd9cb`; flows only, 1971–2000, no GDP).
   - It was superseded by v4 on 2026-09-26 and was never read by any script. The user has since deleted it, and its extract-specific details were removed from this catalogue.

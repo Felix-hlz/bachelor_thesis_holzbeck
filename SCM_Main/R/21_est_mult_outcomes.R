@@ -7,23 +7,13 @@
 # eq. 2.6).
 #
 # Weights from Sun et al.'s package augsynth (GitHub ebenmichael/augsynth
-# 0.2.0, commit 7e70072): augsynth_multiout(progfunc = "None", scm = TRUE),
-# plain SCM. Objectives (`multiout$combine_method`), in the package's scaling:
-#   "concat"     every series in each matching year, scaled by
-#                1 / (sqrt(#years) * its SD over the donors);
-#   "avg"        the yearly mean of the series, each divided by its SD;
-#   "avg_concat" combined weights (§4.5): argmin nu q_avg + (1 - nu) q_cat
-#                with nu = sqrt(q_avg / q_cat) at the concatenated weights, as
-#                in the paper's formula; the package minimizes squared
-#                imbalances, so its nu is set where both optima coincide
-#                (`combined_weights()`).
-# De-meaned (`fixedeff = TRUE`): each series in deviations from the unit's
-# mean over its matching years; synthetic = the unit's mean + the weighted
-# donor deviations. Matching years: the fit years in which every unit has the
-# series. Package pitfalls handled in `multiout_weights()` (README §9,
-# pitfall 3): augsynth fits the units sorted by name but labels the weights in
-# data order (keys that sort in the run's order; data matrix checked), and it
-# needs one post-treatment year (a placeholder of zeros; not used).
+# 0.2.0, commit 7e70072): augsynth_multiout(progfunc = "None", scm = TRUE,
+# fixedeff = TRUE), de-meaned plain SCM; `multiout$combine_method` is
+# "concat", "avg" or "avg_concat" (combined weights, `combined_weights()`).
+# Each series enters in deviations from the unit's mean over its matching
+# years (the fit years in which every unit has it); synthetic = the unit's
+# mean + the weighted donor deviations. Package pitfalls (README §9, pitfall
+# 3) are handled in `multiout_weights()`.
 # Functions only: they read the prepared panel and write nothing.
 ##########################################################################
 
@@ -67,11 +57,8 @@ multiout_series <- function(panel, spec, series, units) {
   })
 }
 
-#' De-mean each matrix by row if `fixedeff` (Sun et al. eq. 1)
-multiout_centre <- function(Y_list, fixedeff) {
-  if (!isTRUE(fixedeff)) return(Y_list)
-  lapply(Y_list, function(Y) Y - rowMeans(Y))
-}
+#' Each matrix de-meaned by row (Sun et al. eq. 1)
+multiout_centre <- function(Y_list) lapply(Y_list, function(Y) Y - rowMeans(Y))
 
 # ---------------------------------------------------------------------------
 # Weights (augsynth)
@@ -80,9 +67,12 @@ multiout_centre <- function(Y_list, fixedeff) {
 #' Donor weights from augsynth::augsynth_multiout()
 #'
 #' `Y_list`: one units x years matrix per series over its matching years,
-#' treated unit in the first row, as observed (the package de-means if
-#' `fixedeff` and standardizes). `nu`: only for "avg_concat".
-multiout_weights <- function(Y_list, combine_method, fixedeff, nu = NULL) {
+#' treated unit in the first row, as observed (the package de-means and
+#' standardizes). `nu`: only for "avg_concat". The package fits the units
+#' sorted by name but labels the weights in data order, so the unit keys sort
+#' in the run's order and the data matrix is checked; it also needs one
+#' post-treatment year (a placeholder of zeros, not used).
+multiout_weights <- function(Y_list, combine_method, nu = NULL) {
   n <- nrow(Y_list[[1L]])
   key <- sprintf("u%03d", seq_len(n))  # sorts in the run's order (augsynth sorts by name)
   pre_years <- sort(unique(as.integer(unlist(lapply(Y_list, colnames)))))
@@ -99,7 +89,7 @@ multiout_weights <- function(Y_list, combine_method, fixedeff, nu = NULL) {
   form <- stats::as.formula(paste0("cbind(", paste(names(Y_list), collapse = ", "), ") ~ trt"))
   call_package <- function(...) {
     augsynth::augsynth_multiout(form, unit, year, t_int, long, progfunc = "None", scm = TRUE,
-                                fixedeff = fixedeff, combine_method = combine_method, ...)
+                                fixedeff = TRUE, combine_method = combine_method, ...)
   }
   fit <- withCallingHandlers(
     if (is.null(nu)) call_package() else call_package(nu = nu),
@@ -127,8 +117,8 @@ standardized_gaps <- function(Y_pre, W) {
 }
 
 #' Sun et al.'s RMS imbalances (p. 11) of weights W: q_avg of the yearly mean
-#' of the series and q_cat of all series and years, on the de-meaned (if
-#' `fixedeff`) and standardized series
+#' of the series and q_cat of all series and years, on the de-meaned and
+#' standardized series
 imbalance_q <- function(Y_pre, W) {
   gap <- standardized_gaps(Y_pre, W)
   c(avg = sqrt(mean(rowMeans(gap)^2)), cat = sqrt(mean(gap^2)))
@@ -147,8 +137,8 @@ sun_nu <- function(Y_pre, W_concat) {
 #' Both objectives are convex, and their first-order conditions coincide when
 #' nu_pkg = nu * q_cat / (nu * q_cat + (1 - nu) * q_avg) at the solution, so
 #' nu_pkg is found by root search and the weights are the package's.
-combined_weights <- function(Y_raw, Y_pre, fixedeff, nu) {
-  fit_at <- function(nu_pkg) multiout_weights(Y_raw, "avg_concat", fixedeff, nu_pkg)
+combined_weights <- function(Y_raw, Y_pre, nu) {
+  fit_at <- function(nu_pkg) multiout_weights(Y_raw, "avg_concat", nu_pkg)
   condition <- function(nu_pkg) {
     q <- imbalance_q(Y_pre, fit_at(nu_pkg))
     nu_pkg - nu * q[["cat"]] / (nu * q[["cat"]] + (1 - nu) * q[["avg"]])
@@ -159,21 +149,14 @@ combined_weights <- function(Y_raw, Y_pre, fixedeff, nu) {
 
 #' Treated path, synthetic path and gap of one series, given donor weights
 #'
-#' `Y` holds the plot years, treated unit first. De-meaned: synthetic = the
-#' treated unit's mean over `centre_years` + the weighted donor deviations
-#' from their own means over those years (Sun et al. eq. 1). Levels:
-#' t(Y0) %*% W, as in Tian et al.'s Germany.R.
+#' `Y` holds the plot years, treated unit first. Synthetic = the treated
+#' unit's mean over `centre_years` + the weighted donor deviations from their
+#' own means over those years (Sun et al. eq. 1).
 multiout_path <- function(Y, W, spec, centre_years) {
   years <- as.integer(colnames(Y))
-  if (isTRUE(spec$multiout$fixedeff)) {
-    centre <- years %in% centre_years
-    mean_treated <- mean(Y[1L, centre])
-    mean_donors <- rowMeans(Y[-1L, centre, drop = FALSE])
-  } else {
-    mean_treated <- 0
-    mean_donors <- 0
-  }
-  synthetic <- mean_treated + as.numeric(t(Y[-1L, , drop = FALSE] - mean_donors) %*% W)
+  centre <- years %in% centre_years
+  mean_donors <- rowMeans(Y[-1L, centre, drop = FALSE])
+  synthetic <- mean(Y[1L, centre]) + as.numeric(t(Y[-1L, , drop = FALSE] - mean_donors) %*% W)
   data.frame(
     year = years,
     treated = as.numeric(Y[1L, ]),
@@ -190,25 +173,14 @@ multiout_path <- function(Y, W, spec, centre_years) {
 
 #' Fit the multiple-outcome synthetic control and report one outcome
 #'
-#' @param panel Prepared panel of the specification (`load_panel(spec)`).
-#' @param specification Completed specification with `estimator = "multiout"`
-#'   (variants `mo_*`); also the run specifications of
-#'   `in_time_specification()` and `without_donors()`.
-#' @param treated Unit code of the treated unit (in-space placebos pass a donor).
-#' @param donors Unit codes of the donor pool.
-#' @param outcome Reported outcome (one of `specification$outcomes`). The
-#'   weights are fitted on `multiout$fitted_outcomes` and
-#'   `multiout$auxiliary_outcomes` and do not depend on it.
-#' @param reuse An earlier fit_multiout() result of the same run (same
-#'   specification, treated unit and donors), usually for another reported
-#'   outcome. Its weights (and nu) are taken over instead of fitted again:
-#'   same estimates, fewer solver calls (run_headline.R).
-#' @return The shared estimator interface of fit_synth() (README §7):
-#'   `weights`, `path` (year, treated, synthetic, gap, period), `gap`,
-#'   `rmspe_pre` (all fit years), `rmspe_post` and `extra` (weights with unit
-#'   ids; `nu` of the combined weights (Sun et al.'s) and `nu_package`, the
-#'   package's nu with the same optimum; `rmspe_matched`, the reported
-#'   outcome's RMSPE over its matching years).
+#' The weights are fitted on `multiout$fitted_outcomes` and
+#' `multiout$auxiliary_outcomes` and do not depend on the reported `outcome`.
+#' `reuse`: an earlier fit_multiout() result of the same run (same
+#' specification, treated unit and donors), whose weights (and nu) are taken
+#' over: same estimates, fewer solver calls. Returns the interface of
+#' fit_synth(): `weights` (with unit ids), `path`, `rmspe_pre`, `rmspe_post`
+#' and `extra` (post-period summaries; `nu` of the combined weights, Sun et
+#' al.'s, and `nu_package`, the package's nu with the same optimum).
 fit_multiout <- function(panel, specification,
                          treated = specification$treated_unit,
                          donors = specification$donors,
@@ -224,56 +196,39 @@ fit_multiout <- function(panel, specification,
   series <- c(mo$fitted_outcomes, mo$auxiliary_outcomes)
 
   Y_raw <- multiout_series(panel, spec, series, units)
-  Y_pre <- multiout_centre(Y_raw, mo$fixedeff)
+  Y_pre <- multiout_centre(Y_raw)
   nu <- nu_package <- NULL
   if (!is.null(reuse)) {
-    # Weights of an earlier fit of the same run (another reported outcome).
     W <- reuse$weights$weight
     nu <- reuse$extra$nu
     nu_package <- reuse$extra$nu_package
   } else if (mo$combine_method == "avg_concat") {
-    nu <- sun_nu(Y_pre, multiout_weights(Y_raw, "concat", mo$fixedeff))
-    combined <- combined_weights(Y_raw, Y_pre, mo$fixedeff, nu)
+    nu <- sun_nu(Y_pre, multiout_weights(Y_raw, "concat"))
+    combined <- combined_weights(Y_raw, Y_pre, nu)
     W <- combined$weights
     nu_package <- combined$nu_package
   } else {
-    W <- multiout_weights(Y_raw, mo$combine_method, mo$fixedeff)
+    W <- multiout_weights(Y_raw, mo$combine_method)
   }
-  weights <- data.frame(unit = donors, unit_id = lookup$unit_id[match(donors, lookup$unit)],
-                        weight = W)
 
   # Reported outcome over the plot years, centred over its matching years.
-  matched_years <- series_match_years(panel, spec, outcome)
   Y <- series_matrix(panel, spec, outcome, units, spec$plot_years)
-  path <- multiout_path(Y, W, spec, matched_years)
-  gap <- stats::setNames(path$gap, path$year)
+  path <- multiout_path(Y, W, spec, series_match_years(panel, spec, outcome))
   pre <- path$period == "pre"
   post <- path$period == "post"
   rmspe_pre <- rmspe(path$gap[pre])
   rmspe_post <- rmspe(path$gap[post])
 
   list(
-    estimator = "multiout",
-    variant_id = spec$variant_id,
     outcome = outcome,
-    treated = treated,
-    donors = donors,
-    weights = weights[c("unit", "weight")],
+    weights = data.frame(unit = donors, unit_id = lookup$unit_id[match(donors, lookup$unit)],
+                         weight = W),
     path = path,
-    gap = gap,
     rmspe_pre = rmspe_pre,
     rmspe_post = rmspe_post,
     extra = list(
-      weights = weights,
-      combine_method = mo$combine_method,
       nu = nu,
       nu_package = nu_package,
-      fixedeff = isTRUE(mo$fixedeff),
-      fitted_series = series,
-      fit_years = spec$fit_years,
-      outcome_fitted = outcome %in% series,
-      matched_years = matched_years,
-      rmspe_matched = rmspe(path$gap[path$year %in% matched_years]),
       rmspe_ratio = rmspe_post / rmspe_pre,
       post_mean_gap = mean(path$gap[post]),
       post_mean_relative_gap_percent = mean(relative_gap_percent(
@@ -281,61 +236,6 @@ fit_multiout <- function(panel, specification,
     )
   )
 }
-
-# ---------------------------------------------------------------------------
-# Diagnostics (Sun et al. 2025, §4.5)
-# ---------------------------------------------------------------------------
-
-#' Low-rank diagnostics of a multiple-outcome specification
-#'
-#' Sun et al. (§4.5, "Assess the low-rank assumption"):
-#'   - `singular_values`: share of the squared singular values of the stacked
-#'     (de-meaned) pre-treatment matrix, scaled as the concatenated objective
-#'     scales it, carried by the first components;
-#'   - `held_out`: each fitted series left out in turn; its pre-treatment RMSPE
-#'     (in SDs over the donors) under the concatenated weights of the other
-#'     series, against its own separate weights. Sun et al. read the level of
-#'     the held-out fit. The ratio is inflated whenever a series is fitted
-#'     almost exactly by its own weights: a series dominated by a common trend
-#'     (e.g. ADH's nominal gdp) or one with few matching years. Read the
-#'     held-out RMSPE itself, not the ratio alone.
-#'   - as Sun et al. read it (Online Appendix Fig. E.1: MSPE relative to uniform
-#'     weights): the RMSPE under uniform donor weights, the held-out MSPE
-#'     relative to it (< 1: the other series' weights beat uniform weights),
-#'     and the held-out fit under the combined weights of the other series with
-#'     nu = 0.5, as in their Fig. E.1 (`combined_weights()`; NA if the other
-#'     series do not share their matching years).
-multiout_diagnostics <- function(panel, spec) {
-  units <- c(spec$treated_unit, spec$donors)
-  series <- c(spec$multiout$fitted_outcomes, spec$multiout$auxiliary_outcomes)
-  fixedeff <- spec$multiout$fixedeff
-  Y_raw <- multiout_series(panel, spec, series, units)
-  Y_pre <- multiout_centre(Y_raw, fixedeff)
-  Z <- do.call(cbind, lapply(Y_pre, function(Y) Y / (stats::sd(Y[-1L, ]) * sqrt(ncol(Y)))))
-  d <- svd(Z)$d
-  singular_values <- data.frame(component = seq_along(d), share = d^2 / sum(d^2),
-                                cumulative_share = cumsum(d^2) / sum(d^2))
-  std_rmspe <- function(s, W) rmspe(standardized_gaps(Y_pre[s], W))
-  uniform <- rep(1 / length(spec$donors), length(spec$donors))
-  held_out <- do.call(rbind, lapply(series, function(s) {
-    rest <- setdiff(series, s)
-    own <- std_rmspe(s, multiout_weights(Y_raw[s], "concat", fixedeff))
-    held <- std_rmspe(s, multiout_weights(Y_raw[rest], "concat", fixedeff))
-    unif <- std_rmspe(s, uniform)
-    held_com <- if (length(rest) >= 2L && length(unique(lapply(Y_raw[rest], colnames))) == 1L) {
-      std_rmspe(s, combined_weights(Y_raw[rest], Y_pre[rest], fixedeff, 0.5)$weights)
-    } else {
-      NA_real_
-    }
-    data.frame(series = s, rmspe_pre_sd_own_weights = own,
-               rmspe_pre_sd_held_out = held, ratio = held / own,
-               rmspe_pre_sd_uniform = unif, mspe_held_out_vs_uniform = (held / unif)^2,
-               rmspe_pre_sd_held_out_combined05 = held_com,
-               mspe_held_out_combined05_vs_uniform = (held_com / unif)^2)
-  }))
-  list(singular_values = singular_values, held_out = held_out)
-}
-
 
 #' Fit of one outcome with the specification's estimator (`reuse`: see
 #' `fit_multiout()`)
@@ -346,4 +246,48 @@ fit_estimator <- function(panel, spec, outcome, treated = spec$treated_unit, don
   } else {
     fit_synth(panel, spec, outcome = outcome, treated = treated, donors = donors)
   }
+}
+
+# ---------------------------------------------------------------------------
+# Diagnostics (Sun et al. 2025, §4.5)
+# ---------------------------------------------------------------------------
+
+#' Low-rank diagnostics of a multiple-outcome specification (Sun et al. §4.5,
+#' "Assess the low-rank assumption"; README §4)
+#'
+#' `singular_values`: shares of the squared singular values of the stacked
+#' de-meaned pre-treatment matrix, scaled as the concatenated objective scales
+#' it. `held_out`: each fitted series left out in turn, its pre-treatment
+#' RMSPE (in SDs over the donors) under the concatenated weights of the other
+#' series, against its own weights, uniform weights and, as in Sun et al.'s
+#' Fig. E.1, the other series' combined weights with nu = 0.5 (NA if those
+#' series do not share their matching years).
+multiout_diagnostics <- function(panel, spec) {
+  units <- c(spec$treated_unit, spec$donors)
+  series <- c(spec$multiout$fitted_outcomes, spec$multiout$auxiliary_outcomes)
+  Y_raw <- multiout_series(panel, spec, series, units)
+  Y_pre <- multiout_centre(Y_raw)
+  Z <- do.call(cbind, lapply(Y_pre, function(Y) Y / (stats::sd(Y[-1L, ]) * sqrt(ncol(Y)))))
+  d <- svd(Z)$d
+  singular_values <- data.frame(component = seq_along(d), share = d^2 / sum(d^2),
+                                cumulative_share = cumsum(d^2) / sum(d^2))
+  std_rmspe <- function(s, W) rmspe(standardized_gaps(Y_pre[s], W))
+  uniform <- rep(1 / length(spec$donors), length(spec$donors))
+  held_out <- stack_rows(lapply(series, function(s) {
+    rest <- setdiff(series, s)
+    own <- std_rmspe(s, multiout_weights(Y_raw[s], "concat"))
+    held <- std_rmspe(s, multiout_weights(Y_raw[rest], "concat"))
+    unif <- std_rmspe(s, uniform)
+    held_com <- if (length(rest) >= 2L && length(unique(lapply(Y_raw[rest], colnames))) == 1L) {
+      std_rmspe(s, combined_weights(Y_raw[rest], Y_pre[rest], 0.5)$weights)
+    } else {
+      NA_real_
+    }
+    data.frame(series = s, rmspe_pre_sd_own_weights = own,
+               rmspe_pre_sd_held_out = held, ratio = held / own,
+               rmspe_pre_sd_uniform = unif, mspe_held_out_vs_uniform = (held / unif)^2,
+               rmspe_pre_sd_held_out_combined05 = held_com,
+               mspe_held_out_combined05_vs_uniform = (held_com / unif)^2)
+  }))
+  list(singular_values = singular_values, held_out = held_out)
 }

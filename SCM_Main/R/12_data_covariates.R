@@ -42,8 +42,7 @@ adh_variables <- c("gdp", "trade", "infrate", "industry", "schooling", "pop")
 
 #' ADH covariates, one row per unit and year, with the ADH variable names that
 #' the Synth stages of 01_ use
-read_adh_covariates <- function(units = c(treated_unit, donor_pool_adh16),
-                                years = panel_start_year:post_end_year) {
+read_adh_covariates <- function(units, years) {
   x <- foreign::read.dta(input_file("adh_covariates"))
   out <- data.frame(unit = unname(adh_units[x$country]), year = as.integer(x$year),
                     x[adh_variables])
@@ -77,13 +76,11 @@ read_long_term_rates <- function(years = 1970:1988) {
   x
 }
 
-real_gdp_years <- 1970:1988
-
 #' Real GDP of West10 and the ADH-16 donors, 1970-1988: `real_gdp` in source
 #' units (West10: StaLa million EUR at 1995 prices, derived, or the
 #' Revision-2005 index; donors: national currency, constant prices) and
 #' `real_gdp_growth` in percent from 1971
-read_real_gdp <- function() {
+read_real_gdp <- function(real_gdp_years = 1970:1988) {
   w <- build_treated_real_gdp()
   w <- w[w$year %in% real_gdp_years, ]
   d <- read_sna93_donors("B1_GE", "V", donors = donor_pool_adh16, years = real_gdp_years)
@@ -92,7 +89,6 @@ read_real_gdp <- function() {
   x <- x[order(x$unit, x$year), ]
   rownames(x) <- NULL
   assert_panel_coverage(x, c(treated_unit, donor_pool_adh16), real_gdp_years, "real GDP")
-  x$real_gdp_growth <- stats::ave(x$real_gdp, x$unit,
-                                  FUN = function(v) c(NA, 100 * (v[-1L] / v[-length(v)] - 1)))
+  x$real_gdp_growth <- stats::ave(x$real_gdp, x$unit, FUN = growth_pct)
   x
 }

@@ -6,18 +6,13 @@
 #   - `fit_synth(panel, spec, treated, donors)` runs the ADH steps for any
 #     treated unit and donor set, so main fits, placebos, leave-one-out and
 #     variants share one code path; windows and predictors come from the
-#     prepared panel (13_) and the specification (01_ `spec$stages`), and
-#     every window ends in the last pre-treatment year;
-#   - every design is one Synth::synth() call with `synth_arguments()`, so the
-#     package's Synth::synth_placebos() reruns it with the same arguments;
-#   - `full_path` (v_selection "direct"): no V search; `custom.v =
-#     direct_custom_v()` undoes Synth's predictor scaling on the outcome rows
-#     and gives the covariates zero weight, so W minimizes the pre-period
-#     outcome MSPE (Kaul et al. 2022, §3.1);
-#   - `blocks` (v_selection "one_stage"): Synth's V search on the whole
-#     pre-period outcome fit (ADH 2015, fn. 17), run with multiple starts and,
-#     separately, genoud, keeping the lower MSPE (`multistart_synth()`); its
-#     placebos run through `multistart_placebos()` on parallel R processes;
+#     prepared panel (13_) and the specification (01_ `spec$stages`);
+#   - every design is one Synth::synth() call, which the package's
+#     Synth::synth_placebos() reruns with the same arguments;
+#   - `full_path` (v_selection "direct"): no V search (`direct_custom_v()`);
+#   - `blocks` (v_selection "one_stage"): Synth's V search with multiple
+#     starts and, separately, genoud (`multistart_synth()`); its placebos run
+#     through `multistart_placebos()` on parallel R processes;
 #   - ADH Tables 1-2 are returned as data; figures are drawn by 40_.
 # Functions only: they read the prepared panel and write nothing.
 ##########################################################################
@@ -26,24 +21,17 @@
 # Helpers
 # ---------------------------------------------------------------------------
 
-#' `Synth::dataprep()` for one stage of a specification
-#'
-#' The call of rep_updated.r with the ADH values replaced by the stage's
-#' predictors and windows (01_specifications.R, `synth_stages()`):
-#'   predictors            <- stage$regular (averaged over predictor_years)
-#'   special.predictors    <- stage$special (list(variable, years, "mean"))
-#'   time.predictors.prior <- stage$predictor_years
-#'   time.optimize.ssr     <- stage$optimize_years
-#'   time.plot             <- specification$plot_years
+#' `Synth::dataprep()` of rep_updated.r with the ADH values replaced by the
+#' stage's predictors and windows (01_ `synth_stages()`)
 synth_dataprep <- function(d, stage, specification, dependent, treated_id, control_ids) {
   Synth::dataprep(
     foo = d,
-    predictors = if (length(stage$regular)) stage$regular else NULL,
+    predictors = stage$regular,
     predictors.op = "mean",
     dependent = dependent,
     unit.variable = "unit_id",
     time.variable = "year",
-    special.predictors = if (length(stage$special)) stage$special else NULL,
+    special.predictors = stage$special,
     treatment.identifier = treated_id,
     controls.identifier = control_ids,
     time.predictors.prior = stage$predictor_years,
@@ -51,15 +39,6 @@ synth_dataprep <- function(d, stage, specification, dependent, treated_id, contr
     unit.names.variable = "unit",
     time.plot = specification$plot_years
   )
-}
-
-#' Rows of a dataprep's predictor matrix that hold one outcome year each
-#'
-#' Synth names a special predictor `list(dependent, year, "mean")`
-#' `special.<dependent>.<year>`. Returns a logical vector over the rows of X1.
-outcome_year_rows <- function(dataprep, dependent) {
-  rn <- rownames(dataprep$X1)
-  startsWith(rn, paste0("special.", dependent, ".")) & grepl("\\.[0-9]{4}$", rn)
 }
 
 #' `custom.v` of the direct weights (`v_selection = "direct"`)
@@ -73,27 +52,15 @@ outcome_year_rows <- function(dataprep, dependent) {
 #' The row variances do not depend on which unit is treated, so the same
 #' `custom.v` holds for every in-space placebo (Synth::synth_placebos()
 #' swaps a donor and the treated unit). Requires the full outcome path: one
-#' outcome row per fit year.
+#' outcome row per fit year (Synth names them `special.<dependent>.<year>`).
 direct_custom_v <- function(dataprep, dependent) {
-  path <- outcome_year_rows(dataprep, dependent)
+  rn <- rownames(dataprep$X1)
+  path <- startsWith(rn, paste0("special.", dependent, ".")) & grepl("\\.[0-9]{4}$", rn)
   ifelse(path, apply(cbind(dataprep$X0, dataprep$X1), 1L, stats::var), 0)
 }
 
-#' Synth::synth() arguments of a fit besides the dataprep object
-#'
-#' `specification$optimizer`, plus `custom.v` where V is not searched (the
-#' direct weights, `direct_custom_v()`). The same list is passed to
-#' Synth::synth_placebos().
-synth_arguments <- function(specification, dataprep, dependent) {
-  custom_v <- if (specification$v_selection == "direct") {
-    direct_custom_v(dataprep, dependent)
-  }
-  c(specification$optimizer, if (!is.null(custom_v)) list(custom.v = custom_v))
-}
-
 #' Run `expr` and drop what Synth prints to the console
-quietly <- function(expr, quiet = TRUE) {
-  if (!quiet) return(expr)
+quietly <- function(expr) {
   utils::capture.output(value <- expr)
   value
 }
@@ -106,11 +73,10 @@ quietly <- function(expr, quiet = TRUE) {
 # objective (`fn.V`: the pre-period outcome MSPE of the W that solves the
 # inner problem for V, with the same ipop settings) and keeps the lower loss:
 #   1. Synth::synth()'s own search from its two starting values, then the same
-#      optimx search restarted from `starts` log-normal perturbations of the
-#      best V so far (V * exp(e), e ~ N(0, log_sd^2) per predictor, + 1e-4,
-#      normalized), in `rounds` round(s). The draws come from the caller's
-#      seed, so every fit of a specification, each in-space placebo included,
-#      gets the same perturbations of its own V;
+#      optimx search restarted from `starts` log-normal perturbations of that
+#      V (V * exp(e), e ~ N(0, log_sd^2) per predictor, + 1e-4, normalized).
+#      The draws come from the caller's seed, so every fit of a specification,
+#      each in-space placebo included, gets the same perturbations of its own V;
 #   2. Synth::synth(genoud = TRUE), Synth's global genetic search polished by
 #      optimx, under its own seed. A search that fails is recorded and skipped.
 # A winning restart's V is passed back to Synth::synth() as `custom.v`, so W,
@@ -158,49 +124,43 @@ v_search_from <- function(start, scaled, synth_args) {
   list(v = v / sum(v), loss = as.numeric(best$value))
 }
 
-#' Synth::synth() with the one-stage V search (header)
+#' Synth::synth() with the one-stage V search
 #'
-#' `multistart`: list(starts, rounds, log_sd, genoud), or NULL for a plain
-#' Synth::synth() call. The restarts draw from the caller's `with_seed()`;
-#' genoud runs under its own `with_seed(seed)`. Returns the synth() object of
-#' the best V, with `v_multistart`: one row per search (`search` "synth" for
-#' Synth's own two starts, "restart", "genoud") with its loss and pre-RMSPE,
-#' the best marked; a search that failed has loss NA and its error message.
+#' `multistart`: list(starts, log_sd), or NULL for a plain Synth::synth()
+#' call. The restarts draw from the caller's `with_seed()`; genoud runs under
+#' its own `with_seed(seed)`. Returns the synth() object of the best V, with
+#' `v_multistart`: one row per search (`search` "synth" for Synth's own two
+#' starts, "restart", "genoud") with its loss and pre-RMSPE, the best marked; a
+#' search that failed has loss NA and its error message.
 multistart_synth <- function(dataprep, synth_args, multistart = NULL, seed = analysis_seed) {
   so <- do.call(Synth::synth, c(list(data.prep.obj = dataprep), synth_args))
-  if (is.null(multistart) || !is.null(synth_args$custom.v)) return(so)
-  row <- function(search, round, start, log_sd, res) {
+  if (is.null(multistart)) return(so)
+  row <- function(search, start, log_sd, res) {
     failed <- inherits(res, "error")
-    data.frame(search = search, round = round, start = start, log_sd = log_sd,
+    data.frame(search = search, start = start, log_sd = log_sd,
                loss_v = if (failed) NA_real_ else res$loss, error = if (failed) conditionMessage(res) else "")
   }
-  # 1. Multiple starts: restarts around Synth's own V (in further rounds
-  # around the best V so far).
+  # 1. Restarts around Synth's own V.
   scaled <- synth_scaled(dataprep)
   best <- list(v = as.numeric(so$solution.v), loss = as.numeric(so$loss.v))
-  trace <- row("synth", 0L, 0L, NA_real_, best)
+  centre <- best$v
+  trace <- row("synth", 0L, NA_real_, best)
   restart <- NULL
-  for (r in seq_len(multistart$rounds)) {
-    centre <- best$v
-    for (k in seq_len(multistart$starts)) {
-      sd <- multistart$log_sd[(k - 1L) %% length(multistart$log_sd) + 1L]
-      start <- centre * exp(stats::rnorm(length(centre), 0, sd)) + 1e-4
-      # A start may lead the inner solver (ipop) into a singular system; a
-      # search that raises an error is recorded as failed and skipped.
-      res <- tryCatch(v_search_from(start / sum(start), scaled, synth_args), error = function(e) e)
-      trace <- rbind(trace, row("restart", r, k, sd, res))
-      if (!inherits(res, "error") && res$loss < best$loss) best <- restart <- res
-    }
+  for (k in seq_len(multistart$starts)) {
+    sd <- multistart$log_sd[(k - 1L) %% length(multistart$log_sd) + 1L]
+    start <- centre * exp(stats::rnorm(length(centre), 0, sd)) + 1e-4
+    # A start may lead the inner solver (ipop) into a singular system; a
+    # search that raises an error is recorded as failed and skipped.
+    res <- tryCatch(v_search_from(start / sum(start), scaled, synth_args), error = function(e) e)
+    trace <- rbind(trace, row("restart", k, sd, res))
+    if (!inherits(res, "error") && res$loss < best$loss) best <- restart <- res
   }
   # 2. Genoud, independently of the restarts.
-  genoud <- NULL
-  if (isTRUE(multistart$genoud)) {
-    genoud <- tryCatch(with_seed(seed = seed, do.call(Synth::synth, c(
-      list(data.prep.obj = dataprep), synth_args, list(genoud = TRUE)))), error = function(e) e)
-    trace <- rbind(trace, row("genoud", NA_integer_, NA_integer_, NA_real_,
-                              if (inherits(genoud, "error")) genoud else list(loss = as.numeric(genoud$loss.v))))
-    if (inherits(genoud, "error")) genoud <- NULL
-  }
+  genoud <- tryCatch(with_seed(seed = seed, do.call(Synth::synth, c(
+    list(data.prep.obj = dataprep), synth_args, list(genoud = TRUE)))), error = function(e) e)
+  trace <- rbind(trace, row("genoud", NA_integer_, NA_real_,
+                            if (inherits(genoud, "error")) genoud else list(loss = as.numeric(genoud$loss.v))))
+  if (inherits(genoud, "error")) genoud <- NULL
   trace$rmspe_pre <- sqrt(trace$loss_v)
   trace$best <- seq_len(nrow(trace)) == which.min(trace$loss_v)
   # 3. The search with the lowest loss is kept; a winning restart's V goes
@@ -271,13 +231,8 @@ multistart_placebos <- function(synth_res, dataprep, treatment_time, synth_args,
 v_search_label <- function(spec) {
   if (spec$estimator != "synth") return("none (multiple-outcome SCM)")
   if (spec$v_selection == "direct") return("none (direct weights)")
-  base <- paste0("optimx '", spec$optimizer$optimxmethod, "'")
-  m <- spec$v_multistart
-  if (spec$v_selection != "one_stage" || is.null(m)) return(base)
-  restarts <- if (m$rounds == 1L) sprintf("%d perturbed restarts", m$starts) else
-    sprintf("%d x %d perturbed restarts", m$rounds, m$starts)
-  sprintf("%s, Synth's 2 starts + %s%s", base, restarts,
-          if (isTRUE(m$genoud)) "; separately genoud; best kept" else "")
+  sprintf("optimx '%s', Synth's 2 starts + %d perturbed restarts; separately genoud; best kept",
+          spec$optimizer$optimxmethod, spec$v_multistart$starts)
 }
 
 # ---------------------------------------------------------------------------
@@ -286,27 +241,20 @@ v_search_label <- function(spec) {
 
 #' Fit the classic synthetic control of one outcome (ADH 2015)
 #'
-#' @param panel Prepared panel of the specification (`load_panel(spec)`).
-#' @param specification Completed specification (01_specifications.R) with
-#'   `estimator = "synth"`; also the run specifications of
-#'   `in_time_specification()` and `without_donors()`.
-#' @param treated Unit code of the treated unit (in-space placebos pass a donor).
-#' @param donors Unit codes of the donor pool (in-space placebos may include
-#'   `DEW_WEST10`, as ADH include West Germany among the placebo donors).
-#' @param outcome Outcome of the panel to fit. Needed only when the
-#'   specification has several outcomes (arm 2); Synth fits each separately.
-#' @param quiet Suppress Synth's console output.
-#' @return A list with the shared estimator interface (README §7):
-#'   `weights`, `path` (year, treated, synthetic, gap, period), `gap`,
-#'   `rmspe_pre`, `rmspe_post` and `extra` (V, predictor balance = ADH
-#'   Table 2: treated, synthetic and population-weighted donor mean in the last
-#'   pre-treatment year; synthetic weights = ADH Table 1; the dataprep and
-#'   synth objects and `synth_args`, the Synth::synth() arguments for
-#'   Synth::synth_placebos()).
+#' `specification`: a completed specification with `estimator = "synth"`, or
+#' a run specification of `in_time_specification()` or `without_donors()`.
+#' `treated`, `donors`: in-space placebos pass a donor as treated and may
+#' include West10 among the donors, as ADH do. `outcome`: needed only with
+#' several outcomes (arm 2); Synth fits each separately. Returns the shared
+#' estimator interface (README §7): `weights` (ADH Table 1), `path` (year,
+#' treated, synthetic, gap, period), `rmspe_pre`, `rmspe_post` and `extra`
+#' (V, predictor balance = ADH Table 2, post-period summaries, the V-search
+#' trace, the dataprep and synth objects and `synth_args`, the Synth::synth()
+#' arguments for Synth::synth_placebos()).
 fit_synth <- function(panel, specification,
                       treated = specification$treated_unit,
                       donors = specification$donors,
-                      outcome = NULL, quiet = TRUE) {
+                      outcome = NULL) {
   spec <- specification
   direct <- spec$v_selection == "direct"
   if (is.null(outcome)) outcome <- spec$outcomes
@@ -326,21 +274,15 @@ fit_synth <- function(panel, specification,
   # controls.identifier, so donors go in ascending id order (README §9, pitfall 9).
   control_ids <- sort(lookup$unit_id[match(donors, lookup$unit)])
 
-  fits <- with_seed(seed = spec$seed, {
-    # Synth::dataprep() for the main stage.
-    dataprep.out <- synth_dataprep(d, spec$stages$main, spec, dependent,
-                                   treated_id, control_ids)
-    ## Main model: one Synth::synth() call. One-stage V (ADH 2015, fn. 17;
-    ## ADH 2010): Synth's V search minimizes the outcome MSPE over the whole
-    ## pre-period, with multiple starts and a separate genoud search
-    ## (`multistart_synth()`; `spec$v_search` holds its settings). Direct
-    ## weights (Kaul et al. 2022): custom.v of direct_custom_v().
-    synth_args <- synth_arguments(spec, dataprep.out, dependent)
-    synth.out <- quietly(multistart_synth(dataprep.out, synth_args, spec$v_search, spec$seed), quiet)
-    list(dataprep.out = dataprep.out, synth.out = synth.out, synth_args = synth_args)
-  })
-  dataprep.out <- fits$dataprep.out
-  synth.out <- fits$synth.out
+  dataprep.out <- synth_dataprep(d, spec$stages$main, spec, dependent, treated_id, control_ids)
+  ## Main model: one Synth::synth() call, with the same arguments for
+  ## Synth::synth_placebos(). Direct weights (Kaul et al. 2022): custom.v of
+  ## direct_custom_v(). One-stage V (ADH 2010; ADH 2015, fn. 17): the V
+  ## search of `multistart_synth()` with the settings `spec$v_search`.
+  synth_args <- c(spec$optimizer,
+                  if (direct) list(custom.v = direct_custom_v(dataprep.out, dependent)))
+  synth.out <- with_seed(seed = spec$seed,
+                         quietly(multistart_synth(dataprep.out, synth_args, spec$v_search, spec$seed)))
 
   #### ADH: Table 2 (predictor balance)
   # Unrounded here; rounding belongs to the output stage.
@@ -364,7 +306,6 @@ fit_synth <- function(panel, specification,
     donor_mean_pop_weighted = as.numeric(dataprep.out$X0 %*% Wpop),
     role = "predictor"
   )
-  attr(balance, "pop_year") <- pop_year
 
   #### ADH: Table 1 (synthetic weights; ADH's regression-weight column is not
   #### reported, as it is undefined for the full outcome path)
@@ -399,14 +340,9 @@ fit_synth <- function(panel, specification,
   rmspe_post <- rmspe(path$gap[post])
 
   list(
-    estimator = "synth",
-    variant_id = spec$variant_id,
     outcome = outcome,
-    treated = treated,
-    donors = weights$unit,
-    weights = weights[c("unit", "weight")],
+    weights = weights,
     path = path,
-    gap = stats::setNames(path$gap, path$year),
     rmspe_pre = rmspe_pre,
     rmspe_post = rmspe_post,
     extra = list(
@@ -415,20 +351,15 @@ fit_synth <- function(panel, specification,
       v = data.frame(predictor = rownames(synth.tables$tab.v),
                      v_weight = if (direct) NA_real_ else as.numeric(synth.out$solution.v)),
       balance = balance,
-      weights = weights,
       rmspe_ratio = rmspe_post / rmspe_pre,
       post_mean_gap = mean(path$gap[post]),
       # Mean over the post years of the gap in % of the synthetic control
       # (01_ `relative_gap_percent()`: on the log scale 100 * (exp(gap / 100) - 1)).
       post_mean_relative_gap_percent = mean(relative_gap_percent(
         path$gap[post], path$synthetic[post], spec$outcome_definition$scale)),
-      synth_args = fits$synth_args,
-      # One-stage V search: one row per search (`search` "synth" for Synth's
-      # own two starts, "restart", "genoud") and the pre-RMSPE Synth's own
-      # starts reached; NULL / NA otherwise.
+      synth_args = synth_args,
+      # One-stage V search: one row per search (NULL otherwise).
       v_multistart = synth.out$v_multistart,
-      rmspe_pre_synth_starts = if (is.null(synth.out$v_multistart)) NA_real_ else
-        synth.out$v_multistart$rmspe_pre[synth.out$v_multistart$search == "synth"],
       dataprep_main = dataprep.out,
       synth_main = synth.out
     )

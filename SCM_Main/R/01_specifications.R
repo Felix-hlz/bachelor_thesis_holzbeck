@@ -1,19 +1,9 @@
-# Specifications of the SCM_Main analysis: arms, the base specification and
-# the variant registry (README §2, §7).
-#
-# A specification is a plain list and the single source of truth for one run.
-# Its choices (donors, timing, outcome measure, predictors, estimator) are set
-# by the base specification and changed by variants through `modifyList()`
-# deltas; its derived fields (windows, Synth stages, in-time placebo, panel
-# id, output folder) are recomputed from the choices by
-# `complete_specification()`. Estimator selection, robustness variants and
-# the multiple-outcome designs are described in README §2.
-#
-# This file writes nothing. It reads Data/Prepared/trade_exposure_wdeu.csv
-# (when `spill_trade` is built) and Output/[vintage_rev2005/]selection/
-# selection.csv (when a variant is built on the selected candidate).
-# Source R/00_setup.R first.
-
+# Specifications: arms, the base specification and the variant registry
+# (README §2, §7). A specification is a plain list, the single source of
+# truth for one run: variants change the base choices through `modifyList()`
+# deltas, and `complete_specification()` derives windows, Synth stages, the
+# in-time placebo, panel id and output folder from them. Writes nothing; reads
+# the trade shares (16_) and the selection (35_) when a variant needs them.
 
 # ---------------------------------------------------------------------------
 # Units, dates and treated vintage
@@ -39,7 +29,7 @@ first_treated_year <- 1989L
 #     (10_ `build_rev2005_series()`).
 # Only the West10 series change; donors, covariates, interest rates and trade
 # shares are shared. A "rev2005" run reads and writes its own prepared files
-# and outputs (`prepared_root()`, `output_root()`).
+# and outputs (`vintage_dir()`).
 treated_vintages <- c("stala", "rev2005")
 treated_vintage <- Sys.getenv("SCM_TREATED_VINTAGE", unset = "stala")
 if (!treated_vintage %in% treated_vintages) {
@@ -99,7 +89,6 @@ arm_definition <- function(arm) {
 # unit's index (mean over `normalization_years` = 100; 00_ `log_index()`), as
 # in Born et al. (2019). Gaps are in log points; in % of the synthetic control
 # they are 100 * (exp(gap / 100) - 1). The nominal rate is not logged.
-index_scale <- "log"
 index_unit <- "log points"
 
 #' Gap in percent of the synthetic control, year by year: on the log scale
@@ -113,7 +102,7 @@ relative_gap_percent <- function(gap, synthetic, scale) {
 #' sources of the series: README §1-2 and SOURCES.md.
 outcome_definition <- function(measure) {
   if (measure == "volume_index") {
-    list(measure = measure, variable = "investment_index", scale = index_scale)
+    list(measure = measure, variable = "investment_index", scale = "log")
   } else {
     list(measure = measure, variable = "investment_rate", scale = "level")
   }
@@ -159,7 +148,6 @@ special <- function(variable, years, op = "mean") list(variable, as.integer(year
 # "investment_without_invest" drops `gfcf_share` (variant `rate`, whose
 # outcome it would equal).
 covariate_base_set <- "investment"
-investment_covariates <- c("real_long_rate", "real_gdp_growth")
 # Years in which the investment covariates exist for every unit: Greece's
 # long-term rate starts in 1973, real GDP growth in 1971; the prepared inputs
 # end in 1988. Windows are clipped to these years (the arm-1 in-time placebo,
@@ -179,23 +167,28 @@ stage_covariates <- function(set, years) {
     regular = c("gdp", "trade", "infrate", if (set == covariate_base_set) "gfcf_share"),
     special = c(list(special("industry", years[years >= 1971L]),
                      special("schooling", schooling_points(max(years)))),
-                lapply(investment_covariates, clipped))
+                lapply(names(covariate_available_years), clipped))
   )
 }
 
-#' Output folder of the run, relative to Output/ (none for StaLa)
-output_root <- function() {
-  if (treated_vintage != "stala") paste0("vintage_", treated_vintage) else character()
-}
-
-#' Folder of the vintage's own panels, relative to Data/Prepared/ (none for
-#' StaLa); trade shares and interest rates are shared
-prepared_root <- function() {
+#' The vintage's own folder below Output/ and Data/Prepared/ (none for StaLa;
+#' the trade shares in Data/Prepared are shared)
+vintage_dir <- function() {
   if (treated_vintage == "stala") character() else paste0("vintage_", treated_vintage)
 }
 
 prepared_file <- function(...) {
-  do.call(file.path, as.list(c(scm_root, "Data", "Prepared", prepared_root(), ...)))
+  do.call(file.path, as.list(c(scm_root, "Data", "Prepared", vintage_dir(), ...)))
+}
+
+#' The prepared panel of a specification (13_), checked to be the one it names
+load_panel <- function(spec) {
+  panel <- readRDS(prepared_file(paste0(spec$panel_id, ".rds")))
+  if (!identical(attr(panel, "panel_id"), spec$panel_id)) {
+    stop(spec$variant_id, ": panel is ", attr(panel, "panel_id"), ", expected ", spec$panel_id, ".",
+         call. = FALSE)
+  }
+  panel
 }
 
 #' Post-period label of the run, e.g. "1989-2002"
@@ -211,7 +204,7 @@ sub_period_years <- function() {
 sub_period_label <- function(sep = "-") paste0(first_treated_year, sep, report_sub_end_year)
 
 #' Relative path of an output folder of the run (Output/selection, Output/summary)
-output_rel <- function(...) do.call(file.path, as.list(c("Output", output_root(), ...)))
+output_rel <- function(...) do.call(file.path, as.list(c("Output", vintage_dir(), ...)))
 
 #' The `k` five-year outcome blocks of the `blocks` form
 #'
@@ -235,8 +228,9 @@ outcome_block_windows <- function(fit_years, k, normalization_years = integer())
 #' `w`: fit years, covariate window and normalization years. The outcome
 #' enters as one special predictor per fit year ("path") or as the blocks of
 #' `outcome_block_windows()` ("blocks"), ahead of the covariates. V is chosen
-#' by the outcome fit over the fit window (`one_stage`) or not at all
-#' (`direct`).
+#' by the outcome fit over the fit window (`one_stage`; ADH 2010, ADH 2015 fn.
+#' 17) or not at all (`direct`: W minimizes the outcome MSPE directly, Kaul et
+#' al. 2022; covariates enter the balance table only).
 synth_stages <- function(spec, w) {
   outcome <- outcome_definition(spec$outcome_measure)$variable
   stage <- stage_covariates(spec$covariates, w$main_years)
@@ -246,14 +240,8 @@ synth_stages <- function(spec, w) {
     outcome_block_windows(w$fit_years, spec$outcome_blocks, w$normalization_years)
   }
   stage$special <- c(lapply(outcome_windows, function(y) special(outcome, y)), stage$special)
-  v <- switch(
-    spec$v_selection,
-    one_stage = "chosen by the outcome fit over optimize_years (one stage; ADH 2010, ADH 2015 fn. 17)",
-    direct = paste("none: W minimizes the outcome MSPE over optimize_years directly",
-                   "(Kaul et al. 2022); covariates enter the balance table only")
-  )
   list(main = c(stage, list(predictor_years = as.integer(w$main_years),
-                            optimize_years = as.integer(w$fit_years), v = v)))
+                            optimize_years = as.integer(w$fit_years))))
 }
 
 # ---------------------------------------------------------------------------
@@ -265,7 +253,6 @@ selection_candidates <- list(
   gfcf_total = c("full_path", "blocks1", "blocks2", "blocks3"),
   new_assets_branch = c("full_path", "blocks1")
 )
-candidates_of <- function(arm) selection_candidates[[arm]]
 selection_rel <- function(...) output_rel("selection", ...)
 # Arm 1 has a complement: one extra full run on the selection's runner-up.
 complement_arms <- "gfcf_total"
@@ -281,15 +268,11 @@ derived_fields <- c(
   "output_dir", "v_search"
 )
 
-#' The base specification of an arm: the full-path design (README §2)
+#' The base choices of an arm: the full-path design (README §2)
 base_specification <- function(arm) {
   a <- arm_definition(arm)
-  complete_specification(list(
+  list(
     arm = a$arm,
-    variant = "full_path",
-    form = "full_path",
-    variant_id = "full_path",
-    checks = "full",
     estimator = "synth",
     treated_unit = treated_unit,
     donor_pool = a$donor_pool,
@@ -313,12 +296,10 @@ base_specification <- function(arm) {
     # One-stage V search (20_ `multistart_synth()`): Synth's own starts,
     # `starts` restarts from log-normal perturbations of its V (sizes cycling
     # over `log_sd`) and Synth's genoud search; the lowest pre-period MSPE is kept.
-    v_multistart = list(starts = 10L, rounds = 1L, log_sd = c(1, 2, 3), genoud = TRUE),
+    v_multistart = list(starts = 10L, log_sd = c(1, 2, 3)),
     inference = list(
-      placebo_statistic = "post/pre RMSPE ratio, all units",
       # Donors above this weight get a leave-one-out run.
       relevant_weight = 0.01,
-      conformal = TRUE,
       # Conformal inference of Chernozhukov, Wüthrich and Zhu (2021),
       # full-path design only (41_), at level 90%: moving-block joint test,
       # iid permutations (n_perm draws) as a check, per-year intervals on a
@@ -333,7 +314,7 @@ base_specification <- function(arm) {
     ),
     multiout = list(),
     seed = analysis_seed
-  ))
+  )
 }
 
 #' Recompute the derived fields of a specification from its choices
@@ -365,10 +346,8 @@ complete_specification <- function(spec) {
     treatment_year = b$in_time_year,
     last_pre_year = b$in_time_year - 1L,
     fit_years = in_time_fit,
-    normalization_years = spec$normalization_years,
     post_years = seq.int(b$in_time_year, last_pre),
-    plot_years = seq.int(spec$start_year, last_pre),
-    panel_id = panel_id(spec$arm, spec$outcome_measure, spec$normalization_years)
+    plot_years = seq.int(spec$start_year, last_pre)
   )
 
   if (spec$estimator == "synth") {
@@ -385,7 +364,7 @@ complete_specification <- function(spec) {
   }
 
   spec$panel_id <- panel_id(spec$arm, spec$outcome_measure, spec$normalization_years)
-  spec$output_dir <- do.call(file.path, as.list(c(output_root(), spec$arm, spec$variant_id)))
+  spec$output_dir <- do.call(file.path, as.list(c(vintage_dir(), spec$arm, spec$variant_id)))
   spec
 }
 
@@ -465,6 +444,8 @@ multiout_reported_series <- if (treated_vintage == "rev2005") character() else "
 #' `auxiliary` series (matched, not reported: the real GDP index of the
 #' `_plus_gdp` designs); the total is reported with these weights.
 multiout_delta <- function(combine_method, auxiliary = character()) {
+  force(combine_method)
+  force(auxiliary)
   function(a) {
     list(
       estimator = "multiout",
@@ -472,8 +453,7 @@ multiout_delta <- function(combine_method, auxiliary = character()) {
       multiout = list(
         combine_method = combine_method,
         fitted_outcomes = c("agriculture", "producing_industry", "services"),
-        auxiliary_outcomes = auxiliary,
-        fixedeff = TRUE
+        auxiliary_outcomes = auxiliary
       )
     )
   }
@@ -482,14 +462,12 @@ multiout_delta <- function(combine_method, auxiliary = character()) {
 #' One registry entry
 #'
 #' `form`: "full_path", "blocks", "none", or "candidate" for robustness
-#' variants (`on_candidate`), whose delta is applied to the arm's selected
-#' candidate and which take its form. `checks`: "full" = fit, in-space
-#' placebos with the permutation test (30_), in-time placebo and
-#' leave-one-out; "fit_only" = the main fit in the robustness table.
-#' `delta(a)` receives the arm definition.
-variant_entry <- function(arms, form, delta = function(a) list(), checks = "fit_only",
-                          on_candidate = FALSE) {
-  list(arms = arms, form = form, delta = delta, checks = checks, on_candidate = on_candidate)
+#' variants, whose delta is applied to the arm's selected candidate and which
+#' take its form. `checks`: "full" = fit, in-space placebos with the
+#' permutation test (30_), in-time placebo and leave-one-out; "fit_only" = the
+#' main fit in the robustness table. `delta(a)` receives the arm definition.
+variant_entry <- function(arms, form, delta = function(a) list(), checks = "fit_only") {
+  list(arms = arms, form = form, delta = delta, checks = checks)
 }
 
 both_arms <- names(arms)
@@ -499,6 +477,7 @@ robustness_base <- function(arm) selected_variants()[[arm]]
 
 #' A multiple-outcome design without the trade-exposed donors (`spill_trade` rule)
 mo_spill_variant <- function(base_delta) {
+  force(base_delta)
   variant_entry("new_assets_branch", "none", delta = function(a) {
     c(base_delta(a), list(excluded_donors = trade_exposed_donors(a$donor_pool)))
   })
@@ -512,7 +491,25 @@ blocks_variant <- function(k, arms) {
                 checks = "full")
 }
 
-variant_registry <- list(
+#' Arm-2 multiple-outcome designs (21_; Sun et al. 2025): concatenated (= Tian
+#' et al. 2026, eq. 2.6), averaged and combined weights (Sun et al. §4.5, nu by
+#' their heuristic), on the three branches alone and with total real GDP as a
+#' matched series, with full checks; then the same six without the
+#' trade-exposed donors (fit only)
+mo_designs <- function() {
+  methods <- c(concat = "concat", avg = "avg", combined = "avg_concat")
+  full <- list()
+  for (gdp in c(FALSE, TRUE)) {
+    for (m in names(methods)) {
+      full[[paste0("mo_", m, if (gdp) "_plus_gdp")]] <-
+        multiout_delta(methods[[m]], if (gdp) "real_gdp_index" else character())
+    }
+  }
+  c(lapply(full, function(d) variant_entry("new_assets_branch", "none", d, "full")),
+    stats::setNames(lapply(full, mo_spill_variant), paste0(names(full), "_spill")))
+}
+
+variant_registry <- c(list(
   # Selection candidates (35_); the selected one is the arm's headline.
   # full_path: every pre-period outcome year, W minimizing the pre-treatment
   # outcome fit directly (no V; Kaul et al. 2022); covariates in the balance
@@ -528,49 +525,23 @@ variant_registry <- list(
   # (README §5) and the investment rate (nominal investment / nominal GDP,
   # without the covariate gfcf_share, which would equal the outcome).
   donors_stan76 = variant_entry(
-    "gfcf_total", "candidate",
-    delta = function(a) list(donor_pool = donor_pool_stan8, start_year = 1976L), on_candidate = TRUE),
-  timing_1990 = variant_entry(
-    both_arms, "candidate",
-    delta = function(a) list(treatment_year = reunification_year), on_candidate = TRUE),
-  backdate = variant_entry(
-    both_arms, "candidate",
-    delta = function(a) list(treatment_year = backdate_year), on_candidate = TRUE),
+    "gfcf_total", "candidate", function(a) list(donor_pool = donor_pool_stan8, start_year = 1976L)),
+  timing_1990 = variant_entry(both_arms, "candidate", function(a) list(treatment_year = reunification_year)),
+  backdate = variant_entry(both_arms, "candidate", function(a) list(treatment_year = backdate_year)),
   spill_trade = variant_entry(
-    both_arms, "candidate",
-    delta = function(a) list(excluded_donors = trade_exposed_donors(a$donor_pool)),
-    checks = "full", on_candidate = TRUE),
+    both_arms, "candidate", function(a) list(excluded_donors = trade_exposed_donors(a$donor_pool)),
+    "full"),
   rate = variant_entry(
-    both_arms, "candidate",
-    delta = function(a) list(outcome_measure = "nominal_rate",
-                             covariates = paste0(covariate_base_set, "_without_invest")),
-    checks = "full", on_candidate = TRUE),
-  # Arm-2 multiple-outcome designs (21_; Sun et al. 2025): concatenated
-  # (= Tian et al. 2026, eq. 2.6), averaged and combined weights (Sun et al.
-  # §4.5, nu by their heuristic), on the three branches alone and with total
-  # real GDP as a matched series.
-  mo_concat = variant_entry("new_assets_branch", "none", multiout_delta("concat"), "full"),
-  mo_avg = variant_entry("new_assets_branch", "none", multiout_delta("avg"), "full"),
-  mo_combined = variant_entry("new_assets_branch", "none", multiout_delta("avg_concat"), "full"),
-  mo_concat_plus_gdp = variant_entry(
-    "new_assets_branch", "none", multiout_delta("concat", auxiliary = "real_gdp_index"), "full"),
-  mo_avg_plus_gdp = variant_entry(
-    "new_assets_branch", "none", multiout_delta("avg", auxiliary = "real_gdp_index"), "full"),
-  mo_combined_plus_gdp = variant_entry(
-    "new_assets_branch", "none", multiout_delta("avg_concat", auxiliary = "real_gdp_index"), "full"),
-  # The six designs without the trade-exposed donors (fit only).
-  mo_concat_spill = mo_spill_variant(multiout_delta("concat")),
-  mo_avg_spill = mo_spill_variant(multiout_delta("avg")),
-  mo_combined_spill = mo_spill_variant(multiout_delta("avg_concat")),
-  mo_concat_plus_gdp_spill = mo_spill_variant(multiout_delta("concat", auxiliary = "real_gdp_index")),
-  mo_avg_plus_gdp_spill = mo_spill_variant(multiout_delta("avg", auxiliary = "real_gdp_index")),
-  mo_combined_plus_gdp_spill = mo_spill_variant(multiout_delta("avg_concat", auxiliary = "real_gdp_index")),
+    both_arms, "candidate", function(a) list(outcome_measure = "nominal_rate",
+                                             covariates = paste0(covariate_base_set, "_without_invest")),
+    "full")),
+  mo_designs(),
   # The branch rates (nominal branch investment / nominal total GDP), fitted
   # jointly; the rate panel has no total GFCF (fit only).
-  mo_concat_rate = variant_entry(
+  list(mo_concat_rate = variant_entry(
     "new_assets_branch", "none",
     delta = function(a) modifyList(multiout_delta("concat")(a),
-                                   list(outcome_measure = "nominal_rate", outcomes = a$outcomes)))
+                                   list(outcome_measure = "nominal_rate", outcomes = a$outcomes))))
 )
 
 # ---------------------------------------------------------------------------
@@ -579,14 +550,14 @@ variant_registry <- list(
 
 #' Completed specification of one variant of an arm
 #'
-#' A robustness variant (`on_candidate`) is its delta applied to the selection
+#' A robustness variant (form "candidate") is its delta applied to the selection
 #' candidate `base`, by default the selected one (`robustness_base()`); 13_
 #' passes `base = "full_path"` to build panels before the selection exists.
 variant_specification <- function(arm, variant, base = NULL) {
   a <- arm_definition(arm)
   entry <- variant_registry[[variant]]
   if (!a$arm %in% entry$arms) stop(variant, " is not defined for arm ", a$arm, ".", call. = FALSE)
-  if (entry$on_candidate) {
+  if (entry$form == "candidate") {
     candidate <- if (is.null(base)) robustness_base(a$arm) else base
     spec <- variant_specification(a$arm, candidate)
     spec[intersect(names(spec), derived_fields)] <- NULL
@@ -596,7 +567,6 @@ variant_specification <- function(arm, variant, base = NULL) {
     spec$form <- entry$form
   }
   spec <- modifyList(spec, entry$delta(a))
-  spec$variant <- variant
   spec$variant_id <- variant
   spec$checks <- entry$checks
   complete_specification(spec)
@@ -608,19 +578,10 @@ arm_specifications <- function(arm, base = NULL) {
   stats::setNames(lapply(ids, variant_specification, arm = arm, base = base), ids)
 }
 
-#' The in-time placebo of a specification (a run specification, not passed
-#' through `complete_specification()` again)
+#' The in-time placebo of a specification: its `in_time` windows and stages
+#' (a run specification, not passed through `complete_specification()` again)
 in_time_specification <- function(spec) {
-  p <- spec$in_time
-  spec$run_type <- "placebo_time"
-  spec$treatment_year <- p$treatment_year
-  spec$last_pre_year <- p$last_pre_year
-  spec$normalization_years <- p$normalization_years
-  spec$panel_id <- p$panel_id
-  spec$fit_years <- p$fit_years
-  spec$post_years <- p$post_years
-  spec$plot_years <- p$plot_years
-  if (!is.null(p$stages)) spec$stages <- p$stages
+  spec[names(spec$in_time)] <- spec$in_time
   spec$in_time <- NULL
   spec
 }

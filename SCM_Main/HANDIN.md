@@ -122,9 +122,9 @@ the top of `run_all.R` (or the environment variable `SCM_SD_BAND=FALSE` for
 | Full runs and permutation tests | `run_headline.R`, `R/30_inference.R` |
 | Seam diagnosis of the StaLa series (StaLa only) | `R/14_seam_diagnosis.R` |
 | Conformal inference | `R/41_conformal_cwz.R` |
-| Holdouts and multiple-outcome diagnostics | `R/42_`, `R/45_` |
+| Multiple-outcome diagnostics | `R/45_` |
 | Robustness table | `run_robustness.R` |
-| Backdated fits | `R/48_` |
+| Backdated fits and the arm-2 holdout | `R/48_` |
 | Thesis figures and tables | `R/40_outputs.R` |
 
 Shared code: `R/00_setup.R` (paths, packages, seed, helpers),

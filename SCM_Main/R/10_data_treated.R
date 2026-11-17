@@ -17,13 +17,7 @@
 # (r3b1 16.k chained over the ten Laender with previous-year nominal weights
 # to 1991, then the published West10 index of r1b3 6.k). Arm 1 uses the total
 # (`gfcf_total`), since Revision 2005 has no West10 GFCF before 1991.
-#
-# Checks: the Laender add up to the published totals and West10 aggregates,
-# the two Revision-2005 calculations agree in 1991, the chaining reproduces
-# the published indices, and the StaLa branches add up to the total.
 
-# Tolerance for sums of rounded published values (million EUR).
-source_rounding_tolerance <- 0.05
 # Columns of the ten old Laender: among the eleven western Laender of the
 # historical tables (Berlin-West is the third) and among the sixteen Laender
 # (alphabetical) of the post-1991 tables.
@@ -44,10 +38,11 @@ read_block <- function(key, sheet, range, years) {
   values
 }
 
-#' Stop unless the columns `parts` add up to `total` in every row
-check_sum <- function(parts, total, label) {
+#' Stop unless the columns `parts` add up to `total` in every row (`tol`: for
+#' sums of rounded published values, million EUR)
+check_sum <- function(parts, total, label, tol = 0.05) {
   d <- max(abs(rowSums(parts) - total))
-  if (d >= source_rounding_tolerance) {
+  if (d >= tol) {
     stop(label, ": the parts differ from the published total by ", signif(d, 3), ".", call. = FALSE)
   }
   invisible(d)
@@ -88,8 +83,7 @@ stala_west10 <- function(i, price_basis) {
     check_sum(p[, post_west10], published, paste("StaLa", post_sheet, "West10"))
   }
   data.frame(outcome = o$outcome, year = 1970:2002,
-             value = c(rowSums(h[, hist_west10]), rowSums(p[, post_west10])),
-             source_block = rep(c("historical_1970_1990", "post_1991_2002"), c(21L, 12L)))
+             value = c(rowSums(h[, hist_west10]), rowSums(p[, post_west10])))
 }
 
 #' StaLa West10 series, 1970-2002: the five investment outcomes at 1995 prices
@@ -122,8 +116,6 @@ build_stala_real_gdp <- function() {
 # ---------------------------------------------------------------------------
 
 rev2005_years <- 1970:2008
-# Tolerance of the chain validation, pp of annual growth.
-rev2005_chain_tolerance_pp <- 1e-3
 
 #' r3b1 block 1970-1991: eleven western Laender and the former territory (B:M)
 rev2005_hist <- function(sheet, rows) {
@@ -145,12 +137,12 @@ rev2005_chain <- function(volume, nominal) {
   cumprod(c(1, link))
 }
 
-rev2005_growth <- function(x) 100 * diff(log(as.numeric(x)))
-
 #' Stop unless the chained index has the growth of the published index
-check_chain <- function(chained, published, label) {
-  d <- max(abs(rev2005_growth(chained) - rev2005_growth(published)))
-  if (d > rev2005_chain_tolerance_pp) {
+#' (`tol`: pp of annual growth)
+check_chain <- function(chained, published, label, tol = 1e-3) {
+  growth <- function(x) 100 * diff(log(as.numeric(x)))
+  d <- max(abs(growth(chained) - growth(published)))
+  if (d > tol) {
     stop(label, ": the chaining does not reproduce the published index (", signif(d, 3), " pp).",
          call. = FALSE)
   }
@@ -167,15 +159,22 @@ rev2005_nominal_west10 <- function(hist_sheet, post_key, post_sheet, post_rows, 
   c(rowSums(h[, hist_west10]), p[as.character(1992:max(rev2005_years)), 19L])
 }
 
+#' West10 chain-linked volume index 1970-1991 (first year = 1): the r3b1
+#' volume sheet of the ten Laender chained with the nominal sheet's weights,
+#' after checking that the chaining reproduces the published western index
+rev2005_hist_chain <- function(volume_sheet, nominal_sheet) {
+  hv <- rev2005_hist(volume_sheet, 28:49)
+  hn <- rev2005_hist(nominal_sheet, 6:27)
+  check_chain(rev2005_chain(hv[, 1:11], hn[, 1:11]), hv[, 12], paste("r3b1", volume_sheet))
+  rev2005_chain(hv[, hist_west10], hn[, hist_west10])
+}
+
 #' West10 chain-linked volume index (1991 = 100), 1970-2008
 rev2005_volume_west10 <- function(k) {
-  hv <- rev2005_hist(paste0("16.", k), 28:49)
-  hn <- rev2005_hist(paste0("15.", k), 6:27)
   pv <- rev2005_post("vgrdl_rev2005_r1b3", paste0("6.", k), 24:41, 1991:2008)
   pn <- rev2005_post("vgrdl_rev2005_r1b3", paste0("2.", k), 6:23, 1991:2008)
-  check_chain(rev2005_chain(hv[, 1:11], hn[, 1:11]), hv[, 12], paste("r3b1 16.", k))
   check_chain(rev2005_chain(pv[, post_west10], pn[, post_west10]), pv[, 19L], paste("r1b3 6.", k))
-  w <- rev2005_chain(hv[, hist_west10], hn[, hist_west10])
+  w <- rev2005_hist_chain(paste0("16.", k), paste0("15.", k))
   c(100 * w / w[length(w)], 100 * pv[as.character(1992:2008), 19L] / pv["1991", 19L])
 }
 
@@ -206,10 +205,7 @@ build_rev2005_series <- function(price_basis = c("real", "nominal")) {
 #' Revision-2005 West10 real GDP 1970-1991 (index 1991 = 100): r3b1 5.1
 #' chained over the ten Laender with 1.1 weights
 build_rev2005_real_gdp <- function() {
-  hv <- rev2005_hist("5.1", 28:49)
-  hn <- rev2005_hist("1.1", 6:27)
-  check_chain(rev2005_chain(hv[, 1:11], hn[, 1:11]), hv[, 12], "r3b1 5.1")
-  w <- rev2005_chain(hv[, hist_west10], hn[, hist_west10])
+  w <- rev2005_hist_chain("5.1", "1.1")
   data.frame(year = 1970:1991, value = 100 * w / w[length(w)])
 }
 

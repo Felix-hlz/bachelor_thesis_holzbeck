@@ -8,16 +8,10 @@
 # mo_held_out.csv and the run record.
 # Run from the repository root: Rscript SCM_Main/R/45_mo_diagnostics.R
 
-if (sys.nframe() == 0L && !exists("scm_root")) {
+if (sys.nframe() == 0L) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
   source(file.path(dirname(script), "00_setup.R"))
-  for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
-              "12_data_covariates.R", "13_build_panel.R", "21_est_mult_outcomes.R")) {
-    source_module(f)
-  }
-}
-
-if (sys.nframe() == 0L) {
+  source_modules("01_specifications.R", "21_est_mult_outcomes.R")
   specs <- Filter(function(s) identical(s$multiout$combine_method, "concat"),
                   arm_specifications("new_assets_branch"))
   res <- lapply(specs, function(spec) {
@@ -25,14 +19,8 @@ if (sys.nframe() == 0L) {
     key <- data.frame(arm = spec$arm, variant = spec$variant_id)
     list(singular_values = cbind(key, d$singular_values), held_out = cbind(key, d$held_out))
   })
-  bind <- function(name) {
-    x <- do.call(rbind, lapply(res, `[[`, name))
-    rownames(x) <- NULL
-    x
-  }
   dir <- file.path(scm_root, output_rel("diagnostics", "mo"))
-  write_csv_file(bind("singular_values"), file.path(dir, "mo_singular_values.csv"))
-  write_csv_file(bind("held_out"), file.path(dir, "mo_held_out.csv"))
+  write_csv_file(stack_rows(lapply(res, `[[`, "singular_values")), file.path(dir, "mo_singular_values.csv"))
+  write_csv_file(stack_rows(lapply(res, `[[`, "held_out")), file.path(dir, "mo_held_out.csv"))
   write_run_record(dir)
-  message("Written to ", output_rel("diagnostics", "mo"))
 }

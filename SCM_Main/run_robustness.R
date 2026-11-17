@@ -13,11 +13,7 @@
 
 script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
 source(file.path(dirname(normalizePath(script)), "R", "00_setup.R"))
-for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
-            "12_data_covariates.R", "13_build_panel.R", "20_est_synth.R",
-            "21_est_mult_outcomes.R")) {
-  source_module(f)
-}
+source_modules("01_specifications.R", "20_est_synth.R", "21_est_mult_outcomes.R")
 
 #' The selection's refit of a candidate for one outcome; NULL if the
 #' selection did not fit this outcome or its saved specification differs

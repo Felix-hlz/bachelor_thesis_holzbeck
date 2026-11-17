@@ -17,14 +17,10 @@
 # backdate_paths.csv and the run record.
 # Run from the repository root after run_robustness.R: Rscript SCM_Main/R/48_backdate.R
 
-if (sys.nframe() == 0L && !exists("scm_root")) {
+if (sys.nframe() == 0L) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
   source(file.path(dirname(script), "00_setup.R"))
-  for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
-              "12_data_covariates.R", "13_build_panel.R", "20_est_synth.R",
-              "21_est_mult_outcomes.R")) {
-    source_module(f)
-  }
+  source_modules("01_specifications.R", "20_est_synth.R", "21_est_mult_outcomes.R")
 }
 
 backdate_designs <- function() {

@@ -19,16 +19,11 @@
 # `selected`): Rscript SCM_Main/R/41_conformal_cwz.R
 ##########################################################################
 
-if (sys.nframe() == 0L && !exists("scm_root")) {
+if (sys.nframe() == 0L) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
   source(file.path(dirname(script), "00_setup.R"))
-  for (f in c("01_specifications.R", "10_data_treated.R", "11_data_donors.R",
-              "12_data_covariates.R", "13_build_panel.R", "20_est_synth.R")) {
-    source_module(f)
-  }
+  source_modules("01_specifications.R", "20_est_synth.R")
 }
-
-cwz_label <- "Chernozhukov-Wuthrich-Zhu conformal inference (scinference)"
 
 #' CWZ inference for one fit, checked against the fit
 cwz_inference <- function(fit, spec, run) {
@@ -99,7 +94,7 @@ cwz_inference <- function(fit, spec, run) {
   }
   summary <- data.frame(
     variant = spec$variant_id, outcome = fit$outcome, run = run,
-    first_treated_year = spec$treatment_year, method = cwz_label, alpha = alpha,
+    first_treated_year = spec$treatment_year, alpha = alpha,
     T0 = T0, T1 = T1,
     p_joint_mb = main$p_val, p_joint_mb_min = 1 / (T0 + T1),
     p_joint_iid = p_iid, n_perm_iid = inf$cwz_n_perm,
@@ -108,7 +103,6 @@ cwz_inference <- function(fit, spec, run) {
     mean_post_gap = mean(gap),
     rmspe_pre_fit = fit$rmspe_pre, rmspe_pre_scinference = rmspe_sc,
     max_weight_diff = max(abs(as.numeric(sc_pre$w.hat) - fit$weights$weight)),
-    lsei_type = lsei_type,
     grid_lower = min(grid), grid_upper = max(grid), grid_step = inf$cwz_grid_step,
     note = paste(notes, collapse = "; ")
   )
@@ -116,8 +110,7 @@ cwz_inference <- function(fit, spec, run) {
 }
 
 if (sys.nframe() == 0L) {
-  args <- commandArgs(trailingOnly = TRUE)
-  targets <- run_targets(if (length(args)) args else "selected")
+  targets <- run_targets(commandArgs(trailingOnly = TRUE))
   out <- list()
   for (k in seq_len(nrow(targets))) {
     v <- targets$variant[k]
@@ -129,32 +122,24 @@ if (sys.nframe() == 0L) {
     }
     in_time <- in_time_specification(spec)
     panel <- load_panel(spec)
-    panel_in_time <- load_panel(in_time)
     res <- lapply(spec$outcomes, function(o) {
-      fits <- list(main = fit_synth(panel, spec, outcome = o),
-                   in_time = fit_synth(panel_in_time, in_time, outcome = o))
-      main <- cwz_inference(fits$main, spec, "main")
-      it <- cwz_inference(fits$in_time, in_time, "in_time")
+      main <- cwz_inference(fit_synth(panel, spec, outcome = o), spec, "main")
+      it <- cwz_inference(fit_synth(panel, in_time, outcome = o), in_time, "in_time")
       list(rows = rbind(main$rows, it$rows), summary = rbind(main$summary, it$summary))
     })
     bind <- function(part) {
-      x <- do.call(rbind, lapply(res, `[[`, part))
-      rownames(x) <- NULL
-      # The in-time rows carry the in-time specification's variant id; keep
-      # the parent variant for the files of this folder.
-      x$variant <- spec$variant_id
+      x <- stack_rows(lapply(res, `[[`, part))
+      x$variant <- spec$variant_id  # also on the in-time rows
       x
     }
-    rel <- file.path("Output", spec$output_dir, "inference")
-    dir <- file.path(scm_root, rel)
+    dir <- file.path(scm_root, "Output", spec$output_dir, "inference")
     both <- list(rows = bind("rows"), summary = bind("summary"))
     write_csv_file(both$rows, file.path(dir, "cwz_conformal.csv"))
     write_csv_file(both$summary, file.path(dir, "cwz_summary.csv"))
     write_run_record(dir)
     out[[spec$output_dir]] <- cbind(arm = arm, both$summary)
   }
-  out <- do.call(rbind, out)
-  rownames(out) <- NULL
+  out <- stack_rows(out)
   print(out[c("arm", "outcome", "run", "T0", "T1", "p_joint_mb", "p_joint_iid", "years_rejected",
               "median_interval_width", "max_weight_diff", "note")], digits = 4, row.names = FALSE)
 }

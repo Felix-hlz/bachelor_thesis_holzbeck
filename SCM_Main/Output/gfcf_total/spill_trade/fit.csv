@@ -1,2 +1,2 @@
-"outcome","rmspe_pre","rmspe_post","post_pre_ratio","mean_post_gap","gap_unit","mean_post_gap_pct_of_synthetic","v_search","rmspe_pre_synth_starts"
-"gfcf_total",5.42473263906211,9.70214090731994,1.78850121339756,-4.09687410983567,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-3.64786145625811,"none (direct weights)",
+"outcome","rmspe_pre","rmspe_post","post_pre_ratio","mean_post_gap","gap_unit","mean_post_gap_pct_of_synthetic","v_search"
+"gfcf_total",5.42473263906211,9.70214090731994,1.78850121339756,-4.09687410983567,"log points (100 x ln(index / 100), index 1976-1978 = 100)",-3.64786145625811,"none (direct weights)"

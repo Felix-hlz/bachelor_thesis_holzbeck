@@ -15,10 +15,10 @@
 # Run from the repository root (about 20 seconds):
 #   Rscript SCM_Main/R/16_trade_exposure.R
 
-if (sys.nframe() == 0L && !exists("scm_root")) {
+if (sys.nframe() == 0L) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
   source(file.path(dirname(script), "00_setup.R"))
-  source_module("01_specifications.R")
+  source_modules("01_specifications.R")
 }
 
 #' Mean, smallest and largest trade share of each ADH donor over `years`
@@ -51,16 +51,11 @@ build_trade_exposure <- function(years = 1984:1988, threshold = 10) {
   if (anyNA(d)) stop("TRADHIST: missing trade flows or GDP in the window.", call. = FALSE)
   share <- split(100 * (d$exports + d$imports) / d$gdp, d$donor)
 
-  out <- data.frame(donor = names(share),
-                    mean_trade_share_percent = vapply(share, mean, 0),
-                    min_trade_share_percent = vapply(share, min, 0),
-                    max_trade_share_percent = vapply(share, max, 0))
+  out <- data.frame(donor = names(share), mean_trade_share_percent = vapply(share, mean, 0))
   out$trade_exposed <- out$mean_trade_share_percent >= threshold
   out <- out[order(-out$mean_trade_share_percent), ]
   rownames(out) <- NULL
-  write_csv_file(out, prepared_path("trade_exposure_wdeu.csv"))
-  message(sprintf("Mean trade share with WDEU %d-%d (%%): %s", min(years), max(years),
-                  paste(sprintf("%s %.2f", out$donor, out$mean_trade_share_percent), collapse = ", ")))
+  write_csv_file(out, file.path(scm_root, "Data", "Prepared", "trade_exposure_wdeu.csv"))
   message("Trade-exposed: ", paste(out$donor[out$trade_exposed], collapse = ", "))
   invisible(out)
 }

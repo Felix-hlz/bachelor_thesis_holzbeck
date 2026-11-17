@@ -9,24 +9,15 @@
 #   with the STAN procedure (see `aggregate_volumes()`); the other three
 #   branches are published directly.
 #
-# The older SNA93 vintage is used because it is closer to the West German
-# series in concept and vintage.
-#
-# Values are levels in national currency (millions for SNA93, units for STAN).
-# The index scaling is applied later by `normalize_index()`.
-#
-# This file defines functions only; it reads data when a function is called and
-# writes nothing. Raw inputs are read-only. Every check stops the run on failure.
-# Source R/00_setup.R and R/01_specifications.R first.
-
+# The older SNA93 vintage is closer to the West German series in concept and
+# vintage. Values are levels in national currency (millions for SNA93, units
+# for STAN). Functions only; raw inputs are read-only.
 
 #' Arm 1 donors: one SNA93 Table 1 series per donor and year
 #'
 #' The defaults give real GFCF (P51 / V). `transact = "P51"` or `"B1_GE"` with
 #' `measure = "C"` give the nominal series of the `rate` variant.
-read_sna93_donors <- function(transact = "P51", measure = "V",
-                              donors = donor_pool_adh16,
-                              years = arms$gfcf_total$start_year:post_end_year) {
+read_sna93_donors <- function(transact = "P51", measure = "V", donors, years) {
   x <- utils::read.csv(input_file("oecd_sna93"), check.names = FALSE)
   x <- x[x$TRANSACT == transact & x$MEASURE == measure &
            x$LOCATION %in% donors & x$TIME_PERIOD %in% years, ]
@@ -104,10 +95,7 @@ stan_branches <- data.frame(
 #' branch series of the `rate` variant; at current prices producing industry is
 #' a plain sum. Both variables are read because the volume aggregation needs the
 #' current-price weights.
-read_stan_donors <- function(variable = "GFCK",
-                             donors = donor_pool_stan8,
-                             years = arms$new_assets_branch$start_year:post_end_year,
-                             reference_year = 2000L) {
+read_stan_donors <- function(variable = "GFCK", donors, years, reference_year = 2000L) {
   x <- utils::read.csv(input_file("oecd_stan08bis"), check.names = FALSE,
                        colClasses = c(IND = "character"))
   x <- x[x$VAR %in% c("GFCF", "GFCK") & x$COU %in% donors &

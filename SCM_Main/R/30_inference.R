@@ -18,10 +18,10 @@
 #   Rscript SCM_Main/R/30_inference.R selected spill_trade
 ##########################################################################
 
-if (sys.nframe() == 0L && !exists("scm_root")) {
+if (sys.nframe() == 0L) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
   source(file.path(dirname(script), "00_setup.R"))
-  source_module("01_specifications.R")
+  source_modules("01_specifications.R")
 }
 
 #' The main run and the in-space placebos of a run folder (paths.csv), after

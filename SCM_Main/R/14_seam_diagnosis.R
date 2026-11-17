@@ -21,10 +21,10 @@
 # seam_price_check.csv and seam_concept_drift.csv; 40_ draws the figures.
 # Run from the repository root: Rscript SCM_Main/R/14_seam_diagnosis.R
 
-if (sys.nframe() == 0L && !exists("scm_root")) {
+if (sys.nframe() == 0L) {
   script <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE))
   source(file.path(dirname(script), "00_setup.R"))
-  for (f in c("01_specifications.R", "10_data_treated.R")) source_module(f)
+  source_modules("01_specifications.R", "10_data_treated.R")
 }
 if (sys.nframe() == 0L && !identical(treated_vintage, "stala")) {
   stop("R/14_seam_diagnosis.R diagnoses the StaLa series; run it without SCM_TREATED_VINTAGE.",
@@ -35,29 +35,22 @@ seam_window <- 1970:2002
 seam_index_window <- 1970:1989
 seam_outcomes <- c("new_assets_total", "agriculture", "producing_industry", "services")
 
-growth_pct <- function(x) c(NA_real_, 100 * (x[-1L] / x[-length(x)] - 1))
-
-#' StaLa against Revision-2005 West10 nominal new fixed assets, one row per
-#' series and year: levels, indices (1970-1989 mean = 100), growth rates and
-#' the level shift; `interval` marks the seam 1990/91 and the ordinary intervals
-seam_comparison <- function() {
-  stala <- build_stala_series("nominal")
+#' StaLa (`stala`: 10_ `build_stala_series("nominal")`) against Revision-2005
+#' West10 nominal new fixed assets, one row per series and year: levels,
+#' indices (1970-1989 mean = 100), growth rates and the level shift;
+#' `interval` marks the seam 1990/91 and the ordinary intervals
+seam_comparison <- function(stala) {
   rev <- build_rev2005_series("nominal")
-  do.call(rbind, lapply(seam_outcomes, function(o) {
+  stack_rows(lapply(seam_outcomes, function(o) {
     s <- stala[stala$outcome == o & stala$year %in% seam_window, ]
     r <- rev[rev$outcome == o & rev$year %in% seam_window, ]
-    s <- s[order(s$year), ]
-    r <- r[order(r$year), ]
     out <- data.frame(outcome = o, year = seam_window,
-                      stala_nominal_million_eur = s$value,
-                      stala_block = s$source_block, vgrdl_nominal_million_eur = r$value)
-    out$level_ratio_stala_vgrdl <- out$stala_nominal_million_eur / out$vgrdl_nominal_million_eur
+                      stala_nominal_million_eur = s$value, vgrdl_nominal_million_eur = r$value)
     out$stala_index <- normalize_index(out$stala_nominal_million_eur, out$year, seam_index_window)
     out$vgrdl_index <- normalize_index(out$vgrdl_nominal_million_eur, out$year, seam_index_window)
     out$stala_growth_pct <- growth_pct(out$stala_nominal_million_eur)
     out$vgrdl_growth_pct <- growth_pct(out$vgrdl_nominal_million_eur)
-    out$growth_factor_ratio <- (1 + out$stala_growth_pct / 100) / (1 + out$vgrdl_growth_pct / 100)
-    out$level_shift_pct <- 100 * (out$growth_factor_ratio - 1)
+    out$level_shift_pct <- 100 * ((1 + out$stala_growth_pct / 100) / (1 + out$vgrdl_growth_pct / 100) - 1)
     out$interval <- ifelse(out$year == 1991L, "seam", ifelse(out$year == min(out$year), NA, "ordinary"))
     out
   }))
@@ -66,7 +59,7 @@ seam_comparison <- function() {
 #' Seam statistics per series for the intervals 1989/90, 1990/91 and 1991/92,
 #' against the ordinary intervals (1970/71-1989/90, 1991/92-2001/02)
 seam_summary <- function(comparison) {
-  do.call(rbind, lapply(seam_outcomes, function(o) {
+  stack_rows(lapply(seam_outcomes, function(o) {
     d <- comparison[comparison$outcome == o, ]
     ordinary <- d$level_shift_pct[d$interval %in% "ordinary"]
     centre <- mean(ordinary)
@@ -76,16 +69,12 @@ seam_summary <- function(comparison) {
       interval = paste0(rows$year - 1L, "/", rows$year),
       is_seam = rows$interval == "seam",
       level_shift_pct = rows$level_shift_pct,
-      growth_factor_ratio = rows$growth_factor_ratio,
       z_vs_ordinary = (rows$level_shift_pct - centre) / stats::sd(ordinary),
       # Ordinary intervals at least as far from the ordinary mean.
       n_ordinary_as_large = vapply(rows$level_shift_pct, function(v) {
         sum(abs(ordinary - centre) >= abs(v - centre))
       }, integer(1L)),
-      n_ordinary = length(ordinary),
-      shift_1990_1992_pct = 100 * (prod(d$growth_factor_ratio[d$year %in% 1991:1992]) - 1),
-      stala_growth_pct = rows$stala_growth_pct,
-      vgrdl_growth_pct = rows$vgrdl_growth_pct,
+      shift_1990_1992_pct = 100 * (prod(1 + d$level_shift_pct[d$year %in% 1991:1992] / 100) - 1),
       ordinary_mean_shift_pct = centre,
       ordinary_sd_shift_pct = stats::sd(ordinary)
     )
@@ -103,9 +92,8 @@ seam_summary <- function(comparison) {
 #' shows whether GFCF moves with new assets across the seam. Both are StaLa
 #' series, so this does not test StaLa against Revision 2005; it tests the
 #' steps from the nominal new-assets check to the real GFCF headline.
-seam_price_check <- function() {
+seam_price_check <- function(nominal) {
   real <- build_stala_series("real")
-  nominal <- build_stala_series("nominal")
   pick <- function(d, o) {
     x <- d[d$outcome == o, ]
     x[order(x$year), c("year", "value")]
@@ -133,13 +121,9 @@ seam_price_check <- function() {
   # The two concepts in the two outcome scales: real
   # indices with the panels' base 1976-1978 = 100, and nominal rates in % of
   # nominal GDP (same-vintage StaLa GDP, as in the `rate` panels).
-  base <- out$year %in% 1976:1978
-  index_of <- function(x) 100 * x / mean(x[base])
+  index_of <- function(x) normalize_index(x, out$year, 1976:1978)
   out$gdp_nominal_million_eur <- gdp_n[[2L]]
-  out$new_assets_minus_gfcf_index_points <- index_of(out$new_assets_real_million_eur_1995) -
-    index_of(out$gfcf_real_million_eur_1995)
-  # The same on the log-index scale (log points, 100 * ln(index / 100); 00_
-  # `log_index()`).
+  # Log points, 100 * ln(index / 100) (00_ `log_index()`).
   out$new_assets_minus_gfcf_log_points <- log_index(index_of(out$new_assets_real_million_eur_1995)) -
     log_index(index_of(out$gfcf_real_million_eur_1995))
   out$new_assets_minus_gfcf_rate_pp <- 100 * (out$new_assets_nominal_million_eur -
@@ -197,11 +181,12 @@ seam_concept_drift <- function(price) {
 
 #' Run the seam diagnosis and write the outputs to Output/diagnostics/seam
 run_seam_diagnosis <- function() {
-  comparison <- seam_comparison()
+  nominal <- build_stala_series("nominal")
+  comparison <- seam_comparison(nominal)
   summary <- seam_summary(comparison)
-  price <- seam_price_check()
+  price <- seam_price_check(nominal)
   drift <- seam_concept_drift(price)
-  dir <- dirname(out_path("diagnostics", "seam", "seam_series.csv"))
+  dir <- file.path(scm_root, "Output", "diagnostics", "seam")
   write_csv_file(comparison, file.path(dir, "seam_series.csv"))
   write_csv_file(summary, file.path(dir, "seam_summary.csv"))
   write_csv_file(price, file.path(dir, "seam_price_check.csv"))
