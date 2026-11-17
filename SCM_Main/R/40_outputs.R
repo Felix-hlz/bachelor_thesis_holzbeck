@@ -45,24 +45,11 @@ if (!exists("permutation_ratios")) source_module("30_inference.R")
 thesis_rel <- output_rel("thesis")
 thesis_dir <- file.path(scm_root, thesis_rel)
 
-# Table texts are written for the StaLa post-period 1989-2002; `period_text()`
-# puts the run's last year into them (Revision 2005: 2006). In the
-# Revision-2005 run the shorter window 1989-2002 is written as a token and
-# filled in last (`sub_text()`). Both are no-ops in the StaLa run.
-period_text <- function(x) {
-  if (post_end_year == 2002L) return(x)
-  x <- gsub("1989\textendash 2002", paste0("1989\textendash ", post_end_year), x, fixed = TRUE)
-  x <- gsub("1989–2002", paste0("1989–", post_end_year), x, fixed = TRUE)
-  gsub("through 2002", paste("through", post_end_year), x, fixed = TRUE)
-}
+# Post-period and shorter window (Revision 2005 only) as written in tables.
+post_dash <- post_period_label("–")
 gap_col <- mean_gap_column()
 has_sub_window <- length(sub_period_years()) > 0L
 sub_suffix <- if (has_sub_window) paste0("_", sub_period_label("_")) else ""
-sub_utf_token <- "@SUBPERIODUTF@"
-sub_text <- function(x) {
-  if (!has_sub_window) return(x)
-  gsub(sub_utf_token, paste0(first_treated_year, "–", report_sub_end_year), x, fixed = TRUE)
-}
 # StaLa-only items (seam and concept-drift figures; 14_).
 stala_items <- treated_vintage == "stala"
 # Arm-1 wording: West10's arm 1 is GFCF (StaLa) or total new fixed assets
@@ -538,7 +525,7 @@ fig_ratios <- function(h) {
 # ---------------------------------------------------------------------------
 # Backdating (48_backdate.R): one figure that combines the in-time placebo
 # and the holdout. West10, the design's synthetic control fitted before the backdate
-# year and carried through 2002, and, in light red, the design's synthetic
+# year and carried through the post-period, and, in light red, the design's synthetic
 # control fitted on the full pre-period. Grey lines: the backdate year
 # (dashed) and the first treated year 1989 (dotted).
 # ---------------------------------------------------------------------------
@@ -1044,10 +1031,6 @@ write_table <- function(id, tex, csv) {
   f <- file.path(dir, paste0(id, ".tex"))
   assert_writable_target(f)
   dir.create(dir, recursive = TRUE, showWarnings = FALSE)
-  # The run's post-period in the table texts, then the shorter window's
-  # tokens (both no-ops in the default run).
-  tex <- sub_text(period_text(tex))
-  names(csv) <- sub_text(period_text(names(csv)))
   writeLines(enc2utf8(tex), f, useBytes = TRUE)
   write_csv_file(csv, file.path(dir, paste0(id, ".csv")))
   invisible(f)
@@ -1164,8 +1147,8 @@ tab_backdate_summary <- function(bd, id, rows) {
   year <- unique(bd$fits$treatment_year)
   # Short headers and a wrapping label column: six number columns.
   header <- c(sprintf("RMSPE\nto %d", year - 1L), "RMSPE\nfull fit",
-              sprintf("Gap\n%d\u201388", year), "Gap\n1989\u20132002",
-              "Full fit\n1989\u20132002", "Distance\nto full")
+              sprintf("Gap\n%d\u201388", year), paste0("Gap\n", post_dash),
+              paste0("Full fit\n", post_dash), "Distance\nto full")
   tex <- tblr_body(header, rows$label, cells, "X[l] *{6}{r}", groups = rows$group)
   csv <- cbind(rows, as.data.frame(value))
   names(csv)[(ncol(rows) + 1):ncol(csv)] <- c("rmspe_pre_backdate", "rmspe_pre_full", "mean_gap_placebo",
@@ -1368,7 +1351,7 @@ arm2_short <- c(full_path = "One fit per series", mo_concat = "Concatenated", mo
                 mo_combined = "Combined", mo_concat_plus_gdp = "Concatenated",
                 mo_avg_plus_gdp = "Averaged", mo_combined_plus_gdp = "Combined")
 
-#' Mean gap 1989-2002, rank and units of every arm-2 run and series, checked
+#' Mean post-period gap, rank and units of every arm-2 run and series, checked
 #' against robustness_table.csv
 arm2_results <- function(robust) {
   runs <- unlist(arm2_runs, use.names = FALSE)
@@ -1484,7 +1467,7 @@ tab_arm2_spill <- function(robust) {
   write_table("tab_arm2_spill", tex, data.frame(run = runs, value, check.names = FALSE))
 }
 
-#' Leave-one-out range of a headline series (mean gap 1989-2002)
+#' Leave-one-out range of a headline series (mean post-period gap)
 loo_range <- function(h, o) {
   x <- h$paths[h$paths$outcome == o & h$paths$run == "leave_one_out" & h$paths$period == "post", ]
   g <- tapply(x$gap, x$excluded, mean)
@@ -1520,7 +1503,7 @@ tab_robustness_a1 <- function(robust, h1, rate1) {
   cells[loo_row, 2] <- sprintf("%s to %s", num(lr$min, 2), num(lr$max, 2))
   vals$gap_loo_min <- ifelse(seq_len(nrow(vals)) == loo_row, lr$min, NA_real_)
   vals$gap_loo_max <- ifelse(seq_len(nrow(vals)) == loo_row, lr$max, NA_real_)
-  tex <- tblr_body(c("Pre-\nRMSPE", "Mean gap\n1989–2002", "Within placebo\nrange",
+  tex <- tblr_body(c("Pre-\nRMSPE", paste0("Mean gap\n", post_dash), "Within placebo\nrange",
                      "Permutation\np-value"),
                    vals$row, cells, "X[l] *{4}{r}")
   write_table("tab_robustness_a1", tex, vals)
@@ -1567,7 +1550,7 @@ tab_robustness_all <- function(robust) {
   stub[!first] <- ""
   outer <- paste0(
     "caption = {Robustness table: all registered fits}, label = {tab:robustness-all},\n",
-    "  remark{Note} = {Mean gap 1989\\textendash 2002",
+    "  remark{Note} = {Mean gap ", post_period_label("\\textendash "),
     " in log points (investment-rate rows: ",
     "percentage points of nominal GDP). Checks: full = placebos, permutation test, in-time ",
     "placebo and leave-one-out; fit = one fit. Within placebo range: the mean gap lies inside ",
@@ -1607,7 +1590,7 @@ tab_windows <- function(runs) {
   cells <- cbind(num(vals$mean_gap_full, 2), num(vals$p_full, 3), num(vals$mean_gap_sub, 2),
                  num(vals$p_sub, 3), num(vals$mean_gap_late, 2))
   late_label <- paste0(min(late), "–", max(late))
-  tex <- tblr_body(c("Mean gap\n1989–2002", "\np-value", paste0("Mean gap\n", sub_utf_token), "\np-value",
+  tex <- tblr_body(c(paste0("Mean gap\n", post_dash), "\np-value", paste0("Mean gap\n", sub_period_label("–")), "\np-value",
                      paste0("Mean gap\n", late_label)),
                    vals$row, cells, "X[l] *{5}{r}", groups = vals$group)
   names(vals)[names(vals) == "mean_gap_full"] <- paste0("mean_gap_", post_period_label("_"))
@@ -1671,7 +1654,7 @@ tab_blocks3 <- function() {
       sprintf("%s / %s (full path: %s / %s)%s", num(s3$rmspe_training, 3), num(s3$rmspe_validation, 3),
               num(sf$rmspe_training, 3), num(sf$rmspe_validation, 3),
               if (isTRUE(s3$tied_with_best)) "; tie within 1%" else ""),
-    "Main fit: pre-RMSPE, mean gap 1989–2002" =
+    "Main fit: pre-RMSPE, mean gap" =
       sprintf("%s; %s log points", num(fit$rmspe_pre, 3), num(fit$mean_post_gap, 2)),
     "V search of the main fit (pre-RMSPE)" =
       sprintf("Synth's own starts %s; best of %d restarts %s; genoud %s; kept: %s", of("synth"),
@@ -1684,6 +1667,7 @@ tab_blocks3 <- function() {
     "Permutation test" =
       sprintf("rank %d of %d (p = %s)", test$ratio_rank, test$units, num(test$p_value, 3))
   )
+  names(rows)[2] <- paste(names(rows)[2], post_dash)
   stub <- names(rows)
   body <- c("\\begin{booktabs}{", "  colspec = {X[1,l] X[1.25,l]},", "}",
             "Check & Result \\\\",
