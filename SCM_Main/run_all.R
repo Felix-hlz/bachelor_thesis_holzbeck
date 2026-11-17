@@ -1,4 +1,4 @@
-# The whole analysis in one command (README, "Run order"): every step in
+# The whole analysis in one command (DOCUMENTATION.md §1): every step in
 # order, for one vintage or both, stopping at the first failure and recording
 # the time of each step (Output/[vintage_rev2005/]run_all_times.csv).
 #   Rscript SCM_Main/run_all.R            # both vintages: StaLa, then Revision 2005

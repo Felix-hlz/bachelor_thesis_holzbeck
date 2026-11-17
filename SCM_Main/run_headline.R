@@ -1,4 +1,4 @@
-# Full runs of the designs with `checks = "full"` (README §2): by default the
+# Full runs of the designs with `checks = "full"` (DOCUMENTATION.md §2): by default the
 # selected design of each arm (35_), otherwise the variant ids given as
 # arguments ("arm:variant" for one arm, "complement" for the arm-1 runner-up).
 # Per design and outcome: the main fit (20_ `fit_synth()` or 21_
@@ -33,7 +33,7 @@ for (v in unique(targets$variant)) {
 #'
 #' Every donor is treated in turn, with the main fit's Synth::synth()
 #' arguments. Stops if a refit failed: the permutation test uses all units
-#' (README §4).
+#' (DOCUMENTATION.md §4).
 run_placebos <- function(fit, spec) {
   dp <- fit$extra$dataprep_main
   so <- fit$extra$synth_main

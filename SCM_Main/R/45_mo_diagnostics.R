@@ -1,5 +1,5 @@
 # Low-rank diagnostics of the concatenated arm-2 multiple-outcome designs
-# (README §3, §4; 21_ `multiout_diagnostics()`): Sun et al.'s (2025, §4.5)
+# (21_ `multiout_diagnostics()`): Sun et al.'s (2025, §4.5)
 # shares of the squared singular values of the stacked, standardized
 # pre-treatment matrix, and each series' held-out fit (Online Appendix
 # Fig. E.1), as MSPE relative to uniform donor weights.

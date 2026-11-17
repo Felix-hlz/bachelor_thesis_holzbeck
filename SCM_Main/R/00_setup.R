@@ -72,10 +72,10 @@ input_file <- function(name) {
 
 # ---------------------------------------------------------------------------
 # Seed
-# ---------------------------------------------------------------------------
+# -------------------------------------------------------------------------
 
-# One project seed. The RNG kind is fixed explicitly so that results do not
-# depend on R's defaults.
+# One project seed for the parts with randomness. The RNG kind is fixed explicitly so that results do not
+# depend on R's defaults. (These are the ordinary defaults; set explicitly for robustness)
 analysis_seed <- 2015L
 RNGkind(kind = "Mersenne-Twister", normal.kind = "Inversion", sample.kind = "Rejection")
 set.seed(analysis_seed)
@@ -102,6 +102,7 @@ with_seed <- function(expr, seed = analysis_seed) {
 # Parallel R processes (in-space placebos of the one-stage V search)
 # ---------------------------------------------------------------------------
 
+# To speed up V-search
 #' lapply() over `X` on SCM_WORKERS parallel R processes (default 6, at most
 #' one per element; 1 runs everything in this process; about 0.3 GB each)
 #'
@@ -122,7 +123,7 @@ parallel_lapply <- function(X, FUN, export = character()) {
 }
 
 # ---------------------------------------------------------------------------
-# Assertions (README §8)
+# Assertions
 # ---------------------------------------------------------------------------
 
 # Stop if `x` lacks any of the `required` columns.
@@ -235,7 +236,7 @@ prepared_input_files <- function() {
   stats::setNames(file.path(dir, rel), paste0("prepared:", rel))
 }
 
-#' MD5 checksums of the raw inputs and the prepared files (README §8)
+#' MD5 checksums of the raw inputs and the prepared files
 #'
 #' Covers the core inputs and every file in Data/Prepared, so a run records
 #' which data it used and whether any file has changed.
@@ -264,7 +265,7 @@ write_run_record <- function(dir) {
   invisible(dir)
 }
 
-# ---------------------------------------------------------------------------
+
 # Shared helpers
 # ---------------------------------------------------------------------------
 
@@ -300,7 +301,7 @@ normalize_index <- function(value, year, window) {
 }
 
 #' Log index: 100 * ln(index / 100), in log points relative to the unit's base
-#' mean (as Born et al. 2019); NA stays NA, a non-positive index stops
+#' mean; NA stays NA, a non-positive index stops
 log_index <- function(index) {
   ok <- is.na(index) | (is.finite(index) & index > 0)
   if (!all(ok)) stop("Log index: non-positive or infinite index values.", call. = FALSE)

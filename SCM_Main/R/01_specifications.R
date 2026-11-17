@@ -57,7 +57,7 @@ backdate_year <- 1984L
 validation_years <- seq.int(backdate_year, first_treated_year - 1L)
 
 # ---------------------------------------------------------------------------
-# Arms and outcome measures (README §1)
+# Arms and outcome measures (DOCUMENTATION.md §2)
 # ---------------------------------------------------------------------------
 
 # Arm 1: West10 total investment (StaLa GFCF; Revision 2005 total new fixed
@@ -98,7 +98,7 @@ relative_gap_percent <- function(gap, synthetic, scale) {
 
 #' Outcome variable and scale of a measure: the log volume index or the
 #' nominal investment rate (percent of nominal GDP, not logged). Concepts and
-#' sources of the series: README §1-2 and SOURCES.md.
+#' sources of the series: DOCUMENTATION.md §2-3 and SOURCES.md.
 outcome_definition <- function(measure) {
   if (measure == "volume_index") {
     list(measure = measure, variable = "investment_index", scale = "log")
@@ -523,7 +523,7 @@ variant_registry <- c(list(
   # Robustness variants of the selected candidate: the STAN-8 donors from 1976
   # (bridge between the arms), ADH's first treated year 1990, the treatment
   # date moved back to 1984 (Abadie 2021), the trade-exposed donors excluded
-  # (README §5) and the investment rate (nominal investment / nominal GDP,
+  # (DOCUMENTATION.md §3) and the investment rate (nominal investment / nominal GDP,
   # without the covariate gfcf_share, which would equal the outcome).
   donors_stan76 = variant_entry(
     "gfcf_total", "candidate", function(a) list(donor_pool = donor_pool_stan8, start_year = 1976L)),

@@ -1,4 +1,4 @@
-# Robustness table: the main fit of every registered design (README §2.2),
+# Robustness table: the main fit of every registered design (DOCUMENTATION.md §2),
 # compared with the selected design's gap and with the range of its in-space
 # placebo gaps (ADH 2010, 2015; Abadie 2021). Robustness variants are deltas
 # of the arm's selected candidate (01_ `robustness_base()`). The candidates'

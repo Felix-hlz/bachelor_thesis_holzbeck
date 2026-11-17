@@ -246,7 +246,7 @@ v_search_label <- function(spec) {
 #' `treated`, `donors`: in-space placebos pass a donor as treated and may
 #' include West10 among the donors, as ADH do. `outcome`: needed only with
 #' several outcomes (arm 2); Synth fits each separately. Returns the shared
-#' estimator interface (README §7): `weights` (ADH Table 1), `path` (year,
+#' estimator interface (DOCUMENTATION.md §1): `weights` (ADH Table 1), `path` (year,
 #' treated, synthetic, gap, period), `rmspe_pre`, `rmspe_post` and `extra`
 #' (V, predictor balance = ADH Table 2, post-period summaries, the V-search
 #' trace, the dataprep and synth objects and `synth_args`, the Synth::synth()
@@ -271,7 +271,7 @@ fit_synth <- function(panel, specification,
   lookup <- unique(d[c("unit", "unit_id")])
   treated_id <- lookup$unit_id[lookup$unit == treated]
   # Synth::dataprep() labels the X0/Y0 columns in the order of
-  # controls.identifier, so donors go in ascending id order (README §9, pitfall 6).
+  # controls.identifier, so donors go in ascending id order (DOCUMENTATION.md §7, pitfall 6).
   control_ids <- sort(lookup$unit_id[match(donors, lookup$unit)])
 
   dataprep.out <- synth_dataprep(d, spec$stages$main, spec, dependent, treated_id, control_ids)
@@ -291,7 +291,7 @@ fit_synth <- function(panel, specification,
   # Pop weight: ADH replace synth.tab()'s unweighted "Sample Mean" by the
   # donor mean weighted with population in 1990 ("Rest of OECD Sample"). Here
   # the year is the last pre-treatment year (1988 in the base specification), as no
-  # window of this project reaches the treatment date (README §1).
+  # window of this project reaches the treatment date (DOCUMENTATION.md §2).
   pop_year <- spec$last_pre_year
   pop_rows <- d$year == pop_year
   Wpop <- d$pop[pop_rows][match(control_ids, d$unit_id[pop_rows])]

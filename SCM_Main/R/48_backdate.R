@@ -1,4 +1,4 @@
-# Backdated fits and the arm-2 holdout (README §4, "Backdating and holdout (48_)").
+# Backdated fits and the arm-2 holdout (DOCUMENTATION.md §2, `backdate`).
 #
 # Each design is refitted with the first treated year moved to 1984 (01_
 # `training_specification()`), i.e. on 1970-1983 or 1976-1983, and carried

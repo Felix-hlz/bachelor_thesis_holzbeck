@@ -10,7 +10,8 @@
 # "concat", "avg" or "avg_concat" (combined weights, `combined_weights()`).
 # Each series enters in deviations from the unit's mean over its matching
 # years (the fit years in which every unit has it); synthetic = the unit's
-# mean + the weighted donor deviations. Package pitfalls (see README) are handled in `multiout_weights()`.
+# mean + the weighted donor deviations. Package pitfalls (DOCUMENTATION.md §7) are
+# handled in `multiout_weights()`.
 # Functions only: they read the prepared panel and write nothing.
 ##########################################################################
 
@@ -54,7 +55,7 @@ multiout_series <- function(panel, spec, series, units) {
   })
 }
 
-#' Each matrix de-meaned by row (Sun et al. eq. 1)
+#' Each matrix de-meaned by row (Sun et al)
 multiout_centre <- function(Y_list) lapply(Y_list, function(Y) Y - rowMeans(Y))
 
 # ---------------------------------------------------------------------------
@@ -128,7 +129,7 @@ sun_nu <- function(Y_pre, W_concat) {
   sqrt(q[["avg"]] / q[["cat"]])
 }
 
-#' Sun et al.'s combined weights: argmin nu * q_avg + (1 - nu) * q_cat (§4.5)
+#' Sun et al.'s combined weights: argmin nu * q_avg + (1 - nu) * q_cat 
 #'
 #' augsynth's "avg_concat" minimizes nu_pkg * q_avg^2 + (1 - nu_pkg) * q_cat^2.
 #' Both objectives are convex, and their first-order conditions coincide when
@@ -246,11 +247,10 @@ fit_estimator <- function(panel, spec, outcome, treated = spec$treated_unit, don
 }
 
 # ---------------------------------------------------------------------------
-# Diagnostics (Sun et al. 2025, §4.5)
+# Diagnostics (Sun et al. 2025)
 # ---------------------------------------------------------------------------
 
-#' Low-rank diagnostics of a multiple-outcome specification (Sun et al. §4.5,
-#' "Assess the low-rank assumption"; README §4)
+#' Low-rank diagnostics of a multiple-outcome specification (as suggested by Sun et al.)
 #'
 #' `singular_values`: shares of the squared singular values of the stacked
 #' de-meaned pre-treatment matrix, scaled as the concatenated objective scales

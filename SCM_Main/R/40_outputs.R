@@ -1,5 +1,5 @@
 ##########################################################################
-# Thesis figures and tables (README §7, "Outputs"), rebuilt from saved
+# Thesis figures and tables (DOCUMENTATION.md §5), rebuilt from saved
 # outputs only; nothing is estimated here.
 #
 # - The ADH (2010, 2015) set for the selected design of each arm, the arm-2
@@ -577,7 +577,7 @@ fig_seam_shifts <- function(s) {
 # Multiple-outcome figures
 # ---------------------------------------------------------------------------
 
-# The arm-2 estimators compared (README §3; Sun et al. 2025): separate fits
+# The arm-2 estimators compared (DOCUMENTATION.md §4; Sun et al. 2025): separate fits
 # (full outcome path) and the multiple-outcome designs, by weighting of the objective.
 estimator_line <- c(full_path = "Full outcome path (separate fits)",
                     mo_concat = "Concatenated", mo_avg = "Averaged", mo_combined = "Combined",

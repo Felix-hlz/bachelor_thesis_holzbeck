@@ -1,0 +1,79 @@
+# The Effect of German Reunification on Investment in West Germany
+
+### A Synthetic Control Analysis
+
+Felix Holzbeck — BSc thesis in Economics, University of Bonn
+Supervised by Prof. Dr. Benjamin Born
+
+The thesis is available as `Thesis/build/main.pdf`.
+
+## Structure
+
+```
+SCM_Main/
+├── run_all.R          # runs the whole analysis
+├── run_headline.R     # full runs with placebo tests
+├── run_robustness.R   # robustness table
+├── R/                 # data preparation, estimators, inference, figures and tables
+├── Data/
+│   ├── Raw/           # raw data; not in the repository
+│   ├── External/      # replication data of Abadie et al. (2015); not in the repository
+│   └── Prepared/      # prepared panels used by the estimation
+├── Output/            # all results
+└── DOCUMENTATION.md   # how the code works
+
+Thesis/                # LaTeX source and PDF of the thesis
+SOURCES.md             # data sources
+renv.lock              # R and package versions
+```
+
+## Reproducing the results
+
+Requires R 4.4.3. Run every command from the repository root.
+
+1. Clone or download the repository and install the packages:
+   ```bash
+   git clone https://github.com/Felix-hlz/bachelor_thesis_holzbeck.git
+   cd bachelor_thesis_holzbeck
+   Rscript -e "renv::restore(prompt = FALSE)"
+   ```
+   If `scinference` fails to install, see `SCM_Main/DOCUMENTATION.md`.
+2. Run the analysis from the prepared data in the repository:
+   ```bash
+   Rscript SCM_Main/run_all.R --from-prepared
+   ```
+3. Or run it from the raw data: copy the raw files to `SCM_Main/Data/Raw/`
+   and `SCM_Main/Data/External/` (expected paths at the top of
+   `SCM_Main/R/00_setup.R`), then run
+   ```bash
+   Rscript SCM_Main/run_all.R
+   ```
+
+`run_all.R` runs both data vintages (about 6 hours with 6 parallel workers);
+add `rev2005` to run only the main analysis. It calls, in order:
+
+- `R/16_`, `R/13_` - prepared panels from the raw data (skipped with `--from-prepared`)
+- `R/35_` - estimator selection
+- `run_headline.R`, `R/30_` - full runs and permutation tests
+- `R/14_`, `R/41_`, `R/45_`, `run_robustness.R`, `R/48_` - diagnostics and robustness checks
+- `R/40_` - thesis figures and tables
+
+## Data
+
+Treated unit: West Germany (the ten old Länder without Berlin), real
+investment from the VGRdL Revision 2005 (main analysis) and an earlier
+vintage of the Statistisches Landesamt Baden-Württemberg (robustness check).
+Donors: OECD SNA93 (16 countries, total investment) and OECD STAN (8
+countries, investment by branch). Covariates: Abadie et al. (2015), OECD and
+AMECO interest rates, CEPII TRADHIST trade flows. The raw data are not in the
+repository because of their size and licences; `SOURCES.md` lists every
+source.
+
+## Output
+
+All figures and tables of the thesis are saved to
+`SCM_Main/Output/vintage_rev2005/thesis/` (main analysis) and
+`SCM_Main/Output/thesis/` (earlier vintage). Since the outputs are in the
+repository, `git diff --stat -- "SCM_Main/Output/*.csv"` after a run shows
+any result that differs (`input_manifest.csv`, the input checksums, always
+changes).

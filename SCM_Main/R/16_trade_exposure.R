@@ -1,5 +1,5 @@
 # Trade exposure of the donors to West Germany: the spillover rule of the
-# `spill_trade` variant (README §5).
+# `spill_trade` variant
 #
 # Source: CEPII TRADHIST v4 (Fouquin and Hugot), Data/Raw/CEPII/TRADHIST_v4.dta.
 # FLOW is nominal merchandise trade in current GBP from `iso_o` to `iso_d`,

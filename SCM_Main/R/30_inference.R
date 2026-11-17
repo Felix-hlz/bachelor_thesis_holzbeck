@@ -1,4 +1,4 @@
-##########################################################################
+#######################################################################
 # Permutation inference with in-space placebos (ADH 2010, §3.3; ADH 2015,
 # p. 507 and Fig. 5), from the placebo fits that run_headline.R saved;
 # nothing is refitted here.
@@ -7,9 +7,8 @@
 #     RMSPE ratio, which ranks the units identically.
 #   - The p-value is the share of all units whose ratio is at least West10's
 #     (rank / units, ties against West10), as Synth::synth_mspe_test()'s; the
-#     same test for the multiple-outcome runs (Sun et al. 2025, §4.4). The
-#     smallest attainable p is 1/17 in arm 1 and 1/9 in arm 2. No pre-fit
-#     filter enters it.
+#     same test for the multiple-outcome runs (Sun et al. 2025). The
+#     smallest attainable p is 1/17 in arm 1 and 1/9 in arm 2.
 #
 # Outputs (Output/[vintage_rev2005/]<arm>/<variant>/inference/):
 # permutation_ratios.csv (one row per outcome and unit), permutation_test.csv

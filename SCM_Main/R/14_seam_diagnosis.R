@@ -1,15 +1,14 @@
-# Seam diagnosis of the StaLa series, StaLa run only (README §6, "Seam
-# diagnosis"; §9, pitfall 8).
+# Seam diagnosis of the StaLa series, StaLa run only
 #
 # The StaLa West10 series joins a 1970-1990 backcast and the 1991-2002 BS2004
 # block without an overlap year. VGRdL Revision 2005 has one vintage across
 # the seam (10_ `build_rev2005_series()`: r3b1 to 1991, r1b3 from 1992, equal
 # in 1991). For nominal new fixed assets (total and the three branches;
-# million EUR at current prices, so West10 is a plain sum of the Laender) the
+# million EUR at current prices, so West10 is a plain sum of the Länder) the
 # script compares the StaLa growth with the Revision-2005 growth year by year:
 # the level shift 100 * ((1 + g_StaLa) / (1 + g_VGRdL) - 1) at the seam
 # 1990/91 against its mean and SD in the ordinary intervals, and the shift
-# from 1990 to 1992 (a persistent break or a one-year blip). StaLa uses WZ 93,
+# from 1990 to 1992 (a longerm break or a one-year shift). StaLa uses WZ 93,
 # Revision 2005 WZ 2003; the conversion moves only small activities between
 # the broad branches. Two StaLa-internal checks link this to the real GFCF
 # series: implicit deflators and the GFCF / new-assets ratio across the seam
@@ -135,7 +134,7 @@ seam_price_check <- function(nominal) {
 }
 
 
-#' Concept drift between new fixed assets and GFCF, West10 (README §6)
+#' Concept drift between new fixed assets and GFCF, West10 (DOCUMENTATION.md §3)
 #'
 #' The arm-2 treated series is new fixed assets, the donors report GFCF. Per
 #' outcome scale, from `seam_price_check()`: the mean difference over the

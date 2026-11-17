@@ -1,6 +1,6 @@
 # Covariates of the panels: the ADH (2015) predictors, long-term interest
-# rates and real GDP. Functions only; inputs are read-only.
-#
+# rates and real GDP
+
 # 1. ADH covariates: Data/External/Abadie et al 2015/repgermany_updated.dta.
 #    Abadie, Diamond and Hainmueller (2015), "Comparative Politics and the
 #    Synthetic Control Method", AJPS 59(2), 495-510; replication data
@@ -20,17 +20,15 @@
 #    ADH's invest60/70/80 are not read: the investment covariate is the
 #    nominal GFCF share of GDP (13_), since ADH's 1980s ratio covers 1989.
 #    ADH do not document whether "West Germany" includes West Berlin; the
-#    covariates enter as pre-treatment values only (README §9, pitfall 5).
+#    covariates enter as pre-treatment values only.
 # 2. Long-term interest rates (Data/Raw/Bond Yields; SOURCES.md §3.9):
 #    OECD Economic Outlook 119, annual IRL (long-term government bond rate,
 #    export of 2026-10-04) for the 15 donors other than Greece; European
-#    Commission AMECO ILN (Spring 2026 extract) for West Germany (D_W, whose
-#    equivalence to West10 is not established) and Greece (from 1973).
-#    Nominal, percent, as published; a proxy for financing conditions. The
-#    real rate is built in 13_.
+#    Commission AMECO ILN for West Germany (D_W) and Greece (from 1973).
+#    Nominal, percent, as published. The real rate is built in 13_.
 # 3. Real GDP: donors OECD SNA93 Table 1, B1_GE / V (the table of the arm-1
 #    donor outcome); West10 of the active vintage (10_
-#    `build_treated_real_gdp()`). Growth starts in 1971.
+#    `build_treated_real_gdp()`). Growth starts in 1971
 
 adh_units <- c(
   USA = "USA", UK = "GBR", Austria = "AUT", Belgium = "BEL", Denmark = "DNK",
