@@ -2631,23 +2631,23 @@ listed exists. Added to the listing on 2026-10-29: `35_`, `48_`,
 SCM_Main/
 ├── README.md                 # this file
 ├── run_all.R                 # the whole pipeline in one command, per vintage or both, with step times (2026-11-10)
-├── run_headline.R            # full-treatment variants step by step: fit, ADH Tables 1-2, placebos, LOO (done); MO variants via run_multiout_full() (2026-10-08)
-├── run_robustness.R          # main fit of every registered design -> robustness table; variants on the selected candidate (since 2026-10-06; shock-donor weight, `<arm>:<candidate>` and `only=` removed 2026-11-16)
+├── run_headline.R            # full-treatment variants step by step: fit, ADH Tables 1-2, placebos, LOO (done); MO variants via run_multiout_full() (2026-10-08); since 2026-11-16 one loop for both estimators (21_ fit_estimator()), multiple-outcome weights reused across outcomes, no placebo RDS
+├── run_robustness.R          # main fit of every registered design -> robustness table; variants on the selected candidate (since 2026-10-06; shock-donor weight, `<arm>:<candidate>` and `only=` removed 2026-11-16); multiple-outcome weights fitted once per design (2026-11-16)
 ├── R/
-│   ├── 00_setup.R            # paths, packages, seed, assert_*/write helpers (done)
-│   ├── 01_specifications.R   # base_specification(arm), variant registry (modifyList deltas) (done)
+│   ├── 00_setup.R            # paths, packages, seed, assert_*/write helpers (done); since 2026-11-16 paths, raw-input registry, seed, source_modules(), assertions, writers and shared helpers (stack_rows(), growth_pct()); no package checks
+│   ├── 01_specifications.R   # base_specification(arm), variant registry (modifyList deltas) (done); since 2026-11-16 also load_panel(), training_specification(), validation_years and vintage_dir(); the mo_* entries from mo_designs()
 │   ├── 10_data_treated.R     # StaLa loaders (done); since 2026-11-04 the Revision-2005 series and the vintage dispatcher build_treated_series()
 │   ├── 11_data_donors.R      # SNA93, STAN loaders (done)
 │   ├── 12_data_covariates.R  # ADH covariates / MO auxiliary outcomes (done); Tian et al.'s OECD outcomes removed 2026-11-10
-│   ├── 13_build_panel.R      # build_panels() -> Data/Prepared/<panel_id>.rds (Revision-2005 run: Data/Prepared/vintage_rev2005/); load_panel(spec) (done); build_tian_outcomes() removed 2026-11-10; one panel per arm and outcome measure, `panel_info` attribute and `_from1970` panels removed 2026-11-16
-│   ├── 14_seam_diagnosis.R   # StaLa vs VGRdL Rev. 2005, nominal, total + 3 branches; StaLa price check (done); since 2026-11-16 reads Revision 2005 through 10_ build_rev2005_series(), fewer statistics (225 lines)
+│   ├── 13_build_panel.R      # build_panels() -> Data/Prepared/<panel_id>.rds (Revision-2005 run: Data/Prepared/vintage_rev2005/); load_panel(spec) (done; moved to 01_ 2026-11-16); build_tian_outcomes() removed 2026-11-10; one panel per arm and outcome measure, `panel_info` attribute and `_from1970` panels removed 2026-11-16
+│   ├── 14_seam_diagnosis.R   # StaLa vs VGRdL Rev. 2005, nominal, total + 3 branches; StaLa price check (done); since 2026-11-16 reads Revision 2005 through 10_ build_rev2005_series(), fewer statistics (225 lines; 202 since the fourth simplification)
 │   ├── (15_shock_countries.R) # IMF crises -> shock_countries (done); archived 2026-11-16 to Archive/lean_2026-11-16/R/
 │   ├── 16_trade_exposure.R   # TRADHIST -> trade_exposure_wdeu (done)
 │   ├── (17_adh_real_ppp_gdp.R) # ADH real PPP GDP helper (functions only; never used by the pipeline); archived 2026-11-11 to Archive/simplification_2026-11-10/R/
 │   ├── (18_prepare_bond_yields.R) # OECD/AMECO long-term rates -> Data/Prepared (done); archived 2026-11-16, 12_ reads the rates directly
 │   ├── (19_prepare_ameco_macro.R) # AMECO real GDP growth, unemployment -> Data/Prepared (done 2026-10-05; unused since later that day; removed 2026-10-06, user decision)
 │   ├── 20_est_synth.R        # fit_synth(panel, specification, treated, donors, outcome) (done)
-│   ├── 21_est_mult_outcomes.R # fit_multiout(...) -> augsynth::augsynth_multiout (since 2026-10-05; before: Tian et al.'s fn_W); mo_* variants; Sun et al. diagnostics (done)
+│   ├── 21_est_mult_outcomes.R # fit_multiout(...) -> augsynth::augsynth_multiout (since 2026-10-05; before: Tian et al.'s fn_W); mo_* variants; Sun et al. diagnostics (done); fit_estimator() dispatches to fit_synth() or fit_multiout() (2026-11-16)
 │   ├── (22_est_psc.R)        # fit_psc(...)       -> authors' pensynth code (not created; closed 2026-10-21; registry entry removed 2026-11-11)
 │   ├── (23_est_sdid.R)       # fit_sdid(...)      -> synthdid (not created; closed 2026-10-21; registry entry and package removed 2026-11-10)
 │   ├── 30_inference.R        # ADH permutation from paths.csv, p = rank / units as Synth::synth_mspe_test() (since 2026-11-16 for every estimator; placebo objects no longer read)
@@ -2666,7 +2666,7 @@ SCM_Main/
 │   ├── 48_backdate.R         # backdated fits (placebo date 1984) carried through the post-period, for the combined in-time/backdating figures (done 2026-10-28) -> Output/diagnostics/backdate/; since 2026-11-16 also the arm-2 holdout (42_ merged)
 │   ├── (49_vintage_check.R)  # headlines refitted with West10 from VGRdL Revision 2005; OECD's German series against both vintages (done 2026-11-04); archived 2026-11-10 with Output/diagnostics/vintage/
 │   ├── _dependencies.R       # library() declarations for renv's scan of the gitignored replication code (never sourced; since 2026-11-16 gtools and xtable only)
-│   └── 40_outputs.R          # thesis figures and tables from saved outputs (ggplot2; done 2026-10-26) -> Output/thesis/; overview figures fig_overview_a1/_a2 in the Revision-2005 run (2026-11-08); catalogue.csv/.tex/.pdf removed 2026-11-16 (archived)
+│   └── 40_outputs.R          # thesis figures and tables from saved outputs (ggplot2; done 2026-10-26) -> Output/thesis/; overview figures fig_overview_a1/_a2 in the Revision-2005 run (2026-11-08); catalogue.csv/.tex/.pdf removed 2026-11-16 (archived); shorter window by window_test() and the holdout from 48_ (fourth simplification, 2026-11-16)
 ├── Data/
 │   ├── Raw/                  # as delivered, read-only
 │   ├── External/             # third-party data, read-only

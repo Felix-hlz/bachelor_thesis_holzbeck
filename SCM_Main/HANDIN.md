@@ -87,10 +87,10 @@ failing step and writes the time of every step to `Output/run_all_times.csv`
 and `Output/vintage_rev2005/run_all_times.csv`.
 
 Run time on a laptop with 6 parallel workers (environment variable
-`SCM_WORKERS`, default 6): 6 h 45 for both vintages (measured 2026-11-10);
-about one hour less since the robustness table reuses the selection's fits
-(not yet measured end to end). Every stochastic step uses the seed 2015
-(`R/00_setup.R`).
+`SCM_WORKERS`, default 6): about 6 hours for both vintages (2 h 32 for StaLa,
+3 h 23 for Revision 2005; measured 2026-11-17). Most of it is the estimator
+selection (`R/35_`) and the full runs with placebos (`run_headline.R`). Every
+stochastic step uses the seed 2015 (`R/00_setup.R`).
 
 The path figures show a grey band of ±1 SD of the pre-treatment gap around
 the synthetic control (Born et al. 2019, Fig. 2). Set `sd_band <- FALSE` at
