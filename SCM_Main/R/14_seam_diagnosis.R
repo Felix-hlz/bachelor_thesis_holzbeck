@@ -1,5 +1,5 @@
 # Seam diagnosis of the StaLa series, StaLa run only (README §6, "Seam
-# diagnosis"; §9, pitfall 10).
+# diagnosis"; §9, pitfall 8).
 #
 # The StaLa West10 series joins a 1970-1990 backcast and the 1991-2002 BS2004
 # block without an overlap year. VGRdL Revision 2005 has one vintage across
@@ -135,7 +135,7 @@ seam_price_check <- function(nominal) {
 }
 
 
-#' Concept drift between new fixed assets and GFCF, West10 (README §2.0)
+#' Concept drift between new fixed assets and GFCF, West10 (README §6)
 #'
 #' The arm-2 treated series is new fixed assets, the donors report GFCF. Per
 #' outcome scale, from `seam_price_check()`: the mean difference over the

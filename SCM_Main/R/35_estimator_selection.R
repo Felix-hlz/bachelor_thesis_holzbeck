@@ -1,4 +1,4 @@
-# Estimator selection by a pre-treatment holdout (README §2.0): the
+# Estimator selection by a pre-treatment holdout (README §2.1): the
 # "second-order" SCM estimator of Kaul, Klößner, Pfeifer and Schieler (2022,
 # §6). Each candidate (01_ `selection_candidates`: arm 1 `full_path` and
 # `blocks1`-`blocks3`, arm 2 `full_path` and `blocks1`) is fitted with the

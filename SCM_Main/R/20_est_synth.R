@@ -66,7 +66,7 @@ quietly <- function(expr) {
 }
 
 # ---------------------------------------------------------------------------
-# The one-stage V search (README §4)
+# The one-stage V search (README §3)
 # ---------------------------------------------------------------------------
 #
 # `multistart_synth()` runs two independent searches of Synth's outer
@@ -271,7 +271,7 @@ fit_synth <- function(panel, specification,
   lookup <- unique(d[c("unit", "unit_id")])
   treated_id <- lookup$unit_id[lookup$unit == treated]
   # Synth::dataprep() labels the X0/Y0 columns in the order of
-  # controls.identifier, so donors go in ascending id order (README §9, pitfall 9).
+  # controls.identifier, so donors go in ascending id order (README §9, pitfall 6).
   control_ids <- sort(lookup$unit_id[match(donors, lookup$unit)])
 
   dataprep.out <- synth_dataprep(d, spec$stages$main, spec, dependent, treated_id, control_ids)

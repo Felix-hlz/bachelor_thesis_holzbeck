@@ -20,7 +20,7 @@
 #    ADH's invest60/70/80 are not read: the investment covariate is the
 #    nominal GFCF share of GDP (13_), since ADH's 1980s ratio covers 1989.
 #    ADH do not document whether "West Germany" includes West Berlin; the
-#    covariates enter as pre-treatment values only (README §9, pitfall 12).
+#    covariates enter as pre-treatment values only (README §9, pitfall 5).
 # 2. Long-term interest rates (Data/Raw/Bond Yields; SOURCES.md §3.9):
 #    OECD Economic Outlook 119, annual IRL (long-term government bond rate,
 #    export of 2026-10-04) for the 15 donors other than Greece; European

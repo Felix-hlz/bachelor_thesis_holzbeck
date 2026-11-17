@@ -58,7 +58,7 @@ backdate_year <- 1984L
 validation_years <- seq.int(backdate_year, first_treated_year - 1L)
 
 # ---------------------------------------------------------------------------
-# Arms and outcome measures (README §1, §2.2)
+# Arms and outcome measures (README §1)
 # ---------------------------------------------------------------------------
 
 # Arm 1: West10 total investment (StaLa GFCF; Revision 2005 total new fixed
@@ -379,7 +379,7 @@ panel_id <- function(arm, outcome_measure, normalization_years) {
 }
 
 # ---------------------------------------------------------------------------
-# Variant registry (README §2.1, §2.2)
+# Variant registry (README §2.2)
 # ---------------------------------------------------------------------------
 
 # Deltas of each form, applied before the variant's own delta.
