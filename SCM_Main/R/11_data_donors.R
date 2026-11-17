@@ -48,8 +48,7 @@ read_sna93_donors <- function(transact = "P51", measure = "V", donors, years) {
 #'
 #' Chain-linked volumes are not additive. OECD STAN aggregates them following
 #' national practice (Horvat and Webb 2020, "The OECD STAN Database for
-#' industrial analysis", OECD STI Working Papers 2020/10,
-#' https://dx.doi.org/10.1787/ece98fd3-en, section 5.2 step 7 and Annex 6):
+#' industrial analysis", OECD STI Working Papers 2020/10):
 #'   "laspeyres" (default; Annex 6):
 #'     1. sum the components at current prices (CP);
 #'     2. previous-year-price series per component: PYP_t = K_t / K_(t-1) * CP_(t-1);

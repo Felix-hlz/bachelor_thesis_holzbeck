@@ -2,7 +2,7 @@
 # Classic synthetic control estimator (Synth), following the replication code
 # of Abadie, Diamond and Hainmueller (2015, AJPS 59(2); rep_updated.r in
 # Data/External; Synth package, ADH 2011, JSS). Blocks marked "## ADH: ..."
-# follow the named part of rep_updated.r. Differences (README §2, §7, §9):
+# follow the named part of rep_updated.r. Differences:
 #   - `fit_synth(panel, spec, treated, donors)` runs the ADH steps for any
 #     treated unit and donor set, so main fits, placebos, leave-one-out and
 #     variants share one code path; windows and predictors come from the
@@ -48,7 +48,7 @@ synth_dataprep <- function(d, stage, specification, dependent, treated_id, contr
 #' (X1 - X0 W)' V (X1 - X0 W) on the scaled rows. With V equal to each
 #' outcome-year row's variance (normalized by synth()) and zero on the
 #' covariates, this is the unscaled pre-period outcome SSR, sum_t (Y1t -
-#' Y0t W)^2 over the fit years: the direct fit of Kaul et al. (2022, §3.1).
+#' Y0t W)^2 over the fit years: the direct fit of Kaul et al(2022).
 #' The row variances do not depend on which unit is treated, so the same
 #' `custom.v` holds for every in-space placebo (Synth::synth_placebos()
 #' swaps a donor and the treated unit). Requires the full outcome path: one
@@ -66,7 +66,7 @@ quietly <- function(expr) {
 }
 
 # ---------------------------------------------------------------------------
-# The one-stage V search (README §3)
+# one-stage V-search
 # ---------------------------------------------------------------------------
 #
 # `multistart_synth()` runs two independent searches of Synth's outer

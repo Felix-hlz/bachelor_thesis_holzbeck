@@ -1,22 +1,11 @@
-# Treated unit: West10 (the ten old Laender without Berlin) investment and GDP
-# in two vintages. Functions only; raw inputs are read-only.
-#
-# StaLa (default): the StaLa BW / AK VGRdL delivery, ESVG 1995 before Revision
-# 2005, WZ 93, million EUR; 1970-1990 backcast (calculation status 2001) and
-# 1991-2002 tables (status August 2004).
-#   Real (1995 prices): total GFCF (historical sheet `BAI`, post-1991 table 2)
-#   and new fixed assets (`NeuAnl_*`, tables 6.1-6.4).
-#   Nominal: total GFCF (`BAI`, table 1), new fixed assets (`NeuAnl_*`,
-#   tables 3.1-3.4) and GDP (`BIP`, R1B1 table 1.1).
-#   Real GDP 1970-1990 (derived): nominal GDP x real / nominal GDP per
-#   resident, summed over the ten Laender (1995 prices are additive).
-# Revision 2005 (SCM_TREATED_VINTAGE=rev2005): VGRdL r3b1 (1970-1991, status
-# August 2006), r1b3 (investment 1991-2008) and r1b1 (GDP 1991-2010, both
-# August 2010); WZ 2003. New fixed assets, total and three branches, nominal
-# (r3b1 15.k, r1b3 2.k) and real as a chain-linked West10 volume index
-# (r3b1 16.k chained over the ten Laender with previous-year nominal weights
-# to 1991, then the published West10 index of r1b3 6.k). Arm 1 uses the total
-# (`gfcf_total`), since Revision 2005 has no West10 GFCF before 1991.
+# West10 (the ten old Laender without Berlin): investment and GDP of the
+# treated unit in two vintages. Functions only, sourced by 13_ and 14_;
+# reads the raw workbooks registered in 00_setup.R (read-only).
+#   StaLa (default): StaLa BW / AK VGRdL delivery, ESVG 1995, WZ 93;
+#     1970-1990 backcast (status 2001) and 1991-2002 tables (status 2004).
+#   Revision 2005 (SCM_TREATED_VINTAGE=rev2005): VGRdL r3b1 (status 2006),
+#     r1b3 and r1b1 (status 2010), WZ 2003.
+# Construction: README, sheets and releases: SOURCES.md.
 
 # Columns of the ten old Laender: among the eleven western Laender of the
 # historical tables (Berlin-West is the third) and among the sixteen Laender
@@ -130,8 +119,11 @@ rev2005_post <- function(key, sheet, rows, years) {
 
 #' Chain-linked aggregate of component volume indices with previous-year
 #' nominal weights (annual overlap); first year = 1
+#' `volume` and `nominal`: year x component matrices, same dimensions and order.
 rev2005_chain <- function(volume, nominal) {
   n <- nrow(volume)
+  # Growth factor t-1 -> t: mean of component volume growth, weighted by
+  # previous-year nominal values.
   link <- rowSums(nominal[-n, , drop = FALSE] * volume[-1L, , drop = FALSE] /
                     volume[-n, , drop = FALSE]) / rowSums(nominal[-n, , drop = FALSE])
   cumprod(c(1, link))

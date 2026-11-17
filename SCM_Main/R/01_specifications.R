@@ -1,6 +1,5 @@
 # Specifications: arms, the base specification and the variant registry
-# (README §2, §7). A specification is a plain list, the single source of
-# truth for one run: variants change the base choices through `modifyList()`
+# A specification is a plain list, variants change the base choices through `modifyList()`
 # deltas, and `complete_specification()` derives windows, Synth stages, the
 # in-time placebo, panel id and output folder from them. Writes nothing; reads
 # the trade shares (16_) and the selection (35_) when a variant needs them.
@@ -23,7 +22,7 @@ reunification_year <- 1990L
 first_treated_year <- 1989L
 
 # Treated vintage, set by the environment variable SCM_TREATED_VINTAGE:
-#   - "stala" (default): StaLa BW delivery, ESVG 1995 before Revision 2005,
+#   - "stala" (code default, but only used as robustness check): StaLa BW delivery, ESVG 1995 before Revision 2005,
 #     1995 prices, 1970-2002 (10_ `build_stala_series()`);
 #   - "rev2005": VGRdL Revision 2005, chain-linked volumes, 1970-2008
 #     (10_ `build_rev2005_series()`).
@@ -38,7 +37,7 @@ if (!treated_vintage %in% treated_vintages) {
 }
 # Last post-treatment year: 2002 with StaLa, whose series end there; 2006
 # with Revision 2005, the last year with STAN data for all eight arm-2 donors
-# (Australia ends in 2006), which also keeps the 2007-2008 financial crises
+# (Australia ends in 2006), which also keeps the 2007-2008 financial crisis
 # out of the post-period.
 post_end_year <- if (treated_vintage == "rev2005") 2006L else 2002L
 # Shorter reporting window of the Revision-2005 run (40_ `tab_windows`):
@@ -50,7 +49,7 @@ arm1_treated_concept <- if (treated_vintage == "rev2005") "new fixed assets" els
 # First panel year of the covariates (ADH schooling is observed every five
 # years from 1960).
 panel_start_year <- 1965L
-# Holdout and backdating (Kaul et al. 2022, §6; Abadie 2021): the selection
+# Holdout and backdating (Kaul et al 2022; Abadie 2021): the selection
 # candidates (35_) and the backdated fits (48_, the `backdate` variant) take
 # 1984 as the first treated year, fit on the years before it (1970-1983 or
 # 1976-1983) and are validated on 1984-1988.
@@ -86,8 +85,8 @@ arm_definition <- function(arm) {
 }
 
 # The volume index is on the log scale: L = 100 * ln(I / 100), with I each
-# unit's index (mean over `normalization_years` = 100; 00_ `log_index()`), as
-# in Born et al. (2019). Gaps are in log points; in % of the synthetic control
+# unit's index (mean over `normalization_years` = 100; 00_ `log_index()`).
+# Gaps are in log points; in % of the synthetic control
 # they are 100 * (exp(gap / 100) - 1). The nominal rate is not logged.
 index_unit <- "log points"
 
@@ -268,7 +267,7 @@ derived_fields <- c(
   "output_dir", "v_search"
 )
 
-#' The base choices of an arm: the full-path design (README §2)
+#' The base choices of an arm: the full-path design
 base_specification <- function(arm) {
   a <- arm_definition(arm)
   list(
@@ -379,7 +378,7 @@ panel_id <- function(arm, outcome_measure, normalization_years) {
 }
 
 # ---------------------------------------------------------------------------
-# Variant registry (README §2.2)
+# Variant registry
 # ---------------------------------------------------------------------------
 
 # Deltas of each form, applied before the variant's own delta.
@@ -427,7 +426,7 @@ run_targets <- function(args) {
   out
 }
 
-#' Donors of `pool` that are trade-exposed to West Germany (16_; README §5)
+#' Donors of `pool` that are trade-exposed to West Germany
 trade_exposed_donors <- function(pool) {
   exposure <- utils::read.csv(file.path(scm_root, "Data", "Prepared", "trade_exposure_wdeu.csv"))
   intersect(pool, exposure$donor[exposure$trade_exposed])
@@ -444,6 +443,7 @@ multiout_reported_series <- if (treated_vintage == "rev2005") character() else "
 #' `auxiliary` series (matched, not reported: the real GDP index of the
 #' `_plus_gdp` designs); the total is reported with these weights.
 multiout_delta <- function(combine_method, auxiliary = character()) {
+  # force() s.t. arguments are evaluated immediately
   force(combine_method)
   force(auxiliary)
   function(a) {

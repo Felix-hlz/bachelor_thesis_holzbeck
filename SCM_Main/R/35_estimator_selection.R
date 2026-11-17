@@ -1,11 +1,12 @@
-# Estimator selection by a pre-treatment holdout (README §2.1): the
-# "second-order" SCM estimator of Kaul, Klößner, Pfeifer and Schieler (2022,
-# §6). Each candidate (01_ `selection_candidates`: arm 1 `full_path` and
+# Estimator selection by a pre-treatment holdout: the
+# "second-order" SCM estimator of Kaul, Klößner, Pfeifer and Schieler (2022).
+# each candidate (01_ `selection_candidates`: arm 1 `full_path` and
 # `blocks1`-`blocks3`, arm 2 `full_path` and `blocks1`) is fitted with the
 # first treated year moved to 1984 (01_ `training_specification()`), so every
 # window ends in 1983, and predicts West10's own outcome over 1984-1988 (arm
 # 2: the total). The smallest validation RMSPE wins; candidates within 1% are
-# tied, and the tie goes to direct weights, then to the first listed. Every
+# tied, and the tie goes to direct weights (mainly because it doesn't suffer
+# from numeric instability), then to the first listed. Every
 # candidate is refitted on the whole pre-period; the selected one is the
 # headline, the runner-up the arm-1 complement. The validation years were also
 # used in model development, so this is selection evidence, not an untouched
@@ -14,7 +15,7 @@
 # Outputs (Output/[vintage_rev2005/]selection/): selection_table.csv (one row
 # per arm and candidate), selection.csv (selected candidate and runner-up),
 # selection_fits.rds (the refits, read by run_robustness.R) and the run
-# record. About 10 minutes per `blocks` fit. Run from the repository root:
+# record. Run from the repository root:
 #   Rscript SCM_Main/R/35_estimator_selection.R
 
 if (sys.nframe() == 0L) {

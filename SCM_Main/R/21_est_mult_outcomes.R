@@ -1,10 +1,8 @@
 ##########################################################################
 # Multiple-outcome synthetic control (Sun, Ben-Michael and Feller 2025,
 # Review of Economics and Statistics, doi:10.1162/rest_a_01592: concatenated,
-# averaged and combined weights, §4.1 and §4.5; de-meaned estimators, eq. 1;
-# low-rank diagnostics, §4.5). The concatenated estimator equals Tian, Lee and
-# Panchenko (2026, The Econometrics Journal 29(3), doi:10.1093/ectj/utag005,
-# eq. 2.6).
+# averaged and combined weights). The concatenated estimator equals Tian, Lee and
+# Panchenko (2026).
 #
 # Weights from Sun et al.'s package augsynth (GitHub ebenmichael/augsynth
 # 0.2.0, commit 7e70072): augsynth_multiout(progfunc = "None", scm = TRUE,
@@ -12,8 +10,7 @@
 # "concat", "avg" or "avg_concat" (combined weights, `combined_weights()`).
 # Each series enters in deviations from the unit's mean over its matching
 # years (the fit years in which every unit has it); synthetic = the unit's
-# mean + the weighted donor deviations. Package pitfalls (README §9, pitfall
-# 3) are handled in `multiout_weights()`.
+# mean + the weighted donor deviations. Package pitfalls (see README) are handled in `multiout_weights()`.
 # Functions only: they read the prepared panel and write nothing.
 ##########################################################################
 
