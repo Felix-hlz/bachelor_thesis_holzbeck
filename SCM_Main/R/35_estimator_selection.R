@@ -26,14 +26,6 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
   }
 }
 
-#' A candidate's specification with every window ending before the cutoff
-training_specification <- function(spec, cutoff = selection_cutoff) {
-  s <- complete_specification(modifyList(spec, list(treatment_year = cutoff)))
-  s$variant_id <- paste0(spec$variant_id, "_train", cutoff - 1L)
-  s$run_type <- "selection_training"
-  s
-}
-
 #' Outcome blocks (or "annual") of a specification's main stage
 outcome_predictor_label <- function(spec) {
   if (spec$outcome_predictor == "path") {
@@ -53,7 +45,6 @@ top_weights <- function(fit) {
 #' Training and refit of every candidate of one arm on its selection outcome
 run_selection_arm <- function(arm) {
   outcome <- selection_outcome[[arm]]
-  validation_years <- seq.int(selection_cutoff, first_treated_year - 1L)
   rows <- saved <- list()
   for (candidate in candidates_of(arm)) {
     full <- variant_specification(arm, candidate)
@@ -158,7 +149,7 @@ if (sys.nframe() == 0L) {
     paste("smallest RMSPE over %d-%d of the fit to %d (Kaul et al. 2022, sec. 6); ties within",
           "relative %g broken in favour of a candidate with direct weights (no V search),",
           "then of the first listed"),
-    selection_cutoff, first_treated_year - 1L, selection_cutoff - 1L, selection_tie_tolerance)
+    backdate_year, first_treated_year - 1L, backdate_year - 1L, selection_tie_tolerance)
 
   write_csv_file(table, file.path(dir, "selection_table.csv"))
   write_csv_file(selection, file.path(dir, "selection.csv"))

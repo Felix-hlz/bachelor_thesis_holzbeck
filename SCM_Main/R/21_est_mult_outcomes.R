@@ -336,3 +336,14 @@ multiout_diagnostics <- function(panel, spec) {
   list(singular_values = singular_values, held_out = held_out)
 }
 
+
+#' Fit of one outcome with the specification's estimator (`reuse`: see
+#' `fit_multiout()`)
+fit_estimator <- function(panel, spec, outcome, treated = spec$treated_unit, donors = spec$donors,
+                          reuse = NULL) {
+  if (spec$estimator == "multiout") {
+    fit_multiout(panel, spec, outcome = outcome, treated = treated, donors = donors, reuse = reuse)
+  } else {
+    fit_synth(panel, spec, outcome = outcome, treated = treated, donors = donors)
+  }
+}

@@ -12,7 +12,7 @@
 # Steps per vintage: data (16_ with StaLa only; 13_), estimator selection
 # (35_), full runs with placebos (run_headline.R and 30_: the selected design,
 # `spill_trade`, `rate`, the arm-1 complement and the six arm-2
-# multiple-outcome designs), checks (14_ with StaLa only, 41_, 42_, 45_,
+# multiple-outcome designs), checks (14_ with StaLa only, 41_, 45_,
 # run_robustness.R, 48_) and the thesis outputs (40_). SCM_WORKERS sets the
 # number of parallel R processes for the V-search placebos (default 6).
 
@@ -50,7 +50,6 @@ steps_of <- function(vintage) {
     list("R/30_inference.R", full_runs),
     if (raw && stala) list("R/14_seam_diagnosis.R"),
     list("R/41_conformal_cwz.R"),
-    list("R/42_mo_holdout.R"),
     list("R/45_mo_diagnostics.R"),
     list("run_robustness.R"),
     list("R/48_backdate.R"),

@@ -309,6 +309,13 @@ write_run_record <- function(dir = out_path("summary")) {
 # Root mean squared prediction error, the fit measure used throughout.
 rmspe <- function(x) sqrt(mean(x^2))
 
+#' Row-bind a list of data frames, with fresh row names
+stack_rows <- function(x) {
+  x <- do.call(rbind, x)
+  rownames(x) <- NULL
+  x
+}
+
 #' Rescale a series so that its mean over `window` equals 100
 #'
 #' Callers pass a pre-treatment window, so no treated-period information

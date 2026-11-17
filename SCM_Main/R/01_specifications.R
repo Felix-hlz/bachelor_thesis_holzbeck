@@ -60,10 +60,12 @@ arm1_treated_concept <- if (treated_vintage == "rev2005") "new fixed assets" els
 # First panel year of the covariates (ADH schooling is observed every five
 # years from 1960).
 panel_start_year <- 1965L
-# Treatment date of the `backdate` variant (Abadie 2021): 1984, the first
-# validation year of the estimator selection's holdout, so backdating and
-# holdout are one exercise (fit 1970-1983 or 1976-1983).
+# Holdout and backdating (Kaul et al. 2022, §6; Abadie 2021): the selection
+# candidates (35_) and the backdated fits (48_, the `backdate` variant) take
+# 1984 as the first treated year, fit on the years before it (1970-1983 or
+# 1976-1983) and are validated on 1984-1988.
 backdate_year <- 1984L
+validation_years <- seq.int(backdate_year, first_treated_year - 1L)
 
 # ---------------------------------------------------------------------------
 # Arms and outcome measures (README §1, §2.2)
@@ -258,9 +260,7 @@ synth_stages <- function(spec, w) {
 # Base specification and completion
 # ---------------------------------------------------------------------------
 
-# Estimator selection (Kaul et al. 2022, §6; 35_): candidates fitted on the
-# years before `selection_cutoff`, validated on 1984-1988.
-selection_cutoff <- 1984L
+# Estimator selection (35_): candidates validated on `validation_years`.
 selection_candidates <- list(
   gfcf_total = c("full_path", "blocks1", "blocks2", "blocks3"),
   new_assets_branch = c("full_path", "blocks1")
@@ -623,6 +623,14 @@ in_time_specification <- function(spec) {
   if (!is.null(p$stages)) spec$stages <- p$stages
   spec$in_time <- NULL
   spec
+}
+
+#' A specification with the first treated year moved to `backdate_year`:
+#' every window ends before it (holdout and backdating)
+training_specification <- function(spec) {
+  s <- complete_specification(modifyList(spec, list(treatment_year = backdate_year)))
+  s$variant_id <- paste0(spec$variant_id, "_train", backdate_year - 1L)
+  s
 }
 
 #' A specification with additional donors excluded (leave-one-out)

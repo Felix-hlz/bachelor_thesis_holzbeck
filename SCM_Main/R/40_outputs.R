@@ -1386,10 +1386,13 @@ tab_arm2_estimators <- function(res, runs, id) {
   write_table(id, tex, res[res$run %in% rr, ])
 }
 
-tab_arm2_fit <- function(res) {
-  hold <- read_out("diagnostics", "holdout_mo", "holdout_mo_fits.csv",
-                   required = c("arm", "run", "outcome", "rmspe_validation"))
-  hold <- hold[hold$arm == "new_assets_branch", ]
+#' Holdout RMSPE (1984-1988) of an arm-2 design and series (48_)
+holdout_rmspe <- function(bd, design, outcome) {
+  f <- bd$fits
+  f$rmspe_placebo[f$arm == "new_assets_branch" & f$design == design & f$outcome == outcome]
+}
+
+tab_arm2_fit <- function(res, bd) {
   rr <- unlist(arm2_runs, use.names = FALSE)
   branches <- c("agriculture", "producing_industry", "services")
   value <- t(sapply(rr, function(r) {
@@ -1397,7 +1400,7 @@ tab_arm2_fit <- function(res) {
       res$rmspe_pre[res$run == r & res$outcome == o]
     }, 0)
     val <- vapply(c("new_assets_total", branches), function(o) {
-      hold$rmspe_validation[hold$run == r & hold$outcome == o]
+      holdout_rmspe(bd, r, o)
     }, 0)
     c(pre, holdout_total = val[[1]], holdout_branches = sqrt(mean(val[-1]^2)))
   }))
@@ -1439,18 +1442,14 @@ tab_arm2_loo <- function() {
   write_table("tab_arm2_loo", tex, rows)
 }
 
-tab_arm2_spill <- function(robust) {
+tab_arm2_spill <- function(robust, bd) {
   runs <- c("spill_trade", "mo_concat_spill", "mo_avg_spill", "mo_combined_spill",
             "mo_concat_plus_gdp_spill", "mo_avg_plus_gdp_spill", "mo_combined_plus_gdp_spill")
-  hold <- read_out("diagnostics", "holdout_mo", "holdout_mo_fits.csv",
-                   required = c("arm", "run", "outcome", "rmspe_validation"))
   rb <- robust[robust$arm == "new_assets_branch", ]
   value <- t(sapply(runs, function(r) {
     c(donors = unique(rb$donors[rb$variant == r]),
       vapply(arm2_series[1:4], function(o) rb[[gap_col]][rb$variant == r & rb$outcome == o], 0),
-      holdout_total = unique(hold$rmspe_validation[hold$arm == "new_assets_branch" &
-                                                     hold$run == r &
-                                                     hold$outcome == "new_assets_total"]))
+      holdout_total = holdout_rmspe(bd, r, "new_assets_total"))
   }))
   cells <- cbind(as.character(value[, "donors"]), apply(value[, 2:5, drop = FALSE], 2, num, digits = 1),
                  num(value[, "holdout_total"], 2))
@@ -1733,9 +1732,9 @@ if (sys.nframe() == 0L) {
   res2 <- arm2_results(robust)
   tab_arm2_estimators(res2, arm2_runs[1:2], "tab_arm2_estimators")
   tab_arm2_estimators(res2, arm2_runs, "tab_arm2_estimators_all")
-  tab_arm2_fit(res2)
+  tab_arm2_fit(res2, bd)
   tab_arm2_loo()
-  tab_arm2_spill(robust)
+  tab_arm2_spill(robust, bd)
   tab_robustness_a1(robust, h1, rate1)
   tab_robustness_a2(robust, h2)
   tab_robustness_all(robust)
