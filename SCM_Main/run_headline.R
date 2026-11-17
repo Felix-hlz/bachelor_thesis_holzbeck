@@ -14,8 +14,7 @@
 #
 # Outputs (Output/[vintage_rev2005/]<arm>/<variant>/): fit.csv, weights.csv,
 # paths.csv, specification.rds and the run record; Synth designs also
-# balance.csv, v.csv, placebos_<outcome>.rds and, with a V search,
-# v_multistart.csv. 30_inference.R adds the permutation test. Seconds per
+# balance.csv, v.csv and, with a V search, v_multistart.csv. 30_inference.R adds the permutation test. Seconds per
 # design with direct weights, about 10 minutes per fit with a V search.
 # Run from the repository root:
 #   Rscript SCM_Main/run_headline.R
@@ -97,7 +96,7 @@ for (k in seq_len(nrow(targets))) {
     f
   }
 
-  fit_rows <- weight_rows <- balance_rows <- v_rows <- path_rows <- ms_rows <- placebo_objects <- list()
+  fit_rows <- weight_rows <- balance_rows <- v_rows <- path_rows <- ms_rows <- list()
   for (o in spec$outcomes) {
     # Record a run's path and, for one-stage V designs, its V-search trace.
     runs <- list()
@@ -117,7 +116,6 @@ for (k in seq_len(nrow(targets))) {
     # In-space placebos: every donor treated in turn, West10 among its donors.
     if (synth) {
       placebos <- run_placebos(fit, spec)
-      placebo_objects[[o]] <- placebos
       for (i in seq_along(placebos$donor_names)) {
         add(placebo_path(placebos, i, fit), "in_space", placebos$donor_names[i],
             trace = placebos$placebos[[i]]$v_multistart)
@@ -158,9 +156,6 @@ for (k in seq_len(nrow(targets))) {
   if (synth) {
     write_csv_file(stack(balance_rows), file.path(dir, "balance.csv"))
     write_csv_file(stack(v_rows), file.path(dir, "v.csv"))
-    for (o in names(placebo_objects)) {
-      write_rds_file(placebo_objects[[o]], file.path(dir, paste0("placebos_", o, ".rds")))
-    }
   }
   if (length(ms_rows)) write_csv_file(stack(ms_rows), file.path(dir, "v_multistart.csv"))
   write_rds_file(spec, file.path(dir, "specification.rds"))

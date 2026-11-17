@@ -5,12 +5,11 @@
 #   - Every donor in turn is treated, with the other donors and West10 as its
 #     pool. The statistic is each unit's post/pre MSPE ratio, reported as the
 #     RMSPE ratio, which ranks the units identically.
-#   - The p-value is Synth::synth_mspe_test()'s: the share of all units whose
-#     ratio is at least West10's (ties count against West10). The smallest
-#     attainable p is 1/17 in arm 1 and 1/9 in arm 2. No pre-fit filter enters
-#     it.
-# Multiple-outcome runs have no package placebo object; the same statistic
-# and p-value are computed from paths.csv (Sun et al. 2025, §4.4).
+#   - The p-value is the share of all units whose ratio is at least West10's
+#     (rank / units, ties against West10), as Synth::synth_mspe_test()'s; the
+#     same test for the multiple-outcome runs (Sun et al. 2025, §4.4). The
+#     smallest attainable p is 1/17 in arm 1 and 1/9 in arm 2. No pre-fit
+#     filter enters it.
 #
 # Outputs (Output/[vintage_rev2005/]<arm>/<variant>/inference/):
 # permutation_ratios.csv (one row per outcome and unit), permutation_test.csv
@@ -25,48 +24,22 @@ if (sys.nframe() == 0L && !exists("scm_root")) {
   source_module("01_specifications.R")
 }
 
-# ---------------------------------------------------------------------------
-# Input
-# ---------------------------------------------------------------------------
-
-#' The main run and the in-space placebos of a run folder
-#'
-#' Reads Output/<arm>/<variant>/paths.csv after checking that the run's saved
-#' specification matches `spec` (01_ `check_saved_specification()`). Years
-#' outside the fit and post years are labelled "other".
+#' The main run and the in-space placebos of a run folder (paths.csv), after
+#' checking that the run's saved specification matches `spec` (01_
+#' `check_saved_specification()`)
 read_run_paths <- function(spec) {
-  file <- file.path(scm_root, "Output", spec$output_dir, "paths.csv")
-  if (!file.exists(file)) {
-    stop(spec$variant_id, ": ", file, " not found; run its placebo loop first ",
-         "(run_headline.R for the headline).", call. = FALSE)
-  }
   check_saved_specification(spec)
-  x <- utils::read.csv(file)
-  x <- x[x$run %in% c("main", "in_space"), , drop = FALSE]
-  x$period[!x$year %in% c(spec$fit_years, spec$post_years)] <- "other"
-  rownames(x) <- NULL
-  x
+  x <- utils::read.csv(file.path(scm_root, "Output", spec$output_dir, "paths.csv"))
+  x[x$run %in% c("main", "in_space"), , drop = FALSE]
 }
-
-#' The package's placebo object of one outcome (Synth::synth_placebos()); the
-#' saved specification is checked once per run folder in `read_run_paths()`
-read_placebos <- function(spec, outcome) {
-  file <- file.path(scm_root, "Output", spec$output_dir, paste0("placebos_", outcome, ".rds"))
-  if (!file.exists(file)) {
-    stop(spec$variant_id, ": ", file, " not found; rerun run_headline.R.", call. = FALSE)
-  }
-  readRDS(file)
-}
-
-# ---------------------------------------------------------------------------
-# Test
-# ---------------------------------------------------------------------------
 
 #' Post/pre RMSPE ratio of every unit, by outcome, from paths.csv
 #'
 #' `ratio_rank` is 1 for the largest ratio; with ties a unit gets the lowest
 #' position of its group (rank = number of units with a ratio at least as
-#' large), so the p-value counts ties against the treated unit.
+#' large), so the p-value counts ties against the treated unit. Every unit
+#' needs one complete path and a finite ratio, so that rank / units is the
+#' permutation p-value.
 permutation_ratios <- function(paths, spec) {
   out <- list()
   for (o in spec$outcomes) {
@@ -74,6 +47,9 @@ permutation_ratios <- function(paths, spec) {
     units <- c(spec$treated_unit, sort(spec$donors))
     r <- do.call(rbind, lapply(units, function(u) {
       y <- x[x$treated_unit == u, , drop = FALSE]
+      if (!setequal(y$year, spec$plot_years) || anyDuplicated(y$year)) {
+        stop(spec$variant_id, " [", o, "]: no complete path for ", u, " in paths.csv.", call. = FALSE)
+      }
       pre <- y$period == "pre"
       post <- y$period == "post"
       data.frame(unit = u, rmspe_pre = rmspe(y$gap[pre]), rmspe_post = rmspe(y$gap[post]),
@@ -82,55 +58,28 @@ permutation_ratios <- function(paths, spec) {
                    y$gap[post], y$synthetic[post], spec$outcome_definition$scale)))
     }))
     r$post_pre_ratio <- r$rmspe_post / r$rmspe_pre
+    if (!all(is.finite(r$post_pre_ratio))) {
+      stop(spec$variant_id, " [", o, "]: undefined post/pre RMSPE ratio.", call. = FALSE)
+    }
     r$ratio_rank <- rank(-r$post_pre_ratio, ties.method = "max")
     out[[o]] <- cbind(outcome = o, is_treated = r$unit == spec$treated_unit, r)
   }
-  out <- do.call(rbind, out)
-  rownames(out) <- NULL
-  out
+  stack_rows(out)
 }
 
-#' West10's statistic, rank and the package's permutation p-value, by outcome
-#'
-#' The p-value is Synth::synth_mspe_test()'s. Multiple-outcome runs have no
-#' package placebo object: the same statistic and p-value (rank / N) are
-#' computed from paths.csv only.
+#' West10's statistic, rank and permutation p-value (rank / units), by outcome
 permutation_test <- function(ratios, spec) {
-  out <- do.call(rbind, lapply(spec$outcomes, function(o) {
+  stack_rows(lapply(spec$outcomes, function(o) {
     r <- ratios[ratios$outcome == o, ]
     t <- r[r$is_treated, ]
-    n <- nrow(r)
-    if (identical(spec$estimator, "multiout")) {
-      p_value <- t$ratio_rank / n
-      statistic <- paste("post/pre MSPE ratio (ADH 2010), from paths.csv (multiple-outcome SCM,",
-                         "no package placebo object); RMSPE ratio reported")
-    } else {
-      p_value <- Synth::synth_mspe_test(read_placebos(spec, o))$pvalue
-      statistic <- "post/pre MSPE ratio (Synth::synth_mspe_test); RMSPE ratio reported"
-    }
     data.frame(
-      variant = spec$variant_id, outcome = o,
-      statistic = statistic,
-      units = n,
+      variant = spec$variant_id, outcome = o, units = nrow(r),
       rmspe_pre = t$rmspe_pre, rmspe_post = t$rmspe_post, post_pre_ratio = t$post_pre_ratio,
-      mean_post_gap = t$mean_post_gap, gap_unit = gap_unit(spec),
+      mean_post_gap = t$mean_post_gap,
       mean_post_gap_pct_of_synthetic = t$mean_post_gap_pct_of_synthetic,
-      ratio_rank = t$ratio_rank,
-      p_value = p_value,
-      p_value_smallest_attainable = 1 / n,
-      post_years = format_year_set(spec$post_years)
+      ratio_rank = t$ratio_rank, p_value = t$ratio_rank / nrow(r)
     )
   }))
-  rownames(out) <- NULL
-  out
-}
-
-#' All permutation results of one run folder
-run_permutation_inference <- function(spec) {
-  paths <- read_run_paths(spec)
-  ratios <- permutation_ratios(paths, spec)
-  test <- permutation_test(ratios, spec)
-  list(paths = paths, ratios = ratios, test = test)
 }
 
 # ---------------------------------------------------------------------------
@@ -152,21 +101,19 @@ if (sys.nframe() == 0L) {
       skipped <- c(skipped, spec$output_dir)
       next
     }
-    res <- run_permutation_inference(spec)
-    rel <- file.path("Output", spec$output_dir, "inference")
-    dir <- file.path(scm_root, rel)
-    write_csv_file(res$ratios, file.path(dir, "permutation_ratios.csv"))
-    write_csv_file(res$test, file.path(dir, "permutation_test.csv"))
+    ratios <- permutation_ratios(read_run_paths(spec), spec)
+    test <- permutation_test(ratios, spec)
+    dir <- file.path(scm_root, "Output", spec$output_dir, "inference")
+    write_csv_file(ratios, file.path(dir, "permutation_ratios.csv"))
+    write_csv_file(test, file.path(dir, "permutation_test.csv"))
     write_run_record(dir)
-    tests[[spec$output_dir]] <- cbind(arm = arm, res$test)
+    tests[[spec$output_dir]] <- cbind(arm = arm, test)
   }
   if (length(skipped)) {
     message("Skipped (no paths.csv yet; run run_headline.R first): ",
             paste(skipped, collapse = ", "))
   }
-  tests <- do.call(rbind, tests)
-  rownames(tests) <- NULL
-  print(tests[c("arm", "variant", "outcome", "units", "rmspe_pre", "post_pre_ratio",
-                "mean_post_gap_pct_of_synthetic", "ratio_rank", "p_value")], digits = 4,
-        row.names = FALSE)
+  print(stack_rows(tests)[c("arm", "variant", "outcome", "units", "rmspe_pre", "post_pre_ratio",
+                            "mean_post_gap_pct_of_synthetic", "ratio_rank", "p_value")],
+        digits = 4, row.names = FALSE)
 }
