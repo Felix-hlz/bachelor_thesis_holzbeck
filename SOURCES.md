@@ -94,9 +94,10 @@ without Berlin: the ten old Länder.
 
 ## 7. CEPII TRADHIST (trade exposure of the donors)
 
-- **Source:** CEPII TRADHIST v4 (Fouquin and Hugot 2016). Copied from the
-  replication package of Federle et al., *The Price of War*, which downloaded
-  it from CEPII. Etalab Open License 2.0.
+- **Source:** CEPII TRADHIST v4 (Fouquin and Hugot 2016), downloaded
+  2026-11-17 from the
+  [CEPII TRADHIST page](https://www.cepii.fr/CEPII/en/bdd_modele/bdd_modele_item.asp?id=32).
+  Etalab Open License 2.0.
 - **File:** `Data/Raw/CEPII/TRADHIST_v4.dta` (1.1 GB).
 - **Used:** bilateral merchandise trade (`FLOW`) between each donor and West
   Germany (`WDEU`) and donor GDP (`GDP_o`), current GBP, 1984–1988.
