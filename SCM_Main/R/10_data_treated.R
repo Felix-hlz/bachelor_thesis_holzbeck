@@ -5,7 +5,7 @@
 #     1970-1990 backcast (status 2001) and 1991-2002 tables (status 2004).
 #   Revision 2005 (SCM_TREATED_VINTAGE=rev2005): VGRdL r3b1 (status 2006),
 #     r1b3 and r1b1 (status 2010), WZ 2003.
-# Construction: DOCUMENTATION.md §3; sheets and releases: SOURCES.md.
+# Construction: DOCUMENTATION.md §3; releases: SOURCES.md.
 
 # Columns of the ten old Laender: among the eleven western Laender of the
 # historical tables (Berlin-West is the third) and among the sixteen Laender

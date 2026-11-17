@@ -21,7 +21,7 @@
 #    nominal GFCF share of GDP (13_), since ADH's 1980s ratio covers 1989.
 #    ADH do not document whether "West Germany" includes West Berlin; the
 #    covariates enter as pre-treatment values only.
-# 2. Long-term interest rates (Data/Raw/Bond Yields; SOURCES.md §3.9):
+# 2. Long-term interest rates (Data/Raw/Bond Yields; SOURCES.md §6):
 #    OECD Economic Outlook 119, annual IRL (long-term government bond rate,
 #    export of 2026-10-04) for the 15 donors other than Greece; European
 #    Commission AMECO ILN for West Germany (D_W) and Greece (from 1973).
