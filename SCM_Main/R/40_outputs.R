@@ -290,7 +290,7 @@ save_figure <- function(plot, id, height_cm) {
   tryCatch(print(plot), finally = grDevices::dev.off())
   invisible(files)
 }
-panel_height <- function(outcomes, single = 7, grid = 11.5) if (length(outcomes) > 1L) grid else single
+panel_height <- function(outcomes, single = 7, grid = 10) if (length(outcomes) > 1L) grid else single
 
 # ---------------------------------------------------------------------------
 # ADH figures (both headlines)
@@ -1524,7 +1524,7 @@ if (sys.nframe() == 0L) {
                 paste0("fig_path_", sfx), panel_height(oc))
     save_figure(fig_placebo_gaps(h), paste0("fig_placebo_gaps_", sfx),
                 if (length(oc) > 1L) 19 else 7)
-    save_figure(fig_ratios(h), paste0("fig_ratios_", sfx), panel_height(oc, single = 8, grid = 13))
+    save_figure(fig_ratios(h), paste0("fig_ratios_", sfx), panel_height(oc, single = 8))
     # Backdating, combined with the in-time placebo.
     save_figure(fig_backdate(bd, h$arm, h$variant, oc), paste0("fig_backdate_", sfx), panel_height(oc))
     save_figure(fig_loo(h), paste0("fig_loo_", sfx), panel_height(oc))
@@ -1583,7 +1583,7 @@ if (sys.nframe() == 0L) {
 
   # Multiple-outcome comparison, weights and low-rank diagnostic.
   save_figure(fig_estimator_gaps(c(list(full_path = h2), mo[mo_groups[[1]]])),
-              "fig_arm2_estimators_gaps", 11.5)
+              "fig_arm2_estimators_gaps", 10)
   save_figure(fig_estimator_gaps(c(list(full_path = h2), mo), groups = mo_groups),
               "fig_arm2_estimators_gaps_all", 19)
   # Permutation ratios of the same four designs.
