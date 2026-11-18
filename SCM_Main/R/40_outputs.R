@@ -220,7 +220,7 @@ minus_labels <- function(x) {
 }
 #' Year axis (labels every `by` years) and a value axis with minus signs
 year_scale <- function(years, by = 5) {
-  list(ggplot2::scale_x_continuous(breaks = seq(1970, 2000, by = by), limits = range(years),
+  list(ggplot2::scale_x_continuous(breaks = seq(1970, max(years), by = by), limits = range(years),
                                    expand = ggplot2::expansion(add = 0.6)),
        ggplot2::scale_y_continuous(labels = minus_labels))
 }
@@ -266,9 +266,11 @@ band_layer <- function(m, fit_years) {
                        fill = grey_light, colour = NA)
 }
 
-#' Facets by series for arm 2; nothing for a single series
+#' Facets by series for arm 2; nothing for a single series. Panels of several
+#' series share one value axis in every figure, so that they can be compared,
+#' and every panel draws its own axes.
 series_facets <- function(outcomes) {
-  if (length(outcomes) > 1L) ggplot2::facet_wrap(~series, ncol = 2, scales = "free_y") else NULL
+  if (length(outcomes) > 1L) ggplot2::facet_wrap(~series, ncol = 2, axes = "all") else NULL
 }
 series_factor <- function(outcome, outcomes) {
   factor(unname(series_label[outcome]), levels = unname(series_label[outcomes]))
@@ -337,7 +339,8 @@ fig_path <- function(h, donor_mean = FALSE, reference = NULL) {
 #' centre the gaps on the last pre-treatment year; the RMSPE without centring
 #' makes the root mean square of each scaled line over the post-period equal
 #' the unit's post/pre RMSPE ratio, the permutation test's statistic. Panel
-#' titles carry the units, as the two columns have their own y scales.
+#' titles carry the units, as the two columns have their own y scales; the
+#' series of a column share its scale.
 fig_placebo_gaps <- function(h) {
   spec <- h$spec
   multi <- length(spec$outcomes) > 1L
@@ -360,8 +363,14 @@ fig_placebo_gaps <- function(h) {
                label = sprintf("%d units", sum(h$ratios$outcome == o)))
   }))
   styles <- list("West10" = style(ink), "Placebos (donors)" = style(grey_light, "solid", line_thin))
+  # Each panel spans the range of its column.
+  col_range <- tapply(d$gap, d$col, range)
+  panels <- unique(d[c("facet", "col")])
+  limits <- data.frame(facet = rep(panels$facet, 2),
+                       gap = c(sapply(col_range[panels$col], min), sapply(col_range[panels$col], max)))
   ggplot2::ggplot(d, ggplot2::aes(year, gap, group = grp, colour = line, linetype = line,
                                   linewidth = line)) +
+    ggplot2::geom_blank(data = limits, ggplot2::aes(y = gap), inherit.aes = FALSE) +
     zero_line() + treatment_line(spec$treatment_year) +
     ggplot2::geom_line(data = d[d$line != "West10", ]) +
     ggplot2::geom_line(data = d[d$line == "West10", ]) +
@@ -369,7 +378,7 @@ fig_placebo_gaps <- function(h) {
                        inherit.aes = FALSE, hjust = -0.08, vjust = 1.3, size = (base_size - 1) / 2.845,
                        family = font_family, colour = grey_dark) +
     series_scales(styles) + year_scale(spec$plot_years) +
-    ggplot2::facet_wrap(~facet, ncol = 2, scales = "free_y") +
+    ggplot2::facet_wrap(~facet, ncol = 2, scales = "free_y", axes = "all") +
     ggplot2::labs(y = NULL) + theme_thesis()
 }
 
@@ -399,7 +408,7 @@ fig_ratios <- function(h) {
     ggplot2::scale_y_discrete(labels = function(x) sub("___.*$", "", x)) +
     ggplot2::scale_x_continuous(limits = c(0, NA), expand = ggplot2::expansion(mult = c(0, 0.05))) +
     ggplot2::facet_wrap(~series, ncol = if (length(spec$outcomes) > 1L) 2 else 1,
-                        scales = "free") +
+                        scales = "free_y", axes = "all") +
     ggplot2::labs(x = "Ratio of post- to pre-treatment RMSPE", y = NULL) +
     theme_thesis() +
     ggplot2::theme(axis.title.x = ggplot2::element_text(size = base_size),
@@ -439,7 +448,7 @@ fig_backdate <- function(bd, arm, designs, outcomes) {
   facet <- series_facets(outcomes)
   if (length(designs) > 1L) {
     d$design <- factor(unname(estimator_line[d$design]), levels = unname(estimator_line[designs]))
-    facet <- ggplot2::facet_grid(series ~ design, scales = "free_y")
+    facet <- ggplot2::facet_grid(series ~ design, axes = "all")
   }
   styles <- stats::setNames(list(style(ink), style(accent, "22"), style(accent_light, "22")),
                             c("West10", backdate_label, full_label))
@@ -545,7 +554,7 @@ fig_seam_overlay <- function(s) {
     ggplot2::annotate("rect", xmin = 1990, xmax = 1991, ymin = -Inf, ymax = Inf, fill = "grey92") +
     ggplot2::geom_line() +
     series_scales(styles) + year_scale(range(s$year)) +
-    ggplot2::facet_wrap(~series, ncol = 2, scales = "free_y") +
+    ggplot2::facet_wrap(~series, ncol = 2, axes = "all") +
     ggplot2::labs(y = paste0("Nominal index (1970", en, "1989 mean = 100)")) + theme_thesis()
 }
 
@@ -607,13 +616,13 @@ fig_estimator_gaps <- function(runs, groups = NULL) {
     data.frame(variant = v, outcome = m$outcome, year = m$year, gap = m$gap)
   }))
   if (is.null(groups)) {
-    facet <- ggplot2::facet_wrap(~series, ncol = 2, scales = "free_y")
+    facet <- ggplot2::facet_wrap(~series, ncol = 2, axes = "all")
   } else {
     d <- do.call(rbind, lapply(names(groups), function(g) {
       cbind(d[d$variant %in% c("full_path", groups[[g]]), ], group = g)
     }))
     d$group <- factor(d$group, levels = names(groups))
-    facet <- ggplot2::facet_grid(series ~ group, scales = "free_y")
+    facet <- ggplot2::facet_grid(series ~ group, axes = "all")
   }
   d$series <- series_factor(d$outcome, outcomes)
   d$line <- factor(unname(estimator_line[d$variant]), levels = names(estimator_styles))
@@ -647,9 +656,8 @@ fig_ratios_estimators <- function(runs) {
       data.frame(variant = v, outcome = o, label = sprintf("rank %d/%d", t$ratio_rank, t$units))
     }))
   }))
-  # Rank labels right of the points, at the same x in every row of a panel.
-  xmax <- tapply(d$ratio, d$outcome, max)
-  ranks$x <- 1.35 * xmax[ranks$outcome]
+  # Rank labels right of the points, at the same x in every panel.
+  ranks$x <- 1.35 * max(d$ratio)
   designs <- unname(estimator_line[names(runs)])
   with_labels <- function(z) {
     z$series <- series_factor(z$outcome, outcomes)
@@ -667,7 +675,8 @@ fig_ratios_estimators <- function(runs) {
     ggplot2::geom_text(data = ranks, ggplot2::aes(x = x, y = design, label = label), hjust = 1,
                        size = (base_size - 1) / 2.845, family = font_family, colour = grey_dark) +
     ggplot2::scale_x_continuous(limits = c(0, NA), expand = ggplot2::expansion(mult = c(0, 0.02))) +
-    ggplot2::facet_wrap(~series, ncol = 2, scales = "free_x") +
+    # Axes at the outer panels only: repeating the long design names would halve the panels.
+    ggplot2::facet_wrap(~series, ncol = 2) +
     ggplot2::labs(x = "Ratio of post- to pre-treatment RMSPE", y = NULL) +
     theme_thesis() +
     ggplot2::theme(axis.title.x = ggplot2::element_text(size = base_size),
@@ -699,7 +708,7 @@ fig_mo_singular_values <- function() {
     series_scales(styles) +
     ggplot2::scale_x_continuous(breaks = seq_len(max(d$component))) +
     ggplot2::scale_y_continuous(limits = c(0, 100), labels = minus_labels) +
-    ggplot2::facet_wrap(~panel, ncol = 2) +
+    ggplot2::facet_wrap(~panel, ncol = 2, axes = "all") +
     ggplot2::labs(x = "Singular component", y = NULL) + theme_thesis() +
     ggplot2::theme(axis.title.x = ggplot2::element_text(size = base_size)) +
     ggplot2::guides(colour = ggplot2::guide_legend(nrow = 1))
@@ -764,7 +773,7 @@ fig_overview_a1 <- function(runs) {
   # Synthetic controls first, West10 on top; legend in two columns, one per vintage.
   d$line <- factor(d$line, levels = rev(names(lines)))
   g <- ggplot2::guide_legend(ncol = 2, byrow = TRUE)
-  # Year labels every 5 years up to the last one (year_scale() stops at 2000).
+  # Year labels every 5 years from the first year to the last one.
   years <- range(d$year)
   ggplot2::ggplot(d, ggplot2::aes(year, value, colour = line, linetype = line, linewidth = line)) +
     treatment_line(first_treated_year) +
@@ -802,7 +811,7 @@ fig_overview_a2 <- function(h2, mo) {
     treatment_line(first_treated_year) +
     ggplot2::geom_line() +
     series_scales(lines) + year_scale(range(d$year), by = 10) +
-    ggplot2::facet_wrap(~series, ncol = 3, scales = "free_y") +
+    ggplot2::facet_wrap(~series, ncol = 3, axes = "all") +
     ggplot2::labs(y = index_axis) + theme_thesis() +
     ggplot2::guides(colour = g, linetype = g, linewidth = g)
 }
