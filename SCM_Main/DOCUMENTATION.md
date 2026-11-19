@@ -183,7 +183,12 @@ processes.
 scm = TRUE, fixedeff = TRUE)`: plain, de-meaned SCM (Sun et al. 2025).
 Combined weights: nu·q_avg + (1−nu)·q_cat with nu = √(q_avg / q_cat) at the
 concatenated weights (Sun et al. 2025); `combined_weights()` translates nu to
-the package's squared objective.
+the package's squared objective. Diagnostics (`45_`, Sun et al. §4.5): the
+singular-value shares of the stacked, standardized pre-treatment matrix, and
+the leave-one-outcome-out fit of each design, i.e. every matched series'
+pre-treatment MSPE relative to uniform donor weights under the design's
+weights fitted on the other series and under separate weights fitted on one
+series (`tab_mo_leave_one_out`, laid out as their Online Appendix Fig. E.1).
 
 **Permutation test (`30_`).** Every donor in turn is treated, with the other
 donors and West10 as its pool; RMSPE ratio, p = rank / units, ties against

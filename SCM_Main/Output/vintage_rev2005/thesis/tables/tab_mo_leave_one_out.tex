@@ -1,0 +1,19 @@
+\begin{booktabs}{
+  colspec = {l *{4}{X[r]}},
+  hline{6,10} = {\lightrulewidth},
+}
+ & {\\Agriculture} & {Producing\\industry} & {\\Services} & {\\Real GDP} \\
+\SetCell[c=5]{l} \textit{Multiple outcomes: branches, fitted on the other series} & & & & \\
+\quad Concatenated & 335 & 130 & 100 & -- \\
+\quad Averaged & 262 & 459 & 169 & -- \\
+\quad Combined & 288 & 382 & 146 & -- \\
+\SetCell[c=5]{l} \textit{Multiple outcomes: branches + real GDP, fitted on the other series} & & & & \\
+\quad Concatenated & 313 & 149 & 88 & 65 \\
+\quad Averaged & 149 & 465 & 131 & 227 \\
+\quad Combined & 200 & 355 & 110 & 131 \\
+\SetCell[c=5]{l} \textit{Separate weights, fitted on the row's series} & & & & \\
+\quad Agriculture & 37 & 146 & 107 & 24 \\
+\quad Producing industry & 510 & 46 & 107 & 180 \\
+\quad Services & 548 & 124 & 24 & 68 \\
+\quad Real GDP & 141 & 235 & 67 & 9 \\
+\end{booktabs}

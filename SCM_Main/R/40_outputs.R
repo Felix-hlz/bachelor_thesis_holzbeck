@@ -12,8 +12,8 @@
 # - Extensions: estimator selection, the arm-2 estimator comparison, the
 #   robustness tables, the conformal table (41_), the 3-block V search, the
 #   arm-1 rate, the spillover check (`fig_spill_*`), the multiple-outcome
-#   weights and low-rank diagnostic (45_), and the StaLa-only seam and
-#   concept-drift figures (14_).
+#   weights, low-rank diagnostic and leave-one-outcome-out fit (45_), and
+#   the StaLa-only seam and concept-drift figures (14_).
 # - Revision-2005 run only: `tab_windows` (results over 1989-2006, 1989-2002
 #   and 2003-2006; the shorter window reuses the saved placebo paths, since
 #   the weights depend on the fit years only) and the overview figures
@@ -906,6 +906,30 @@ tab_weights_mo <- function(mo) {
   write_table("tab_weights_mo", tex, data.frame(run = runs, value, check.names = FALSE))
 }
 
+#' Leave-one-outcome-out fit of the multiple-outcome designs (45_), laid out
+#' as Sun et al.'s (2025) Online Appendix Fig. E.1: pre-treatment MSPE of the
+#' column's series in percent of its MSPE under uniform donor weights. Design
+#' rows: the design's weights fitted on the other series. Separate rows:
+#' weights fitted on the row's series alone (the diagonal is a series' own fit).
+tab_mo_leave_one_out <- function() {
+  loo <- read_out("diagnostics", "mo", "mo_leave_one_out.csv")
+  runs <- unlist(mo_groups, use.names = FALSE)
+  series <- c("agriculture", "producing_industry", "services", "real_gdp_index")
+  cell <- function(v, f, s) {
+    x <- loo$mspe_vs_uniform[loo$variant == v & loo$fitted_on == f & loo$series == s]
+    if (length(x)) num(100 * x, 0) else "--"
+  }
+  # Separate weights from the design with all four series.
+  cells <- rbind(t(sapply(runs, function(v) vapply(series, function(s) cell(v, "other_series", s), ""))),
+                 t(sapply(series, function(f) vapply(series, function(s) cell("mo_concat_plus_gdp", f, s), ""))))
+  groups <- c(rep(paste0(names(arm2_runs[-1]), ", fitted on the other series"), lengths(arm2_runs[-1])),
+              rep("Separate weights, fitted on the row's series", length(series)))
+  stub <- c(arm2_short[runs], series_label[series[1:3]], "Real GDP")
+  tex <- tblr_body(c("\nAgriculture", "Producing\nindustry", "\nServices", "\nReal GDP"),
+                   stub, cells, "l *{4}{X[r]}", groups = groups)
+  write_table("tab_mo_leave_one_out", tex, loo[loo$variant %in% runs, ])
+}
+
 #' Donor weights of the arm-1 headline and the 3-block design side by side
 #' (appendix)
 tab_weights_blocks3 <- function(h1, b3) {
@@ -1581,7 +1605,8 @@ if (sys.nframe() == 0L) {
                 paste0("fig_spill_", sfx), panel_height(h$spec$outcomes))
   }
 
-  # Multiple-outcome comparison, weights and low-rank diagnostic.
+  # Multiple-outcome comparison, weights, low-rank diagnostic and
+  # leave-one-outcome-out fit.
   save_figure(fig_estimator_gaps(c(list(full_path = h2), mo[mo_groups[[1]]])),
               "fig_arm2_estimators_gaps", 10)
   save_figure(fig_estimator_gaps(c(list(full_path = h2), mo), groups = mo_groups),
@@ -1602,6 +1627,7 @@ if (sys.nframe() == 0L) {
   }
   tab_weights_mo(mo)
   save_figure(fig_mo_singular_values(), "fig_mo_singular_values", 6.5)
+  tab_mo_leave_one_out()
   # Backdating of the multiple-outcome designs with a pre-period from 1976,
   # one figure per design group, and the backdating tables.
   mo_bd_groups <- mo_groups[1:2]

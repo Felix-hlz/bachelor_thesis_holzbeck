@@ -250,41 +250,48 @@ fit_estimator <- function(panel, spec, outcome, treated = spec$treated_unit, don
 # Diagnostics (Sun et al. 2025)
 # ---------------------------------------------------------------------------
 
-#' Low-rank diagnostics of a multiple-outcome specification (as suggested by Sun et al.)
+#' Low-rank diagnostic of a multiple-outcome specification (Sun et al. 2025,
+#' §4.5): shares of the squared singular values of the stacked de-meaned
+#' pre-treatment matrix, scaled as the concatenated objective scales it
+multiout_singular_values <- function(panel, spec) {
+  units <- c(spec$treated_unit, spec$donors)
+  series <- c(spec$multiout$fitted_outcomes, spec$multiout$auxiliary_outcomes)
+  Y_pre <- multiout_centre(multiout_series(panel, spec, series, units))
+  Z <- do.call(cbind, lapply(Y_pre, function(Y) Y / (stats::sd(Y[-1L, ]) * sqrt(ncol(Y)))))
+  d <- svd(Z)$d
+  data.frame(component = seq_along(d), share = d^2 / sum(d^2),
+             cumulative_share = cumsum(d^2) / sum(d^2))
+}
+
+#' Leave-one-outcome-out fit of a multiple-outcome design (Sun et al. 2025,
+#' §4.5 and Online Appendix Fig. E.1)
 #'
-#' `singular_values`: shares of the squared singular values of the stacked
-#' de-meaned pre-treatment matrix, scaled as the concatenated objective scales
-#' it. `held_out`: each fitted series left out in turn, its pre-treatment
-#' RMSPE (in SDs over the donors) under the concatenated weights of the other
-#' series, against its own weights, uniform weights and, as in Sun et al.'s
-#' Fig. E.1, the other series' combined weights with nu = 0.5 (NA if those
-#' series do not share their matching years).
-multiout_diagnostics <- function(panel, spec) {
+#' Pre-treatment MSPE of each matched series relative to uniform donor
+#' weights, under the design's weights fitted on the other series
+#' (`fitted_on = "other_series"`; combined weights with Sun et al.'s heuristic
+#' nu on those series) and under separate weights fitted on one series alone
+#' (`fitted_on` = that series; de-meaned SCM).
+multiout_leave_one_out <- function(panel, spec) {
   units <- c(spec$treated_unit, spec$donors)
   series <- c(spec$multiout$fitted_outcomes, spec$multiout$auxiliary_outcomes)
   Y_raw <- multiout_series(panel, spec, series, units)
   Y_pre <- multiout_centre(Y_raw)
-  Z <- do.call(cbind, lapply(Y_pre, function(Y) Y / (stats::sd(Y[-1L, ]) * sqrt(ncol(Y)))))
-  d <- svd(Z)$d
-  singular_values <- data.frame(component = seq_along(d), share = d^2 / sum(d^2),
-                                cumulative_share = cumsum(d^2) / sum(d^2))
-  std_rmspe <- function(s, W) rmspe(standardized_gaps(Y_pre[s], W))
+  method <- spec$multiout$combine_method
+  design_weights <- function(s) {
+    if (method != "avg_concat") return(multiout_weights(Y_raw[s], method))
+    combined_weights(Y_raw[s], Y_pre[s], sun_nu(Y_pre[s], multiout_weights(Y_raw[s], "concat")))$weights
+  }
   uniform <- rep(1 / length(spec$donors), length(spec$donors))
-  held_out <- stack_rows(lapply(series, function(s) {
-    rest <- setdiff(series, s)
-    own <- std_rmspe(s, multiout_weights(Y_raw[s], "concat"))
-    held <- std_rmspe(s, multiout_weights(Y_raw[rest], "concat"))
-    unif <- std_rmspe(s, uniform)
-    held_com <- if (length(rest) >= 2L && length(unique(lapply(Y_raw[rest], colnames))) == 1L) {
-      std_rmspe(s, combined_weights(Y_raw[rest], Y_pre[rest], 0.5)$weights)
-    } else {
-      NA_real_
-    }
-    data.frame(series = s, rmspe_pre_sd_own_weights = own,
-               rmspe_pre_sd_held_out = held, ratio = held / own,
-               rmspe_pre_sd_uniform = unif, mspe_held_out_vs_uniform = (held / unif)^2,
-               rmspe_pre_sd_held_out_combined05 = held_com,
-               mspe_held_out_combined05_vs_uniform = (held_com / unif)^2)
-  }))
-  list(singular_values = singular_values, held_out = held_out)
+  relative_mspe <- function(s, W) {
+    mean(standardized_gaps(Y_pre[s], W)^2) / mean(standardized_gaps(Y_pre[s], uniform)^2)
+  }
+  other <- data.frame(fitted_on = "other_series", series = series,
+                      mspe_vs_uniform = vapply(series, function(s) {
+                        relative_mspe(s, design_weights(setdiff(series, s)))
+                      }, 0))
+  separate <- lapply(stats::setNames(series, series), function(s) multiout_weights(Y_raw[s], "concat"))
+  cross <- expand.grid(fitted_on = series, series = series, stringsAsFactors = FALSE)
+  cross$mspe_vs_uniform <- mapply(function(f, s) relative_mspe(s, separate[[f]]),
+                                  cross$fitted_on, cross$series)
+  rbind(other, cross, make.row.names = FALSE)
 }
