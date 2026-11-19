@@ -288,22 +288,13 @@ fit_synth <- function(panel, specification,
   # Unrounded here; rounding belongs to the output stage.
   synth.tables <- Synth::synth.tab(dataprep.res = dataprep.out, synth.res = synth.out,
                                    round.digit = 15)
-  # Pop weight: ADH replace synth.tab()'s unweighted "Sample Mean" by the
-  # donor mean weighted with population in 1990 ("Rest of OECD Sample"). Here
-  # the year is the last pre-treatment year (1988 in the base specification), as no
-  # window of this project reaches the treatment date (DOCUMENTATION.md §2).
-  pop_year <- spec$last_pre_year
-  pop_rows <- d$year == pop_year
-  Wpop <- d$pop[pop_rows][match(control_ids, d$unit_id[pop_rows])]
-  if (length(Wpop) != length(control_ids) || anyNA(Wpop) || any(Wpop <= 0)) {
-    stop(label, ": donor population missing in ", pop_year, ".", call. = FALSE)
-  }
-  Wpop <- Wpop / sum(Wpop)
+  # Donor mean: the simple (unweighted) average of the donors, as in the
+  # path figures (Abadie 2021, eq. 4 and Table 1).
   balance <- data.frame(
     predictor = rownames(synth.tables$tab.pred),
     treated = unname(synth.tables$tab.pred[, "Treated"]),
     synthetic = unname(synth.tables$tab.pred[, "Synthetic"]),
-    donor_mean_pop_weighted = as.numeric(dataprep.out$X0 %*% Wpop),
+    donor_mean = unname(rowMeans(dataprep.out$X0)),
     role = "predictor"
   )
 

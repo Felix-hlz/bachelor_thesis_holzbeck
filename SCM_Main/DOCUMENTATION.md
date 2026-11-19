@@ -149,7 +149,7 @@ Luxembourg GDP. Excluded at ≥ 10%: BEL, NLD, AUT, CHE (arm 1), BEL, NLD, AUT
 the end of the post-period, with the arm's full donor pool, so donor
 exclusions and leave-one-out happen at estimation. Volume-index panels carry
 `level_real` and `investment_index`; rate panels `investment_nominal`,
-`gdp_nominal` and `investment_rate`; both carry the predictors and `pop`.
+`gdp_nominal` and `investment_rate`; both carry the predictors.
 
 **Seam diagnosis (`14_`, StaLa only).** The StaLa series joins a 1970–1990
 backcast and the 1991–2002 block without an overlap year. The script compares
@@ -255,10 +255,9 @@ Land sums (§3); and saved runs against the current specification
    paper the unsquared ones; `combined_weights()` translates nu (§4).
 5. ADH covariates: the treated unit's values from 1990 on are affected by
    the treatment and mix territories, and ADH do not document whether "West
-   Germany" includes West Berlin (only `pop` is verifiably the former
-   territory). No predictor window reaches 1990, and only `timing_1990`
-   includes 1989; West10 is 99.6–99.9% of the former territory per resident
-   (`12_`).
+   Germany" includes West Berlin. No predictor window reaches 1990, and
+   only `timing_1990` includes 1989; West10 is 99.6–99.9% of the former
+   territory per resident (`12_`).
 6. `Synth::dataprep()` mislabels the donor matrices unless the control ids
    are ascending; `fit_synth()` sorts them.
 7. Covariate windows move with the last pre-treatment year, so in-time

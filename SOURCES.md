@@ -76,9 +76,10 @@ without Berlin: the ten old Länder.
   in the updated version of the erratum archive (Hainmueller, February 2026).
 - **File:** `Data/External/Abadie et al 2015/repgermany_updated.dta`.
 - **Used:** GDP per capita (`gdp`), trade openness (`trade`), inflation
-  (`infrate`), industry share (`industry`), schooling (`schooling`) and
-  population (`pop`) for West Germany and the 16 donors, pre-treatment years
-  only.
+  (`infrate`), industry share (`industry`) and schooling (`schooling`) for
+  West Germany and the 16 donors, pre-treatment years only. Population
+  (`pop`) is in the file but not read (until 2026-11-19 it weighted the
+  donor average of the balance tables).
 
 ## 6. Long-term interest rates
 

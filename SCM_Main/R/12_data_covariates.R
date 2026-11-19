@@ -15,8 +15,6 @@
 #      industry   industry share of value added, % of GDP: WDI 2005
 #      schooling  secondary schooling attained, % of pop. 25+, every 5 years:
 #                 Barro and Lee (2000), CID WP 42
-#      pop        population, thousands: OECD Health Data 2006 (weights of the
-#                 donor mean in the balance tables, not a predictor)
 #    ADH's invest60/70/80 are not read: the investment covariate is the
 #    nominal GFCF share of GDP (13_), since ADH's 1980s ratio covers 1989.
 #    ADH do not document whether "West Germany" includes West Berlin; the
@@ -36,7 +34,7 @@ adh_units <- c(
   Norway = "NOR", Switzerland = "CHE", Japan = "JPN", Greece = "GRC",
   Portugal = "PRT", Spain = "ESP", Australia = "AUS", `New Zealand` = "NZL"
 )
-adh_variables <- c("gdp", "trade", "infrate", "industry", "schooling", "pop")
+adh_variables <- c("gdp", "trade", "infrate", "industry", "schooling")
 
 #' ADH covariates, one row per unit and year, with the ADH variable names that
 #' the Synth stages of 01_ use

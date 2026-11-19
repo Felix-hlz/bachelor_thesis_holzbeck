@@ -192,6 +192,7 @@ I choose an index for four reasons. First, it is allows for the best comparabili
 
 
 \subsection{Synthetic Control Method}
+\label{sec:scm}
 
 The SCM was pioneered by \textcite{abadie_economic_2003}, \textcite{abadie_synthetic_2010}, and \textcite{abadie_comparative_2015}. The latter is of particular importance for my work because it estimated the causal effect of German reunification on West German GDP per capita. It acts as the methodological anchor for my own analysis.
 
@@ -225,62 +226,37 @@ I rely on OECD data on the same set of donors that \textcite{abadie_comparative_
 As a baseline specification, I apply the SCM as described in \textcite{abadie_comparative_2015} on new capital formation. However, I deviate from their methodology in choosing the number of pre-treatment outcomes in the way described above. %While they use a single value that averages multiple years of their outcome alongside covariates, I choose from either one, two, or three five-year outcome averages alongside covariates and a model that uses the full pre-treatment outcome path but no covariates. The model which has the lowest placebo treatment gap when moving back the treatment date to 1984 %CHECK
 
 
-\subsection{Extensions}
-In order to investigate potential heterogeneity in the treatment effect on different economic sectors, I perform additional SC analysis on the service, producing, and agricultural sectors. I first apply the standard SCM from the baseline specification to these sectors, analyzing the three sectors separately. This means donor weights are chosen following equation \ref{eq:scm_optimization} for each sector separately. 
+\subsection{Investment by Sector}
+\label{sec:strategy_sectors}
 
-In a second step, I use the more recent Multiple Outcome SCM, as developed in \textcite{sun_using_2025}, and \textcite{tian_synthetic_2026} to estimate sectoral effects based on SCs that are chosen across sectors.
+The aggregate estimate may hide sectors that responded in opposite directions, since channels such as the appreciation of the Deutsche Mark or immigration (Section~\ref{sec:background}) need not affect all parts of the economy alike. I therefore also estimate the sectoral effect on investment in agriculture, producing industry, and services.\footnote{A split into public and private investment would be a natural alternative, but I found no suitable regional data for it. The sectors classify investment by economic activity, not by ownership.} The eight donors with complete sectoral series leave a pre-treatment period of 13 years, from 1976 to 1988 (Section~\ref{sec:data}). A small pool of comparable economies limits the risk of overfitting in a short pre-treatment period \parencite{abadie_using_2021}, at the cost of a weaker permutation test (Section~\ref{sec:robustness}).
 
-%As mentioned in section \ref{sec:data}, the available data confines me to effectively compare West German new capital formation with donors' gross fixed captial formation, which differ by the balance of trade in second-hand fixed assets. The fact that the OECD uses for its West German GFCF a series that coincides exactly with my new capital formation series and the relatively small difference between the two concepts in the total investment figures suggest this should still be a viable comparison.
+I use two main specifications. The first applies the full outcome path SCM to each sector and to total investment, with separate donor weights for each series. The holdout criterion, applied to total investment, again selects this design (Table~\ref{tab:selection}), and I use it for all three sectors so that every series is estimated with the same method. The second is the concatenated multiple-outcome SCM of \textcite{tian_synthetic_2026} and \textcite{sun_using_2025}, which fits one set of donor weights to all three sectors at once.
 
-The dataset includes only eight donors \footnote{Australia, Austria, Belgium, Italy, Netherlands, Norway, Spain, and the United States}, limiting the placebo-inference p-value to a minimum of $1/9$. Note, however, that while a small number of donor units limits the attainable p-value, using a sparse donor pool is not necessarily in conflict with the literature as long as the donors are plausibly comparable to the treated unit, especially since a large donor pool relative to the length of the pre-treatment period might lead to overfitting \parencite{abadie_using_2021}. Since Austria, Belgium, the Netherlands, and the United States are part of the donor pool, it seems plausible that a good counterfactual can be created, even though including countries such as France or Switzerland would certainly be helpful.
+Common weights address two weaknesses of separate fits in this setting. First, with 13 years and eight donors, separate fits risk reproducing noise rather than the factors that drive investment. Fitting the three sectors jointly raises the number of values the weights must match from 13 to 39 sector-years, each of which carries information on the same underlying factors \parencite{tian_synthetic_2026}. %\footnote{\textcite{tian_synthetic_2026} illustrate this in the setting of \textcite{abadie_comparative_2015}. A synthetic West Germany matched on several economic outcomes in 1989 alone tracks West German GDP per capita closely over the preceding three decades.}.
+\textcite{sun_using_2025} show that the upper bound on the bias from overfitting to noise then falls with the number of years times the number of outcomes, whereas with separate weights it does not fall with the number of outcomes\footnote{The bound requires the idiosyncratic errors to be independent across outcomes, so that each sector provides a new, independently noisy measurement of the common factors \parencite{sun_using_2025}. Shocks that hit all sectors of one country in the same year would violate this. The gain from additional sectors is then likely smaller, and in the extreme case of perfectly correlated errors, \textcite{sun_using_2025} expect all approaches to lead to the same result.}. Second, separate fits give each sector its own synthetic West Germany, composed of different donors (Table~\ref{tab:weights}). Differences between the sectoral gaps then mix differences in the sectors' responses with differences between their counterfactuals \parencite{sun_using_2025}. Common weights compare all sectors with the same synthetic economy, which matters for the question of whether sectoral responses offset each other.
 
-\subsubsection{Multiple Outcome SCs}
-A major advantage of multiple outcome SCMs lies in their ability to leverage multiple outcome series as something resembling a substitute of pre-treatment periods \parencite{tian_synthetic_2026}.
-In Principle, they exploit multiple outcomes that are driven by the same underlying structural factors. This allows for robust causal inference even with few pre-treatment periods, as choosing weights with respect to multiple related but distinct outcome series reduces the bias due to overfitting in a way comparable to a larger number of pre-treatment outcomes \parencite{sun_using_2025} \footnote{See \textcite{tian_synthetic_2026} for an example where they reproduce the findings from \textcite{abadie_comparative_2015} with just one pre-treatment period to remarkable precision.}. While economic sectors differ in many aspects, it seems plausible that investment in these sectors shares structural factors such as their dependence on interest rates, labor market conditions, the legal framework, and taxes on corporate profits. This is especially helpful for the application presented here because the used series starts only in 1976.
-
-While the problem of a short pre-treatment period can be attenuated by using the multiple outcome SCMs, the small number of donor units still poses a challenge to placebo inference.
-
-Another key advantage of multiple outcome SCs is its comparability across outcomes. It uses the same weights for each outcome, delivering a common counterfactual for each outcome.
-
-I consider two sets of matched series. The main multiple-outcome specification uses the three investment branches, which should share common factors for the reasons given above. As a fourth series, I also consider total real GDP, measured like the investment series as a log volume index. I match on it but do not report estimates for GDP itself. Two arguments speak for adding it. First, output and investment move together over the business cycle, so GDP should be driven by the same demand conditions that drive investment in all three branches. Second, the objectives of \textcite{sun_using_2025} give every standardized series the same weight. Adding GDP lowers the share of agriculture in the objective from a third to a quarter, which is welcome because agriculture accounted for only about 2\% of West German investment in 1988. The diagnostics in Appendix~\ref{app:mo_diagnostics} support the first argument only in part. Weights fitted on the three branches predict real GDP better than uniform weights, but adding GDP improves the held-out fit of agriculture and services only slightly and worsens that of producing industry. Adding GDP also does not improve the holdout performance of the concatenated multiple-outcome SCM, with an RMSPE of 8.10 against 7.63 log points for total investment (Table~\ref{tab:arm2_fit}).\footnote{With averaged or combined weights, adding GDP improves the holdout. The concatenated multiple-outcome SCM without GDP still predicts the holdout years best among all sectoral designs (Table~\ref{tab:arm2_fit}).} I therefore keep the three branches as the main set and report the design with GDP as a robustness check.
-
-There are three major methods to implement multiple outcome SCs. \textcite{tian_synthetic_2026} use a version that concatenates the full paths of the included outcomes and chooses the weights that minimize the RMSPE of this concatenated series \parencite{sun_using_2025},
+Following \textcite{sun_using_2025}, I de-mean and standardize each series before fitting. Let $Y_{jtk}$ be the log investment index of unit $j$ in sector $k = 1, \dots, K$ and pre-treatment year $t = 1, \dots, T_0$, with West Germany as unit $1$ and the donors as units $2$ to $J+1$. Let $\tilde{Y}_{jtk}$ be this series minus the unit's pre-treatment mean $\bar{Y}_{jk}$, divided by the standard deviation of the donors' de-meaned pre-treatment values in sector $k$. The concatenated weights $\hat{W}^{\mathrm{cat}}$ minimize the pre-treatment imbalance across all sectors and years,
 \begin{equation}
-\hat{\gamma}^{cat}
-\equiv \arg\min_{\gamma \in \mathcal{C}} q^{cat}(\gamma)^2,
-\qquad
-q^{cat}(\gamma)
-\equiv \sqrt{
-\frac{1}{T_0}\frac{1}{K}
-\sum_{k=1}^{K}\sum_{t=1}^{T_0}
-\left(\dot{Y}_{1tk} -
-\sum_{W_i=0}\gamma_i\dot{Y}_{itk}\right)^2
-}
+q^{\mathrm{cat}}(W) = \sqrt{\frac{1}{K T_0} \sum_{k=1}^{K} \sum_{t=1}^{T_0} \Bigl( \tilde{Y}_{1tk} - \sum_{j=2}^{J+1} w_j \tilde{Y}_{jtk} \Bigr)^2 },
+\label{eq:mo_concat}
 \end{equation}
-While \textcite{sun_using_2025} investigate the former specification as well, they prefer a method that minimizes the RMSPE of a series consisting of the average of the de-meaned pre-treatment outcomes $\dot{Y}_{itk}$:
+subject to $w_j \geq 0$ and $\sum_{j=2}^{J+1} w_j = 1$, where $K = 3$ and $T_0 = 13$. The counterfactual for sector $k$ adds the weighted deviations of the donors to West Germany's own pre-treatment mean,
 \begin{equation}
-\hat{\gamma}^{avg}
-\equiv \arg\min_{\gamma \in \mathcal{C}} q^{avg}(\gamma)^2,
-\qquad
-q^{avg}(\gamma)
-\equiv \sqrt{
-\frac{1}{T_0}\sum_{t=1}^{T_0}
-\left(
-\frac{1}{K}\sum_{k=1}^{K}\dot{Y}_{1tk}
--\sum_{W_i=0}\gamma_i\dot{Y}_{itk}
-\right)^2
-}
+\hat{Y}^{N}_{1tk} = \bar{Y}_{1k} + \sum_{j=2}^{J+1} \hat{w}^{\mathrm{cat}}_j \bigl( Y_{jtk} - \bar{Y}_{jk} \bigr),
+\label{eq:mo_counterfactual}
 \end{equation}
+and the estimated gap is $Y_{1tk} - \hat{Y}^{N}_{1tk}$, as in equation~\eqref{eq:scm_treatment_effect}.
 
-The latter method can be superior, as the averaging process lets them derive a bias bound on the bias introduced by imperfect pre-treatment fit. This is an additional bound to the bound on bias through overfitting that is shared by the concatenated specification \parencite{sun_using_2025}. However, their bias bounds for the method using averaged outcomes do not hold where averaging of these outcomes averages out signals from their latent model components in case they move in opposite directions \parencite{sun_using_2025}. This seems implausible in my application, as investment in different sectors and GDP can be expected to move in the same direction.
+Three features of this matter for the results. First, the synthetic control reproduces West Germany's movements around its pre-treatment mean, not its level, so the mean pre-treatment gap is zero by construction \parencites{doudchenko_balancing_2017}{ferman_synthetic_2021}. The full outcome path SCM matches levels instead, so differences between the two main specifications come both from the common weights and from the de-meaning. Second, standardization gives every sector the same weight in equation~\eqref{eq:mo_concat}. Agriculture, which accounted for only about 2\% of West German investment in 1988, counts as much as services. Third, total investment is not matched. I report it with the weights fitted on the three sectors.
 
-As a sensitivity check, they suggest a weighted average of these two approaches, choosing the weights from the following heuristic: $\frac{\sqrt{q^{avg}(\hat{\gamma}^{cat})}}{\sqrt{q^{cat}(\hat{\gamma}^{cat})}}$. I adopt all three estimators, as suggested by \textcite{sun_using_2025}.
+\textcite{sun_using_2025} also propose averaged weights, which balance the yearly average of the standardized sectors, and combined weights, which minimize a weighted sum of both objectives (Appendix~\ref{app:mo_objectives}). Averaging reduces noise and so tightens the bias bound from imperfect pre-treatment fit, provided the sectors' common movements do not cancel out in the average. I choose among the three objectives with the holdout criterion of Section~\ref{sec:scm}, which fits the weights to 1976--1983 and predicts 1984--1988. For total investment, the concatenated weights reach a holdout RMSPE of 7.63 log points, against 11.51 for the averaged and 11.04 for the combined weights (Table~\ref{tab:arm2_fit}). The concatenated design is therefore the main multiple outcome specification, and I report the other two as robustness checks (Table~\ref{tab:arm2_estimators_all}). As a further check, I add total real GDP, measured as a log volume index like investment, as a fourth matched series whose gap I do not report for simplicity. Output and investment respond to similar demand conditions, and a fourth series lowers the weight of agriculture in the objective from $1/3$ to $1/4$. Adding GDP improves the holdout fit of the averaged and combined weights (to 10.90 and 10.67 log points) but not of the concatenated weights (8.10 against 7.63), which remain best.
 
-As opposed to my standard SC analysis, all of the three specifications de-mean the outcome series across their pre-treatment periods \textcite{sun_using_2025}.
+The gains from common weights rest on a common factor structure. Under the factor model behind the SCM \parencite{abadie_synthetic_2010}, one set of weights can reproduce all three sectors only if the number of distinct factors across all sectors is smaller than the number of donors \parencite{sun_using_2025}. With eight donors, the design thus assumes that the three sectors depend on at most seven factors together. Shared factors are plausible because investment in all sectors depends on the same interest rates, tax rules, and business cycle. The sectors also differ in their exposure to foreign competition and in capital intensity, however, which can create sector-specific factors. \textcite{sun_using_2025} propose two checks but stress their low power and recommend combining them with economic reasoning. In my data, the evidence is mixed. A few components account for most of the pre-treatment variation, but weights fitted on two sectors reproduce the omitted one at best about as well as a simple average of the donors (Appendix~\ref{app:mo_diagnostics}).
 
-The results on bias bounds in \textcite{sun_using_2025} motivating the use of multiple outcome SCs rest on the assumption that the number of shared factors must be small relative to the total number of factors, or the number of outcomes must be small. This means the outcomes should have a high degree of shared information, and this requirement is more easily met when only few outcomes are included. At the same time, a higher number of outcomes leads to a tighter bias bound as long as their assumptions are met. 
+The concatenated weights also predict the holdout years better than the separate fits, whose holdout RMSPE for total investment is 8.71 log points (Table~\ref{tab:arm2_fit}). I nevertheless do not let the holdout decide between the two designs, because the advantage of common weights depends on a factor structure for which the evidence is mixed. I therefore report both the separate fits and the concatenated multiple-outcome SCM here and regard a sectoral estimate as more reliable when both agree. Inference uses the permutation test of Section~\ref{sec:inference}, which carries over directly to multiple outcomes \parencite{sun_using_2025}. In each placebo run, I refit the common weights with the placebo country in West Germany's place.
 
-As explained, a common factor structure is necessary for multiple outcome SCs to improve upon ordinary SCs fitted on multiple outcomes in isolation. \textcite{sun_using_2025} suggest assessing this by checking whether a small number of singular vectors account for the majority of total variation across outcomes, and by holding out outcomes in turn and checking whether a reasonable fit can still be achieved for the held-out outcome. I conduct these checks, and they deliver different results. While singular components do imply a shared factor structure, held-out outcomes are predicted poorly. I still use the multiple outcome SCM for this sectoral analysis because economic intuition suggests a shared factor structure, but interpretation should be done with care. Kindly refer to the appendix \ref{app:mo_diagnostics} for more details on this. At the same time, they caution against relying too much on such tests and suggest using theoretical reasoning on the plausibility of a common factor structure. Please refer to figures \ref{fig:mo_singular_values} and \ref{fig:}
+%The case for multiple-outcome weights in the sectoral analysis therefore rests on their holdout performance and economic intuition rather than on a verified common factor structure, and the multiple outcome SCM should be interpreted carefully alongside single-outcome SCM results. The concatenated multiple-outcome SCM predicts the holdout years better than the separate fits, with an RMSPE of 7.63 against 8.71 log points for total investment (Table~\ref{tab:arm2_fit}). Part of this gain may come from less overfitting to noise in the short pre-treatment period \parencite{sun_using_2025}.
 
 \subsection{Robustness and Inference}
 % Include: reasoning why conformal inference (and potentially other inference methods) is inappropriate here (a lot of post-treatment periods relative to pre-treatment periods; small donor pool; especially for arm 2)
@@ -289,7 +265,7 @@ As explained, a common factor structure is necessary for multiple outcome SCs to
 % Explain the different robustness checks and how they are implemented. Also explai where I might do things differently from ADH. 
 % (draft): conclude which 
 
-The basic mode for inference in the SCM is placebo inference, as explained in \textcite{abadie_synthetic_2010}. It works as follows: Assign the same treatment as in the main analysis to each donor unit in turn. Then compute the ratio of the post-treatment Root Mean Squared Prediction Error (RMSPE) over its pre-treatment RMSPE. If this fraction is higher than 1, the usual deviation of the observed from the synthetic path is larger after the fake treatment date than before\footnote{This will typically be the case as the weights are chosen to minimize the pre-treatment RMSPE.}. Inuitively, this compares the post- to the pre-treatment gap. These RMSPE-ratios of every donor country and the actually treated unit are then compared. Under random treatment assignment, the p-value of this excercise can be interpeted in the classical sense of randomization inference \parencite{abadie_comparative_2015}. In the more realistic case of non-random treatment assignment, \enquote{the p-value still has an interpretation as the probability of obtaining an estimate at least as large as the one obtained for the unit representing the case of interest when the intervention is reassigned at random in the dataset} \parencite[500]{abadie_comparative_2015}. In a nutshell, an abnormally large RMSPE-ratio compared to that of the donor units is seen as evidence for a significant treatment effect. The p-value is computed as follows \textcite{abadie_using_2021}:
+The basic mode for inference in the SCM is placebo inference, as explained in \textcite{abadie_synthetic_2010}. It works as follows: Assign a "fake" treatment to each donor unit in turn, where the rest of the donors acts as the donor pool for the respective placebo run. Then compute the ratio of the post-treatment RMSPE over its pre-treatment RMSPE\footnote{This ratio will typically be greater than 1 as the weights are chosen to minimize the pre-treatment RMSPE.}. Inuitively, this compares the post- to the pre-treatment gap. The RMSPE-ratios of all units are then compared, and the p-value is defined as the rank of the treated unit's RMSPE-ratio over the number of units. Under random treatment assignment, the p-value of this excercise can be interpeted in the classical sense of randomization inference \parencite{abadie_comparative_2015}. In case of non-random treatment assignment, \enquote{the p-value still has an interpretation as the probability of obtaining an estimate at least as large as the one obtained for the unit representing the case of interest when the intervention is reassigned at random in the dataset} \parencite[500]{abadie_comparative_2015}. In a nutshell, an abnormally large RMSPE-ratio compared to that of the donor units is seen as evidence for a significant treatment effect. Formally, the p-value is computed as follows \textcite{abadie_using_2021}:
 \begin{equation}
 p
 =
@@ -301,43 +277,63 @@ r_j = \frac{R_j(T_0 + 1, T)}{R_j(1, T_0)}
 \end{equation}
 where $R_j(t_1,t_2)$ is the RMSPE between the observed and the synthetic outcome of unit $j$ over the periods $t_1$ to $t_2$, computed with unit $j$ coded as treated and all other $J$ units as its donor pool.
 
-
-I apply this mode of inference in my analysis on aggregate investment as well as on sectoral investment. Each placebo run conducts the full predictor-weight search in order to minimize the risk of distorted p-values due to a failure to find global optima. Still, it should be noted that this issue limits the credibility of p-values in the designs that need to conduct both an inner and an outer optimization \footnote{These are the runs that effectively include covariates. The headline specifications for the full outcome-path models as well as the multiple outcome specifications are not affected.}. The minimum attainable p-value is limited by the number of donor units. In my analysis, it is 1/17 for the aggregate analysis and 1/9 in the sectoral analysis.
+To obtain correct p-values, each RMSPE-ratio must be based on globally optimal donor weights. Because of the issues described in appendix section \ref{app:predictor_weights}, this is not guaranteed for designs that rely on numeric optimization. In order to alleviate this problem, I conduct the full search for optimal weights, at the cost of longer runtime. The full outcome-path models and the multiple outcome specifications are not affected by this. The minimum attainable p-value is limited by the number of donor units. In my analysis, it is 1/17 for the aggregate analysis and 1/9 in the sectoral analysis.
 
 %\textcite{firpo_synthetic_2018} show how to relax the assumption that all units are equally likely to receive the treatment and how to invert the placebo test to obtain confidence sets for the effect. With nine units in the sectoral analysis, however, no p-value can fall below $1/9$, so a 90\% confidence set would contain every possible effect path, and I therefore do not report such sets.
 
-Another widely used inference method is conformal inference, as described in \parencite{chernozhukov_exact_2021}. Whereas placebo inference can be seen as permuting in-space, that is, it looks at the (fake) treatment effects on different donor units, conformal inference can be interpreted as permuting in-time. A key obstacle to conformal inference in my application is the relatively short pre-treatment period, especially for the sectoral analysis, since the method relies on a relatively large number of pre-treatment perods \parencite{chernozhukov_exact_2021}\footnote{For completeness, I apply the conformal test of \textcite{chernozhukov_exact_2021} to the full outcome path SCM of both arms, using the authors' \texttt{scinference} package
-%UPDATE TABLE NAME
-(Table~\ref{tab:conformal}). The method is designed for post-treatment periods that are short relative to the pre-treatment period \parencite{chernozhukov_exact_2021}. In my application, 18 post-treatment years (1989--2006) face 19 pre-treatment years in the aggregate analysis and only 13 in the sectoral analysis. The joint test of no effect in any post-treatment year then has little power, because the windows it compares with the actual post-treatment period largely overlap with that period. For producing industry, for example, the joint test gives $p = 0.645$, while the year-by-year tests reject a zero effect in 14 of 18 years at the 10\% level. I therefore report these results as a supplement to the placebo inference and do not base my conclusions on them.}.
+Conformal inference \parencite{chernozhukov_exact_2021} complements the placebo test by permuting across time instead of across units. Under the null hypothesis, the method fits the synthetic control on all years and asks whether the post-treatment residuals are unusually large compared with those of other blocks of equally many years. The test relies on stationary and weakly dependent errors, and its approximation improves as the pre-treatment period grows relative to the post-treatment period \parencite{chernozhukov_exact_2021}. My pre-treatment period is barely longer than the 18 post-treatment years in the aggregate analysis (19 years) and shorter in the sectoral analysis (13 years). I therefore apply the test to the full outcome path SCM only as a supplement and report the results in Appendix~\ref{app:conformal}.
 
-\textcite{sun_using_2025} suggest using classical placebo inference as introduced in \textcite{abadie_synthetic_2010} and conformal inference as introduced in \textcite{chernozhukov_exact_2021} for inference. However, they warn that using conformal inference relies on a large number of control units, which is not present in my application. I focus on placebo inference for this reason.
+%\textcite{sun_using_2025} suggest using classical placebo inference as introduced in \textcite{abadie_synthetic_2010} and conformal inference as introduced in \textcite{chernozhukov_exact_2021} for inference. However, they warn that using conformal inference relies on a large number of control units, which is not present in my application. I focus on placebo inference for this reason.
 
 
 % SHORTEN HERE
 \subsubsection{Moving back the treatment date}
-One of the main methods in the SC literature for assessing how well-suited a SC is for causal analysis is to move back the treatment date and to check wethe the SC behaves as expected.
+In-time placebos are a key check for causal robustness, and they also serve as a measure for model performance. In-time placebos shorten the training period, in effect moving the set treatment to an earlier date \parencite{abadie_comparative_2015}. If the SC tracks the observed path well in the time between the fake and actual treatment date, that is seen as supportive of a valid counterfactual. On the other hand, a gap that opens even before the actual treatment date might signal anticipation effects \parencite{abadie_using_2021}\footnote{This analysis chooses 1989 as the treatment date. Since the Berlin wall fell in November this year, anticipation effects reaching back even further seem implausible, in contrast to choosing 1990 as the treatment year as in \textcite{abadie_comparative_2015}}. Alternatively, a placebo treatment gap might signal simple failure of the model to choose weights such that the underlying structural factors are effectively matched \parencite{abadie_comparative_2015}. Specifically, weak holdout performance might signal matching on noise. This is why the holdout RMSPE (i.e. RMSPE in the period between placebo and actual treatment date) is a helpful measure to choose a model specification \parencite{kaul_standard_2022} \footnote{See their section "6. Selecting Appropriate Estimators" for a more detailed explanation of this.}. 
 
-\textcite{abadie_comparative_2015} introduced in-time placebos as a way to assess the quality of the SC as a counterfactual. The idea is to move back the treatment date to a "fake" treatment date. This means the weights are re-estimated based on this shorter pre-treatment period. In theory, a good SC should be able to closely match the actual path before the actual treatment, as the model assumes that the (actual) treatment is the only thing changing the trajectory of the treated unit's outcome of interest. Therefore, a close fit in the time between the fake and the actual treatment date supports the notion that the SC actually captures the underlying factors driving the treated unit's outcome of interest. However, a poor fit might be due to the fact that only the period after the fake treatment date shows some side of the factors driving thetreated unit's outcome of interest that were hidden before. In the context of my analysis, this could mean, for example, a global contraction of demand for capital goods in the period after the fake-treatment period. In this case, the SC from the fake treatment period might not be be able to capture this side of the treated unit, as the donor's reaction to such a common shock can only be seen in the post-treatment period. Moreover, more pre-treatment periods are generally better in absence of structural breaks or idiosyncratic shocks, as they reduce the risk of fitting to noise. By moving the treatment date back, this will always be an issue to keep in mind when interpreting in-time placebos.
+However, the validity of holdout checks themselves must be critically assessed. First, cutting the latest pre-treatment periods from training takes away information that is especially relevant for choosing weights helpful for predicting a future counterfactual. Second, the risk of fitting on noise is higher in settings with few training periods, so this is automatically of more concern in the holdout model. Third, the period between placebo and actual treatment is typically even shorter (in my case 5 periods), so there is a risk of drawing conclusions from noise.
 
-Closely related to in-time placebos is the concept of backdating, as explained in \textcite{abadie_synthetic_2022}. Backdating moves the treatment date to an earlier fake treatent date in the same manner as in-time placebos, but its originally intended usecase is different. While in-time placebos are used to assess the quality of the SC, backdating was intended to assess the existence of anticipation effects. The idea is that if the treatment takes its effect at the imposed treatent date, the estimate for the causal effect of this treatment should be zero before that date. If, however, backdating the treatment date to an earlier point in time, results in a gap between the SC and the observed outcome path even before the actual treatment date, this might indicate that the treatment had an effect before the assigned "actual" treatment date. In order to assess this, backdating plots must show the period after the actual treatment date, as opposed to the original in-time placebo plots, which only show the period up to the actual treatment date. In my analysis, and in contrast to \textcite{abadie_comparative_2015} and others, I set the treatment date to 1989, the date the Berlin wall fell, as this is the year when reunification could be anticpicated.
+%COULDNT A HOLDOUT BE THEORETICALLY BE QUITE BAD WHEN THE TREATED UNIT EXPERIENCED AN IDIOSYNCRATIC SHOCK IN THE TIME BETWEEN PLACEBO AND ACTUAL TREATMENT DATE? WOULDN'T THIS BE; HOWEVER; NOT A REASON TO DISCARD THE MODEL?
 
-Another usecase of the same underlying concept is holdout. Holdout basically refers to the exact concept of a good SC as explained in the in-time placebo paragraph, applied to choosing a good estimator. I use this concept to choose from a range of different estimators that differ in their use of pre-treatment observations of the outcome of interest. In this, I follow the cross-validation-like procedure outlined in \textcite{kaul_standard_2022} \footnote{See their section "6. Selecting Appropriate Estimators" for a more detailed explanation of this.}.
+Still, in-time placebos pose a helpful and widely used form of out-of-sample validation. This is why I use them to choose between specifications, and to discuss causal interpretation.
 
-\subsubsection{Assessing donor dependence}
-To make sure the SC is not constituted of any invalid donors, I also cross-check with the IMF Systemic Banking Crises Database \parencite{valencia_systemic_2026}. Any donor that suffered a financial crisis with a decline of GDP of 10 \% or more within the pre-treatment period is automatically excluded from the donor pool if it would otherwise receive a nonzero weight in the SC. The only additional country that suffered from such a shock is Japan, but it receives no weight in the SC anyways.
+% \textcite{abadie_comparative_2015} use in-tim
 
-Apart from checking for countries with idiosyncratic shocks, I also run a robustness excercise where I exclude any country whose trade volume with West Germany as a share of their respective GDP is at least 10\%. I perform this robustness check because spillovers are a key source for invalid causal inference in SCs, and \textcite{abadie_comparative_2015} were critisized for including Austria despite it is potentially severely affected by spillovers from reunification \parencite{di_stefano_inclusive_2026}. In my application, I use trade volume as a more objective, albeit imperfect, measure of the economic interconnectedness of donor countries with Germany. Indeed, Belgium, the Netherlands, Austria, and Switzerland are excluded from the donor pool following this rule, casting doubts on the validity of the standard donor pool as used in \textcite{abadie_comparative_2015}
+% A key method for assessing the validity of causal claims in the SCM is to move assign a placebo treatment date.
 
+% \textcite{abadie_comparative_2015} use in-time placebos to asses the counterfactual quality of the SC. In this excercise, the treatment is set to a "fake" earlier date, meaning the donor weights are only chosen based on this reduced period. The idea is that, in a valid counterfactual, no treatment gap should open up before the actual treatment date. If it does, the treated unit is either affected by another idiosyncratic shock between the placebo and actual treatment date, or the method fails to construct a valid counterfactual. Closely related is the idea of backdating, which also moves the treatment to an earlier date, and which checks whether a placebo treatment gap opens before the actual assigned treatment date. Such a premature gap points towards anticipation effects \parencite{abadie_using_2021}. 
+
+% \textcite{abadie_comparative_2015} introduced in-time placebos as a way to assess the quality of the SC as a counterfactual. The idea is to move back the treatment date to a "fake" treatment date. This means the weights are re-estimated based on this shorter pre-treatment period. In theory, a good SC should be able to closely match the actual path before the actual treatment, as the model assumes that the (actual) treatment is the only thing changing the trajectory of the treated unit's outcome of interest. Therefore, a close fit in the time between the fake and the actual treatment date supports the notion that the SC actually captures the underlying factors driving the treated unit's outcome of interest. However, a poor fit might be due to the fact that only the period after the fake treatment date shows some side of the factors driving thetreated unit's outcome of interest that were hidden before. In the context of my analysis, this could mean, for example, a global contraction of demand for capital goods in the period after the fake-treatment period. In this case, the SC from the fake treatment period might not be be able to capture this side of the treated unit, as the donor's reaction to such a common shock can only be seen in the post-treatment period. Moreover, more pre-treatment periods are generally better in absence of structural breaks or idiosyncratic shocks, as they reduce the risk of fitting to noise. By moving the treatment date back, this will always be an issue to keep in mind when interpreting in-time placebos.
+
+% Closely related to in-time placebos is the concept of backdating, as explained in \textcite{abadie_synthetic_2022}. Backdating moves the treatment date to an earlier fake treatent date in the same manner as in-time placebos, but its originally intended usecase is different. While in-time placebos are used to assess the quality of the SC, backdating was intended to assess the existence of anticipation effects. The idea is that if the treatment takes its effect at the imposed treatent date, the estimate for the causal effect of this treatment should be zero before that date. If, however, backdating the treatment date to an earlier point in time, results in a gap between the SC and the observed outcome path even before the actual treatment date, this might indicate that the treatment had an effect before the assigned "actual" treatment date. In order to assess this, backdating plots must show the period after the actual treatment date, as opposed to the original in-time placebo plots, which only show the period up to the actual treatment date. In my analysis, and in contrast to \textcite{abadie_comparative_2015} and others, I set the treatment date to 1989, the date the Berlin wall fell, as this is the year when reunification could be anticpicated.
+
+% Another usecase of the same underlying concept is holdout. Holdout basically refers to the exact concept of a good SC as explained in the in-time placebo paragraph, applied to choosing a good estimator. I use this concept to choose from a range of different estimators that differ in their use of pre-treatment observations of the outcome of interest. In this, I follow the cross-validation-like procedure outlined in \textcite{kaul_standard_2022} \footnote{See their section "6. Selecting Appropriate Estimators" for a more detailed explanation of this.}.
+
+\subsubsection{Donor Robustness}
+Besides a robust choice of donor weights, which is partly covered by in-time placebos, the choice of the donor pool itself is decisive for valid causal interpretation. The donor pool should not include donors that experience a large idiosyncratic shock in the post-treatment period as this would then distort the SC's path, and thus the estimated treatment effect \parencite{abadie_using_2021}. Moreover, the donor pool should not include units that are affected by spillovers, since this would mean the SC is not an untreated counterfactual \parencite{abadie_using_2021}.
+
+To alleviate concerns of idiosyncratic shocks, I cross-checked with the IMF Systemic Banking Crises Database \parencite{valencia_systemic_2026}. When applying a cutoff of 10\% of cumulative GDP loss over the respective banking crisis listed in the dataset, Japan emerges as the only country in the donor pool that should be viewed as affected. Since this is only one unit, leave-one-out runs automatically work as a robustness test against this. I still keep Japan in my main specification because this is in line with the donor pool used in \textcite{abadie_comparative_2015}. In contrast to their analysis, Japan doesn't receive any weight in my analysis, which further alleviates concerns due to this. However, even problematic donors that receive no weight might pose a problem through inference, bot because they will typically show a large treatment effect themselves, and because they might receive positive weights in some of the in-space placebo runs. Indeed, Japan ranks as the country with the highest RMSPE-ratio in my aggregate analysis.
+
+To check for spillovers, I also run a robustness excercise where I exclude any country whose trade volume with West Germany as a share of their respective GDP is at least 10\%. Indeed, \textcite{abadie_comparative_2015} were critisized for including Austria despite it is potentially severely affected by spillovers from reunification \parencite{di_stefano_inclusive_2026}. I use trade volume as a more objective, albeit imperfect, measure of the economic interconnectedness of donor countries with Germany. Indeed, Belgium, the Netherlands, Austria, and Switzerland are excluded from the donor pool following this rule, casting doubts on the validity of the standard donor pool as used in \textcite{abadie_comparative_2015}
+
+\subsubsection{Further Robustness Checks}
+As explained in section \ref{sec:data}, I rerun the analysis on an older vintage that actually uses GFCF instead of new capital formation to alleviate concerns in this regard.
+
+While I prefer the log index outcome series for its robustness to constant level differences and its focus on investment dynamics, I also run the analysis on the investment rate\footnote{Nominal new capital formation over nominal GDP}. Unlike most robustness checks, a rather strong difference to the main results are expected here because reunification had a pronounced (negative) impact on the denominator as well \parencite{abadie_comparative_2015}. Still, I report the main findings for this analysis because they help draw a more comprehensive picture of the topic at hand. For example, a negative effect on the investment rate would be interesting because that would imply investment dropped even stronger than overall output due to reunification. The investment rate is also the more interpretable and more widely used measure. It is more robust than simple level investment because it is comparable across countries without further transformations, and because it is typically measured in nominal terms \footnote{This also implies it is more robust against the two investment series I use since these differ mainly in the real numbers (due to the different employed techniques for gaining such real volumes).}
+
+I also conduct a quick robustness check where I move the treatment date to 1990, which is the date \textcite{abadie_comparative_2015} use. However, I prefer 1989 as a treatment date because this effectively rules out any anticipation concerns.
 
 % Need ~ 6 pages
 \section{Results}
 \label{sec:results}
-From the specifications that I put to use emerges a common picture. While reunification seems to have had a positive impact on aggregate investment as well as on some sectors, the effect estimate becomes negative for later years. These effects are, however, not significant in the placebo p-value sense, so their size is not outstanding. 
-Regarding the sectoral analysis, this holds for services, while the findings on agriculture are more mixed. This is broadly in line with the fact that the services sector is the most important sector in the Germany economy, meaning it has the most substantive effect on aggregate investment. Agriculture, in contrast, is by far the least important sector.
-However, the different specifications agree on a strong negative effect on investment in the producing sector to a remarkable degree. And while the small number of donor countries doesn't allow for inference at conventional levels, the estimated effect stands out among these donors. It is therefore plausible that reunification did have a strong negative impact on investment in western Germany's producing sector, although these results should be interpreted with care.
+A common picture emerges from the different specifications employed in this thesis.
+The effect estimates on aggregate investment and the services sector are insignificant by wide margins, and the estimates for agriculture are rather unstable. However, the different specifications agree on a pronounced negative impact on investment in the producing industry. While the small number of donor countries doesn't allow for inference at conventional levels, the estimated effect stands out among these donors. It is therefore plausible that reunification did have a strong negative impact on investment in western Germany's producing sector, although these results should be interpreted with care.
+
 
 \subsection{Aggregate Investment}
-\begin{figure}[tbp]
+
+The cross-validation-like procedure described in section \ref{sec:empirical_strategy} produced a tie between the full outcome path model and the model with three five-year outcome averages plus covariates. According to the described procedure, the full outcome path is selected accordingly. See table \ref{tab:selection} for details. Results for the tied specification that was not selected can be found in the appendix. % REF
+
+\begin{figure}[htbp]
 \includegraphics[width=\textwidth]{\mainout/figures/fig_path_a1.pdf}
 \caption{New fixed assets observed in West Germany, simple average of donor values, and synthetic West Germany. Path uses a log index that is normalized to the 1976-1978 series averages. The grey area shows an interval of one standard deviation of the pre-treatment gap.}
 \label{fig:path_a1}
@@ -345,23 +341,13 @@ However, the different specifications agree on a strong negative effect on inves
 %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
 \end{figure}
 
-As can be seen in Figure \ref{fig:path_a1}, the SC tracks observed western Germany quite closely in the pre-treatment period until 1989, and better than a simple average of the donors. This showcases the usefulness of the SCM, and the good pre-treatment fit gives some basic trust in the ability of the SC to be a valid counterfactual. 
+Figure \ref{fig:path_a1} shows the SC tracks the observed series closely in the pre-treatment period, and noticeably better than a simple average of the donors. This supports the usefulness of the SCM, and the good pre-treatment fit gives some basic trust in the ability of the SC to be a valid counterfactual. 
 
-The figure essentially implies two things: Reunification first led to a small increase in aggregate investment in the years immediately after reunification, but stagnation for multiple years after the initial boom means lower investment in later years \footnote{Interestingly, a simple donor average would have implied a more negative effect. This means countries that the algorithm assesses as comparable to West Germany saw lower investment growth after reunification when compared to the simple average.}. Second, the estimated effects are quite small.
+The figure essentially implies two things: Reunification first led to a small increase in aggregate investment in the years immediately after reunification, but stagnation for multiple years after the initial boom means lower investment in later years \footnote{Interestingly, a simple donor average would have implied a more negative effect. This means countries that the algorithm assesses as comparable to West Germany saw lower investment growth after reunification when compared to the simple average.}. Second, the estimated effects are quite small. Not surprisingly, therefore, the effect is not significant when using placebo-inference (\ref{fig:ratios_a1}).
 
-Not surprisingly in light of this second point, the effect is not significant when using placebo-inference. Please see the appendix for results, and also for conformal inference.  \ref{fig:ratios_a1}
-
-\ref{fig:loo_a1} shows how the SC would have evolved when each of the donors with positive weight were left out in turn. It shows that, overall, not much would have changed.
-
+%\ref{fig:loo_a1} shows how the SC would have evolved when each of the donors with positive weight were left out in turn. It shows that, overall, not much would have changed.
 
 As described in section \ref{sec:empirical_strategy}, the specification is chosen based on holdout performance, and a tie is solved in favor of the simpler and more robust full outcome path model.
-\begin{table}[htbp]
-\caption{Selection of the Specification on the Pre-Treatment Period}
-\label{tab:selection}
-\input{\mainout/tables/tab_selection.tex}
-\smallskip
-%\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
-\end{table}
 
 While it is unsurprising that introducing more outcome blocks leads to a better training RMSPE since this gives the model more degrees of freedom, it is interesting to see that they also increase holdout perforance. This implies information on older outcomes still provide valuable information on future outcomes. Interestingly, holdout performance is better in the sectoral analysis, even though it has fewer training periods. 
 
@@ -385,7 +371,6 @@ The model tracks the three sector investment paths and total investment closely 
 \subsubsection{Multiple Outcome Model}
 % WHEN EXPLAINING THE CHOSEN DONORS WITH NONZERO WEIGHT, MENTION THAT GREECE RECEIVED SUBSTANTIAL WEIGHT IN ARM 1 BUT IS NOT AVAILABLE HERE
 While the the averaged multiple outcome model has some theoretical advantages \parencite{sun_using_2025}, I also report concatenated and comined SCs here because the concatenated model outperforms the averaged version regarding holdout. 
-
 
 
 ... The SC shows a small positive and then a relatively large negative effect of reunification on investment in western Germnany. It is importat to note, however, that the effect on aggregate investment is not significant in the sense that around half of the donor countries show a similar or larger effect.
@@ -598,13 +583,13 @@ The two vintages thus have complementary strengths. Revision 2005 has a verifiab
 %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
 \end{figure}
 
-\begin{figure}[htbp]
-\includegraphics[width=\textwidth]{\robout/figures/fig_seam_shifts.pdf}
-\caption{Level Shifts of the Earlier Vintage against Revision 2005 at the 1990/91 Seam and in Other Years}
-\label{fig:seam_shifts}
-\smallskip
-%\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
-\end{figure}
+% \begin{figure}[htbp]
+% \includegraphics[width=\textwidth]{\robout/figures/fig_seam_shifts.pdf}
+% \caption{Level Shifts of the Earlier Vintage against Revision 2005 at the 1990/91 Seam and in Other Years}
+% \label{fig:seam_shifts}
+% \smallskip
+% %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
+% \end{figure}
 
 % CHECK THE NUMBERS GIVEN IN THIS SECTION BEFORE HAND-IN; MIGHT CHANGE WITH NEW RUNS
 \clearpage
@@ -640,13 +625,28 @@ The \texttt{genoud} refit failed for numerical reasons and could not serve as a 
 
 
 \clearpage
+\section{Averaged and Combined Multiple-Outcome Weights}
+\label{app:mo_objectives}
+
+\textcite{sun_using_2025} propose two alternatives to the concatenated weights of equation~\eqref{eq:mo_concat}, which I report as robustness checks. With the notation of Section~\ref{sec:strategy_sectors}, the averaged weights $\hat{W}^{\mathrm{avg}}$ balance the yearly average of the standardized sectors and minimize
+\begin{equation}
+q^{\mathrm{avg}}(W) = \sqrt{\frac{1}{T_0} \sum_{t=1}^{T_0} \Bigl( \frac{1}{K} \sum_{k=1}^{K} \Bigl( \tilde{Y}_{1tk} - \sum_{j=2}^{J+1} w_j \tilde{Y}_{jtk} \Bigr) \Bigr)^2 }
+\label{eq:mo_avg}
+\end{equation}
+under the same constraints. Both objectives tighten the upper bound on the bias from overfitting to noise relative to separate fits. The averaged objective also tightens the bound on the bias from imperfect pre-treatment fit, because the average of $K$ series is less noisy than each series \parencite{sun_using_2025}. This advantage disappears if the common movements of the sectors cancel out in the average. \textcite{sun_using_2025} argue that such cases can usually be ruled out by economic reasoning or by inspecting how the outcomes move together. For investment in the three sectors, which responds to the same interest rates and business cycle, a cancellation seems unlikely.
+
+The combined weights minimize $q^{\mathrm{avg}}(W) + (1-\nu)\, q^{\mathrm{cat}}(W)$ over $\nu$, so that $\nu = 0$ gives the concatenated and $\nu = 1$ the averaged weights. Following \textcite{sun_using_2025}, I set $\nu = \sqrt{q^{\mathrm{avg}}(\hat{W}^{\mathrm{cat}}) / q^{\mathrm{cat}}(\hat{W}^{\mathrm{cat}})}$, a heuristic that always lies between zero and one.% I compute all three sets of weights with the authors' R package \texttt{augsynth}.
+
+
+\clearpage
+
 
 \section{Common Factor Structure of the Sectoral Outcomes}
 \label{app:mo_diagnostics}
 
-Multiple-outcome weights improve on separate fits only if the outcome series share a common factor structure \parencite{sun_using_2025}. I apply the two empirical checks that \textcite{sun_using_2025} recommend to the concatenated multiple-outcome SCM, once with the three investment branches and once with real GDP as a fourth series. Both checks use the pre-treatment years 1976--1988 and the nine units of the sectoral analysis (West Germany and the eight donors).
+Multiple outcome SCM weights improve on separate fits only if the outcome series share a common factor structure \parencite{sun_using_2025}. I apply the two checks that \textcite{sun_using_2025} recommend, to the three investment branches alone and with real GDP as a fourth series. Both checks use the pre-treatment years 1976-1988 and the nine units of the sectoral analysis (West Germany and the eight donors). Together, they do not give clear evidence of a common factor structure among the branches.
 
-The first check asks whether a few components explain most of the variation across all series. I de-mean each series by unit over the pre-treatment period, divide it by the standard deviation of the donors' de-meaned values, and place the series side by side in one matrix with one row per unit. If a few common factors drive the series, a few singular components of this matrix should account for most of its variation \parencite{sun_using_2025}. Figure~\ref{fig:mo_singular_values} shows that this holds. For the three branches, the first component accounts for 48\% of the variation and the first three for 81\%. With real GDP, these shares rise to 56\% and 84\%. The check has little power here, however. The matrix has only nine rows and therefore at most nine components, and with so few units the spectrum cannot show whether the remaining 16 to 19\% of the variation is noise or stems from factors that only one series loads on. As \textcite[9]{sun_using_2025} note, the power of such checks \enquote{is necessarily limited}.
+The first check asks whether a few components explain most of the variation in the pre-treatment matrix that places all series side by side, with one row per unit. Figure~\ref{fig:mo_singular_values} shows that the first component explains 48\% of the variation of the three branches and the first three explain 81\% (56\% and 84\% with real GDP). This is consistent with a low-rank structure, but, with nine units, the check has little power.
 
 \begin{figure}[htbp]
 \includegraphics[width=\textwidth]{\mainout/figures/fig_mo_singular_values.pdf}
@@ -656,12 +656,37 @@ The first check asks whether a few components explain most of the variation acro
 \parbox{\textwidth}{\footnotesize\textit{Notes:} Share of each singular component in the variation of the pre-treatment matrix (squared singular value over the sum of all squared singular values) and cumulative share. Rows are West Germany and the eight donors. Columns are the years 1976--1988 of each series, de-meaned by unit and divided by the standard deviation of the donors' de-meaned values. The branches are agriculture, producing industry, and services. \textit{Sources:} See Appendix~\ref{app:data_vintages}.}
 \end{figure}
 
-The second check tests more directly whether the series share their factor loadings. If they do, weights that reproduce the other series should also reproduce an omitted one. For each series in turn, I fit the concatenated weights on the remaining series only and compute the pre-treatment MSPE of the omitted series under these weights. Following \textcite{sun_using_2025}, I divide it by the MSPE under uniform weights, which give every donor the same weight. A ratio below one means that the other series carry information about the omitted one.
+The second check fits the multiple outcome SCM on each series but one in turn. The omitted series' pre-treatment MSPE is then divided by its MSPE under uniform donor weights. Values below 100\% suggest that the other series carry information about the omitted one. Table~\ref{tab:mo_leave_one_out} shows that this is rarely the case. Concatenated weights fitted on two branches reproduce services about as well as uniform weights (100\%), producing industry worse (130\%), and agriculture much worse (335\%). Averaged and combined weights fit producing industry even worse (355 to 465\%). With real GDP added, services falls slightly below 100\% (88\%), and real GDP itself is reproduced at 65\% under concatenated weights. Weights fitted on a single branch never reproduce another branch better than uniform weights. In the application of \textcite{sun_using_2025}, the outcomes they judge reasonable reach roughly 15 to 50\%.
 
-This check gives little support for a common factor structure among the branches. Weights fitted on the other two branches reproduce services about as well as uniform weights (ratio of 1.00), producing industry worse (1.30), and agriculture much worse (3.35). Adding real GDP changes little for the branches, with ratios of 0.88 for services, 1.49 for producing industry, and 3.13 for agriculture. Only real GDP itself is reproduced clearly better than by uniform weights (0.65).\footnote{With the combined weights of \textcite{sun_using_2025}, which put equal weight on the concatenated and the averaged objective, the ratios are 3.48 for agriculture, 1.98 for producing industry, and 1.14 for services, and 2.83, 2.35, 0.97, and 0.74 when real GDP is added.}
+\begin{table}[htbp]
+\caption{Leave-One-Outcome-Out Fit of the Multiple-Outcome Designs}
+\label{tab:mo_leave_one_out}
+\input{\mainout/tables/tab_mo_leave_one_out.tex}
+\smallskip
+\parbox{\textwidth}{\footnotesize\textit{Notes:} Pre-treatment MSPE (1976--1988) of the series in each column, in percent of its MSPE under uniform weights on the eight donors. Values below 100 mean that the weights reproduce the series better than the donor average. In the first two panels, the weights come from the design's objective fitted on the other series of the design. In the last panel, they come from a de-meaned SCM fitted on the row's series alone, so the diagonal shows each series' own fit. Combined weights use the heuristic $\nu$ of \textcite{sun_using_2025}, computed on the series they are fitted on. The layout follows Online Appendix Figure E.1 of \textcite{sun_using_2025}. \textit{Sources:} See Appendix~\ref{app:data_vintages}.}
+\end{table}
 
-The two checks point in different directions. The singular values suggest that a few factors drive most of the variation, while the held-out fit suggests that matching West Germany in one branch does not match it in another. One reason may be that the first component mainly captures the movement common to all countries. Any set of weights that sums to one already reproduces such a movement, so it does not help to choose among the donors. The theoretical case for multiple-outcome weights in the sectoral analysis is therefore weak. The concatenated multiple-outcome SCM still predicts the holdout years better than the separate fits, with a holdout RMSPE of 7.63 against 8.71 log points for total investment (Table~\ref{tab:arm2_fit}). Part of this gain may come from less overfitting to noise in the short pre-treatment period, which pooling the series reduces \parencite{sun_using_2025}. Its use in this thesis therefore rests on its holdout performance rather than on a verified common factor structure.
+%The case for multiple-outcome weights in the sectoral analysis therefore rests on their holdout performance and economic intuition rather than on a verified common factor structure, and the multiple outcome SCM should be interpreted carefully alongside single-outcome SCM results. The concatenated multiple-outcome SCM predicts the holdout years better than the separate fits, with an RMSPE of 7.63 against 8.71 log points for total investment (Table~\ref{tab:arm2_fit}). Part of this gain may come from less overfitting to noise in the short pre-treatment period \parencite{sun_using_2025}.
 
+
+\clearpage
+
+\section{Conformal Inference}
+\label{app:conformal}
+
+Table~\ref{tab:conformal} reports the conformal test of \textcite{chernozhukov_exact_2021}, computed with the authors' \texttt{scinference} package. The joint test refits the synthetic control on all years under the null hypothesis of no effect and compares the sum of absolute post-treatment residuals with that of every block of 18 consecutive years, wrapping around the end of the sample. Each year-by-year test does the same with the pre-treatment years and a single post-treatment year.
+
+\begin{table}[htbp]
+\caption{Conformal Inference Compared with the Permutation Test}
+\label{tab:conformal}
+\input{\mainout/tables/tab_conformal.tex}
+\smallskip
+\parbox{\textwidth}{\footnotesize\textit{Notes:} Full outcome path SCM, post-treatment period 1989--2006. Arm 1 is the aggregate and arm 2 the sectoral analysis. Mean gap in log points. Permutation p-value from the placebo test in equation~\eqref{eq:permutation_pvalue}, smallest attainable value 1/17 (arm 1) and 1/9 (arm 2). CWZ joint p-value for the null hypothesis of no effect in any post-treatment year, smallest attainable value 1/37 (arm 1) and 1/31 (arm 2). CWZ years rejected counts the post-treatment years in which the year-by-year test rejects a zero effect at the 10\% level (smallest attainable p-value 1/20 for arm 1 and 1/14 for arm 2). With exchangeable residuals, about 1.8 (arm 1) and 1.3 (arm 2) of the 18 years would be rejected by chance.}
+\end{table}
+
+For aggregate investment, neither the joint conformal test nor the placebo test rejects the null hypothesis of no effect. The year-by-year tests reject in 1991 and 1992 and from 2002 to 2006, in line with the early rise and later decline in Figure~\ref{fig:path_a1}. The only joint rejection at the 10\% level concerns total investment in the sectoral analysis ($p = 0.065$, against a placebo p-value of 0.778), with year-by-year rejections in 2004--2006.
+
+For producing industry, the year-by-year tests reject in every year from 1993 to 2006, but the joint test gives $p = 0.645$. Because 18 of the 31 years lie after the treatment, the refit under the null hypothesis adapts to the persistent gap and shifts much of it into the pre-treatment years, so the post-treatment residuals do not stand out. The same holds for agriculture. This is why I treat the conformal test only as a supplement.
 
 \newpage 
 
@@ -966,6 +991,14 @@ The two checks point in different directions. The singular values suggest that a
 % ORIGINALLY INTENDED FOR MAIN TEXT
 
 % ---------- Main text: tables ----------
+\begin{table}[htbp]
+\caption{Selection of the Specification on the Pre-Treatment Period}
+\label{tab:selection}
+\input{\mainout/tables/tab_selection.tex}
+\smallskip
+%\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
+\end{table}
+
 % \begin{table}[htbp]
 % \caption{Selection of the Specification on the Pre-Treatment Period}
 % \label{tab:selection}
@@ -1091,6 +1124,7 @@ The two checks point in different directions. The singular values suggest that a
 %\clearpage
 
 % ---------- Appendix: multiple-outcome designs ----------
+
 \begin{table}[htbp]
 \caption{Estimated Effects by Sector under All Multiple-Outcome Designs}
 \label{tab:arm2_estimators_all}
@@ -1150,18 +1184,18 @@ The two checks point in different directions. The singular values suggest that a
 %\clearpage
 
 % ---------- Appendix: inference and complete robustness record ----------
-\begin{table}[htbp]
-\caption{Conformal Inference Compared with the Permutation Test}
-\label{tab:conformal}
-\input{\mainout/tables/tab_conformal.tex}
-\smallskip
-%\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
-\end{table}
+% \begin{table}[htbp]
+% \caption{Conformal Inference Compared with the Permutation Test}
+% \label{tab:conformal}
+% \input{\mainout/tables/tab_conformal.tex}
+% \smallskip
+% %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
+% \end{table}
 
 %\clearpage
 
 % Complete longtable with its own caption, label (tab:robustness-all) and note from 40_outputs.R
-\input{\mainout/tables/tab_robustness_all.tex}
+%\input{\mainout/tables/tab_robustness_all.tex}
 
 
 %\clearpage

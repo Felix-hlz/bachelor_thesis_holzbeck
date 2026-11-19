@@ -90,9 +90,9 @@ unit_name <- function(u) unname(country_name[u])
 
 variant_label <- c(
   full_path = "Full outcome path",
-  blocks1 = "1 outcome block + covariates",
-  blocks2 = "2 outcome blocks + covariates",
-  blocks3 = "3 outcome blocks + covariates",
+  blocks1 = "1 outcome average + covariates",
+  blocks2 = "2 outcome averages + covariates",
+  blocks3 = "3 outcome averages + covariates",
   donors_stan76 = "STAN-8 donors from 1976",
   timing_1990 = "First treated year 1990",
   backdate = sprintf("Backdated to %d", backdate_year),
@@ -526,12 +526,12 @@ fig_concept_drift <- function(h1, h2, rate1, rate2) {
   years <- intersect(h2$spec$plot_years, h1$spec$plot_years)
   panels <- c(index = paste0("Log index (log points relative to 1976", en, "1978)"),
               rate = "Rate (% of nominal GDP)")
-  both <- function(a1, a2) rbind(overview_rows(a1, "gfcf_total", "treated", "GFCF (arm 1)"),
-                                 overview_rows(a2, "new_assets_total", "treated", "New fixed assets (arm 2)"))
+  both <- function(a1, a2) rbind(overview_rows(a1, "gfcf_total", "treated", "GFCF (variant 1)"),
+                                 overview_rows(a2, "new_assets_total", "treated", "New fixed assets (variant 2)"))
   d <- rbind(cbind(panel = panels[["index"]], both(h1, h2)), cbind(panel = panels[["rate"]], both(rate1, rate2)))
   d <- d[d$year %in% years, ]
   d$panel <- factor(d$panel, levels = panels)
-  styles <- list("GFCF (arm 1)" = style(ink), "New fixed assets (arm 2)" = style(grey_mid))
+  styles <- list("GFCF (variant 1)" = style(ink), "New fixed assets (variant 2)" = style(grey_mid))
   ggplot2::ggplot(d, ggplot2::aes(year, value, colour = line, linetype = line, linewidth = line)) +
     treatment_line(first_treated_year) +
     ggplot2::geom_line() +
@@ -762,8 +762,8 @@ fig_overview_a1 <- function(runs) {
     "West10 GFCF, earlier vintage" = style(ink, "22"),
     "Full outcome path, Revision 2005" = style(overview_reds[1]),
     "Full outcome path, earlier vintage" = style(overview_reds[2], "22"),
-    "3 outcome blocks, Revision 2005" = style(overview_reds[3]),
-    "3 outcome blocks, earlier vintage" = style(overview_reds[4], "22"))
+    "3 outcome averages, Revision 2005" = style(overview_reds[3]),
+    "3 outcome averages, earlier vintage" = style(overview_reds[4], "22"))
   d <- rbind(overview_rows(runs$rev$fp, o, "treated", names(lines)[1]),
              overview_rows(runs$old$fp, o, "treated", names(lines)[2]),
              overview_rows(runs$rev$fp, o, "synthetic", names(lines)[3]),
@@ -941,7 +941,7 @@ tab_weights_blocks3 <- function(h1, b3) {
   value <- cbind(get_w(h1), get_w(b3))
   rmspe_row <- c(h1$fit$rmspe_pre, b3$fit$rmspe_pre)
   cells <- rbind(matrix(fmt_weight(value), ncol = 2), num(rmspe_row, 2))
-  tex <- tblr_body(c("Full outcome\npath", "3 outcome blocks\n+ covariates"),
+  tex <- tblr_body(c("Full outcome\npath", "3 outcome averages\n+ covariates"),
                    c(unit_name(donors), "Pre-treatment RMSPE"), cells, "l *{2}{X[r]}",
                    extra_inner = sprintf("  hline{%d} = {\\lightrulewidth},", nrow(cells) + 1L))
   write_table("tab_weights_a1_blocks3", tex,
@@ -971,8 +971,8 @@ tab_weights_backdate_a1 <- function(bd) {
   })
   year <- backdate_year
   cells <- rbind(matrix(fmt_weight(value), ncol = 4), num(rmspe_row, 2))
-  header <- c("Full path:\nfull fit", sprintf("Full path:\nfit to %d", year - 1L), "3 blocks:\nfull fit",
-              sprintf("3 blocks:\nfit to %d", year - 1L))
+  header <- c("Full path:\nfull fit", sprintf("Full path:\nfit to %d", year - 1L), "3 averages:\nfull fit",
+              sprintf("3 averages:\nfit to %d", year - 1L))
   tex <- tblr_body(header, c(unit_name(donors), "Pre-treatment RMSPE"), cells, "l *{4}{X[r]}",
                    extra_inner = sprintf("  hline{%d} = {\\lightrulewidth},", nrow(cells) + 1L))
   csv <- data.frame(unit = c(donors, "rmspe_pre"), rbind(value, rmspe_row))
@@ -1031,7 +1031,7 @@ tab_weights <- function(h1, h2) {
   rmspe_row <- c(h1$fit$rmspe_pre, h2$fit$rmspe_pre[match(h2$spec$outcomes, h2$fit$outcome)])
   cells <- rbind(apply(value, 2, fmt_weight), num(rmspe_row, 2))
   stub <- c(unit_name(donors), "Pre-treatment RMSPE")
-  tex <- tblr_body(c(a1_text("Arm 1\nGFCF", "Arm 1\nnew assets"), "Arm 2\ntotal", "\nAgriculture", "Producing\nindustry",
+  tex <- tblr_body(c(a1_text("Variant 1\nGFCF", "Variant 1\nnew assets"), "Variant 2\ntotal", "\nAgriculture", "Producing\nindustry",
                      "\nServices"),
                    stub, cells, "l *{5}{X[r]}",
                    extra_inner = sprintf("  hline{%d} = {\\lightrulewidth},", nrow(cells) + 1L))
@@ -1072,7 +1072,7 @@ year_label <- function(years) gsub("-", "–", format_year_set(years))
 #' outcome, the log investment index, whose path the weights match:
 #'   - single series, full path: means over pre-period blocks and the
 #'     pre-period RMSPE against West10, for the synthetic control and the
-#'     population-weighted donor average, from the yearly outcome rows of
+#'     simple donor average, from the yearly outcome rows of
 #'     balance.csv;
 #'   - single series, block design (`blocks3`): its own outcome predictors
 #'     (block means) and the same RMSPE; the donor average's yearly path comes
@@ -1091,7 +1091,7 @@ tab_balance <- function(h, id, ref = NULL) {
   }
   first <- outs[1]
   treated <- get(first, "treated")
-  donor_mean <- get(first, "donor_mean_pop_weighted")
+  donor_mean <- get(first, "donor_mean")
   synth <- matrix(sapply(outs, function(o) get(o, "synthetic")), nrow = nrow(rows))
   k <- length(outs)
   value <- cbind(treated, synth, donor_mean)
@@ -1106,7 +1106,7 @@ tab_balance <- function(h, id, ref = NULL) {
     yp <- yearly_preds(spec$fit_years)
     tr <- get(o, "treated", yp, src)
     c(synthetic = h$fit$rmspe_pre[h$fit$outcome == o],
-      donor = rmspe(get(o, "donor_mean_pop_weighted", yp, src) - tr))
+      donor = rmspe(get(o, "donor_mean", yp, src) - tr))
   }
   outcome_name <- if (h$arm == "gfcf_total") a1_text("Log GFCF index", "Log index") else "Log index"
   add <- list()
@@ -1119,7 +1119,7 @@ tab_balance <- function(h, id, ref = NULL) {
         add[[length(add) + 1L]] <- list(
           label = sprintf("%s, mean %s", outcome_name, year_label(bk)), predictor = paste(yp, collapse = "+"),
           value = c(mean(get(o, "treated", yp)), mean(get(o, "synthetic", yp)),
-                    mean(get(o, "donor_mean_pop_weighted", yp))), digits = 1)
+                    mean(get(o, "donor_mean", yp))), digits = 1)
       }
     } else {
       src <- ref$balance
@@ -1130,7 +1130,7 @@ tab_balance <- function(h, id, ref = NULL) {
         yrs <- as.integer(strsplit(sub("^special\\.investment_index\\.", "", p), ".", fixed = TRUE)[[1]])
         add[[length(add) + 1L]] <- list(
           label = sprintf("%s, mean %s", outcome_name, year_label(yrs[1]:yrs[2])), predictor = p,
-          value = c(get(o, "treated", p), get(o, "synthetic", p), get(o, "donor_mean_pop_weighted", p)),
+          value = c(get(o, "treated", p), get(o, "synthetic", p), get(o, "donor_mean", p)),
           digits = 1)
       }
     }
@@ -1167,10 +1167,10 @@ tab_balance <- function(h, id, ref = NULL) {
   } else if (identical(spec$outcome_predictor, "path")) {
     c("West10", "Synthetic West10", "Donor average")
   } else {
-    c("\nWest10", "Synthetic\n(3 blocks)", "Donor\naverage")
+    c("\nWest10", "Synthetic\n(3 averages)", "Donor\naverage")
   }
   csv <- data.frame(predictor = preds, label = stub, treated = value[, 1],
-                    value[, 2:(1 + k), drop = FALSE], donor_mean_pop_weighted = value[, k + 2L],
+                    value[, 2:(1 + k), drop = FALSE], donor_mean = value[, k + 2L],
                     check.names = FALSE)
   names(csv)[4:(3 + k)] <- paste0("synthetic_", outs)
   if (!identical(spec$v_selection, "direct")) {
@@ -1188,7 +1188,7 @@ tab_balance <- function(h, id, ref = NULL) {
 tab_selection <- function(s) {
   s <- s[order(match(s$arm, names(arms)), match(s$candidate, c("full_path", "blocks1", "blocks2",
                                                                "blocks3"))), ]
-  group <- vapply(s$arm, function(a) sprintf("Arm %d (%s)", arms[[a]]$number,
+  group <- vapply(s$arm, function(a) sprintf("Variant %d (%s)", arms[[a]]$number,
                                               if (a == "gfcf_total") a1_text("GFCF", "new fixed assets, SNA93 donors")
                                               else a1_text("total new fixed assets", "new fixed assets, STAN donors")), "")
   weights <- ifelse(s$v_selection == "direct", "direct", "V search")
@@ -1370,8 +1370,8 @@ tab_robustness_a2 <- function(robust, h2) {
 tab_robustness_all <- function(robust) {
   rb <- robust
   rb$arm_label <- ifelse(rb$arm == "gfcf_total",
-                         a1_text("Arm 1: GFCF, 16 OECD donors", "Arm 1: new fixed assets, 16 OECD donors (GFCF)"),
-                         "Arm 2: new fixed assets by branch, 8 STAN donors")
+                         a1_text("Variant 1: GFCF, 16 OECD donors", "Variant 1: new fixed assets, 16 OECD donors (GFCF)"),
+                         "Variant 2: new fixed assets by branch, 8 STAN donors")
   rb <- rb[order(match(rb$arm, names(arms))), ]
   rate <- rb$variant == "rate"
   cells <- cbind(tex_escape(series_short[rb$outcome]),
@@ -1454,8 +1454,8 @@ tab_conformal <- function(h1, h2) {
   # The smallest attainable p-values belong in the table note.
   cells <- cbind(num(value$mean_gap, 1), num(value$p_perm, 3), num(value$p_cwz, 3),
                  sprintf("%d of %d", value$cwz_rejected, value$post_years))
-  stub <- ifelse(value$arm == "gfcf_total", a1_text("Arm 1: GFCF", "Arm 1: new fixed assets"),
-                 paste("Arm 2:", series_label[value$outcome]))
+  stub <- ifelse(value$arm == "gfcf_total", a1_text("Var. 1: GFCF", "Var. 1: new fixed assets"),
+                 paste("Var. 2:", series_label[value$outcome]))
   tex <- tblr_body(c("Mean\ngap", "Permutation\np-value", "CWZ joint\np-value",
                      "CWZ years\nrejected"),
                    stub, cells, "X[l] *{4}{r}")
@@ -1576,16 +1576,16 @@ if (sys.nframe() == 0L) {
   tab_blocks3(b3, sel)
   # The shorter reporting window (the Revision-2005 run only).
   if (has_sub_window) {
-    a1_group <- a1_text("Arm 1: GFCF", "Arm 1: new fixed assets")
+    a1_group <- a1_text("Variant 1: GFCF", "Variant 1: new fixed assets")
     a2_rows <- function(group, h) {
       lapply(h2$spec$outcomes, function(o) list(group = group, label = unname(series_label[o]), full = h, outcome = o))
     }
     tab_windows(c(
       list(list(group = a1_group, label = "Full outcome path", full = h1, outcome = "gfcf_total"),
-           list(group = a1_group, label = "3 outcome blocks + covariates", full = b3, outcome = "gfcf_total"),
+           list(group = a1_group, label = "3 outcome averages + covariates", full = b3, outcome = "gfcf_total"),
            list(group = a1_group, label = rate1$label, full = rate1, outcome = "gfcf_total")),
-      a2_rows("Arm 2: full outcome path (separate fits)", h2),
-      a2_rows("Arm 2: multiple outcomes, concatenated", mo$mo_concat)))
+      a2_rows("Variant 2: full outcome path (separate fits)", h2),
+      a2_rows("Variant 2: multiple outcomes, concatenated", mo$mo_concat)))
   }
   save_figure(fig_rate(rate1), "fig_rate_a1", 6.5)
   # StaLa-only items (14_ outputs), not drawn in the Revision-2005 run.
@@ -1645,10 +1645,10 @@ if (sys.nframe() == 0L) {
                                             mo_design_label(mo_all)))
   tab_backdate_summary(bd, "tab_backdate", rbind(
     data.frame(arm = "gfcf_total", design = c("full_path", "blocks3"), outcome = "gfcf_total",
-               group = a1_text("Arm 1: GFCF", "Arm 1: new fixed assets"),
-               label = c("Full outcome path", "3 outcome blocks + covariates")),
+               group = a1_text("Variant 1: GFCF", "Variant 1: new fixed assets"),
+               label = c("Full outcome path", "3 outcome averages + covariates")),
     data.frame(arm = "new_assets_branch", design = "full_path", outcome = h2$spec$outcomes,
-               group = "Arm 2: full outcome path (separate fits)", label = unname(series_label[h2$spec$outcomes]))))
+               group = "Variant 2: full outcome path (separate fits)", label = unname(series_label[h2$spec$outcomes]))))
   tab_backdate_summary(bd, "tab_backdate_mo", do.call(rbind, lapply(mo_all, function(v) {
     data.frame(arm = "new_assets_branch", design = v, outcome = h2$spec$outcomes,
                group = mo_design_label(v), label = unname(series_label[h2$spec$outcomes]))

@@ -4,9 +4,9 @@
 # end; every variant of the arm (donor exclusions, leave-one-out, other
 # dates) selects from the same panel.
 #
-# Columns: outcome, unit, unit_id, year, level_unit, the ADH predictors and
-# `pop` (as published; the treated unit's values from 1990 on are affected by
-# the treatment and mix territories, so no window uses them), the
+# Columns: outcome, unit, unit_id, year, level_unit, the ADH predictors (as
+# published; the treated unit's values from 1990 on are affected by the
+# treatment and mix territories, so no window uses them), the
 # investment covariate `gfcf_share` (100 * nominal GFCF / nominal GDP,
 # 1970-2002; replaces ADH's invest60/70/80), `long_term_rate`,
 # `real_long_rate` (= long_term_rate - ADH infrate) and `real_gdp_growth`
