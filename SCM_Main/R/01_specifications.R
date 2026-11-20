@@ -262,7 +262,7 @@ selection_outcome <- c(gfcf_total = "gfcf_total", new_assets_branch = "new_asset
 selection_tie_tolerance <- 0.01
 
 derived_fields <- c(
-  "donors", "last_pre_year", "fit_years", "normalization_years", "post_years",
+  "donors", "fit_years", "normalization_years", "post_years",
   "plot_years", "panel_years", "outcome_definition", "stages", "in_time", "panel_id",
   "output_dir", "v_search"
 )
@@ -324,7 +324,6 @@ complete_specification <- function(spec) {
   fit_years <- seq.int(spec$start_year, last_pre)
 
   spec$donors <- setdiff(spec$donor_pool, spec$excluded_donors)
-  spec$last_pre_year <- last_pre
   spec$fit_years <- fit_years
   spec$normalization_years <- if (spec$outcome_measure == "volume_index") {
     as.integer(spec$normalization_base)
@@ -343,7 +342,6 @@ complete_specification <- function(spec) {
   in_time_fit <- seq.int(spec$start_year, b$in_time_year - 1L)
   spec$in_time <- list(
     treatment_year = b$in_time_year,
-    last_pre_year = b$in_time_year - 1L,
     fit_years = in_time_fit,
     post_years = seq.int(b$in_time_year, last_pre),
     plot_years = seq.int(spec$start_year, last_pre)

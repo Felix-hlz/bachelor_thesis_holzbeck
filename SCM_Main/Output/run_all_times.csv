@@ -1,12 +1,12 @@
 "vintage","step","arguments","start","end","minutes","exit_status"
-"stala","R/16_trade_exposure.R","","2026-11-16 22:41:24","2026-11-16 22:41:33",0.14,0
-"stala","R/13_build_panel.R","","2026-11-16 22:41:33","2026-11-16 22:41:40",0.13,0
-"stala","R/35_estimator_selection.R","","2026-11-16 22:41:40","2026-11-16 23:28:56",47.26,0
-"stala","run_headline.R","selected spill_trade rate complement mo_concat mo_avg mo_combined mo_concat_plus_gdp mo_avg_plus_gdp mo_combined_plus_gdp","2026-11-16 23:28:56","2026-11-17 00:43:40",74.74,0
-"stala","R/30_inference.R","selected spill_trade rate complement mo_concat mo_avg mo_combined mo_concat_plus_gdp mo_avg_plus_gdp mo_combined_plus_gdp","2026-11-17 00:43:40","2026-11-17 00:44:20",0.66,0
-"stala","R/14_seam_diagnosis.R","","2026-11-17 00:44:20","2026-11-17 00:44:27",0.11,0
-"stala","R/41_conformal_cwz.R","","2026-11-17 00:44:27","2026-11-17 00:45:44",1.3,0
-"stala","R/45_mo_diagnostics.R","","2026-11-17 00:45:44","2026-11-17 00:46:03",0.31,0
-"stala","run_robustness.R","","2026-11-17 00:46:03","2026-11-17 01:03:58",17.92,0
-"stala","R/48_backdate.R","","2026-11-17 01:03:58","2026-11-17 01:12:45",8.79,0
-"stala","R/40_outputs.R","","2026-11-17 01:12:45","2026-11-17 01:13:26",0.67,0
+"stala","R/16_trade_exposure.R","","2026-11-20 17:13:10","2026-11-20 17:13:17",0.12,0
+"stala","R/13_build_panel.R","","2026-11-20 17:13:17","2026-11-20 17:13:24",0.12,0
+"stala","R/35_estimator_selection.R","","2026-11-20 17:13:24","2026-11-20 17:52:27",39.05,0
+"stala","run_headline.R","selected spill_trade rate complement mo_concat mo_avg mo_combined mo_concat_plus_gdp mo_avg_plus_gdp mo_combined_plus_gdp","2026-11-20 17:52:27","2026-11-20 18:46:18",53.84,0
+"stala","R/30_inference.R","selected spill_trade rate complement mo_concat mo_avg mo_combined mo_concat_plus_gdp mo_avg_plus_gdp mo_combined_plus_gdp","2026-11-20 18:46:18","2026-11-20 18:46:44",0.44,0
+"stala","R/14_seam_diagnosis.R","","2026-11-20 18:46:44","2026-11-20 18:46:50",0.1,0
+"stala","R/41_conformal_cwz.R","","2026-11-20 18:46:50","2026-11-20 18:47:40",0.83,0
+"stala","R/45_mo_diagnostics.R","","2026-11-20 18:47:40","2026-11-20 18:47:50",0.17,0
+"stala","run_robustness.R","","2026-11-20 18:47:50","2026-11-20 18:58:13",10.38,0
+"stala","R/48_backdate.R","","2026-11-20 18:58:13","2026-11-20 19:03:03",4.83,0
+"stala","R/40_outputs.R","","2026-11-20 19:03:03","2026-11-20 19:03:27",0.41,0
