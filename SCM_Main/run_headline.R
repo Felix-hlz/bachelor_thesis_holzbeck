@@ -9,8 +9,8 @@
 # multiple-outcome runs are fitted once and their weights reused for the
 # other outcomes.
 #
-# Outputs (Output/[vintage_rev2005/]<arm>/<variant>/): fit.csv, weights.csv,
-# paths.csv, specification.rds and the run record; Synth designs also
+# Outputs (Output/[vintage_rev2005/]<arm>/<variant>/): fit.csv (with `nu` for
+# combined weights), weights.csv, paths.csv, specification.rds and the run record; Synth designs also
 # balance.csv, v.csv and, with a V search, v_multistart.csv. Seconds per
 # design with direct weights, about 10 minutes per fit with a V search.
 # Run from the repository root:
@@ -121,6 +121,8 @@ for (k in seq_len(nrow(targets))) {
       mean_post_gap = fit$extra$post_mean_gap, gap_unit = gap_unit(spec),
       mean_post_gap_pct_of_synthetic = fit$extra$post_mean_relative_gap_percent
     )
+    # Combined multiple-outcome weights: Sun et al.'s heuristic nu (21_ `sun_nu()`).
+    if (!is.null(fit$extra$nu)) fit_rows[[o]]$nu <- fit$extra$nu
     if (synth) {
       fit_rows[[o]]$v_search <- v_search_label(spec)
       balance_rows[[o]] <- cbind(outcome = o, fit$extra$balance)  # ADH Table 2

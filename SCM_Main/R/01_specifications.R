@@ -492,8 +492,8 @@ blocks_variant <- function(k, arms) {
 #' Arm-2 multiple-outcome designs (21_; Sun et al. 2025): concatenated (= Tian
 #' et al. 2026, eq. 2.6), averaged and combined weights (Sun et al. §4.5, nu by
 #' their heuristic), on the three branches alone and with total real GDP as a
-#' matched series, with full checks; then the same six without the
-#' trade-exposed donors (fit only)
+#' matched series, with full checks; then the concatenated and averaged ones
+#' without the trade-exposed donors (fit only)
 mo_designs <- function() {
   methods <- c(concat = "concat", avg = "avg", combined = "avg_concat")
   full <- list()
@@ -503,8 +503,9 @@ mo_designs <- function() {
         multiout_delta(methods[[m]], if (gdp) "real_gdp_index" else character())
     }
   }
+  spill <- full[!startsWith(names(full), "mo_combined")]
   c(lapply(full, function(d) variant_entry("new_assets_branch", "none", d, "full")),
-    stats::setNames(lapply(full, mo_spill_variant), paste0(names(full), "_spill")))
+    stats::setNames(lapply(spill, mo_spill_variant), paste0(names(spill), "_spill")))
 }
 
 variant_registry <- c(list(

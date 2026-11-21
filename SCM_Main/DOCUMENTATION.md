@@ -112,7 +112,7 @@ permutation test, in-time placebo and leave-one-out (`run_headline.R`,
 | `backdate` | 1, 2 | first treated year 1984; plotted through the post-period by `48_` | fit only |
 | `mo_concat`, `mo_avg`, `mo_combined` | 2 | one set of weights for the three branches (concatenated, averaged or combined objective; §4) | full |
 | `mo_*_plus_gdp` | 2 | the same with total real GDP as a matched, unreported series | full |
-| `mo_*_spill` (six) | 2 | the six multiple-outcome designs without trade-exposed donors | fit only |
+| `mo_*_spill` (four) | 2 | the concatenated and averaged designs (with and without real GDP) without trade-exposed donors | fit only |
 | `mo_concat_rate` | 2 | the branch rates fitted jointly | fit only |
 
 Leave-one-out drops every donor with a weight above 1%
@@ -183,9 +183,12 @@ processes.
 scm = TRUE, fixedeff = TRUE)`: plain, de-meaned SCM (Sun et al. 2025).
 Combined weights: nu·q_avg + (1−nu)·q_cat with nu = √(q_avg / q_cat) at the
 concatenated weights (Sun et al. 2025); `combined_weights()` translates nu to
-the package's squared objective. Diagnostics (`45_`, Sun et al. §4.5): the
+the package's squared objective, and the runs' `fit.csv` records nu. The
+combined weights appear only in `tab_arm2_fit` and `tab_arm2_estimators_all`;
+the other arm-2 figures and tables show the separate fits and the concatenated
+and averaged weights. Diagnostics (`45_`, Sun et al. §4.5): the
 singular-value shares of the stacked, standardized pre-treatment matrix, and
-the leave-one-outcome-out fit of each design, i.e. every matched series'
+the leave-one-outcome-out fit of the concatenated and averaged designs, i.e. every matched series'
 pre-treatment MSPE relative to uniform donor weights under the design's
 weights fitted on the other series and under separate weights fitted on one
 series (`tab_mo_leave_one_out`, laid out as their Online Appendix Fig. E.1).

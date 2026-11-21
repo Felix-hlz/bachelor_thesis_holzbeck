@@ -1,8 +1,8 @@
 # Diagnostics of the arm-2 multiple-outcome designs after Sun et al. (2025,
 # §4.5): for the concatenated designs (21_ `multiout_singular_values()`), the
 # shares of the squared singular values of the stacked, standardized
-# pre-treatment matrix; for the six designs with full checks (21_
-# `multiout_leave_one_out()`), the leave-one-outcome-out fit of their own
+# pre-treatment matrix; for the concatenated and averaged designs with full
+# checks (21_ `multiout_leave_one_out()`), the leave-one-outcome-out fit of their own
 # objective and the fit of separate weights (Online Appendix Fig. E.1), as
 # MSPE relative to uniform donor weights.
 #
@@ -22,7 +22,8 @@ if (sys.nframe() == 0L) {
     }))
   }
   concat <- Filter(function(s) identical(s$multiout$combine_method, "concat"), arm2)
-  designs <- Filter(function(s) identical(s$estimator, "multiout") && identical(s$checks, "full"), arm2)
+  designs <- Filter(function(s) identical(s$estimator, "multiout") && identical(s$checks, "full") &&
+                      s$multiout$combine_method %in% c("concat", "avg"), arm2)
   dir <- file.path(scm_root, output_rel("diagnostics", "mo"))
   write_csv_file(by_design(concat, multiout_singular_values), file.path(dir, "mo_singular_values.csv"))
   write_csv_file(by_design(designs, multiout_leave_one_out), file.path(dir, "mo_leave_one_out.csv"))

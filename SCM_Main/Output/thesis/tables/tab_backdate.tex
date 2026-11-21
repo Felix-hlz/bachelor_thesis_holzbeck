@@ -1,14 +1,33 @@
 \begin{booktabs}{
-  colspec = {X[l] *{6}{r}},
-  hline{5} = {\lightrulewidth},
+  colspec = {X[l] *{4}{r}},
+  hline{4,9,14,19,24} = {\lightrulewidth},
 }
- & {RMSPE\\to 1983} & {RMSPE\\full fit} & {Gap\\1984–88} & {Gap\\1989–2002} & {Full fit\\1989–2002} & {Distance\\to full} \\
-\SetCell[c=7]{l} \textit{Variant 1: GFCF} & & & & & & \\
-\quad Full outcome path & 1.80 & 3.03 & $-$11.0 & $-$18.2 & $-$4.9 & 14.0 \\
-\quad 3 outcome averages + covariates & 1.80 & 3.31 & $-$11.0 & $-$18.2 & $-$5.0 & 14.3 \\
-\SetCell[c=7]{l} \textit{Variant 2: full outcome path (separate fits)} & & & & & & \\
-\quad Total & 0.78 & 2.91 & $-$9.5 & $-$16.0 & $-$3.4 & 13.7 \\
-\quad Agriculture & 2.86 & 4.03 & $-$12.1 & $-$24.3 & $-$20.8 & 6.4 \\
-\quad Producing industry & 1.71 & 2.37 & $-$5.4 & $-$33.2 & $-$18.9 & 14.6 \\
-\quad Services & 0.77 & 2.81 & $-$13.3 & $-$15.1 & 2.2 & 18.3 \\
+ & {RMSPE\\to 1983} & {Gap\\1984–88} & {Gap 1989–2002,\\fit to 1983} & {Gap 1989–2002,\\full fit} \\
+\SetCell[c=5]{l} \textit{Variant 1: GFCF} & & & & \\
+\quad Full outcome path & 1.80 & $-$11.0 & $-$18.2 & $-$4.9 \\
+\SetCell[c=5]{l} \textit{Variant 2: full outcome path (separate fits)} & & & & \\
+\quad Total & 0.78 & $-$9.5 & $-$16.0 & $-$3.4 \\
+\quad Agriculture & 2.86 & $-$12.1 & $-$24.3 & $-$20.8 \\
+\quad Producing industry & 1.71 & $-$5.4 & $-$33.2 & $-$18.9 \\
+\quad Services & 0.77 & $-$13.3 & $-$15.1 & 2.2 \\
+\SetCell[c=5]{l} \textit{Variant 2: concatenated multiple outcomes} & & & & \\
+\quad Total & 1.47 & $-$8.2 & $-$16.2 & $-$11.7 \\
+\quad Agriculture & 4.43 & $-$13.3 & $-$23.8 & $-$7.1 \\
+\quad Producing industry & 2.15 & $-$8.0 & $-$31.9 & $-$25.6 \\
+\quad Services & 1.59 & $-$9.6 & $-$12.9 & $-$9.0 \\
+\SetCell[c=5]{l} \textit{Variant 2: averaged multiple outcomes} & & & & \\
+\quad Total & 1.56 & $-$12.0 & $-$22.0 & $-$17.6 \\
+\quad Agriculture & 4.61 & $-$12.3 & $-$32.7 & $-$7.4 \\
+\quad Producing industry & 3.06 & $-$11.9 & $-$28.9 & $-$20.2 \\
+\quad Services & 2.00 & $-$13.6 & $-$21.4 & $-$18.5 \\
+\SetCell[c=5]{l} \textit{Variant 2: concatenated multiple outcomes + real GDP} & & & & \\
+\quad Total & 1.50 & $-$8.9 & $-$17.4 & $-$14.0 \\
+\quad Agriculture & 4.29 & $-$12.6 & $-$25.5 & $-$9.9 \\
+\quad Producing industry & 2.27 & $-$8.9 & $-$31.2 & $-$26.5 \\
+\quad Services & 1.68 & $-$10.3 & $-$14.6 & $-$11.7 \\
+\SetCell[c=5]{l} \textit{Variant 2: averaged multiple outcomes + real GDP} & & & & \\
+\quad Total & 1.22 & $-$11.7 & $-$20.7 & $-$19.4 \\
+\quad Agriculture & 5.20 & $-$6.4 & $-$27.2 & $-$11.3 \\
+\quad Producing industry & 3.05 & $-$8.9 & $-$27.1 & $-$19.6 \\
+\quad Services & 1.70 & $-$14.0 & $-$20.0 & $-$21.2 \\
 \end{booktabs}

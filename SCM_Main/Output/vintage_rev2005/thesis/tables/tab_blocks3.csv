@@ -1,6 +1,3 @@
 "check","result"
-"Estimator selection (training / validation RMSPE)","1.691 / 9.647 (full path: 1.691 / 9.647); tie within 1%"
-"Main fit: pre-RMSPE, mean gap 1989–2006","2.752; $-$0.71 log points"
 "V search of the main fit (pre-RMSPE)","Synth's own starts 3.1250; best of 10 restarts 2.7565; genoud 2.7517; kept: genoud"
 "V search of the refits (in-time, in-space, leave-one-out)","21 refits; best fit from genoud in 3, a restart in 17, Synth's own starts in 1; genoud failed in 2"
-"Permutation test","rank 10 of 17 (p = 0.588)"

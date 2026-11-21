@@ -268,19 +268,15 @@ multiout_singular_values <- function(panel, spec) {
 #'
 #' Pre-treatment MSPE of each matched series relative to uniform donor
 #' weights, under the design's weights fitted on the other series
-#' (`fitted_on = "other_series"`; combined weights with Sun et al.'s heuristic
-#' nu on those series) and under separate weights fitted on one series alone
-#' (`fitted_on` = that series; de-meaned SCM).
+#' (`fitted_on = "other_series"`; concatenated or averaged weights) and under
+#' separate weights fitted on one series alone (`fitted_on` = that series;
+#' de-meaned SCM).
 multiout_leave_one_out <- function(panel, spec) {
   units <- c(spec$treated_unit, spec$donors)
   series <- c(spec$multiout$fitted_outcomes, spec$multiout$auxiliary_outcomes)
   Y_raw <- multiout_series(panel, spec, series, units)
   Y_pre <- multiout_centre(Y_raw)
-  method <- spec$multiout$combine_method
-  design_weights <- function(s) {
-    if (method != "avg_concat") return(multiout_weights(Y_raw[s], method))
-    combined_weights(Y_raw[s], Y_pre[s], sun_nu(Y_pre[s], multiout_weights(Y_raw[s], "concat")))$weights
-  }
+  design_weights <- function(s) multiout_weights(Y_raw[s], spec$multiout$combine_method)
   uniform <- rep(1 / length(spec$donors), length(spec$donors))
   relative_mspe <- function(s, W) {
     mean(standardized_gaps(Y_pre[s], W)^2) / mean(standardized_gaps(Y_pre[s], uniform)^2)

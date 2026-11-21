@@ -106,10 +106,8 @@ variant_label <- c(
   mo_combined_plus_gdp = "MO + real GDP, combined",
   mo_concat_spill = "MO, concatenated, trade-exposed excluded",
   mo_avg_spill = "MO, averaged, trade-exposed excluded",
-  mo_combined_spill = "MO, combined, trade-exposed excluded",
   mo_concat_plus_gdp_spill = "MO + real GDP, concatenated, trade-exposed excl.",
   mo_avg_plus_gdp_spill = "MO + real GDP, averaged, trade-exposed excl.",
-  mo_combined_plus_gdp_spill = "MO + real GDP, combined, trade-exposed excl.",
   mo_concat_rate = "MO, concatenated, investment rate (pp of GDP)"
 )
 #' Variant label
@@ -447,7 +445,9 @@ fig_backdate <- function(bd, arm, designs, outcomes) {
   d$series <- series_factor(d$outcome, outcomes)
   facet <- series_facets(outcomes)
   if (length(designs) > 1L) {
-    d$design <- factor(unname(estimator_line[d$design]), levels = unname(estimator_line[designs]))
+    # Column labels; the long name of the separate fits does not fit a column.
+    column <- replace(estimator_line, "full_path", "Separate fits")
+    d$design <- factor(unname(column[d$design]), levels = unname(column[designs]))
     facet <- ggplot2::facet_grid(series ~ design, axes = "all")
   }
   styles <- stats::setNames(list(style(ink), style(accent, "22"), style(accent_light, "22")),
@@ -594,11 +594,15 @@ estimator_line <- c(full_path = "Full outcome path (separate fits)",
                     mo_combined_plus_gdp = "Combined")
 estimator_styles <- list("Full outcome path (separate fits)" = style(ink),
                          "Concatenated" = style(accent, "22"),
-                         "Averaged" = style(grey_mid),
-                         "Combined" = style(grey_mid, "11"))
+                         "Averaged" = style(grey_mid))
 mo_groups <- list("Branches" = c("mo_concat", "mo_avg", "mo_combined"),
                   "Branches + real GDP" = c("mo_concat_plus_gdp", "mo_avg_plus_gdp",
                                             "mo_combined_plus_gdp"))
+# The combined weights are reported in tab_arm2_fit and tab_arm2_estimators_all
+# only; the other arm-2 figures and tables show the concatenated and averaged ones.
+combined_runs <- c("mo_combined", "mo_combined_plus_gdp")
+without_combined <- function(groups) lapply(groups, setdiff, combined_runs)
+mo_shown <- without_combined(mo_groups)
 
 #' Label of a multiple-outcome design: its group and objective
 mo_design_label <- function(v) {
@@ -606,24 +610,19 @@ mo_design_label <- function(v) {
   paste0(unname(g), ", ", tolower(unname(estimator_line[v])))
 }
 
-#' Gaps of the arm-2 estimators by series; with `groups`, one column per
-#' group of multiple-outcome designs, each with the headline for reference
-fig_estimator_gaps <- function(runs, groups = NULL) {
+#' Gaps of the arm-2 estimators by series: one column per group of
+#' multiple-outcome designs, each with the separate fits for reference
+fig_estimator_gaps <- function(runs, groups) {
   outcomes <- arms$new_assets_branch$outcomes
   d <- do.call(rbind, lapply(names(runs), function(v) {
     m <- runs[[v]]$paths
     m <- m[m$run == "main" & m$outcome %in% outcomes, ]
     data.frame(variant = v, outcome = m$outcome, year = m$year, gap = m$gap)
   }))
-  if (is.null(groups)) {
-    facet <- ggplot2::facet_wrap(~series, ncol = 2, axes = "all")
-  } else {
-    d <- do.call(rbind, lapply(names(groups), function(g) {
-      cbind(d[d$variant %in% c("full_path", groups[[g]]), ], group = g)
-    }))
-    d$group <- factor(d$group, levels = names(groups))
-    facet <- ggplot2::facet_grid(series ~ group, axes = "all")
-  }
+  d <- do.call(rbind, lapply(names(groups), function(g) {
+    cbind(d[d$variant %in% c("full_path", groups[[g]]), ], group = g)
+  }))
+  d$group <- factor(d$group, levels = names(groups))
   d$series <- series_factor(d$outcome, outcomes)
   d$line <- factor(unname(estimator_line[d$variant]), levels = names(estimator_styles))
   styles <- estimator_styles[levels(droplevels(d$line))]
@@ -632,9 +631,10 @@ fig_estimator_gaps <- function(runs, groups = NULL) {
     zero_line() + treatment_line(first_treated_year) +
     ggplot2::geom_line(data = d[d$variant != "full_path", ]) +
     ggplot2::geom_line(data = d[d$variant == "full_path", ]) +
-    # Three narrow columns: a label every 10 years.
-    series_scales(styles) + year_scale(range(d$year), by = if (is.null(groups)) 5 else 10) +
-    ggplot2::labs(y = gap_axis) + facet + theme_thesis()
+    # Narrow columns: a label every 10 years.
+    series_scales(styles) + year_scale(range(d$year), by = 10) +
+    ggplot2::labs(y = gap_axis) + ggplot2::facet_grid(series ~ group, axes = "all") +
+    theme_thesis()
 }
 
 #' Post/pre RMSPE ratios of the arm-2 estimators (ADH 2015 Fig. 5 across
@@ -725,8 +725,8 @@ fig_mo_singular_values <- function() {
 #                    StaLa vintage (the default run, Output/gfcf_total/)
 #   fig_overview_a2  arm 2, one panel per branch (producing industry and
 #                    services overlap, so one panel would be unreadable): the
-#                    separate fits (full outcome path) and the three branch-only
-#                    multiple-outcome designs
+#                    separate fits (full outcome path) and the concatenated and
+#                    averaged branch-only multiple-outcome designs
 # Colour separates West10 from the synthetic controls here, so in arm 1 the
 # line type marks the vintage (solid Revision 2005, dashed earlier vintage)
 # instead of the synthetic controls (the line rule above). Not drawn in the
@@ -792,11 +792,10 @@ fig_overview_a2 <- function(h2, mo) {
   outcomes <- setdiff(arms$new_assets_branch$outcomes, "new_assets_total")
   designs <- c(full_path = "Single-outcome SCM (full outcome path)",
                mo_concat = "Multiple-outcome SCM, concatenated",
-               mo_avg = "Multiple-outcome SCM, averaged",
-               mo_combined = "Multiple-outcome SCM, combined")
-  runs <- c(list(full_path = h2), mo[mo_groups[[1]]])
+               mo_avg = "Multiple-outcome SCM, averaged")
+  runs <- c(list(full_path = h2), mo[mo_shown[[1]]])
   lines <- c(list("West10" = style(ink)),
-             stats::setNames(lapply(overview_reds, style), unname(designs)))
+             stats::setNames(lapply(overview_reds[seq_along(designs)], style), unname(designs)))
   d <- do.call(rbind, lapply(outcomes, function(o) {
     w <- overview_rows(h2, o, "treated", "West10")
     rbind(w, do.call(rbind, lapply(names(runs), function(v) {
@@ -835,14 +834,15 @@ hcell <- function(x) ifelse(grepl("\n", x, fixed = TRUE),
 
 #' Body of a `booktabs` table: `cells` a character matrix (already LaTeX),
 #' `stub` the row labels, `groups` an optional vector of group names per row
-#' (a spanning italic row starts each group)
+#' (a spanning italic row starts each group), `top` optional LaTeX rows above
+#' the column headings
 tblr_body <- function(header, stub, cells, colspec, groups = NULL, env = "booktabs",
-                      outer = NULL, extra_inner = NULL) {
+                      outer = NULL, extra_inner = NULL, top = NULL) {
   n <- ncol(cells) + 1L
   rows <- character()
   span_rows <- integer()
   rule_rows <- integer()
-  row_no <- 1L  # the header
+  row_no <- 1L + length(top)  # the header rows
   prev <- NULL
   for (i in seq_len(nrow(cells))) {
     if (!is.null(groups) && !identical(groups[i], prev)) {
@@ -862,7 +862,7 @@ tblr_body <- function(header, stub, cells, colspec, groups = NULL, env = "bookta
                                             paste(rule_rows, collapse = ",")),
              extra_inner)
   c(sprintf("\\begin{%s}%s{", env, if (is.null(outer)) "" else paste0("[", outer, "]")),
-    inner, "}",
+    inner, "}", top,
     paste0(paste(c("", hcell(header)), collapse = " & "), " \\\\"),
     rows, sprintf("\\end{%s}", env))
 }
@@ -889,7 +889,7 @@ fmt_weight <- function(x) {
 #' Donor weights of the arm-2 multiple-outcome estimators: one set per run,
 #' shared by every series
 tab_weights_mo <- function(mo) {
-  runs <- unlist(mo_groups, use.names = FALSE)
+  runs <- unlist(mo_shown, use.names = FALSE)
   donors <- donor_pool_stan8
   value <- sapply(runs, function(r) {
     w <- mo[[r]]$weights
@@ -899,7 +899,7 @@ tab_weights_mo <- function(mo) {
   # Estimators as rows, grouped as in the other arm-2 tables; donors as
   # columns (ISO codes, as in the arm-2 notes).
   value <- t(matrix(value, nrow = length(donors), dimnames = list(donors, runs)))
-  groups <- arm2_runs[-1]
+  groups <- arm2_shown[-1]
   cells <- matrix(fmt_weight(value), nrow = length(runs))
   tex <- tblr_body(donors, arm2_short[runs], cells, sprintf("l *{%d}{X[r]}", length(donors)),
                    groups = rep(names(groups), lengths(groups)))
@@ -913,7 +913,7 @@ tab_weights_mo <- function(mo) {
 #' weights fitted on the row's series alone (the diagonal is a series' own fit).
 tab_mo_leave_one_out <- function() {
   loo <- read_out("diagnostics", "mo", "mo_leave_one_out.csv")
-  runs <- unlist(mo_groups, use.names = FALSE)
+  runs <- unlist(mo_shown, use.names = FALSE)
   series <- c("agriculture", "producing_industry", "services", "real_gdp_index")
   cell <- function(v, f, s) {
     x <- loo$mspe_vs_uniform[loo$variant == v & loo$fitted_on == f & loo$series == s]
@@ -922,31 +922,12 @@ tab_mo_leave_one_out <- function() {
   # Separate weights from the design with all four series.
   cells <- rbind(t(sapply(runs, function(v) vapply(series, function(s) cell(v, "other_series", s), ""))),
                  t(sapply(series, function(f) vapply(series, function(s) cell("mo_concat_plus_gdp", f, s), ""))))
-  groups <- c(rep(paste0(names(arm2_runs[-1]), ", fitted on the other series"), lengths(arm2_runs[-1])),
+  groups <- c(rep(paste0(names(arm2_shown[-1]), ", fitted on the other series"), lengths(arm2_shown[-1])),
               rep("Separate weights, fitted on the row's series", length(series)))
   stub <- c(arm2_short[runs], series_label[series[1:3]], "Real GDP")
   tex <- tblr_body(c("\nAgriculture", "Producing\nindustry", "\nServices", "\nReal GDP"),
                    stub, cells, "l *{4}{X[r]}", groups = groups)
   write_table("tab_mo_leave_one_out", tex, loo[loo$variant %in% runs, ])
-}
-
-#' Donor weights of the arm-1 headline and the 3-block design side by side
-#' (appendix)
-tab_weights_blocks3 <- function(h1, b3) {
-  donors <- donor_pool_adh16
-  get_w <- function(h) {
-    w <- h$weights[h$weights$outcome == "gfcf_total", ]
-    w$weight[match(donors, w$unit)]
-  }
-  value <- cbind(get_w(h1), get_w(b3))
-  rmspe_row <- c(h1$fit$rmspe_pre, b3$fit$rmspe_pre)
-  cells <- rbind(matrix(fmt_weight(value), ncol = 2), num(rmspe_row, 2))
-  tex <- tblr_body(c("Full outcome\npath", "3 outcome averages\n+ covariates"),
-                   c(unit_name(donors), "Pre-treatment RMSPE"), cells, "l *{2}{X[r]}",
-                   extra_inner = sprintf("  hline{%d} = {\\lightrulewidth},", nrow(cells) + 1L))
-  write_table("tab_weights_a1_blocks3", tex,
-              data.frame(unit = c(donors, "rmspe_pre"), full_path = c(value[, 1], rmspe_row[1]),
-                         blocks3 = c(value[, 2], rmspe_row[2])))
 }
 
 #' Weights of the backdated fits next to the full fits, to show which donors
@@ -999,26 +980,24 @@ tab_weights_backdate_rows <- function(bd, id, groups) {
   write_table(id, tex, data.frame(rows[c("group", "design", "outcome", "which")], value, check.names = FALSE))
 }
 
-#' Summary of the backdated fits: fit, placebo window and the comparison with
-#' the full fit after 1989; `rows`: data frame of arm, design, outcome, group, label
-tab_backdate_summary <- function(bd, id, rows) {
+#' Summary of the backdated fits: training fit, mean gap over the holdout years
+#' and the mean gap after 1989 of the backdated and of the full fit; `rows`:
+#' data frame of arm, design, outcome, group, label
+tab_backdate_summary <- function(bd, rows) {
   value <- t(sapply(seq_len(nrow(rows)), function(i) {
     f <- bd_fit(bd, rows$arm[i], rows$design[i], rows$outcome[i])
-    c(f$rmspe_pre, f$rmspe_pre_full, f$mean_gap_placebo, f$mean_gap_post, f$mean_gap_post_full,
-      f$rmse_vs_full_post)
+    c(f$rmspe_pre, f$mean_gap_placebo, f$mean_gap_post, f$mean_gap_post_full)
   }))
-  cells <- cbind(matrix(num(value[, 1:2], 2), ncol = 2), matrix(num(value[, 3:6], 1), ncol = 4))
+  cells <- cbind(num(value[, 1], 2), matrix(num(value[, 2:4], 1), ncol = 3))
   year <- unique(bd$fits$treatment_year)
-  # Short headers and a wrapping label column: six number columns.
-  header <- c(sprintf("RMSPE\nto %d", year - 1L), "RMSPE\nfull fit",
-              sprintf("Gap\n%d\u201388", year), paste0("Gap\n", post_dash),
-              paste0("Full fit\n", post_dash), "Distance\nto full")
-  tex <- tblr_body(header, rows$label, cells, "X[l] *{6}{r}", groups = rows$group)
+  header <- c(sprintf("RMSPE\nto %d", year - 1L), sprintf("Gap\n%d\u201388", year),
+              paste0("Gap ", post_dash, ",\nfit to ", year - 1L),
+              paste0("Gap ", post_dash, ",\nfull fit"))
+  tex <- tblr_body(header, rows$label, cells, "X[l] *{4}{r}", groups = rows$group)
   csv <- cbind(rows, as.data.frame(value))
-  names(csv)[(ncol(rows) + 1):ncol(csv)] <- c("rmspe_pre_backdate", "rmspe_pre_full", "mean_gap_placebo",
-                                              "mean_gap_post_backdate", "mean_gap_post_full",
-                                              "rmse_vs_full_post")
-  write_table(id, tex, csv)
+  names(csv)[(ncol(rows) + 1):ncol(csv)] <- c("rmspe_pre_backdate", "mean_gap_placebo",
+                                              "mean_gap_post_backdate", "mean_gap_post_full")
+  write_table("tab_backdate", tex, csv)
 }
 
 tab_weights <- function(h1, h2) {
@@ -1207,6 +1186,7 @@ arm2_runs <- list(
   "Multiple outcomes: branches + real GDP" = c("mo_concat_plus_gdp", "mo_avg_plus_gdp",
                                                "mo_combined_plus_gdp")
 )
+arm2_shown <- without_combined(arm2_runs)
 arm2_short <- replace(estimator_line, "full_path", "One fit per series")
 
 #' Mean post-period gap, rank, units and pre-RMSPE of every arm-2 run and
@@ -1242,29 +1222,38 @@ holdout_rmspe <- function(bd, design, outcome) {
   f$rmspe_placebo[f$arm == "new_assets_branch" & f$design == design & f$outcome == outcome]
 }
 
+#' RMSPE of each arm-2 design by series: the fit over the whole pre-period and
+#' the holdout (weights fitted to 1983, prediction error over 1984-1988)
 tab_arm2_fit <- function(res, bd) {
   rr <- unlist(arm2_runs, use.names = FALSE)
-  branches <- c("agriculture", "producing_industry", "services")
-  value <- t(sapply(rr, function(r) {
-    pre <- vapply(c("new_assets_total", branches), function(o) {
-      res$rmspe_pre[res$run == r & res$outcome == o]
-    }, 0)
-    val <- vapply(c("new_assets_total", branches), function(o) {
-      holdout_rmspe(bd, r, o)
-    }, 0)
-    c(pre, holdout_total = val[[1]], holdout_branches = sqrt(mean(val[-1]^2)))
-  }))
-  cells <- apply(value, 2, num, digits = 2)
-  cells <- matrix(cells, nrow = length(rr))
-  tex <- tblr_body(c("Pre-RMSPE\ntotal", "Pre-RMSPE\nagric.", "Pre-RMSPE\nprod. ind.",
-                     "Pre-RMSPE\nservices", "Holdout\ntotal", "Holdout\nbranches"),
-                   arm2_short[rr], cells, "l *{6}{X[r]}",
-                   groups = rep(names(arm2_runs), lengths(arm2_runs)))
-  write_table("tab_arm2_fit", tex, data.frame(run = rr, value, check.names = FALSE))
+  series <- c("new_assets_total", "agriculture", "producing_industry", "services")
+  value <- t(sapply(rr, function(r) c(
+    vapply(series, function(o) res$rmspe_pre[res$run == r & res$outcome == o], 0),
+    vapply(series, function(o) holdout_rmspe(bd, r, o), 0))))
+  cells <- matrix(apply(value, 2, num, digits = 2), nrow = length(rr))
+  # Column groups: a spanning label over each set of four series, with a rule
+  # under each label instead of the full rule under the first row.
+  f <- bd$fits[bd$fits$arm == "new_assets_branch", ]
+  top <- sprintf(paste0(" & \\SetCell[c=4]{c} Fit %s--%d & & & & ",
+                        "\\SetCell[c=4]{c} Holdout %d--%d & & & \\\\"),
+                 sub("-.*", "", f$fit_years[1]), first_treated_year - 1L,
+                 unique(f$treatment_year), first_treated_year - 1L)
+  rules <- c("  hline{2} = {1}{0pt},",
+             "  hline{2} = {2-5,6-9}{wd = \\cmidrulewidth, endpos, lr},",
+             "  hborder{3} = {abovespace = \\aboverulesep, belowspace = \\belowrulesep},",
+             "  hline{3} = {\\lightrulewidth, solid},",
+             "  colsep = 3pt, column{1} = {leftsep = 0pt}, column{Z} = {rightsep = 0pt},")
+  tex <- tblr_body(rep(c("\nTotal", "\nAgric.", "Prod.\nind.", "\nServices"), 2),
+                   arm2_short[rr], cells, "l *{8}{X[r]}",
+                   groups = rep(names(arm2_runs), lengths(arm2_runs)),
+                   extra_inner = rules, top = top)
+  csv <- data.frame(run = rr, value, check.names = FALSE)
+  names(csv)[-1] <- c(paste0("rmspe_pre_", series), paste0("rmspe_holdout_", series))
+  write_table("tab_arm2_fit", tex, csv)
 }
 
 tab_arm2_loo <- function(runs) {
-  rr <- unlist(arm2_runs, use.names = FALSE)
+  rr <- unlist(arm2_shown, use.names = FALSE)
   rows <- stack_rows(lapply(rr, function(r) stack_rows(lapply(runs[[r]]$spec$outcomes, function(o) {
     lr <- loo_range(runs[[r]], o)
     t <- runs[[r]]$test
@@ -1279,13 +1268,13 @@ tab_arm2_loo <- function(runs) {
   }, "")))
   tex <- tblr_body(c("\nTotal", "\nAgriculture", "Producing\nindustry", "\nServices"),
                    arm2_short[rr], cells, "l *{4}{X[r]}",
-                   groups = rep(names(arm2_runs), lengths(arm2_runs)))
+                   groups = rep(names(arm2_shown), lengths(arm2_shown)))
   write_table("tab_arm2_loo", tex, rows)
 }
 
 tab_arm2_spill <- function(robust, bd) {
-  runs <- c("spill_trade", "mo_concat_spill", "mo_avg_spill", "mo_combined_spill",
-            "mo_concat_plus_gdp_spill", "mo_avg_plus_gdp_spill", "mo_combined_plus_gdp_spill")
+  runs <- c("spill_trade", "mo_concat_spill", "mo_avg_spill",
+            "mo_concat_plus_gdp_spill", "mo_avg_plus_gdp_spill")
   rb <- robust[robust$arm == "new_assets_branch", ]
   value <- t(sapply(runs, function(r) {
     c(donors = unique(rb$donors[rb$variant == r]),
@@ -1296,8 +1285,8 @@ tab_arm2_spill <- function(robust, bd) {
                  num(value[, "holdout_total"], 2))
   cells <- matrix(cells, nrow = length(runs))
   short <- arm2_short[sub("_spill$", "", sub("^spill_trade$", "full_path", runs))]
-  group <- c("Separate fits", rep("Multiple outcomes: branches", 3),
-             rep("Multiple outcomes: branches + real GDP", 3))
+  group <- c("Separate fits", rep("Multiple outcomes: branches", 2),
+             rep("Multiple outcomes: branches + real GDP", 2))
   tex <- tblr_body(c("\nDonors", "\nTotal", "\nAgriculture", "Producing\nindustry", "\nServices",
                      "Holdout\ntotal"),
                    short, cells, "X[l] *{6}{r}", groups = group)
@@ -1462,16 +1451,12 @@ tab_conformal <- function(h1, h2) {
   write_table("tab_conformal", tex, value)
 }
 
-#' The 3-block design: estimator selection and its V search (multiple starts
-#' and, separately, genoud; 20_ `multistart_synth()`), from fit.csv, the
-#' permutation test and the search trace of every fit (v_multistart.csv)
-tab_blocks3 <- function(b3, sel) {
-  fit <- b3$fit
-  test <- b3$test
+#' The 3-block design's V search (multiple starts and, separately, genoud;
+#' 20_ `multistart_synth()`), from the search trace of every fit
+#' (v_multistart.csv)
+tab_blocks3 <- function(b3) {
   tr <- read_run(b3$spec, "v_multistart.csv")
   tr$excluded[is.na(tr$excluded)] <- ""
-  s3 <- sel[sel$arm == "gfcf_total" & sel$candidate == "blocks3", ]
-  sf <- sel[sel$arm == "gfcf_total" & sel$candidate == "full_path", ]
   main <- tr[tr$run == "main", ]
   refits <- tr[tr$run != "main", ]
   n_refits <- length(unique(paste(refits$run, refits$treated_unit, refits$excluded)))
@@ -1482,12 +1467,6 @@ tab_blocks3 <- function(b3, sel) {
   }
   search_name <- c(synth = "Synth's own starts", restart = "a restart", genoud = "genoud")
   rows <- c(
-    "Estimator selection (training / validation RMSPE)" =
-      sprintf("%s / %s (full path: %s / %s)%s", num(s3$rmspe_training, 3), num(s3$rmspe_validation, 3),
-              num(sf$rmspe_training, 3), num(sf$rmspe_validation, 3),
-              if (isTRUE(s3$tied_with_best)) "; tie within 1%" else ""),
-    "Main fit: pre-RMSPE, mean gap" =
-      sprintf("%s; %s log points", num(fit$rmspe_pre, 3), num(fit$mean_post_gap, 2)),
     "V search of the main fit (pre-RMSPE)" =
       sprintf("Synth's own starts %s; best of %d restarts %s; genoud %s; kept: %s", of("synth"),
               sum(main$search == "restart"), of("restart"), of("genoud"),
@@ -1495,11 +1474,8 @@ tab_blocks3 <- function(b3, sel) {
     "V search of the refits (in-time, in-space, leave-one-out)" =
       sprintf("%d refits; best fit from genoud in %d, a restart in %d, Synth's own starts in %d; genoud failed in %d",
               n_refits, sum(won == "genoud"), sum(won == "restart"), sum(won == "synth"),
-              sum(refits$search == "genoud" & is.na(refits$rmspe_pre))),
-    "Permutation test" =
-      sprintf("rank %d of %d (p = %s)", test$ratio_rank, test$units, num(test$p_value, 3))
+              sum(refits$search == "genoud" & is.na(refits$rmspe_pre)))
   )
-  names(rows)[2] <- paste(names(rows)[2], post_dash)
   stub <- names(rows)
   body <- c("\\begin{booktabs}{", "  colspec = {X[1,l] X[1.25,l]},", "}",
             "Check & Result \\\\",
@@ -1548,15 +1524,20 @@ if (sys.nframe() == 0L) {
                 paste0("fig_path_", sfx), panel_height(oc))
     save_figure(fig_placebo_gaps(h), paste0("fig_placebo_gaps_", sfx),
                 if (length(oc) > 1L) 19 else 7)
-    save_figure(fig_ratios(h), paste0("fig_ratios_", sfx), panel_height(oc, single = 8))
-    # Backdating, combined with the in-time placebo.
-    save_figure(fig_backdate(bd, h$arm, h$variant, oc), paste0("fig_backdate_", sfx), panel_height(oc))
+    # Permutation ratios (arm 2: rows of fig_ratios_a2_estimators instead).
+    if (h$arm == "gfcf_total") {
+      save_figure(fig_ratios(h), paste0("fig_ratios_", sfx), panel_height(oc, single = 8))
+    }
+    # Backdating, combined with the in-time placebo (arm-2 separate fits: a
+    # column of fig_backdate_mo instead).
+    if (sfx != "a2") {
+      save_figure(fig_backdate(bd, h$arm, h$variant, oc), paste0("fig_backdate_", sfx), panel_height(oc))
+    }
     save_figure(fig_loo(h), paste0("fig_loo_", sfx), panel_height(oc))
   }
   tab_weights(h1, h2)
   tab_balance(h1, "tab_balance_a1")
   tab_balance(h2, "tab_balance_a2")
-  tab_weights_blocks3(h1, b3)
   tab_balance(b3, "tab_balance_a1_blocks3", ref = h1)
 
   # Extensions.
@@ -1564,7 +1545,7 @@ if (sys.nframe() == 0L) {
   tab_selection(sel)
   a2 <- c(list(full_path = h2), mo)
   res2 <- arm2_results(a2)
-  tab_arm2_estimators(res2, arm2_runs[1:2], "tab_arm2_estimators")
+  tab_arm2_estimators(res2, arm2_shown[1:2], "tab_arm2_estimators")
   tab_arm2_estimators(res2, arm2_runs, "tab_arm2_estimators_all")
   tab_arm2_fit(res2, bd)
   tab_arm2_loo(a2)
@@ -1573,7 +1554,7 @@ if (sys.nframe() == 0L) {
   tab_robustness_a2(robust, h2)
   tab_robustness_all(robust)
   tab_conformal(h1, h2)
-  tab_blocks3(b3, sel)
+  tab_blocks3(b3)
   # The shorter reporting window (the Revision-2005 run only).
   if (has_sub_window) {
     a1_group <- a1_text("Variant 1: GFCF", "Variant 1: new fixed assets")
@@ -1607,12 +1588,10 @@ if (sys.nframe() == 0L) {
 
   # Multiple-outcome comparison, weights, low-rank diagnostic and
   # leave-one-outcome-out fit.
-  save_figure(fig_estimator_gaps(c(list(full_path = h2), mo[mo_groups[[1]]])),
-              "fig_arm2_estimators_gaps", 10)
-  save_figure(fig_estimator_gaps(c(list(full_path = h2), mo), groups = mo_groups),
+  save_figure(fig_estimator_gaps(c(list(full_path = h2), mo), groups = mo_shown),
               "fig_arm2_estimators_gaps_all", 19)
-  # Permutation ratios of the same four designs.
-  save_figure(fig_ratios_estimators(c(list(full_path = h2), mo[mo_groups[[1]]])),
+  # Permutation ratios of the separate fits and the branch-only designs.
+  save_figure(fig_ratios_estimators(c(list(full_path = h2), mo[mo_shown[[1]]])),
               "fig_ratios_a2_estimators", 9)
   # Overview of the main designs (Revision-2005 run only): this run's designs
   # and, in arm 1, the earlier vintage's (default
@@ -1628,31 +1607,33 @@ if (sys.nframe() == 0L) {
   tab_weights_mo(mo)
   save_figure(fig_mo_singular_values(), "fig_mo_singular_values", 6.5)
   tab_mo_leave_one_out()
-  # Backdating of the multiple-outcome designs with a pre-period from 1976,
-  # one figure per design group, and the backdating tables.
-  mo_bd_groups <- mo_groups[1:2]
-  for (g in seq_along(mo_bd_groups)) {
-    save_figure(fig_backdate(bd, "new_assets_branch", mo_bd_groups[[g]], arms$new_assets_branch$outcomes),
-                c("fig_backdate_mo", "fig_backdate_mo_gdp")[g], 17)
-  }
+  # Backdating of the arm-2 designs: the separate fits and the branch-only
+  # designs in one figure (the designs with real GDP are in `tab_backdate`
+  # only); then the backdating tables.
+  oc2 <- arms$new_assets_branch$outcomes
+  save_figure(fig_backdate(bd, "new_assets_branch", c("full_path", mo_shown[[1]]), oc2),
+              "fig_backdate_mo", 17)
   tab_weights_backdate_a1(bd)
   tab_weights_backdate_rows(bd, "tab_weights_backdate_a2",
                             stats::setNames(lapply(h2$spec$outcomes, function(o) c("full_path", o)),
                                             series_label[h2$spec$outcomes]))
-  mo_all <- unlist(mo_bd_groups, use.names = FALSE)
+  mo_all <- unlist(mo_shown, use.names = FALSE)
   tab_weights_backdate_rows(bd, "tab_weights_backdate_mo",
                             stats::setNames(lapply(mo_all, function(v) c(v, "new_assets_total")),
                                             mo_design_label(mo_all)))
-  tab_backdate_summary(bd, "tab_backdate", rbind(
-    data.frame(arm = "gfcf_total", design = c("full_path", "blocks3"), outcome = "gfcf_total",
+  # One table: aggregate investment, then the separate fits and the shown
+  # multiple-outcome designs, without and with real GDP, for each arm-2 series.
+  tab_backdate_summary(bd, rbind(
+    data.frame(arm = "gfcf_total", design = "full_path", outcome = "gfcf_total",
                group = a1_text("Variant 1: GFCF", "Variant 1: new fixed assets"),
-               label = c("Full outcome path", "3 outcome averages + covariates")),
-    data.frame(arm = "new_assets_branch", design = "full_path", outcome = h2$spec$outcomes,
-               group = "Variant 2: full outcome path (separate fits)", label = unname(series_label[h2$spec$outcomes]))))
-  tab_backdate_summary(bd, "tab_backdate_mo", do.call(rbind, lapply(mo_all, function(v) {
-    data.frame(arm = "new_assets_branch", design = v, outcome = h2$spec$outcomes,
-               group = mo_design_label(v), label = unname(series_label[h2$spec$outcomes]))
-  })))
+               label = "Full outcome path"),
+    do.call(rbind, lapply(c("full_path", mo_all), function(v) {
+      data.frame(arm = "new_assets_branch", design = v, outcome = h2$spec$outcomes,
+                 group = if (v == "full_path") "Variant 2: full outcome path (separate fits)"
+                         else paste0("Variant 2: ", tolower(estimator_line[[v]]), " multiple outcomes",
+                                     if (v %in% mo_groups[[2]]) " + real GDP" else ""),
+                 label = unname(series_label[h2$spec$outcomes]))
+    }))))
 
   write_run_record(thesis_dir)
 }

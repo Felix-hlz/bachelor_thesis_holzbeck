@@ -1,16 +1,22 @@
 \begin{booktabs}{
-  colspec = {l *{6}{X[r]}},
-  hline{4,8} = {\lightrulewidth},
+  colspec = {l *{8}{X[r]}},
+  hline{5,9} = {\lightrulewidth},
+  hline{2} = {1}{0pt},
+  hline{2} = {2-5,6-9}{wd = \cmidrulewidth, endpos, lr},
+  hborder{3} = {abovespace = \aboverulesep, belowspace = \belowrulesep},
+  hline{3} = {\lightrulewidth, solid},
+  colsep = 3pt, column{1} = {leftsep = 0pt}, column{Z} = {rightsep = 0pt},
 }
- & {Pre-RMSPE\\total} & {Pre-RMSPE\\agric.} & {Pre-RMSPE\\prod. ind.} & {Pre-RMSPE\\services} & {Holdout\\total} & {Holdout\\branches} \\
-\SetCell[c=7]{l} \textit{Full outcome path (separate fits)} & & & & & & \\
-\quad One fit per series & 2.91 & 4.03 & 2.37 & 2.81 & 9.68 & 11.51 \\
-\SetCell[c=7]{l} \textit{Multiple outcomes: branches} & & & & & & \\
-\quad Concatenated & 3.30 & 5.62 & 3.51 & 4.03 & 8.74 & 11.27 \\
-\quad Averaged & 5.92 & 10.49 & 4.52 & 8.90 & 12.46 & 13.27 \\
-\quad Combined & 3.79 & 5.98 & 4.17 & 5.56 & 12.15 & 12.70 \\
-\SetCell[c=7]{l} \textit{Multiple outcomes: branches + real GDP} & & & & & & \\
-\quad Concatenated & 3.50 & 5.25 & 3.65 & 4.32 & 9.42 & 11.41 \\
-\quad Averaged & 4.52 & 7.86 & 5.47 & 7.41 & 12.04 & 10.99 \\
-\quad Combined & 3.57 & 5.15 & 4.68 & 5.17 & 11.89 & 11.52 \\
+ & \SetCell[c=4]{c} Fit 1976--1988 & & & & \SetCell[c=4]{c} Holdout 1984--1988 & & & \\
+ & {\\Total} & {\\Agric.} & {Prod.\\ind.} & {\\Services} & {\\Total} & {\\Agric.} & {Prod.\\ind.} & {\\Services} \\
+\SetCell[c=9]{l} \textit{Full outcome path (separate fits)} & & & & & & & & \\
+\quad One fit per series & 2.91 & 4.03 & 2.37 & 2.81 & 9.68 & 12.83 & 6.50 & 13.79 \\
+\SetCell[c=9]{l} \textit{Multiple outcomes: branches} & & & & & & & & \\
+\quad Concatenated & 3.30 & 5.62 & 3.51 & 4.03 & 8.74 & 14.36 & 8.26 & 10.32 \\
+\quad Averaged & 5.92 & 10.49 & 4.52 & 8.90 & 12.46 & 13.42 & 12.00 & 14.30 \\
+\quad Combined & 3.79 & 5.98 & 4.17 & 5.56 & 12.15 & 12.75 & 11.00 & 14.14 \\
+\SetCell[c=9]{l} \textit{Multiple outcomes: branches + real GDP} & & & & & & & & \\
+\quad Concatenated & 3.50 & 5.25 & 3.65 & 4.32 & 9.42 & 13.71 & 9.04 & 11.00 \\
+\quad Averaged & 4.52 & 7.86 & 5.47 & 7.41 & 12.04 & 8.07 & 9.25 & 14.55 \\
+\quad Combined & 3.57 & 5.15 & 4.68 & 5.17 & 11.89 & 10.02 & 9.96 & 14.09 \\
 \end{booktabs}

@@ -72,11 +72,6 @@
 "new_assets_branch","mo_avg_spill","producing_industry","fit_only",4.29442847211507,-22.1264895321266,FALSE
 "new_assets_branch","mo_avg_spill","services","fit_only",9.88794215792405,-18.1427990265056,TRUE
 "new_assets_branch","mo_avg_spill","total_gfcf","fit_only",7.27475457275435,-18.4666229080995,
-"new_assets_branch","mo_combined_spill","new_assets_total","fit_only",6.13650972425434,-12.9237304423498,TRUE
-"new_assets_branch","mo_combined_spill","agriculture","fit_only",9.96778781191155,-3.27773127423545,TRUE
-"new_assets_branch","mo_combined_spill","producing_industry","fit_only",3.83273844416886,-20.0256018989625,TRUE
-"new_assets_branch","mo_combined_spill","services","fit_only",8.41515544587012,-12.3840907573056,TRUE
-"new_assets_branch","mo_combined_spill","total_gfcf","fit_only",6.49946566463847,-13.57576979391,
 "new_assets_branch","mo_concat_plus_gdp_spill","new_assets_total","fit_only",4.80924984751797,-6.39691907623259,TRUE
 "new_assets_branch","mo_concat_plus_gdp_spill","agriculture","fit_only",8.11164563827317,-4.02997147968785,TRUE
 "new_assets_branch","mo_concat_plus_gdp_spill","producing_industry","fit_only",2.93631907765714,-18.9361500784529,TRUE
@@ -87,11 +82,6 @@
 "new_assets_branch","mo_avg_plus_gdp_spill","producing_industry","fit_only",4.73940562046708,-25.3788764994615,FALSE
 "new_assets_branch","mo_avg_plus_gdp_spill","services","fit_only",11.5378731785177,-26.7657390014472,TRUE
 "new_assets_branch","mo_avg_plus_gdp_spill","total_gfcf","fit_only",8.13293243044589,-25.7123439493757,
-"new_assets_branch","mo_combined_plus_gdp_spill","new_assets_total","fit_only",6.68712183726509,-19.4614750668174,TRUE
-"new_assets_branch","mo_combined_plus_gdp_spill","agriculture","fit_only",12.1137164615124,-4.7594031266368,TRUE
-"new_assets_branch","mo_combined_plus_gdp_spill","producing_industry","fit_only",3.83684317873211,-23.3725435549651,FALSE
-"new_assets_branch","mo_combined_plus_gdp_spill","services","fit_only",9.60322641806121,-20.0357557724601,TRUE
-"new_assets_branch","mo_combined_plus_gdp_spill","total_gfcf","fit_only",7.0506921353769,-20.1135144183776,
 "new_assets_branch","mo_concat_rate","new_assets_total","fit_only",0.718815040552425,0.142670138608637,
 "new_assets_branch","mo_concat_rate","agriculture","fit_only",0.0555491181047451,0.11444895216259,
 "new_assets_branch","mo_concat_rate","producing_industry","fit_only",0.252652507581387,-0.403251786590034,

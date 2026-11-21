@@ -1,7 +1,22 @@
-"arm","design","outcome","group","label","rmspe_pre_backdate","rmspe_pre_full","mean_gap_placebo","mean_gap_post_backdate","mean_gap_post_full","rmse_vs_full_post"
-"gfcf_total","full_path","gfcf_total","Variant 1: new fixed assets","Full outcome path",1.69096058395266,2.48376066635282,-9.18497309725268,-17.8256526504135,-4.04134102691017,14.6192444359388
-"gfcf_total","blocks3","gfcf_total","Variant 1: new fixed assets","3 outcome averages + covariates",1.69095560629623,2.75166718122824,-9.18447076559766,-17.8251321541757,-0.711013496567721,18.5033479655611
-"new_assets_branch","full_path","new_assets_total","Variant 2: full outcome path (separate fits)","Total",0.788150169267139,2.55358770213528,-8.577701208894,-15.4574497945896,-2.30321004586357,14.2097738307833
-"new_assets_branch","full_path","agriculture","Variant 2: full outcome path (separate fits)","Agriculture",2.46907861736145,2.80164942339519,-6.66912806262005,-23.1248565655766,-19.9964429999729,4.66278726550443
-"new_assets_branch","full_path","producing_industry","Variant 2: full outcome path (separate fits)","Producing industry",2.01702716554306,2.23902577584939,-2.70516755518411,-33.0534512798821,-21.604418101905,11.9007395008208
-"new_assets_branch","full_path","services","Variant 2: full outcome path (separate fits)","Services",1.19126036299134,2.66742607761137,-13.5538359691282,-15.4374616535615,4.25643347428945,21.1371569061614
+"arm","design","outcome","group","label","rmspe_pre_backdate","mean_gap_placebo","mean_gap_post_backdate","mean_gap_post_full"
+"gfcf_total","full_path","gfcf_total","Variant 1: new fixed assets","Full outcome path",1.69096058395266,-9.18497309725268,-17.8256526504135,-4.04134102691017
+"new_assets_branch","full_path","new_assets_total","Variant 2: full outcome path (separate fits)","Total",0.788150169267139,-8.577701208894,-15.4574497945896,-2.30321004586357
+"new_assets_branch","full_path","agriculture","Variant 2: full outcome path (separate fits)","Agriculture",2.46907861736145,-6.66912806262005,-23.1248565655766,-19.9964429999729
+"new_assets_branch","full_path","producing_industry","Variant 2: full outcome path (separate fits)","Producing industry",2.01702716554306,-2.70516755518411,-33.0534512798821,-21.604418101905
+"new_assets_branch","full_path","services","Variant 2: full outcome path (separate fits)","Services",1.19126036299134,-13.5538359691282,-15.4374616535615,4.25643347428945
+"new_assets_branch","mo_concat","new_assets_total","Variant 2: concatenated multiple outcomes","Total",1.56327236576459,-7.21531298499024,-15.0421188463856,-8.58133813774182
+"new_assets_branch","mo_concat","agriculture","Variant 2: concatenated multiple outcomes","Agriculture",4.20346118911524,-6.9873431846153,-24.3251027366762,-9.1676101802453
+"new_assets_branch","mo_concat","producing_industry","Variant 2: concatenated multiple outcomes","Producing industry",2.44424303667529,-4.55946742135987,-31.0647784510672,-27.3745354758567
+"new_assets_branch","mo_concat","services","Variant 2: concatenated multiple outcomes","Services",1.79693895785716,-9.75707655153967,-12.2081192363703,-4.6192791852109
+"new_assets_branch","mo_avg","new_assets_total","Variant 2: averaged multiple outcomes","Total",1.62656421667039,-11.1945133811619,-22.0898300492892,-12.370596038618
+"new_assets_branch","mo_avg","agriculture","Variant 2: averaged multiple outcomes","Agriculture",4.23337222052899,-5.20159274684265,-32.2222117950063,-12.7212027644085
+"new_assets_branch","mo_avg","producing_industry","Variant 2: averaged multiple outcomes","Producing industry",3.41342326294587,-8.29284878788678,-29.5900794258984,-22.1149964239352
+"new_assets_branch","mo_avg","services","Variant 2: averaged multiple outcomes","Services",2.17902751249462,-14.0343547061072,-21.9117019348431,-11.0332460508367
+"new_assets_branch","mo_concat_plus_gdp","new_assets_total","Variant 2: concatenated multiple outcomes + real GDP","Total",1.5839399691835,-7.70681593437766,-15.9273769909429,-10.5794271826431
+"new_assets_branch","mo_concat_plus_gdp","agriculture","Variant 2: concatenated multiple outcomes + real GDP","Agriculture",4.07424150088778,-6.43864486424774,-25.4420530251927,-12.5973712573149
+"new_assets_branch","mo_concat_plus_gdp","producing_industry","Variant 2: concatenated multiple outcomes + real GDP","Producing industry",2.51317664140492,-5.13530136858631,-30.5833102390987,-27.2136013115487
+"new_assets_branch","mo_concat_plus_gdp","services","Variant 2: concatenated multiple outcomes + real GDP","Services",1.86002683426967,-10.2190970364775,-13.4415594254223,-7.06667857767838
+"new_assets_branch","mo_avg_plus_gdp","new_assets_total","Variant 2: averaged multiple outcomes + real GDP","Total",1.21191404373577,-10.6956493319077,-19.6872859579297,-13.9341337740466
+"new_assets_branch","mo_avg_plus_gdp","agriculture","Variant 2: averaged multiple outcomes + real GDP","Agriculture",5.02925052259062,0.276316210451795,-26.9408790039159,-13.3481001913315
+"new_assets_branch","mo_avg_plus_gdp","producing_industry","Variant 2: averaged multiple outcomes + real GDP","Producing industry",3.236481143264,-4.80507489640187,-26.8546165183689,-20.7479970161205
+"new_assets_branch","mo_avg_plus_gdp","services","Variant 2: averaged multiple outcomes + real GDP","Services",1.80685519437123,-14.3368485980159,-19.2646167892926,-13.641131418756

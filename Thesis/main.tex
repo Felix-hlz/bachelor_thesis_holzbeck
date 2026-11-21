@@ -228,7 +228,8 @@ I rely on OECD data on the same set of donors that \textcite{abadie_comparative_
 
 Following \textcite{kaul_standard_2022}, I choose the specification with a holdout split of the pre-treatment period. I fit each candidate design to the years up to 1983, the training period (1970--1983 in the aggregate and 1976--1983 in the sectoral analysis). With the resulting weights, I predict West German investment in the validation period 1984--1988. The root mean squared prediction error (RMSPE) over these five years shows how well a design predicts years it was not fitted to. A design that fits noise in the training period predicts the validation years poorly, so the criterion favors designs that capture the factors driving investment \parencite{kaul_standard_2022}.
 
-In the aggregate analysis, the candidates are the full outcome path SCM and designs that match one, two, or three five-year outcome averages together with the covariates. In the sectoral analysis, a second average would cover 1976--1978, the base period of the index, where the outcome is close to zero for every country. Only the design with one average is therefore a candidate there. I select the design with the smallest validation RMSPE (Table~\ref{tab:selection}). Designs within 1\% of the best validation RMSPE count as tied, and a tie goes to the full outcome path SCM because it avoids the numerical search over predictor weights (Appendix~\ref{app:predictor_weights}). I then refit the selected design on the full pre-treatment period. The same criterion chooses among the multiple-outcome objectives in Section~\ref{sec:strategy_sectors}. The weights fitted to 1983 also serve as an in-time placebo and for backdating (Section~\ref{sec:backdating}).
+In the aggregate analysis, the candidates are the full outcome path SCM and designs that match one, two, or three five-year outcome averages together with the covariates. In the sectoral analysis, a second average would cover 1976--1978, the base period of the index, where the outcome is close to zero for every country. Only the design with one average is therefore a candidate there. I select the design with the smallest validation RMSPE (Table~\ref{tab:selection}).\footnote{Ranking the designs by the absolute mean prediction error over 1984--1988 instead of the RMSPE selects the same designs in the aggregate and the sectoral analysis and among the multiple-outcome objectives.}
+Designs within 1\% of the best validation RMSPE count as tied, and a tie goes to the full outcome path SCM because it avoids the numerical search over predictor weights (Appendix~\ref{app:predictor_weights}). I then refit the selected design on the full pre-treatment period. The same criterion chooses among the multiple-outcome objectives in Section~\ref{sec:strategy_sectors}. The weights fitted to 1983 also serve as an in-time placebo and for backdating (Section~\ref{sec:backdating}).
 
 
 \subsection{Investment by Sector}
@@ -255,7 +256,7 @@ and the estimated gap is $Y_{1tk} - \hat{Y}^{N}_{1tk}$, as in equation~\eqref{eq
 
 Three features of this matter for the results. First, the synthetic control reproduces West Germany's movements around its pre-treatment mean, not its level, so the mean pre-treatment gap is zero by construction \parencites{doudchenko_balancing_2017}{ferman_synthetic_2021}. The full outcome path SCM matches levels instead, so differences between the two main specifications come both from the common weights and from the de-meaning. Second, standardization gives every sector the same weight in equation~\eqref{eq:mo_concat}. Agriculture, which accounted for only about 2\% of West German investment in 1988, counts as much as services. Third, total investment is not matched. I report it with the weights fitted on the three sectors.
 
-\textcite{sun_using_2025} also propose averaged weights, which balance the yearly average of the standardized sectors, and combined weights, which minimize a weighted sum of both objectives (Appendix~\ref{app:mo_objectives}). Averaging reduces noise and so tightens the bias bound from imperfect pre-treatment fit, provided the sectors' common movements do not cancel out in the average. I choose among the three objectives with the holdout criterion of Section~\ref{sec:holdout}. For total investment, the concatenated weights reach a holdout RMSPE of 7.63 log points, against 11.51 for the averaged and 11.04 for the combined weights (Table~\ref{tab:arm2_fit}). The concatenated design is therefore the main multiple outcome specification, and I report the other two as robustness checks (Table~\ref{tab:arm2_estimators_all}). As a further check, I add total real GDP, measured as a log volume index like investment, as a fourth matched series whose gap I do not report for simplicity. Output and investment respond to similar demand conditions, and a fourth series lowers the weight of agriculture in the objective from $1/3$ to $1/4$. Adding GDP improves the holdout fit of the averaged and combined weights (to 10.90 and 10.67 log points) but not of the concatenated weights (8.10 against 7.63), which remain best.
+\textcite{sun_using_2025} also propose averaged weights, which balance the yearly average of the standardized sectors, and combined weights, which minimize a weighted sum of both objectives (Appendix~\ref{app:mo_objectives}). Averaging reduces noise and so tightens the bias bound from imperfect pre-treatment fit, provided the sectors' common movements do not cancel out in the average. I choose among the three objectives with the holdout criterion of Section~\ref{sec:holdout}. For total investment, the concatenated weights reach a holdout RMSPE of 7.63 log points, against 11.51 for the averaged and 11.04 for the combined weights (Table~\ref{tab:arm2_fit}). The concatenated design is therefore the main multiple outcome specification, and I report averaged weights as a robustness check (Table~\ref{tab:arm2_estimators_all}). The combined weights add little to the other two objectives and are discussed only in Appendix~\ref{app:mo_objectives}. As a further check, I add total real GDP, measured as a log volume index like investment, as a fourth matched series whose gap I do not report for simplicity. Output and investment respond to similar demand conditions, and a fourth series lowers the weight of agriculture in the objective from $1/3$ to $1/4$. Adding GDP improves the holdout fit of the averaged and combined weights (to 10.90 and 10.67 log points) but not of the concatenated weights (8.10 against 7.63), which remain best.
 
 The gains from common weights rest on a common factor structure. Under the factor model behind the SCM \parencite{abadie_synthetic_2010}, one set of weights can reproduce all three sectors only if the number of distinct factors across all sectors is smaller than the number of donors \parencite{sun_using_2025}. With eight donors, the design thus assumes that the three sectors depend on at most seven factors together. Shared factors are plausible because investment in all sectors depends on the same interest rates, tax rules, and business cycle. The sectors also differ in their exposure to foreign competition and in capital intensity, however, which can create sector-specific factors. \textcite{sun_using_2025} propose two checks but stress their low power and recommend combining them with economic reasoning. In my data, the evidence is mixed. A few components account for most of the pre-treatment variation, but weights fitted on two sectors reproduce the omitted one at best about as well as a simple average of the donors (Appendix~\ref{app:mo_diagnostics}).\footnote{One could also include aggregate investment as an additional outcome. This could improve the outcome by diluting agriculture's weight in the objective, and by promoting a better fit to overall investment. However, I do not add aggregate investment to the objectivethis because it gives little additional information, and because the assumption on the number of total factors is already stressed,}
 
@@ -263,7 +264,7 @@ The concatenated weights also predict the holdout years better than the separate
 
 %The case for multiple-outcome weights in the sectoral analysis therefore rests on their holdout performance and economic intuition rather than on a verified common factor structure, and the multiple outcome SCM should be interpreted carefully alongside single-outcome SCM results. The concatenated multiple-outcome SCM predicts the holdout years better than the separate fits, with an RMSPE of 7.63 against 8.71 log points for total investment (Table~\ref{tab:arm2_fit}). Part of this gain may come from less overfitting to noise in the short pre-treatment period \parencite{sun_using_2025}.
 
-\subsection{Robustness and Inference}
+\subsection{Inference}
 \label{sec:inference}
 % Include: reasoning why conformal inference (and potentially other inference methods) is inappropriate here (a lot of post-treatment periods relative to pre-treatment periods; small donor pool; especially for arm 2)
 % Explain placebo inference, how it is interpreted (under which assumptions, which do not hold, it is interpreted as a proper p-value), how it is implemented, and how it is weakened by the small number of donors (especially for arm 2)
@@ -291,7 +292,8 @@ Conformal inference \parencite{chernozhukov_exact_2021} complements the placebo 
 
 %\textcite{sun_using_2025} suggest using classical placebo inference as introduced in \textcite{abadie_synthetic_2010} and conformal inference as introduced in \textcite{chernozhukov_exact_2021} for inference. However, they warn that using conformal inference relies on a large number of control units, which is not present in my application. I focus on placebo inference for this reason.
 
-
+\subsection{Robustness}
+\label{sec:robustness}
 \subsubsection{Moving Back the Treatment Date}
 \label{sec:backdating}
 In-time placebos are a key check for causal robustness, and they also serve as a measure for model performance. In-time placebos shorten the training period, in effect moving the set treatment to an earlier date \parencite{abadie_comparative_2015}. I use the split of Section~\ref{sec:holdout}, with weights fitted to 1983 and a placebo treatment in 1984.
@@ -352,20 +354,15 @@ Second, the estimated effects are quite small. %Not surprisingly, therefore, the
 
 %Donor weights show an inconsistent picture. While the aggregate analysis places a lot of weight on Italy, Greece, Switzerland, and the Netherlands, the sectoral analysis places more weight on Italy, and oftentimes Belgium. Interestingly, Austria, which is the most important donor in \textcite{abadie_comparative_2015}, only receives weight in the agriculture sector.
 
-Donor weights are sparsely distributed (\ref{tab:weights}). Ony four countries, Italy, Greece, Switzerland, and the Netherlands receive substantial weight. The donor selection is somewhat surprising, as I would have expected countries such as Austria and the United States to receive weight, as they did in \textcite{abadie_comparative_2015}. %REFER TO FURHTER ANALYSIS LATER
+Donor weights are sparsely distributed (\ref{tab:weights}). Ony four countries, Italy, Greece, Switzerland, and the Netherlands, receive substantial weight. The donor selection is somewhat surprising, as I would have expected countries such as Austria and the United States to receive weight, as they did in \textcite{abadie_comparative_2015}. %REFER TO FURHTER ANALYSIS LATER
 
 
 \subsection{Sectoral Investment}
+\label{sec:results_sectors}
 
-A small effect on aggregate investment could either stem from reunification generally not having a large effect on aggregate investent, or from offsetting sectoral effects. The models I employ agree on a sizable negative effect on investment only in the producing sector.
+A small effect on aggregate investment could either stem from reunification generally not having a large effect on aggregate investent, or from offsetting sectoral effects. For this reason, I conduct a sectoral analysis on investment in the services, producing, and agricultural sectors. I use multiple specifications to assess stability of estimates, and because the models might have different strenghts. The models I employ agree on a sizable negative effect on investment only in the producing sector.
 
-\subsubsection{Single Outcome Model}
-The model tracks the three sector investment paths and total investment closely (see \ref{fig:path_a2}). This is unsurprising since the model allows for different weights in each sector, and it only needs to fit treatment years starting in 1976. Figure \ref{fig:backdate_a2} shows the model's holdout performance. The producing industry performs relatively well, while a notable placebo gap opens in the other sectors and for total investment, which is comparable in size to the actual treatment gap in case of the services sector.
-The weights in \ref{tab:weights} shows an inconsistent picture since weights differ quite a lot between the sectors.
-
-\subsubsection{Multiple Outcome Model}
-% WHEN EXPLAINING THE CHOSEN DONORS WITH NONZERO WEIGHT, MENTION THAT GREECE RECEIVED SUBSTANTIAL WEIGHT IN ARM 1 BUT IS NOT AVAILABLE HERE
-The fact that weights differ so much in the single-outcome specifications further motivates using multiple outcome SCM.
+Figure \ref{fig:overview_a2} shows the sectoral specifications and allows for a comparison of their implications. I also report table \ref{tab:arm2_estimators}, which shows the mean gaps for each specification and sector, and also placebo ranks.
 
 \begin{figure}[tbp]
 \includegraphics[width=\textwidth]{\mainout/figures/fig_overview_a2.pdf}
@@ -374,57 +371,80 @@ The fact that weights differ so much in the single-outcome specifications furthe
 \smallskip
 %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
 \end{figure}
-Generally, they agree on the main results from the sectoral single-outcome analysis. The most important sectors, services, sees only a small effect that even flips signs when switching from single to multiple outcome SCM. Agriculture does see a pronounced negative effect in later years under some specifications, but the estimates are rather unstable in size. Again, the producing industry stands out as the only sector where the different models agree to a remarkable degree, especially in later years\footnote{The SCs do diverge in the initial boom years, but this divergence is short-lived.}. The producing sector also seems to have the best pre-treatment fit across outcomes. See table \ref{tab:arm2_estimators} for a numerical comparison.
 
-As in the aggregate analysis, the models typically estimate a small to medium positive investment effect in the initial boom years, and then a negative effect in later years. Generally, however, point estimates are less reliable, so I do not place too much interpretation on short-lived effects \parencite{abadie_using_2021}. Still, this high-level finding is supported by the literature (\ref{sec:background}). % MOVE LAST SENTENCE(S) TO DISCUSSION?
-
-\begin{table}[htbp]
-\caption{Donor Weights of the Multiple-Outcome Designs}
-\label{tab:weights_mo}
-\input{\mainout/tables/tab_weights_mo.tex}
-\smallskip
-%\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
-\end{table}
-
-Austria, USA, and Italy are major donors in all of the multiple outcome specifications reported in table \ref{tab:weights_mo}. These weights differ strongly from those in table \ref{tab:weights}, and they are more what I expected beforehand. However, the weights still differ significantly between models; for example, the two averaged models put very little weight on Belgium and more on the USA. %However, the weights were chosen on the reduced donor pool, so the selected weights could also be driven by the inability to select donors such as Greece. Table \ref{tab:weights}
-
-%While the the averaged multiple outcome model has some theoretical advantages \parencite{sun_using_2025}, I also report concatenated and comined SCs here because the concatenated model outperforms the averaged version regarding holdout. 
-
-
-%... The SC shows a small positive and then a relatively large negative effect of reunification on investment in western Germnany. It is importat to note, however, that the effect on aggregate investment is not significant in the sense that around half of the donor countries show a similar or larger effect.
-
-%When looking at the sector-level analysis, the effect on investment in the producing sector emerges as material and unusually large in all specifications. This is an interesting finding, as it suggests that reunification l-ed to a reallocation of capital to Eastern Germany in this specific sector. This is even more interesting as labor prductivity in sectors such as Oil refineries, Motor cars, and basic metals reacherd a 
-
-% MOVE TO DISCUSSION
-%To explain the effect on investment on production, it is worthwhile to study what exactly investment was focused on. As Sinn \textcite{sinn_germanys_2002} lays out, the majority of public funds directed to Eastern Germany went to welfare, and the majority of the still sizeable sum going into investment went into housing. The amount of capital that was channeled into equipment was relatively small, and it declined after the initial investment incentives were reduced. Therefore, it can be said that East German standards of living converged to a level similar (albeit still lower) than the level in Western Germany, whereas the capacity to produce at competitive prices lagged behind. Partly a cause of this and partly another reason for the weak investment in Germany was the low labor productivity in eastern Germany relative to wages. It therefore seems plausible that firms preferred to serve the eastern market from the west. Why then is the effect on investment in western Germany still negative? Explanations for this might lie in the tax hikes, the interest rate hikes...
-
-\begin{table}[htbp]
-\caption{Estimated Effects by Sector under Separate and Multiple-Outcome Weights}
+\begin{table}[tbp]
+\caption{Mean Treatment Gaps by Sector and Specification, 1989-2006}
 \label{tab:arm2_estimators}
 \input{\mainout/tables/tab_arm2_estimators.tex}
 \smallskip
 %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
 \end{table}
 
-Figure \ref{fig:ratios_a2_estimators} gives a more detailed overview of inference across the four specifications used for sectoral analysis.
+It becomes clear that producing industry is the only sector where the different specifications agree on a substantial treatment effect. The average estimated treatment effect ranges from $-21.6$ log points with separate fits to $-27.4$ log points under the concatenated multiple outcome SCM. In all four specifications, West Germany has the highest RMSPE-ratio, and thus the minimum attainable p-value of $1/9$. As the figure shows, the gap opens sharply from 1993, after an initial investment boom. In 2003-2006, it averages $-39.6$ log points with separate fits or $-38.1$ log point with concatenated SCM, so the gap grows rather than narrows over time.
 
-Total and services investment saw no statistically distinguishable effect. The effect on agriculture ranks first according to the separate-fit specification, but not in any of the multiple outcome specifications, which casts doubt on the meaningfulness of the results for this sector. West Germany's producing industry, however, has the larges RMSPE-ratio among the nine countries by a clear margin. While the limitations regarding inference discussed in section \ref{sec:empirical_strategy} apply, this poses some evidence for an unusually strong treatment effect relative to placebo units.
+Services show no comparable gap. While the mean gap is $4.3$ log points under separate fits, it ranges from $-4.6$ to $-11$ log points in the multiple outcome specifications. Thus, the single outcome specification estimates a positive and the three multiple outcome specifications a negative treatment effect. Besides these differences, the effect estimates also tend to be much smaller than for the producing industry.
+
+Agriculture, by far the least important of the three sectors, shows large negative gaps, but effect estimates differ quite strongly and the pre-treatment fit is weaker than elsewhere. The separate fits estimate a mean treatment effect of $-20$ log points, while the most conservative multiple outcome SCM estimates just $-9.2$ log points. Because of this divergence alongside the weak pre-treatment fit and the subordinate importance of agriculture, I avoid economic interpretation of this sector.
+
+The estimates for total investment in this sectoral sample all imply a negative treatment effect, but they range from $-2.3$ to $-12.4$ log points. West Germany also never achieves an outstanding RMSPE-ratio. All in all, these results support the notion from the aggregate analysis that there is no robust evidence of an effect on aggregate investment. Strong results for the producing sector point towards heterogeneity behind this aggregate finding.
+
+The specifications disagree in two aspects. Separate fits build a different synthetic West Germany for each sector (Appendix Table~\ref{tab:weights}) while the concatenated weights use one donor mix for all sectors, mainly Italy, Belgium, and Austria (Appendix Table~\ref{tab:weights_mo}), and they match each sector's movements around its pre-treatment mean rather than its level (Section~\ref{sec:strategy_sectors}). For services and agriculture, the estimate changes with these choices. For producing industry, it does not. This agreement for the producing sector shows that the result does not depend on one particular way of building the counterfactual.
+
+% \subsubsection{Single Outcome Model}
+% The model tracks the three sector investment paths and total investment closely (see \ref{fig:path_a2}). This is unsurprising since the model allows for different weights in each sector, and it only needs to fit treatment years starting in 1976. Figure \ref{fig:backdate_a2} shows the model's holdout performance. The producing industry performs relatively well, while a notable placebo gap opens in the other sectors and for total investment, which is comparable in size to the actual treatment gap in case of the services sector.
+% The weights in \ref{tab:weights} shows an inconsistent picture since weights differ quite a lot between the sectors.
+
+% \subsubsection{Multiple Outcome Model}
+% % WHEN EXPLAINING THE CHOSEN DONORS WITH NONZERO WEIGHT, MENTION THAT GREECE RECEIVED SUBSTANTIAL WEIGHT IN ARM 1 BUT IS NOT AVAILABLE HERE
+% The fact that weights differ so much in the single-outcome specifications further motivates using multiple outcome SCM.
+
+% \begin{figure}[tbp]
+% \includegraphics[width=\textwidth]{\mainout/figures/fig_overview_a2.pdf}
+% \caption{Investment by Sector in West Germany and Its SCs under Separate and Multiple-Outcome Weights}
+% \label{fig:overview_a2}
+% \smallskip
+% %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
+% \end{figure}
+% Generally, they agree on the main results from the sectoral single-outcome analysis. The most important sectors, services, sees only a small effect that even flips signs when switching from single to multiple outcome SCM. Agriculture does see a pronounced negative effect in later years under some specifications, but the estimates are rather unstable in size. Again, the producing industry stands out as the only sector where the different models agree to a remarkable degree, especially in later years\footnote{The SCs do diverge in the initial boom years, but this divergence is short-lived.}. The producing sector also seems to have the best pre-treatment fit across outcomes. See table \ref{tab:arm2_estimators} for a numerical comparison.
+
+% As in the aggregate analysis, the models typically estimate a small to medium positive investment effect in the initial boom years, and then a negative effect in later years. Generally, however, point estimates are less reliable, so I do not place too much interpretation on short-lived effects \parencite{abadie_using_2021}. Still, this high-level finding is supported by the literature (\ref{sec:background}). % MOVE LAST SENTENCE(S) TO DISCUSSION?
+
+% Austria, USA, and Italy are major donors in all of the multiple outcome specifications reported in table \ref{tab:weights_mo}. These weights differ strongly from those in table \ref{tab:weights}, and they are more what I expected beforehand. However, the weights still differ significantly between models; for example, the two averaged models put very little weight on Belgium and more on the USA. %However, the weights were chosen on the reduced donor pool, so the selected weights could also be driven by the inability to select donors such as Greece. Table \ref{tab:weights}
+
+% %While the the averaged multiple outcome model has some theoretical advantages \parencite{sun_using_2025}, I also report concatenated and comined SCs here because the concatenated model outperforms the averaged version regarding holdout. 
+
+
+% %... The SC shows a small positive and then a relatively large negative effect of reunification on investment in western Germnany. It is importat to note, however, that the effect on aggregate investment is not significant in the sense that around half of the donor countries show a similar or larger effect.
+
+% %When looking at the sector-level analysis, the effect on investment in the producing sector emerges as material and unusually large in all specifications. This is an interesting finding, as it suggests that reunification l-ed to a reallocation of capital to Eastern Germany in this specific sector. This is even more interesting as labor prductivity in sectors such as Oil refineries, Motor cars, and basic metals reacherd a 
+
+% % MOVE TO DISCUSSION
+% %To explain the effect on investment on production, it is worthwhile to study what exactly investment was focused on. As Sinn \textcite{sinn_germanys_2002} lays out, the majority of public funds directed to Eastern Germany went to welfare, and the majority of the still sizeable sum going into investment went into housing. The amount of capital that was channeled into equipment was relatively small, and it declined after the initial investment incentives were reduced. Therefore, it can be said that East German standards of living converged to a level similar (albeit still lower) than the level in Western Germany, whereas the capacity to produce at competitive prices lagged behind. Partly a cause of this and partly another reason for the weak investment in Germany was the low labor productivity in eastern Germany relative to wages. It therefore seems plausible that firms preferred to serve the eastern market from the west. Why then is the effect on investment in western Germany still negative? Explanations for this might lie in the tax hikes, the interest rate hikes...
+
+% \begin{table}[htbp]
+% \caption{Estimated Effects by Sector under Separate and Multiple-Outcome Weights}
+% \label{tab:arm2_estimators}
+% \input{\mainout/tables/tab_arm2_estimators.tex}
+% \smallskip
+% %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
+% \end{table}
+
+% Figure \ref{fig:ratios_a2_estimators} gives a more detailed overview of inference across the four specifications used for sectoral analysis.
+
+% Total and services investment saw no statistically distinguishable effect. The effect on agriculture ranks first according to the separate-fit specification, but not in any of the multiple outcome specifications, which casts doubt on the meaningfulness of the results for this sector. West Germany's producing industry, however, has the larges RMSPE-ratio among the nine countries by a clear margin. While the limitations regarding inference discussed in section \ref{sec:empirical_strategy} apply, this poses some evidence for an unusually strong treatment effect relative to placebo units.
 
 % Nedd ~ 4 Pages
-\section{Robustness and Discussion}
-
+\section{Robustness}
 \label{sec:robustness}
-\subsection{Robustness}
 
-The results of in-time placebos pose a material challenge to causal interpretation of the results. 
-Aggregate Investment sees a large, and consistently negative, placebo gap opening immediately after the fake treatment date, and this gap continues over the entire time horizon.
-Holdout performance is generally better in the multiple outcome design reported in figure \ref{fig:backdate_a2_mo} at first sight. However, Services also has a placebo gap that is comparable in size to the actual treatment gap, and the treatment effect diverges strongly in the holdout check for Agriculture, even though the placebo gap is reasonably small. Again, the producing industry emerges as the most robust sector. The holdout SC tracks the fully-fitted SC very closely, both before and after the actual treatment date\footnote{I report Concatenated Multiple-Outcome SCM as the primary Multiple-Outcome design here exactly for these favorable properties. Figure \ref{fig:backdate_mo} and \ref{fig:backdate_mo_gdp} show holdout performance for all three methods. In these designs, the placebo gap is larger, but it is still much smaller than the treatment gap.}. 
-Interestingly, also the aggregate investment path seems to be fit better under the Multiple Outcome SCMs, even though they do not incorporate the aggregate path explicitly, and despite the smaller pre-treatment period. However, the qualifications brought forth in section \ref{sec:holdout} apply.
+Results from in-time placebos pose a material challenge to causal interpretation of aggregate investment, and of agriculture and services. Meanwhile, industry is robust to moving the treatment to an earlier date.
 
-While anticipation effects seem unlikely in this design, a poor holdout performance should still be seen as a challenge to causal interpretation. Evidently, the SCM relies on the last five pre-treatment observations to construct an SCM that is able to keep track of the actual path. This raises concerns whether the same applies to following years, which lie behind the treatment date, and are thus unobservable counterfactuals. At the same time, it is plausible that the SCM has too little data to choose a valid counterfactual on when further reducing the already short pre-treatment period in the holdout excercise.
-We can investigate this by looking at the donor weights in the baseline designs and their respective holdout versions. Economic knowledge might then give an explanation on why the holdout version misses out on a donor that is plausibly crucial to constructing a good SC. 
-Table \ref{tab:weights_backdate_a1} show this for the aggregate investment analysis. The holdout SC gives much more weight to Australia and the Netherlands at the cost of Greece and Italy. While this might not seem problematic from an intuitive point of view, it is important to note that Greee and Italy, like West Germany, saw a downturn in investment activity in the late 1980s. This explains why the fully fitted version gives more weight to these countries. It is hard to judge whether more weight on Italy and Greece generally constructs a better SC for West Germany, but it seems important to take into account the dynamics that lead to this divergence in donor weights, especially since it is driven by the periods most closely to the period for treatment estimation.
-However, the multiple outcome SCM weights on Italy are lower in the holdout SC in most specifications, weakening this point (Table \ref{tab:weights_backdate_mo})
+Aggregate investment sees a sizeable placebo gap opening right after the placebo treatment date of 1984, and this gap continues to alter the treatment effect estimate after reunification (Figure~\ref{fig:backdate_a1}). This weakens the design's credibility since the estimate is not robust to including or excluding a few years. Possibly, a treatment gap opening before the actual treatment date signals anticipation, but this is unlikely since the Berlin Wall fell in November 1989.
+
+The findings are similar for Agriculture and Services in the sectoral analysis. Figure \ref{fig:backdate_a2_mo} shows this for concatenated SCM, which is the design with the best holdout performance. %\footnote{I report Concatenated Multiple-Outcome SCM as the primary Multiple-Outcome design here exactly for these favorable properties. Figure \ref{fig:backdate_mo} and \ref{fig:backdate_mo_gdp} show holdout performance for all three methods. In these designs, the placebo gap is typically larger, but the general findings remain unchanged.}.
+The placebo gap in services is of similar size as the treatment gap. 
+In the case of agriculture, the placebo gap is of relatively small size, but the treatment effect estimates differ by a lot in later years.
+Industry, in contrast, is more robust. The backdated series tracks the SC series very closely for the entire observation period, and the difference between the two SCs is small relative to the treatment gap. The placebo gap is a little larger in the averaged SCM, but it stays much smaller than the estimated treatment gap. The conclusions for agriculture and services also do not change\footnote{See Figure \ref{fig:backdate_mo} and Table~\ref{tab:backdate} for a comparison.}. Individual fits produce a worse holdout performance in the industry sector and the services sector, flipping the estimated effect's sign in the latter case. While the placebo gap is close to zero except in the last holdout year for the producing industry, the SC fitted to 1983 does produce a noticeably larger effect estimate. This should caution against interpreting specific numbers too much. Still, it agrees with the mutliple outcome designs on a material negative treatment effect in the producing sector. The holdout performance for agriculture is better in the case of individual weights, but this cannot offset the weak performance under multiple outcome SCMs (Figure \ref{fig:backdate_mo}).
 
 \begin{figure}[htbp]
 \includegraphics[width=\textwidth]{\mainout/figures/fig_backdate_a1.pdf}
@@ -434,10 +454,6 @@ However, the multiple outcome SCM weights on Italy are lower in the holdout SC i
 %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
 \end{figure}
 
-\ref{fig:backdate_a2}
-
-
-
 \begin{figure}[htbp]
 \includegraphics[width=\textwidth]{\mainout/figures/fig_backdate_a2_mo.pdf}
 \caption{Backdating of the Concatenated Multiple-Outcome SCM}
@@ -446,21 +462,40 @@ However, the multiple outcome SCM weights on Italy are lower in the holdout SC i
 %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
 \end{figure}
 
+
+
+%
+% OLD SECTION 
+%
+%
+
+% The results of in-time placebos pose a material challenge to causal interpretation of the results. 
+% Aggregate Investment sees a large, and consistently negative, placebo gap opening immediately after the fake treatment date, and this gap continues over the entire time horizon.
+% Holdout performance is generally better in the multiple outcome design reported in figure \ref{fig:backdate_a2_mo} at first sight. However, Services also has a placebo gap that is comparable in size to the actual treatment gap, and the treatment effect diverges strongly in the holdout check for Agriculture, even though the placebo gap is reasonably small. Again, the producing industry emerges as the most robust sector. The holdout SC tracks the fully-fitted SC very closely, both before and after the actual treatment date\footnote{I report Concatenated Multiple-Outcome SCM as the primary Multiple-Outcome design here exactly for these favorable properties. Figure \ref{fig:backdate_mo} and Table \ref{tab:backdate} show holdout performance for all three methods. In these designs, the placebo gap is larger, but it is still much smaller than the treatment gap.}. 
+% Interestingly, also the aggregate investment path seems to be fit better under the Multiple Outcome SCMs, even though they do not incorporate the aggregate path explicitly, and despite the smaller pre-treatment period. However, the qualifications brought forth in section \ref{sec:holdout} apply.
+
+% While anticipation effects seem unlikely in this design, a poor holdout performance should still be seen as a challenge to causal interpretation. Evidently, the SCM relies on the last five pre-treatment observations to construct an SCM that is able to keep track of the actual path. This raises concerns whether the same applies to following years, which lie behind the treatment date, and are thus unobservable counterfactuals. At the same time, it is plausible that the SCM has too little data to choose a valid counterfactual on when further reducing the already short pre-treatment period in the holdout excercise.
+% We can investigate this by looking at the donor weights in the baseline designs and their respective holdout versions. Economic knowledge might then give an explanation on why the holdout version misses out on a donor that is plausibly crucial to constructing a good SC. 
+% Table \ref{tab:weights_backdate_a1} show this for the aggregate investment analysis. The holdout SC gives much more weight to Australia and the Netherlands at the cost of Greece and Italy. While this might not seem problematic from an intuitive point of view, it is important to note that Greece and Italy, like West Germany, saw a downturn in investment activity in the early 1980s, and Italy then recovered later in the 1980s similar to Germany. This explains why the fully fitted version gives more weight to these countries. It is hard to judge whether more weight on Italy and Greece generally constructs a better SC for West Germany, but it seems important to take into account the dynamics that lead to this divergence in donor weights, especially since it is driven by the periods most closely to the period for treatment estimation.
+% However, the multiple outcome SCM weights on Italy are lower in the holdout SC in most specifications, weakening this point (Table \ref{tab:weights_backdate_mo})
+
+
 %While the issue of anticipation is of limited concern in my research design, the bad holdout fit still decreases confidence in the syntetic control's ability to provide a valid counterfactual. It must be said, however, that the number of available pre-treatment periods is relatively small in this application, so further trimming the pre-treatment period for the holdout fits further increases the risk of overfitting. Therefore, the validity of these holdout results are questionable themselves. Apart from that, the holdout's SC places almost no weight on Greece, while it is an important donor in, for example, the aggregate investment SC. This showcases a general weakness of the holdout excercise: trimming the pre-treatment period might exclude information that is vital for constructing a valid SC. Here, both Greece and Germany saw strong investment until the 1980s, followed by a downturn in investment activity.
 
 
 
-%Kindly refer to figure \ref{fig:backdate_a2_mo} and \ref{fig:backdate_mo_gdp} for summary figures shiowing the backdating performance of the three multiple outcome designs, both for the designs that only match the three investment paths, and the designs that also match GDP. Two things become apparent. First, concatenated SCM seems to outperform the averaged and combined versions with regards to holdout excercises. Second, only the producing industry effect is robust to backdating. it sees a relatively small placebo gap, and the effect estimate after the actual treatment date broadly align with the estimates from the fully fitted version. This does not hold for the other four outcomes displayed, tend to see larger placebo gaps relative to their actual treatment gaps, and where the effect estimates differ more strongly between the two training horizons. 
+%Kindly refer to figure \ref{fig:backdate_a2_mo} and \ref{fig:backdate_mo_gdp} for summary figures shiowing the backdating performance of the three multiple outcome designs, both for the designs that only match the three investment paths, and the designs that also match GDP. Two things become apparent. First, concatenated SCM seems to outperform the averaged versions with regards to holdout excercises. Second, only the producing industry effect is robust to backdating. it sees a relatively small placebo gap, and the effect estimate after the actual treatment date broadly align with the estimates from the fully fitted version. This does not hold for the other four outcomes displayed, tend to see larger placebo gaps relative to their actual treatment gaps, and where the effect estimates differ more strongly between the two training horizons. 
 
-Figure \ref{fig:spill_a1} and \ref{fig:spill_a2} show the headline results for the robustness runs that exclude countries identified as potentially spillover-affected. The results are surprisingly similar to the estimates of the main specification. Pre-treatment fit is reasonable and mostly in line with the full models. Thus, producing industry stays the only outcome that sees a large and credible effect estimate. These results are quite supportive of the headline designs because they show that the overall results are robust to excluding a relatively large share of the original donor pool.
+% Figure \ref{fig:spill_a1} and \ref{fig:spill_a2} show the headline results for the robustness runs that exclude countries identified as potentially spillover-affected. The results are surprisingly similar to the estimates of the main specification. Pre-treatment fit is reasonable and mostly in line with the full models. Thus, producing industry stays the only outcome that sees a large and credible effect estimate. These results are quite supportive of the headline designs because they show that the overall results are robust to excluding a relatively large share of the original donor pool.
 
-Leave-one-out is another important robustness check which is related to the spillover excercise, as it also assesses the estimate's dependence on individual donors. Please see the appendix (figures \ref{fig:loo_a1}, \ref{fig:loo_a1_blocks3}, \ref{fig:loo_a2}, \ref{fig:loo_a2_mo}, and tables \ref{tab:arm2_loo}, \ref{tab:mo_leave_one_out}) for detailed results. Overall, these excercises do show some variability in effect estimates, especially for aggregate investment, but the headline results do not change. % CONCLUSION DEFENSIBLE?
+% Leave-one-out is another important robustness check which is related to the spillover excercise, as it also assesses the estimate's dependence on individual donors. Please see the appendix (figures \ref{fig:loo_a1}, \ref{fig:loo_a1_blocks3}, \ref{fig:loo_a2}, \ref{fig:loo_a2_mo}, and tables \ref{tab:arm2_loo}, \ref{tab:mo_leave_one_out}) for detailed results. Overall, these excercises do show some variability in effect estimates, especially for aggregate investment, but the headline results do not change. % CONCLUSION DEFENSIBLE?
 
-Moving the first treated year to 1990, as in \textcite{abadie_comparative_2015}, leaves the full outcome path estimates almost unchanged. For aggregate investment, the mean gap over 1989--2006 stays at $-4.04$ log points (Table~\ref{tab:robustness_a1}). The gaps for the three branches change by less than half a log point (Table~\ref{tab:robustness_a2}). Only the gap for total investment in the sector analysis shrinks, from $-2.30$ to $-0.81$ log points. This check compares point estimates and pre-treatment fit. I do not repeat the placebo tests or the concatenated multiple-outcome SCM for this timing.
+% Moving the first treated year to 1990, as in \textcite{abadie_comparative_2015}, leaves the full outcome path estimates almost unchanged. For aggregate investment, the mean gap over 1989--2006 stays at $-4.04$ log points (Table~\ref{tab:robustness_a1}). The gaps for the three branches change by less than half a log point (Table~\ref{tab:robustness_a2}). Only the gap for total investment in the sector analysis shrinks, from $-2.30$ to $-0.81$ log points. This check compares point estimates and pre-treatment fit. I do not repeat the placebo tests or the concatenated multiple-outcome SCM for this timing.
 
 %Table \ref{tab:robustness_a2} shows each specification's holdout performance. 
 
-\subsection{Discussion}
+\section{Discussion}
+\label{sec:discussion}
 
 Causal interpretation of the results presented in section \ref{sec:results} should be conducted carefully, as a couple of factors limit the robustness of the causal design. First, the holdout results are discouraging across most specifications %REFER TO FIGURE.
 The period from 1984-1988 that is cutoff in the holdout excercises might be indispensable for a credible SC, since it could be the sole source for some information necessary for choosing the right donor weights in theory. The fact that donor weights change quite drastically from the holdout to the full-period specification therefore casts some doubt on the validity of the holdout weights themselves. Still, it is discouraging to see a relatively wide gap opening before the actual treatment date.
@@ -471,7 +506,7 @@ That being said, estimates of the treatment effect of reunification of West Germ
 At the same time, this effect is not large enough to lead to a very large effect on aggregate investment relative to placebo treatments. This points into two directions: first, producing sector investment is much smaller than in the services sector, so even a large effect in the former doesn't move the aggregate needle much. Second, it is possible the negative effect in the producing sector is offset by a potential positive effect in the other two sectors. This, however, is not supported by the findings in this thesis, as both investment in services and in agriculture did not see a significant effect.
 
 
-\subsubsection{Why did reunfication have a negative effect on investment in the producing but not in the services sector?}
+\subsection{Why did reunification have a negative effect on investment in the producing but not in the services sector?}
 
 A limitation of the SCM lies in its inability to explain its aggregate-level estimates. While the method's results do suggest a negative effect on investment in the producing sector, it cannot attribute this effect to more granular channels. This means a straightforward explanation of why the effects on different sectors' investments are so unequal is not possible.
 
@@ -508,7 +543,7 @@ While these thoughts offer interesting ideas on why there is such a strong heter
 To conclude, there is a mix of positive and negative channels from reunification to investment. While these effects should mostly have the same sign across sectors, it seems plausible the magnitude of these effects differs between sectors. Therefore, the producing sector might have seen a pronounced negative effect while the services sector has not due to the fact that companies operating in the former were better able to move their investment projects to other countries or eastern Germany in response to a relative decline of attractiveness back home, and they might have also been more negatively affected by the decrease in international competitiveness that came with reunification.
 
 
-\subsubsection{Other Obstacles to Causal Interpretation}
+\subsection{Other Obstacles to Causal Interpretation}
 
 %CHECK 
 A key limitation of the data used in this thesis is its inability to track investment into intangible assets. Notably, expenditure on Research and Development falls under investment in newer vintages, but not in the two vintages I put to use. This means reunification could have led to a shift from physical investment to intangible investment, which the data series used here could not differentitate from a simple decrease in investment spending. Such a change is at least partly plausible, for example because large-scale migration might have forced western German firms to divet some of their investment expenditures to investment in intangible assets such as organizational capital and training of their workforces.
@@ -670,8 +705,9 @@ q^{\mathrm{avg}}(W) = \sqrt{\frac{1}{T_0} \sum_{t=1}^{T_0} \Bigl( \frac{1}{K} \s
 \end{equation}
 under the same constraints. Both objectives tighten the upper bound on the bias from overfitting to noise relative to separate fits. The averaged objective also tightens the bound on the bias from imperfect pre-treatment fit, because the average of $K$ series is less noisy than each series \parencite{sun_using_2025}. This advantage disappears if the common movements of the sectors cancel out in the average. \textcite{sun_using_2025} argue that such cases can usually be ruled out by economic reasoning or by inspecting how the outcomes move together. For investment in the three sectors, which responds to the same interest rates and business cycle, a cancellation seems unlikely.
 
-The combined weights minimize $q^{\mathrm{avg}}(W) + (1-\nu)\, q^{\mathrm{cat}}(W)$ over $\nu$, so that $\nu = 0$ gives the concatenated and $\nu = 1$ the averaged weights. Following \textcite{sun_using_2025}, I set $\nu = \sqrt{q^{\mathrm{avg}}(\hat{W}^{\mathrm{cat}}) / q^{\mathrm{cat}}(\hat{W}^{\mathrm{cat}})}$, a heuristic that always lies between zero and one.% I compute all three sets of weights with the authors' R package \texttt{augsynth}.
+To guard against averaging removing too much outcome variation, \textcite{sun_using_2025} also recommend a sensitivity analysis with combined weights. For a given $\nu \in [0, 1]$, they minimize $\nu\, q^{\mathrm{avg}}(W) + (1-\nu)\, q^{\mathrm{cat}}(W)$ over $W$, so that $\nu = 0$ gives the concatenated and $\nu = 1$ the averaged weights. Following \textcite{sun_using_2025}, I set $\nu = \sqrt{q^{\mathrm{avg}}(\hat{W}^{\mathrm{cat}}) / q^{\mathrm{cat}}(\hat{W}^{\mathrm{cat}})}$. In my data, $\nu$ is 0.90 for the three sectors and 0.86 with real GDP as a fourth series.
 
+The combined weights don't add much  to the two other multiple outcone SCMs, so I report them only in Tables~\ref{tab:arm2_fit} and~\ref{tab:arm2_estimators_all}. Their holdout RMSPE for total investment is 11.04 log points (10.67 with real GDP), which is close to that of the averaged weights and above that of the concatenated weights. Their gap estimates fall between those of the concatenated and the averaged weights in every sector.\footnote{With real GDP as a fourth series, the gap for agriculture lies 0.7 log points outside this range.} The permutation test leads to the same conclusions. Producing industry ranks first of nine units under every objective, and no other series ranks better than third.
 
 \clearpage
 
@@ -691,14 +727,14 @@ The first check asks whether a few components explain most of the variation in t
 \parbox{\textwidth}{\footnotesize\textit{Notes:} Share of each singular component in the variation of the pre-treatment matrix (squared singular value over the sum of all squared singular values) and cumulative share. Rows are West Germany and the eight donors. Columns are the years 1976--1988 of each series, de-meaned by unit and divided by the standard deviation of the donors' de-meaned values. The branches are agriculture, producing industry, and services. \textit{Sources:} See Appendix~\ref{app:data_vintages}.}
 \end{figure}
 
-The second check fits the multiple outcome SCM on each series but one in turn. The omitted series' pre-treatment MSPE is then divided by its MSPE under uniform donor weights. Values below 100\% suggest that the other series carry information about the omitted one. Table~\ref{tab:mo_leave_one_out} shows that this is rarely the case. Concatenated weights fitted on two branches reproduce services about as well as uniform weights (100\%), producing industry worse (130\%), and agriculture much worse (335\%). Averaged and combined weights fit producing industry even worse (355 to 465\%). With real GDP added, services falls slightly below 100\% (88\%), and real GDP itself is reproduced at 65\% under concatenated weights. Weights fitted on a single branch never reproduce another branch better than uniform weights. In the application of \textcite{sun_using_2025}, the outcomes they judge reasonable reach roughly 15 to 50\%.
+The second check fits the multiple outcome SCM on each series but one in turn. The omitted series' pre-treatment MSPE is then divided by its MSPE under uniform donor weights. Values below 100\% suggest that the other series carry information about the omitted one. Table~\ref{tab:mo_leave_one_out} shows that this is rarely the case. Concatenated weights fitted on two branches reproduce services about as well as uniform weights (100\%), producing industry worse (130\%), and agriculture much worse (335\%). Averaged weights fit producing industry even worse (459\%). With real GDP added, services falls slightly below 100\% (88\%), and real GDP itself is reproduced at 65\% under concatenated weights. Weights fitted on a single branch never reproduce another branch better than uniform weights. %In the application of \textcite{sun_using_2025}, the outcomes they judge reasonable reach roughly 15 to 50\%.
 
 \begin{table}[htbp]
 \caption{Leave-One-Outcome-Out Fit of the Multiple-Outcome Designs}
 \label{tab:mo_leave_one_out}
 \input{\mainout/tables/tab_mo_leave_one_out.tex}
 \smallskip
-\parbox{\textwidth}{\footnotesize\textit{Notes:} Pre-treatment MSPE (1976--1988) of the series in each column, in percent of its MSPE under uniform weights on the eight donors. Values below 100 mean that the weights reproduce the series better than the donor average. In the first two panels, the weights come from the design's objective fitted on the other series of the design. In the last panel, they come from a de-meaned SCM fitted on the row's series alone, so the diagonal shows each series' own fit. Combined weights use the heuristic $\nu$ of \textcite{sun_using_2025}, computed on the series they are fitted on. The layout follows Online Appendix Figure E.1 of \textcite{sun_using_2025}. \textit{Sources:} See Appendix~\ref{app:data_vintages}.}
+\parbox{\textwidth}{\footnotesize\textit{Notes:} Pre-treatment MSPE (1976--1988) of the series in each column, in percent of its MSPE under uniform weights on the eight donors. Values below 100 mean that the weights reproduce the series better than the donor average. In the first two panels, the weights come from the design's objective fitted on the other series of the design. In the last panel, they come from a de-meaned SCM fitted on the row's series alone, so the diagonal shows each series' own fit. The layout follows Online Appendix Figure E.1 of \textcite{sun_using_2025}. \textit{Sources:} See Appendix~\ref{app:data_vintages}.}
 \end{table}
 
 %The case for multiple-outcome weights in the sectoral analysis therefore rests on their holdout performance and economic intuition rather than on a verified common factor structure, and the multiple outcome SCM should be interpreted carefully alongside single-outcome SCM results. The concatenated multiple-outcome SCM predicts the holdout years better than the separate fits, with an RMSPE of 7.63 against 8.71 log points for total investment (Table~\ref{tab:arm2_fit}). Part of this gain may come from less overfitting to noise in the short pre-treatment period \parencite{sun_using_2025}.
@@ -716,7 +752,7 @@ Table~\ref{tab:conformal} reports the conformal test of \textcite{chernozhukov_e
 \label{tab:conformal}
 \input{\mainout/tables/tab_conformal.tex}
 \smallskip
-\parbox{\textwidth}{\footnotesize\textit{Notes:} Full outcome path SCM, post-treatment period 1989--2006. Arm 1 is the aggregate and arm 2 the sectoral analysis. Mean gap in log points. Permutation p-value from the placebo test in equation~\eqref{eq:permutation_pvalue}, smallest attainable value 1/17 (arm 1) and 1/9 (arm 2). CWZ joint p-value for the null hypothesis of no effect in any post-treatment year, smallest attainable value 1/37 (arm 1) and 1/31 (arm 2). CWZ years rejected counts the post-treatment years in which the year-by-year test rejects a zero effect at the 10\% level (smallest attainable p-value 1/20 for arm 1 and 1/14 for arm 2). With exchangeable residuals, about 1.8 (arm 1) and 1.3 (arm 2) of the 18 years would be rejected by chance.}
+\parbox{\textwidth}{\footnotesize\textit{Notes:} Full outcome path SCM, post-treatment period 1989--2006. Variant 1 is the aggregate and variant 2 the sectoral analysis. Mean gap in log points. Permutation p-value from the placebo test in equation~\eqref{eq:permutation_pvalue}, smallest attainable value 1/17 (variant 1) and 1/9 (variant 2). CWZ joint p-value for the null hypothesis of no effect in any post-treatment year, smallest attainable value 1/37 (variant 1) and 1/31 (variant 2). CWZ years rejected counts the post-treatment years in which the year-by-year test rejects a zero effect at the 10\% level (smallest attainable p-value 1/20 for variant 1 and 1/14 for variant 2). With exchangeable residuals, about 1.8 (variant 1) and 1.3 (variant 2) of the 18 years would be rejected by chance.}
 \end{table}
 
 For aggregate investment, neither the joint conformal test nor the placebo test rejects the null hypothesis of no effect. The year-by-year tests reject in 1991 and 1992 and from 2002 to 2006, in line with the early rise and later decline in Figure~\ref{fig:path_a1}. The only joint rejection at the 10\% level concerns total investment in the sectoral analysis ($p = 0.065$, against a placebo p-value of 0.778), with year-by-year rejections in 2004--2006.
@@ -827,14 +863,6 @@ For producing industry, the year-by-year tests reject in every year from 1993 to
 %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
 \end{figure}
 
-\begin{figure}[htbp]
-\includegraphics[width=\textwidth]{\mainout/figures/fig_arm2_estimators_gaps.pdf}
-\caption{Gaps by Sector under Separate and Multiple-Outcome Weights}
-\label{fig:arm2_estimators_gaps}
-\smallskip
-%\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
-\end{figure}
-
 % ---------- Robustness ----------
 % \begin{figure}[htbp]
 % \includegraphics[width=\textwidth]{\mainout/figures/fig_backdate_a1.pdf}
@@ -853,14 +881,6 @@ For producing industry, the year-by-year tests reject in every year from 1993 to
 \end{figure}
 
 \begin{figure}[htbp]
-\includegraphics[width=\textwidth]{\mainout/figures/fig_backdate_a2.pdf}
-\caption{Backdating of the SCs by Sector}
-\label{fig:backdate_a2}
-\smallskip
-%\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
-\end{figure}
-
-\begin{figure}[htbp]
 \includegraphics[width=\textwidth]{\mainout/figures/fig_overview_a1.pdf}
 \caption{Aggregate Investment in West Germany and Its SCs across Designs and Vintages}
 \label{fig:overview_a1}
@@ -870,13 +890,6 @@ For producing industry, the year-by-year tests reject in every year from 1993 to
 
 
 % ---------- Arm 2: full outcome path SCM (separate fits) ----------
-\begin{figure}[htbp]
-\includegraphics[width=\textwidth]{\mainout/figures/fig_ratios_a2.pdf}
-\caption{Ratios of Post- to Pre-Treatment RMSPE by Sector}
-\label{fig:ratios_a2}
-\smallskip
-%\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
-\end{figure}
 
 \begin{figure}[htbp]
 \includegraphics[width=\textwidth]{\mainout/figures/fig_loo_a2.pdf}
@@ -899,7 +912,7 @@ For producing industry, the year-by-year tests reject in every year from 1993 to
 % ---------- Arm 2: comparison of the multiple-outcome designs ----------
 \begin{figure}[htbp]
 \includegraphics[width=\textwidth]{\mainout/figures/fig_arm2_estimators_gaps_all.pdf}
-\caption{Gaps by Sector under All Multiple-Outcome Designs}
+\caption{Gaps by Sector under Separate Fits and Multiple-Outcome Weights}
 \label{fig:arm2_estimators_gaps_all}
 \smallskip
 %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
@@ -921,23 +934,16 @@ For producing industry, the year-by-year tests reject in every year from 1993 to
 % %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
 % \end{figure}
 
+%\clearpage
+
+
 \begin{figure}[htbp]
 \includegraphics[width=\textwidth]{\mainout/figures/fig_backdate_mo.pdf}
-\caption{Backdating of the Multiple-Outcome Designs}
+\caption{Backdating of the Separate Fits and the Multiple-Outcome Designs}
 \label{fig:backdate_mo}
 \smallskip
-%\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
+\parbox{\textwidth}{\footnotesize\textit{Notes:} Columns: separate fits, concatenated and averaged multiple-outcome weights. Dashed line: end of the fit to 1983. Dotted line: last pre-treatment year, 1988.}
 \end{figure}
-
-\begin{figure}[htbp]
-\includegraphics[width=\textwidth]{\mainout/figures/fig_backdate_mo_gdp.pdf}
-\caption{Backdating of the Multiple-Outcome Designs with Real GDP as an Additional Series}
-\label{fig:backdate_mo_gdp}
-\smallskip
-%\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
-\end{figure}
-
-%\clearpage
 
 % ---------- Arm 2: concatenated multiple-outcome SCM ----------
 \begin{figure}[htbp]
@@ -952,14 +958,6 @@ For producing industry, the year-by-year tests reject in every year from 1993 to
 \includegraphics[width=\textwidth]{\mainout/figures/fig_placebo_gaps_a2_mo.pdf}
 \caption{Placebo Gaps by Sector, Concatenated Multiple-Outcome SCM}
 \label{fig:placebo_gaps_a2_mo}
-\smallskip
-%\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
-\end{figure}
-
-\begin{figure}[htbp]
-\includegraphics[width=\textwidth]{\mainout/figures/fig_ratios_a2_mo.pdf}
-\caption{Ratios of Post- to Pre-Treatment RMSPE, Concatenated Multiple-Outcome SCM}
-\label{fig:ratios_a2_mo}
 \smallskip
 %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
 \end{figure}
@@ -1110,6 +1108,7 @@ For producing industry, the year-by-year tests reject in every year from 1993 to
 \label{tab:backdate}
 \input{\mainout/tables/tab_backdate.tex}
 \smallskip
+\parbox{\textwidth}{\footnotesize\textit{Notes:} Log points. RMSPE to 1983: fit of the weights fitted to the training years. Gap: mean gap between West Germany and its SC. Fit to 1983: weights fitted to the years up to 1983. Full fit: weights fitted to all years up to 1988. The backdated fit of the design with three outcome averages and covariates coincides with that of the full outcome path SCM. For the designs with real GDP, the gap of GDP itself is not shown for simplicity.}
 %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
 \end{table}
 
@@ -1136,14 +1135,6 @@ For producing industry, the year-by-year tests reject in every year from 1993 to
 \caption{Selection and Predictor-Weight Search of the Block-Average SCM}
 \label{tab:blocks3}
 \input{\mainout/tables/tab_blocks3.tex}
-\smallskip
-%\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
-\end{table}
-
-\begin{table}[htbp]
-\caption{Donor Weights of the Full Outcome Path SCM and the Block-Average SCM}
-\label{tab:weights_a1_blocks3}
-\input{\mainout/tables/tab_weights_a1_blocks3.tex}
 \smallskip
 %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
 \end{table}
@@ -1176,13 +1167,13 @@ For producing industry, the year-by-year tests reject in every year from 1993 to
 %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
 \end{table}
 
-% \begin{table}[htbp]
-% \caption{Donor Weights of the Multiple-Outcome Designs}
-% \label{tab:weights_mo}
-% \input{\mainout/tables/tab_weights_mo.tex}
-% \smallskip
-% %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
-% \end{table}
+\begin{table}[htbp]
+\caption{Donor Weights of the Multiple-Outcome Designs}
+\label{tab:weights_mo}
+\input{\mainout/tables/tab_weights_mo.tex}
+\smallskip
+%\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
+\end{table}
 
 \begin{table}[htbp]
 \caption{Leave-One-Out Ranges by Sector}
@@ -1200,13 +1191,13 @@ For producing industry, the year-by-year tests reject in every year from 1993 to
 %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
 \end{table}
 
-\begin{table}[htbp]
-\caption{Fit of the Backdated Multiple-Outcome Designs and Comparison with the Full Fits}
-\label{tab:backdate_mo}
-\input{\mainout/tables/tab_backdate_mo.tex}
-\smallskip
-%\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
-\end{table}
+% \begin{table}[htbp]
+% \caption{Fit of the Backdated Multiple-Outcome Designs and Comparison with the Full Fits}
+% \label{tab:backdate_mo}
+% \input{\mainout/tables/tab_backdate_mo.tex}
+% \smallskip
+% %\parbox{\textwidth}{\footnotesize\textit{Notes:} ... \textit{Sources:} ...}
+% \end{table}
 
 \begin{table}[htbp]
 \caption{Donor Weights of the Backdated and the Full Multiple-Outcome Designs}
