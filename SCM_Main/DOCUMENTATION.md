@@ -49,7 +49,8 @@ Revision 2005 series; unset, it uses the StaLa delivery. Only the West10
 series switch; donors and covariates are shared. The Revision-2005 run reads
 `Data/Prepared/vintage_rev2005/`, writes to `Output/vintage_rev2005/`, and
 reuses the StaLa run's trade shares and (for the overview figure
-`fig_overview_a1`) its arm-1 fits.
+`fig_overview_a1` and the earlier-vintage column of `tab_robustness`) its
+arm-1 fits.
 
 **Design principles.**
 1. The specification is the single source of truth. Each result folder holds
@@ -113,7 +114,7 @@ permutation test, in-time placebo and leave-one-out (`run_headline.R`,
 | `mo_concat`, `mo_avg`, `mo_combined` | 2 | one set of weights for the three branches (concatenated, averaged or combined objective; §4) | full |
 | `mo_*_plus_gdp` | 2 | the same with total real GDP as a matched, unreported series | full |
 | `mo_*_spill` (four) | 2 | the concatenated and averaged designs (with and without real GDP) without trade-exposed donors | fit only |
-| `mo_concat_rate` | 2 | the branch rates fitted jointly | fit only |
+| `mo_concat_rate` | 2 | the branch rates fitted jointly | full |
 
 Leave-one-out drops every donor with a weight above 1%
 (`inference$relevant_weight`).
@@ -197,9 +198,9 @@ series (`tab_mo_leave_one_out`, laid out as their Online Appendix Fig. E.1).
 donors and West10 as its pool; RMSPE ratio, p = rank / units, ties against
 West10, as in `synth_mspe_test()`.
 
-**Conformal inference (`41_`).** `scinference` for `full_path` at the 90%
-level, moving-block permutations (iid as a check), per-year intervals by test
-inversion.
+**Conformal inference (`41_`).** `scinference` for `full_path`: the joint
+test of no effect in any post-treatment year (moving-block permutations) and
+the per-year tests at the 10% level, each under a zero null.
 
 **Package installation.** The three packages that are not on CRAN in the
 version used are specific commits of their GitHub repositories: `Synth`
@@ -219,7 +220,10 @@ of every pinned version, so on Windows no package needs compiling.
 `<run>` is `Output/` (StaLa) or `Output/vintage_rev2005/`.
 
 - `<run>/thesis/`: every thesis figure (`figures/<id>.pdf`, `.png`) and table
-  (`tables/<id>.tex`, `.csv`), written by `40_` from saved results only. The
+  (`tables/<id>.tex`, `.csv`), written by `40_` from saved results only,
+  except the covariates of the concatenated weights in `tab_balance_a2`: the
+  donors' predictor values of the separate fits (`Synth::dataprep()` on the
+  prepared panel) weighted with the concatenated weights. The
   ±1 SD band of the pre-treatment gap in the path figures is switched by
   `sd_band` in `run_all.R`.
 - `<run>/selection/`: the estimator selection.
@@ -270,11 +274,7 @@ Land sums (§3); and saved runs against the current specification
    comparison would mix the data revision with the change from fixed-price to
    chain-linked volumes.
 9. `scinference`'s default solver (`lsei_type = 1`) fails at many null values
-   of the test inversion without a check (negative weights), which splits the
-   accepted sets into spurious pieces. `41_` uses `lsei_type = 2` and saves
-   the outer bounds of each accepted set. In the Revision-2005 run one set
-   (arm-2 agriculture, 2004) consists of two intervals; the per-year p-values
-   and `tab_conformal` do not depend on this.
+   without a check (negative weights). `41_` uses `lsei_type = 2`.
 10. The multiple-start V search uses internals of Synth 1.2-0 (`fn.V`, the
     placebos' donor swap); `synth_internal()` stops for another version. The
     CRAN release 1.1-10 gives the same `synth()` results but lacks

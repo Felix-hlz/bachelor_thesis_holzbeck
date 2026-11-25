@@ -82,7 +82,7 @@ set.seed(analysis_seed)
 
 #' Evaluate `expr` with a fixed seed and restore the previous RNG state
 #'
-#' Wrap each stochastic step (e.g. a conformal-inference call) so that its
+#' Wrap each stochastic step (e.g. a placebo fit) so that its
 #' result does not depend on how many random draws ran before it.
 with_seed <- function(expr, seed = analysis_seed) {
   had_seed <- exists(".Random.seed", envir = globalenv(), inherits = FALSE)

@@ -300,15 +300,10 @@ base_specification <- function(arm) {
       # Donors above this weight get a leave-one-out run.
       relevant_weight = 0.01,
       # Conformal inference of Chernozhukov, Wüthrich and Zhu (2021),
-      # full-path design only (41_), at level 90%: moving-block joint test,
-      # iid permutations (n_perm draws) as a check, per-year intervals on a
-      # grid of effects (step in outcome units, `cwz_grid_margin` beyond the
-      # post-period gaps). Solver type 2 (limSolve::lsei via quadprog): the
+      # full-path design only (41_): moving-block joint test and per-year
+      # tests at level 10%. Solver type 2 (limSolve::lsei via quadprog): the
       # package default fails at many null values without a check.
       conformal_alpha = 0.10,
-      cwz_n_perm = 5000L,
-      cwz_grid_step = 0.1,
-      cwz_grid_margin = 250,
       cwz_lsei_type = 2L
     ),
     multiout = list(),
@@ -537,11 +532,12 @@ variant_registry <- c(list(
     "full")),
   mo_designs(),
   # The branch rates (nominal branch investment / nominal total GDP), fitted
-  # jointly; the rate panel has no total GFCF (fit only).
+  # jointly; the rate panel has no total GFCF.
   list(mo_concat_rate = variant_entry(
     "new_assets_branch", "none",
     delta = function(a) modifyList(multiout_delta("concat")(a),
-                                   list(outcome_measure = "nominal_rate", outcomes = a$outcomes))))
+                                   list(outcome_measure = "nominal_rate", outcomes = a$outcomes)),
+    checks = "full"))
 )
 
 # ---------------------------------------------------------------------------

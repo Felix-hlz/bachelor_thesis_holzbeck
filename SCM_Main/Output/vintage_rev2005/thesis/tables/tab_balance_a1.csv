@@ -1,14 +1,17 @@
-"predictor","label","treated","synthetic_gfcf_total","donor_mean"
-"gdp","GDP per capita (PPP USD)",14828.75,13378.3181892242,12846.1640625
-"trade","Trade openness (% of GDP)",56.4689717292786,58.5431647530896,59.7803626954556
-"infrate","Inflation rate (%)",2.54256895929575,9.71245809732628,7.9952111687744
-"gfcf_share","Investment share of GDP (%, nominal)",20.5877695645045,23.6151056309048,22.8765354422655
-"special.industry.1981.1988","Industry share of value added (%)",34.6104574203491,33.2246869262075,34.2206984460354
-"special.schooling.1980.1985","Secondary schooling (%, age 25+)",55.5,36.9772132856473,38.6593751311302
-"special.real_long_rate.1981.1988","Real long-term interest rate (%)",5.02243104070425,2.09508369882739,4.35377492344915
-"special.real_gdp_growth.1981.1988","Real GDP growth (%)",1.7771284321447,1.68739709320291,2.43870953247775
-"special.investment_index.1970+special.investment_index.1971+special.investment_index.1972+special.investment_index.1973+special.investment_index.1974","Log index, mean 1970–1974",1.09153532856049,0.42239154508625,-7.06037654255813
-"special.investment_index.1975+special.investment_index.1976+special.investment_index.1977+special.investment_index.1978+special.investment_index.1979","Log index, mean 1975–1979",0.469323118582526,0.777161222363788,-0.298603012891974
-"special.investment_index.1980+special.investment_index.1981+special.investment_index.1982+special.investment_index.1983+special.investment_index.1984","Log index, mean 1980–1984",7.31052037734179,5.41520661313587,3.80398028274532
-"special.investment_index.1985+special.investment_index.1986+special.investment_index.1987+special.investment_index.1988","Log index, mean 1985–1988",11.8844047134989,13.7476740508742,17.5077670900246
-"rmspe_pre","Log index, RMSPE 1970–1988",,2.48376066635282,6.64982186999695
+"predictor","label","treated","synthetic_full_path","synthetic_blocks3","donor_mean","v_weight"
+"gdp","GDP per capita (PPP USD)",14828.75,13378.3181892242,13455.5567141661,12846.1640625,0.0105458154459334
+"trade","Trade openness (% of GDP)",56.4689717292786,58.5431647530896,54.7923464681264,59.7803626954556,0.0293426633052003
+"infrate","Inflation rate (%)",2.54256895929575,9.71245809732628,10.5901278666553,7.9952111687744,0.00000761231444273838
+"gfcf_share","Investment share of GDP (%, nominal)",20.5877695645045,23.6151056309048,23.637617760357,22.8765354422655,0.0033784442427527
+"special.industry.1981.1988","Industry share of value added (%)",34.6104574203491,33.2246869262075,33.4122786312847,34.2206984460354,0.0054958683162234
+"special.schooling.1980.1985","Secondary schooling (%, age 25+)",55.5,36.9772132856473,34.8275474719399,38.6593751311302,0.00000364105153246012
+"special.real_long_rate.1981.1988","Real long-term interest rate (%)",5.02243104070425,2.09508369882739,1.66180153978163,4.35377492344915,0.000000642253856192164
+"special.real_gdp_growth.1981.1988","Real GDP growth (%)",1.7771284321447,1.68739709320291,1.62835889426168,2.43870953247775,0.000118483685419064
+"special.investment_index.1970+special.investment_index.1971+special.investment_index.1972+special.investment_index.1973+special.investment_index.1974","Log index, mean 1970–1974",1.09153532856049,0.42239154508625,0.626844065658435,-7.06037654255813,
+"special.investment_index.1975+special.investment_index.1976+special.investment_index.1977+special.investment_index.1978+special.investment_index.1979","Log index, mean 1975–1979",0.469323118582526,0.777161222363788,1.13655540096832,-0.298603012891974,
+"special.investment_index.1980+special.investment_index.1981+special.investment_index.1982+special.investment_index.1983+special.investment_index.1984","Log index, mean 1980–1984",7.31052037734179,5.41520661313587,6.70619449417043,3.80398028274532,
+"special.investment_index.1985+special.investment_index.1986+special.investment_index.1987+special.investment_index.1988","Log index, mean 1985–1988",11.8844047134989,13.7476740508742,12.8564861389349,17.5077670900246,
+"rmspe_pre","Log index, RMSPE 1970–1988",,2.48376066635282,2.75166718122824,6.64982186999695,
+"special.investment_index.1974.1978","Log index, mean 1974–1978",-2.35991155721404,-1.47602397040218,-0.912569064617715,-1.43206413642811,0.00905790113730007
+"special.investment_index.1979.1983","Log index, mean 1979–1983",8.18073669425453,6.44083052456465,7.89856540501553,3.58864645289931,0.473719627198685
+"special.investment_index.1984.1988","Log index, mean 1984–1988",10.7598064240587,11.8141729488828,11.1230817883261,15.0351302515125,0.468329301048655

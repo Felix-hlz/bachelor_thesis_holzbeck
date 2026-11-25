@@ -1,22 +1,19 @@
 ##########################################################################
 # Conformal inference of Chernozhukov, Wüthrich and Zhu (2021) with the
 # authors' package scinference (GitHub kwuthrich/scinference, commit 567c688)
-# for the full-path design, with an in-time diagnostic. Under a null for the
-# post-period effects the SC estimator (simplex-constrained least squares,
-# i.e. the full-path design) is refitted on all periods, and the post-period
-# residuals are compared with permutations of all residuals at level
-# `inference$conformal_alpha`: a joint test of no effect in any post year
-# (moving-block permutations; iid permutations as a check), per-year p-values
-# and per-year intervals by test inversion on a grid (outer bounds of the
-# accepted set). Not applicable to `blocks3`, which is defined on the
-# pre-period only. The package solver is `lsei_type = 2`: its default fails at
-# many null values without a check. With T0 + 1 < 1/alpha fit years no single
-# year can be rejected, so those intervals are reported as infinite.
+# for the full-path design. Under the null of no effect in any post year the
+# SC estimator (simplex-constrained least squares, i.e. the full-path design)
+# is refitted on all periods, and the post-period residuals are compared with
+# moving-block permutations of all residuals (joint test). The per-year test
+# of no effect in year t does the same on the fit years plus year t; it
+# rejects at level `inference$conformal_alpha`. scinference's SC estimator
+# does not reproduce `blocks3`. The package solver is `lsei_type = 2`: its
+# default fails at many null values without a check.
 #
 # Outputs (Output/[vintage_rev2005/]<arm>/<variant>/inference/):
-# cwz_conformal.csv (by outcome, run and year), cwz_summary.csv (by outcome
-# and run) and the run record. Run from the repository root (default
-# `selected`): Rscript SCM_Main/R/41_conformal_cwz.R
+# cwz_conformal.csv (by outcome and year), cwz_summary.csv (by outcome) and
+# the run record. Run from the repository root (default `selected`):
+# Rscript SCM_Main/R/41_conformal_cwz.R
 ##########################################################################
 
 if (sys.nframe() == 0L) {
@@ -26,10 +23,10 @@ if (sys.nframe() == 0L) {
 }
 
 #' CWZ inference for one fit, checked against the fit
-cwz_inference <- function(fit, spec, run) {
+cwz_inference <- function(fit, spec) {
   inf <- spec$inference
   alpha <- inf$conformal_alpha
-  label <- paste0(spec$variant_id, " [", fit$outcome, ", ", run, "]")
+  label <- paste0(spec$variant_id, " [", fit$outcome, "]")
   path <- fit$path
   pre <- path$period == "pre"
   post <- path$period == "post"
@@ -48,63 +45,36 @@ cwz_inference <- function(fit, spec, run) {
          "(pre-RMSPE ", signif(rmspe_sc, 6), " vs ", signif(fit$rmspe_pre, 6), ").", call. = FALSE)
   }
 
-  test <- function(..., theta0 = 0) {
+  test <- function(...) {
     scinference::scinference(inference_method = "conformal", estimation_method = "sc",
-                             alpha = alpha, theta0 = theta0, lsei_type = lsei_type, ...)
+                             alpha = alpha, theta0 = 0, lsei_type = lsei_type, ...)
   }
-  gap <- path$gap[post]
-  grid <- round(seq(floor(min(gap) - inf$cwz_grid_margin), ceiling(max(gap) + inf$cwz_grid_margin),
-                    by = inf$cwz_grid_step), 8)
-  # Joint test (moving blocks) and per-year intervals.
-  main <- test(Y1 = Y1, Y0 = Y0, T1 = T1, T0 = T0, permutation_method = "mb",
-               ci = TRUE, ci_grid = grid)
-  p_iid <- with_seed(test(Y1 = Y1, Y0 = Y0, T1 = T1, T0 = T0, permutation_method = "iid",
-                          n_perm = inf$cwz_n_perm)$p_val, seed = spec$seed)
+  # Joint test (moving blocks).
+  p_joint <- test(Y1 = Y1, Y0 = Y0, T1 = T1, T0 = T0, permutation_method = "mb")$p_val
   # Per-year test of no effect in year t (CWZ's pointwise test: fit years
-  # plus year t, T1 = 1, null 0).
+  # plus year t, T1 = 1).
   p_year <- vapply(seq_len(T1), function(t) {
     rows <- c(seq_len(T0), T0 + t)
-    test(Y1 = Y1[rows], Y0 = Y0[rows, , drop = FALSE], T1 = 1L, T0 = T0, theta0 = 0)$p_val
+    test(Y1 = Y1[rows], Y0 = Y0[rows, , drop = FALSE], T1 = 1L, T0 = T0)$p_val
   }, numeric(1L))
-  lb <- main$lb
-  ub <- main$ub
-
-  finite <- 1 / (T0 + 1) <= alpha
-  if (finite && any(lb <= min(grid) | ub >= max(grid))) {
-    stop(label, ": an interval reaches the grid limits; raise inference$cwz_grid_margin.",
-         call. = FALSE)
-  }
-  if (!finite) {
-    lb[] <- -Inf
-    ub[] <- Inf
-  }
   reject <- p_year <= alpha
 
   rows <- data.frame(
-    variant = spec$variant_id, outcome = fit$outcome, run = run, year = path$year,
+    variant = spec$variant_id, outcome = fit$outcome, year = path$year,
     period = path$period, treated = Y1, synthetic = path$synthetic, gap = path$gap,
-    cwz_p_year = NA_real_, cwz_lower = NA_real_, cwz_upper = NA_real_, cwz_reject = NA
+    cwz_p_year = NA_real_, cwz_reject = NA
   )
   rows$cwz_p_year[post] <- p_year
-  rows$cwz_lower[post] <- lb
-  rows$cwz_upper[post] <- ub
   rows$cwz_reject[post] <- reject
-  notes <- if (!finite) {
-    sprintf("per-year intervals infinite: smallest per-year p 1/(T0 + 1) = %.3f > alpha", 1 / (T0 + 1))
-  }
   summary <- data.frame(
-    variant = spec$variant_id, outcome = fit$outcome, run = run,
+    variant = spec$variant_id, outcome = fit$outcome,
     first_treated_year = spec$treatment_year, alpha = alpha,
     T0 = T0, T1 = T1,
-    p_joint_mb = main$p_val, p_joint_mb_min = 1 / (T0 + T1),
-    p_joint_iid = p_iid, n_perm_iid = inf$cwz_n_perm,
+    p_joint_mb = p_joint, p_joint_mb_min = 1 / (T0 + T1),
     p_year_min = 1 / (T0 + 1), years_rejected = sum(reject),
-    median_interval_width = stats::median(ub - lb),
-    mean_post_gap = mean(gap),
+    mean_post_gap = mean(path$gap[post]),
     rmspe_pre_fit = fit$rmspe_pre, rmspe_pre_scinference = rmspe_sc,
-    max_weight_diff = max(abs(as.numeric(sc_pre$w.hat) - fit$weights$weight)),
-    grid_lower = min(grid), grid_upper = max(grid), grid_step = inf$cwz_grid_step,
-    note = paste(notes, collapse = "; ")
+    max_weight_diff = max(abs(as.numeric(sc_pre$w.hat) - fit$weights$weight))
   )
   list(rows = rows, summary = summary)
 }
@@ -120,26 +90,17 @@ if (sys.nframe() == 0L) {
       stop(spec$variant_id, ": CWZ inference with scinference applies to the full-path design ",
            "(direct weights) only.", call. = FALSE)
     }
-    in_time <- in_time_specification(spec)
     panel <- load_panel(spec)
-    res <- lapply(spec$outcomes, function(o) {
-      main <- cwz_inference(fit_synth(panel, spec, outcome = o), spec, "main")
-      it <- cwz_inference(fit_synth(panel, in_time, outcome = o), in_time, "in_time")
-      list(rows = rbind(main$rows, it$rows), summary = rbind(main$summary, it$summary))
-    })
-    bind <- function(part) {
-      x <- stack_rows(lapply(res, `[[`, part))
-      x$variant <- spec$variant_id  # also on the in-time rows
-      x
-    }
+    res <- lapply(spec$outcomes, function(o) cwz_inference(fit_synth(panel, spec, outcome = o), spec))
+    rows <- stack_rows(lapply(res, `[[`, "rows"))
+    summary <- stack_rows(lapply(res, `[[`, "summary"))
     dir <- file.path(scm_root, "Output", spec$output_dir, "inference")
-    both <- list(rows = bind("rows"), summary = bind("summary"))
-    write_csv_file(both$rows, file.path(dir, "cwz_conformal.csv"))
-    write_csv_file(both$summary, file.path(dir, "cwz_summary.csv"))
+    write_csv_file(rows, file.path(dir, "cwz_conformal.csv"))
+    write_csv_file(summary, file.path(dir, "cwz_summary.csv"))
     write_run_record(dir)
-    out[[spec$output_dir]] <- cbind(arm = arm, both$summary)
+    out[[spec$output_dir]] <- cbind(arm = arm, summary)
   }
   out <- stack_rows(out)
-  print(out[c("arm", "outcome", "run", "T0", "T1", "p_joint_mb", "p_joint_iid", "years_rejected",
-              "median_interval_width", "max_weight_diff", "note")], digits = 4, row.names = FALSE)
+  print(out[c("arm", "outcome", "T0", "T1", "p_joint_mb", "years_rejected", "max_weight_diff")],
+        digits = 4, row.names = FALSE)
 }

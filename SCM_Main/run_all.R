@@ -11,8 +11,8 @@
 #
 # Steps per vintage: data (16_ with StaLa only; 13_), estimator selection
 # (35_), full runs with placebos (run_headline.R and 30_: the selected design,
-# `spill_trade`, `rate`, the arm-1 complement and the six arm-2
-# multiple-outcome designs), checks (14_ with StaLa only, 41_, 45_,
+# `spill_trade`, `rate`, the arm-1 complement, the six arm-2
+# multiple-outcome designs and the concatenated design on the branch rates), checks (14_ with StaLa only, 41_, 45_,
 # run_robustness.R, 48_) and the thesis outputs (40_). SCM_WORKERS sets the
 # number of parallel R processes for the V-search placebos (default 6).
 
@@ -36,7 +36,7 @@ rscript <- file.path(R.home("bin"), "Rscript")
 
 multiple_outcome <- c("mo_concat", "mo_avg", "mo_combined",
                       "mo_concat_plus_gdp", "mo_avg_plus_gdp", "mo_combined_plus_gdp")
-full_runs <- c("selected", "spill_trade", "rate", "complement", multiple_outcome)
+full_runs <- c("selected", "spill_trade", "rate", "complement", multiple_outcome, "mo_concat_rate")
 
 #' The steps of one vintage: script (relative to SCM_Main) and its arguments
 steps_of <- function(vintage) {
