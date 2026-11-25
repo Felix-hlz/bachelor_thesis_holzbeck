@@ -104,3 +104,25 @@ without Berlin: the ten old Länder.
   Germany (`WDEU`) and donor GDP (`GDP_o`), current GBP, 1984–1988.
 - **Note:** Belgium's trade with West Germany includes Luxembourg, so
   Belgium's GDP is taken together with Luxembourg's.
+
+## 8. IMF Systemic Banking Crises Database (donor screen)
+
+- **Source:** Laeven and Valencia (2026), *Systemic Banking Crises
+  Database: 1970–2025*, IMF Working Paper,
+  [doi:10.5089/9798229045971.001](https://doi.org/10.5089/9798229045971.001);
+  data file dated 2026-09-25 (local file date).
+- **File:** `Data/Raw/IMF/SYSTEMIC_BANKING_CRISES_DATABASE_2026.xlsx`,
+  sheet "Crisis Resolution and Outcomes" (crisis start and end year, output
+  loss).
+- **Used:** a one-off screen of the donors for large shocks after 1988, cited
+  in the thesis (Section 6, donor checks); the current pipeline does not read
+  the file. Kept were crises that end in 1988 or later and start by the end of
+  the post-period, with an output loss above 10%. Output loss is the source's
+  footnote 1/: the cumulative gap between actual and HP-trend real GDP over the
+  crisis start year and the three following years, in percent of trend real
+  GDP. Japan (1997–2001, 45.0%) is the only donor above the threshold; the
+  donor pool is not changed.
+- **Note:** the source caps crisis durations at five years (marker 5/, e.g.
+  Japan), so such end years are lower bounds. The screen ran in
+  `SCM_Main/R/15_shock_countries.R`, which is no longer part of the pipeline
+  (in git history before commit `3abad2b`).

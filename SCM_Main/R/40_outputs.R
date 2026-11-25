@@ -573,30 +573,6 @@ fig_seam_overlay <- function(s) {
     ggplot2::labs(y = paste0("Nominal index (1970", en, "1989 mean = 100)")) + theme_thesis()
 }
 
-fig_seam_shifts <- function(s) {
-  sm <- read_out("diagnostics", "seam", "seam_summary.csv")
-  sm <- sm[sm$is_seam, ]
-  lev <- rev(unname(seam_label))
-  ord <- s[s$interval %in% "ordinary" & !is.na(s$level_shift_pct), ]
-  ord$series <- factor(seam_label[ord$outcome], levels = lev)
-  sm$series <- factor(seam_label[sm$outcome], levels = lev)
-  sm$lo <- sm$ordinary_mean_shift_pct - 2 * sm$ordinary_sd_shift_pct
-  sm$hi <- sm$ordinary_mean_shift_pct + 2 * sm$ordinary_sd_shift_pct
-  ggplot2::ggplot() +
-    ggplot2::geom_vline(xintercept = 0, colour = grey_light, linewidth = line_thin) +
-    ggplot2::geom_segment(data = sm, ggplot2::aes(x = lo, xend = hi, y = series, yend = series),
-                          colour = "grey88", linewidth = 3) +
-    ggplot2::geom_point(data = ord, ggplot2::aes(level_shift_pct, series), shape = 124,
-                        size = 2.2, colour = grey_dark) +
-    ggplot2::geom_point(data = sm, ggplot2::aes(level_shift_pct, series), shape = 21, size = 2,
-                        fill = ink, colour = "white", stroke = 0.4) +
-    ggplot2::scale_x_continuous(labels = minus_labels) +
-    ggplot2::labs(x = "Level shift StaLa against VGRdL Revision 2005 (%, nominal)", y = NULL) +
-    theme_thesis() +
-    ggplot2::theme(axis.title.x = ggplot2::element_text(size = base_size),
-                   axis.ticks.y = ggplot2::element_blank())
-}
-
 # ---------------------------------------------------------------------------
 # Multiple-outcome figures
 # ---------------------------------------------------------------------------
@@ -1532,7 +1508,6 @@ if (sys.nframe() == 0L) {
     save_figure(fig_concept_drift(h1, h2, rate1, rate2), "fig_concept_drift", 6)
     seam <- read_out("diagnostics", "seam", "seam_series.csv")
     save_figure(fig_seam_overlay(seam), "fig_seam_overlay", 11)
-    save_figure(fig_seam_shifts(seam), "fig_seam_shifts", 5)
   }
   # The spillover check: `spill_trade` against its
   # headline, loaded with the same checks.
