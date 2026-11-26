@@ -63,3 +63,15 @@
 "new_assets_branch","mo_avg_plus_gdp","producing_industry","real_gdp_index",1.91580987313097
 "new_assets_branch","mo_avg_plus_gdp","services","real_gdp_index",0.837746192635029
 "new_assets_branch","mo_avg_plus_gdp","real_gdp_index","real_gdp_index",0.080992061918131
+"new_assets_branch","mo_concat_rate","other_series","agriculture",0.246983212801392
+"new_assets_branch","mo_concat_rate","other_series","producing_industry",1.71964469688625
+"new_assets_branch","mo_concat_rate","other_series","services",1.26488315962712
+"new_assets_branch","mo_concat_rate","agriculture","agriculture",0.123167213405273
+"new_assets_branch","mo_concat_rate","producing_industry","agriculture",0.4621842712254
+"new_assets_branch","mo_concat_rate","services","agriculture",0.427916207648664
+"new_assets_branch","mo_concat_rate","agriculture","producing_industry",0.895030768423323
+"new_assets_branch","mo_concat_rate","producing_industry","producing_industry",0.176127888391758
+"new_assets_branch","mo_concat_rate","services","producing_industry",3.70429118880167
+"new_assets_branch","mo_concat_rate","agriculture","services",1.19901180272473
+"new_assets_branch","mo_concat_rate","producing_industry","services",1.07907962245442
+"new_assets_branch","mo_concat_rate","services","services",0.199865490467677

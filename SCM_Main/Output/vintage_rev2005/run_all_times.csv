@@ -1,10 +1,10 @@
 "vintage","step","arguments","start","end","minutes","exit_status"
-"rev2005","R/13_build_panel.R","","2026-11-20 19:03:28","2026-11-20 19:03:34",0.11,0
-"rev2005","R/35_estimator_selection.R","","2026-11-20 19:03:34","2026-11-20 19:52:58",49.39,0
-"rev2005","run_headline.R","selected spill_trade rate complement mo_concat mo_avg mo_combined mo_concat_plus_gdp mo_avg_plus_gdp mo_combined_plus_gdp","2026-11-20 19:52:58","2026-11-20 20:56:56",63.97,0
-"rev2005","R/30_inference.R","selected spill_trade rate complement mo_concat mo_avg mo_combined mo_concat_plus_gdp mo_avg_plus_gdp mo_combined_plus_gdp","2026-11-20 20:56:56","2026-11-20 20:57:28",0.54,0
-"rev2005","R/41_conformal_cwz.R","","2026-11-20 20:57:28","2026-11-20 20:58:38",1.16,0
-"rev2005","R/45_mo_diagnostics.R","","2026-11-20 20:58:38","2026-11-20 20:58:51",0.22,0
-"rev2005","run_robustness.R","","2026-11-20 20:58:51","2026-11-20 21:13:45",14.9,0
-"rev2005","R/48_backdate.R","","2026-11-20 21:13:45","2026-11-20 21:23:34",9.81,0
-"rev2005","R/40_outputs.R","","2026-11-20 21:23:34","2026-11-20 21:24:15",0.69,0
+"rev2005","R/13_build_panel.R","","2026-11-26 00:42:47","2026-11-26 00:42:56",0.15,0
+"rev2005","R/35_estimator_selection.R","","2026-11-26 00:42:56","2026-11-26 01:37:22",54.44,0
+"rev2005","run_headline.R","selected spill_trade rate complement mo_concat mo_avg mo_combined mo_concat_plus_gdp mo_avg_plus_gdp mo_combined_plus_gdp mo_concat_rate","2026-11-26 01:37:22","2026-11-26 02:58:21",80.98,0
+"rev2005","R/30_inference.R","selected spill_trade rate complement mo_concat mo_avg mo_combined mo_concat_plus_gdp mo_avg_plus_gdp mo_combined_plus_gdp mo_concat_rate","2026-11-26 02:58:21","2026-11-26 02:58:52",0.52,0
+"rev2005","R/41_conformal_cwz.R","","2026-11-26 02:58:52","2026-11-26 02:59:00",0.13,0
+"rev2005","R/45_mo_diagnostics.R","","2026-11-26 02:59:00","2026-11-26 02:59:07",0.12,0
+"rev2005","run_robustness.R","","2026-11-26 02:59:07","2026-11-26 03:13:59",14.85,0
+"rev2005","R/48_backdate.R","","2026-11-26 03:13:59","2026-11-26 03:23:46",9.79,0
+"rev2005","R/40_outputs.R","","2026-11-26 03:23:46","2026-11-26 03:24:11",0.41,0
