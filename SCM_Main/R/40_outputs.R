@@ -1284,12 +1284,16 @@ tab_robustness <- function(cols, header) {
   checks <- names(checks)
   stat <- function(col, v) {
     out <- c(gap = NA_real_, p = NA_real_, within = NA_real_)
+    rows <- col$robust[col$robust$arm == col$headline$arm & col$robust$outcome == col$outcome, ]
     if (v %in% c("loo_min", "loo_max")) {
-      out[["gap"]] <- loo_range(col$headline, col$outcome)[[sub("loo_", "", v)]]
+      g <- loo_range(col$headline, col$outcome)[[sub("loo_", "", v)]]
+      # The series' placebo range, as for the other checks (NA on the rate rows).
+      rg <- rows[!is.na(rows$headline_placebo_gap_min), ][1, ]
+      out[["gap"]] <- g
+      out[["within"]] <- g >= rg$headline_placebo_gap_min & g <= rg$headline_placebo_gap_max
       return(out)
     }
-    r <- col$robust[col$robust$arm == col$headline$arm & col$robust$variant == v &
-                      col$robust$outcome == col$outcome, ]
+    r <- rows[rows$variant == v, ]
     if (!nrow(r)) return(out)
     spec <- col$spec_of(v)
     if (identical(spec$checks, "full")) {
