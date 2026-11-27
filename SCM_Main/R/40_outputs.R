@@ -541,12 +541,12 @@ fig_concept_drift <- function(h1, h2, rate1, rate2) {
   years <- intersect(h2$spec$plot_years, h1$spec$plot_years)
   panels <- c(index = paste0("Log index (log points relative to 1976", en, "1978)"),
               rate = "Rate (% of nominal GDP)")
-  both <- function(a1, a2) rbind(overview_rows(a1, "gfcf_total", "treated", "GFCF (variant 1)"),
-                                 overview_rows(a2, "new_assets_total", "treated", "New fixed assets (variant 2)"))
+  both <- function(a1, a2) rbind(overview_rows(a1, "gfcf_total", "treated", "GFCF"),
+                                 overview_rows(a2, "new_assets_total", "treated", "New fixed assets"))
   d <- rbind(cbind(panel = panels[["index"]], both(h1, h2)), cbind(panel = panels[["rate"]], both(rate1, rate2)))
   d <- d[d$year %in% years, ]
   d$panel <- factor(d$panel, levels = panels)
-  styles <- list("GFCF (variant 1)" = style(ink), "New fixed assets (variant 2)" = style(grey_mid))
+  styles <- list("GFCF" = style(ink), "New fixed assets" = style(grey_mid))
   ggplot2::ggplot(d, ggplot2::aes(year, value, colour = line, linetype = line, linewidth = line)) +
     treatment_line(first_treated_year) +
     ggplot2::geom_line() +
@@ -559,12 +559,12 @@ seam_label <- series_label[arms$new_assets_branch$outcomes]
 
 fig_seam_overlay <- function(s) {
   d <- rbind(data.frame(outcome = s$outcome, year = s$year, value = s$stala_index,
-                        line = "StaLa delivery (used)"),
+                        line = "Earlier vintage"),
              data.frame(outcome = s$outcome, year = s$year, value = s$vgrdl_index,
-                        line = "VGRdL Revision 2005"))
+                        line = "Revision 2005"))
   d$series <- factor(seam_label[d$outcome], levels = unname(seam_label))
-  styles <- list("StaLa delivery (used)" = style(ink),
-                 "VGRdL Revision 2005" = style(grey_mid))
+  styles <- list("Earlier vintage" = style(ink),
+                 "Revision 2005" = style(grey_mid))
   ggplot2::ggplot(d, ggplot2::aes(year, value, colour = line, linetype = line, linewidth = line)) +
     ggplot2::annotate("rect", xmin = 1990, xmax = 1991, ymin = -Inf, ymax = Inf, fill = "grey92") +
     ggplot2::geom_line() +
