@@ -88,6 +88,10 @@ and `R/14_`); `R/40_` then draws the seam figure from the tracked
   it allows no exceptions. The analysis then cannot run on that computer
   unless the policy is switched off (Smart App Control can only be turned
   back on by resetting Windows). Use another computer instead.
+- **Fewer than 6 CPU cores or little memory.** Run
+  `$env:SCM_WORKERS = 2` first (each worker needs about 0.3 GB).
+- **macOS or Linux.** Only Windows was tested; on macOS or Linux, packages
+  may be compiled from source.
 
 ## Data
 
