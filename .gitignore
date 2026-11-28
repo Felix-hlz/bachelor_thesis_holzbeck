@@ -65,3 +65,7 @@ SCM_Main/Data/Raw/
 # build/main.pdf, stays tracked so the newest version is always committed.
 /Thesis/build/*
 !/Thesis/build/main.pdf
+# Thesis source files are kept locally only.
+/Thesis/main.tex
+/Thesis/references.bib
+/Thesis/thesis_preamble.tex
