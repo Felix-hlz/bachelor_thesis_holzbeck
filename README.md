@@ -22,7 +22,7 @@ SCM_Main/
 ├── Output/            # all results
 └── DOCUMENTATION.md   # how the code works
 
-Thesis/                # LaTeX source and PDF of the thesis
+Thesis/                # PDF of the thesis
 SOURCES.md             # data sources
 renv.lock              # R and package versions
 ```
@@ -32,7 +32,8 @@ renv.lock              # R and package versions
 Requires R 4.4.3. Run every command from the repository root.
 
 On Windows, `Rscript` is usually not on the PATH. In PowerShell, add it for
-the current window first:
+the current window first (adjust the version in the path if needed; see
+Troubleshooting if you have another R version):
 ```powershell
 $env:Path += ";C:\Program Files\R\R-4.4.3\bin"
 ```
@@ -68,6 +69,26 @@ add `rev2005` to run only the main analysis. It calls, in order:
 and `R/14_`); `R/40_` then draws the seam figure from the tracked
 `SCM_Main/Output/diagnostics/seam/seam_series.csv`.
 
+### Troubleshooting
+
+- **`Rscript` is not recognised.** R is not on the PATH; add its `bin`
+  folder as shown above.
+- **Many packages fail to install or are built from source.** Check
+  `Rscript --version`: the lockfile is for R 4.4.3, and other versions
+  lack matching binary packages. Install R 4.4.3 from the
+  [CRAN archive](https://cran.r-project.org/bin/windows/base/old/4.4.3/)
+  (it can sit next to other versions) and rerun `renv::restore()`.
+- **`there is no package called ...`.** `renv::restore()` did not finish;
+  `renv::status()` lists what is missing.
+- **The run stops at `R/16_`.** The raw data are not in the repository;
+  download them (see Data) or use `--from-prepared`.
+- **`LoadLibrary failure: An Application Control policy has blocked this
+  file`.** Windows 11 Smart App Control or an organisation's
+  application-control policy blocks the compiled code of R packages, and
+  it allows no exceptions. The analysis then cannot run on that computer
+  unless the policy is switched off (Smart App Control can only be turned
+  back on by resetting Windows). Use another computer instead.
+
 ## Data
 
 Treated unit: West Germany (the ten old Länder without Berlin), real
@@ -82,7 +103,7 @@ The raw data are not in the repository because of their size and licences;
 `SOURCES.md` lists every source. They are available in this
 [Dropbox folder](https://www.dropbox.com/scl/fo/jd2wqemp7nlph8h30vtso/AMPe9HQFcK4AoKFzursBdeQ?rlkey=8ai349n2nwhh2racdfsrdd8fu&st=vdiwd2e5&dl=0).
 To rebuild the prepared panels from the raw data, download its `Raw` and
-`External` folders into `SCM_Main/Data/` after cloning the project and follow step 3 above. If you run
+`External` folders into `SCM_Main/Data/` after cloning the project and follow step 3 above; unpack any ZIP files first. If you run
 into problems, please reach out to s36fholz@uni-bonn.de.
 
 ## Output
