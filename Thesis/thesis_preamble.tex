@@ -995,6 +995,26 @@
 }
 
 
+% Lists of figures and tables, set like the table of contents: 15 pt line
+% spacing, no dotted leaders, room for page numbers such as A-12.
+% Entries start at the left margin, numbers such as G.10 get a wider column,
+% and long titles wrap ragged-right instead of being stretched or hyphenated.
+\makeatletter
+\renewcommand*{\l@figure}{\@dottedtocline{1}{0em}{2.8em}}
+\let\l@table\l@figure
+\newcommand{\frontmatterlist}[3]{% #1: \listoffigures or \listoftables, #2: title, #3: PDF bookmark key
+	\begingroup
+	\setlength{\baselineskip}{\smalllinespacing}%
+	\microtypesetup{protrusion = false}%
+	\pdfbookmark[1]{#2}{#3}%
+	\renewcommand{\@dotsep}{200}%
+	\renewcommand{\@pnumwidth}{4em}%
+	\renewcommand{\@tocrmarg}{5em plus 1fil}%
+	\hyphenpenalty = 10000%
+	#1%
+	\endgroup
+}
+\makeatother
 
 
 

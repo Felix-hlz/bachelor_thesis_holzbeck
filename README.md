@@ -1,8 +1,8 @@
-# The Effect of German Reunification on Investment in West Germany
+# The Effect of German Reunification on Investment in Western Germany
 
 ### A Synthetic Control Analysis
 
-Felix Holzbeck — BSc thesis in Economics, University of Bonn
+Felix Holzbeck — BSc thesis in Economics, University of Bonn \
 Supervised by Prof. Dr. Benjamin Born
 
 The thesis is available as `Thesis/build/main.pdf`.
@@ -54,14 +54,19 @@ $env:Path += ";C:\Program Files\R\R-4.4.3\bin"
    Rscript SCM_Main/run_all.R
    ```
 
-`run_all.R` runs both data vintages (about 6 hours with 6 parallel workers);
+`run_all.R` runs both data vintages (about 4-6 hours with 6 parallel workers);
 add `rev2005` to run only the main analysis. It calls, in order:
 
-- `R/16_`, `R/13_` - prepared panels from the raw data (skipped with `--from-prepared`)
+- `R/16_`, `R/13_` - prepared panels from the raw data
 - `R/35_` - estimator selection
 - `run_headline.R`, `R/30_` - full runs and permutation tests
 - `R/14_`, `R/41_`, `R/45_`, `run_robustness.R`, `R/48_` - diagnostics and robustness checks
 - `R/40_` - thesis figures and tables
+
+`R/16_` and the seam diagnostic `R/14_` run only for the earlier vintage.
+`--from-prepared` skips the three steps that read the raw data (`R/16_`, `R/13_`
+and `R/14_`); `R/40_` then draws the seam figure from the tracked
+`SCM_Main/Output/diagnostics/seam/seam_series.csv`.
 
 ## Data
 
@@ -70,15 +75,18 @@ investment from the VGRdL Revision 2005 (main analysis) and an earlier
 vintage of the Statistisches Landesamt Baden-Württemberg (robustness check).
 Donors: OECD SNA93 (16 countries, total investment) and OECD STAN (8
 countries, investment by branch). Covariates: Abadie et al. (2015), OECD and
-AMECO interest rates, CEPII TRADHIST trade flows. The raw data are not in the
-repository because of their size and licences; `SOURCES.md` lists every
-source.
+AMECO interest rates. CEPII TRADHIST trade flows identify the trade-exposed
+donors that the spillover check excludes.
+
+The raw data are not in the repository because of their size and licences;
+`SOURCES.md` lists every source. They are available in this
+[Dropbox folder](https://www.dropbox.com/scl/fo/jd2wqemp7nlph8h30vtso/AMPe9HQFcK4AoKFzursBdeQ?rlkey=8ai349n2nwhh2racdfsrdd8fu&st=vdiwd2e5&dl=0).
+To rebuild the prepared panels from the raw data, download its `Raw` and
+`External` folders into `SCM_Main/Data/` after cloning the project and follow step 3 above. If you run
+into problems, please reach out to s36fholz@uni-bonn.de.
 
 ## Output
 
 All figures and tables of the thesis are saved to
 `SCM_Main/Output/vintage_rev2005/thesis/` (main analysis) and
-`SCM_Main/Output/thesis/` (earlier vintage). Since the outputs are in the
-repository, `git diff --stat -- "SCM_Main/Output/*.csv"` after a run shows
-any result that differs (`input_manifest.csv`, the input checksums, always
-changes).
+`SCM_Main/Output/thesis/` (earlier vintage).

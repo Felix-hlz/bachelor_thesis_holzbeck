@@ -62,10 +62,12 @@ without Berlin: the ten old Länder.
 - **Source:** OECD, *STAN Database for Structural Analysis (ISIC Rev. 3,
   SNA93)*, archived dataflow `DF_STAN08BIS`; downloaded 2026-09-17.
 - **File:** `Data/Raw/OECD/OECD,DF_STAN08BIS,,filtered,2026-09-17 10-56-21.csv`.
-- **Used:** GFCF at current prices (`GFCF`) and as chain-linked volumes
-  (`GFCK`, reference year 2000) for the total (`0199`), agriculture (`0105`),
-  producing industry (`1041` + `4500`, aggregated as in Horvát and Webb 2020)
-  and services (`5099`); AUS, AUT, BEL, ITA, NLD, NOR, ESP, USA, 1976–2006.
+- **Used:** GFCF at current prices (`GFCF`) and as volumes at reference year
+  2000 (`GFCK`; mostly chain-linked, but additive fixed-base volumes for ESP)
+  for the total (`0199`), agriculture (`0105`), producing industry (`1041` +
+  `4500`, aggregated as in Horvát and Webb 2020: Laspeyres chain, Fisher chain
+  for USA, plain sum for ESP) and services (`5099`); AUS, AUT, BEL, ITA, NLD,
+  NOR, ESP, USA, 1976–2006.
 - **Note:** Australia's series end in 2006, which ends the post-period of the
   Revision-2005 run.
 
